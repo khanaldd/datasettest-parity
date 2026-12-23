@@ -209,7 +209,7 @@ def do_task(tag, second=False):
     for _i in range(4):
         r = dump(tag+"-pre-task")
         if exact_nodes(r, "Storage permissions"):
-            try_tap([], ["Cancel"], tag+"-storage-cancel"); time.sleep(2); continue
+            adb("shell","input","tap","836","1550"); time.sleep(2); continue
         break
     for folder in ["Projects", "2026", "Clients"]:
         tap_any([], [folder], tag + f"-folder-{folder}")
