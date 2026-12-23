@@ -43,10 +43,23 @@ def do_task(tag, second=False):
     adb("shell", "content", "call", "--uri", "content://media",
         "--method", "scan_volume", "--arg", "external_primary")
     time.sleep(4)
-    time.sleep(3); dump(tag+"-home")
-    try_tap([], ["Gallery", "Photos", "Local", "Camera"], tag+"-gallery"); time.sleep(3); dump(tag+"-gallery-open")
-    long_press_text(FN, tag+"-photo-lp"); time.sleep(1.5); dump(tag+"-photo-menu")
-    tap_any([], ["Move to remote album", "Add to album", "Move", "Upload"], tag+"-move"); time.sleep(2); dump(tag+"-album-picker")
+    time.sleep(3); r = dump(tag+"-home")
+    print("LESPAS174 HOME", texts(r)[:16], flush=True)
+    # Add photos -> system picker -> fixture thumbnail -> album dialog.
+    if not try_tap(["add_photo", "add"], ["Add photos", "Add"], tag+"-add"):
+        try_tap([], ["Photos"], tag+"-photos-album"); time.sleep(3)
+        dump(tag+"-photos-open")
+        try_tap(["add_photo", "add"], ["Add photos", "Add"], tag+"-add2")
+    time.sleep(3); r = dump(tag+"-picker")
+    print("LESPAS174 PICKER", texts(r)[:16], flush=True)
+    if not try_tap([], [FN, FN[:-4]], tag+"-pick"):
+        # thumbnail grid: first cell
+        adb("shell", "input", "tap", "180", "600"); time.sleep(2)
+        dump(tag+"-picked-grid")
+    tap_any(["done", "add", "next"], ["Add", "Done", "Next", "Select"],
+            tag+"-picker-done"); time.sleep(3); dump(tag+"-album-picker")
+    try_tap([], ["Move"], tag+"-move-mode"); time.sleep(1.5)
+    dump(tag+"-move-mode-open")
     dump(tag+"-before-save")
     tap_any([], [ALBUM], tag+"-pick-album"); time.sleep(6); dump(tag+"-after-save")
     swipe("down", tag+"-refresh"); time.sleep(5); dump(tag+"-synced")
