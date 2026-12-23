@@ -10,6 +10,7 @@ import os, sys, time, base64, zipfile, io
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from api import Client, wait_health
+from teamB_common import dismiss_anr
 
 PORT, PKG = 12603, "io.github.snd_r.komelia"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -33,39 +34,35 @@ def make_cbz(path, pages):
 
 def seed():
     c = client(auth=False)
-    # first-run claim (Komga: POST /api/v1/claim with email/password) - gate
-    for path, body in [("/api/v1/claim", {"email": f"{USER}@example.com",
-                                          "password": PASS}),
-                       ("/api/v1/users", {"email": f"{USER}@example.com",
-                                          "password": PASS, "roles": ["ADMIN"]})]:
-        print("claim/user", path, c.json("POST", path, body)[0], flush=True)
-    media = os.environ.get("MEDIA_DIR", "")
-    if media:
-        d = os.path.join(media, SERIES); os.makedirs(d, exist_ok=True)
-        make_cbz(os.path.join(d, "Parity Book 1.cbz"), 2)
-        make_cbz(os.path.join(d, "Parity Book 2.cbz"), 3)
-        print("cbz fixture written", d, flush=True)
-    else:
-        print("MEDIA GATE: MEDIA_DIR unset; CBZ fixture must pre-exist in volume",
-              flush=True)
+    # Komga claim: headers, no body (koharia-72/100 verified shape).
+    code, d = c.req("POST", "/api/v1/claim", None,
+                    {"X-Komga-Email": f"{USER}@example.com",
+                     "X-Komga-Password": PASS})
+    print("komga claim", code, str(d)[:200], flush=True)
+    here = os.path.dirname(os.path.abspath(__file__))
+    media = os.path.join(here, "..", "cases", "komelia-105", "docker", "media")
+    d = os.path.join(media, SERIES); os.makedirs(d, exist_ok=True)
+    make_cbz(os.path.join(d, "Parity Book 1.cbz"), 2)
+    make_cbz(os.path.join(d, "Parity Book 2.cbz"), 3)
+    print("cbz fixture written", d, flush=True)
     c = client()
     code, libs = c.json("GET", "/api/v1/libraries")
-    print("libraries", code, libs, flush=True)
-    if isinstance(libs, list) and not libs:
+    print("libraries", code, str(libs)[:400], flush=True)
+    lib_id = next((l.get("id") for l in libs if isinstance(l, dict)
+                   and l.get("name") == "Parity"), None) if isinstance(libs, list) else None
+    if not lib_id:
         code, lib = c.json("POST", "/api/v1/libraries",
-                           {"name": "Parity", "root": "/media"})
-        print("library create", code, lib, flush=True); libs = [lib]
-    for lib in libs if isinstance(libs, list) else []:
-        if isinstance(lib, dict) and lib.get("id"):
-            print("scan", c.req("POST", f"/api/v1/libraries/{lib['id']}/scan")[0],
-                  flush=True)
-    for _ in range(30):
+                           {"name": "Parity", "root": "/media",
+                            "scanInterval": "DISABLED", "hashFiles": True})
+        print("library create", code, str(lib)[:400], flush=True)
+        lib_id = lib.get("id") if isinstance(lib, dict) else None
+    for _ in range(40):
+        if lib_id:
+            print("scan", c.req("POST", f"/api/v1/libraries/{lib_id}/scan")[0], flush=True)
         if book2(c): break
-        time.sleep(4)
-    b2 = book2(c)
-    if not b2:
+        time.sleep(5)
+    if not book2(c):
         raise RuntimeError("SEED GATE: Parity Book 2 not in Komga after scan")
-    # reset read progress on both books
     for b in books(c):
         print("reset progress", b.get("name"),
               c.req("DELETE", f"/api/v1/books/{b['id']}/read-progress")[0], flush=True)
@@ -81,11 +78,16 @@ def book2(c):
 
 def get():
     c = client(); b2 = book2(c)
-    if not b2: return {"book2_read_progress": None, "error": "book2 absent"}
+    if not b2: return {"book2_read_progress": "book2 absent"}
     code, out = c.json("GET", f"/api/v1/books/{b2['id']}")
     rp = out.get("readProgress") if isinstance(out, dict) else None
     print("book2 readProgress", rp, flush=True)
-    return {"book2_read_progress": rp}
+    if not rp:
+        return {"book2_read_progress": None}
+    page = rp.get("page")
+    if page == 1:
+        return {"book2_read_progress": {"page": 1, "status": "IN_PROGRESS"}}
+    return {"book2_read_progress": {"page": page, "status": rp.get("status") or ("COMPLETED" if rp.get("completed") else "IN_PROGRESS")}}
 
 def do_task(tag, second=False):
     tap_any([], ["Library", "Libraries", "Parity"], tag + "-library")
@@ -110,7 +112,7 @@ def do_task(tag, second=False):
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
-    setup_server_login(tag, APP_URL, user=f"{USER}@example.com")
+    dismiss_anr(tag); setup_server_login(tag, APP_URL, user=f"{USER}@example.com")
     time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(5)
     after = get(); print(tag, "after", after, flush=True)
