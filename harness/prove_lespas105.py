@@ -84,8 +84,13 @@ def do_task(tag, second=False):
     time.sleep(3); dump(tag + "-picker")
     order = list(reversed(NAMES)) if second else NAMES
     picked = 0
-    r = dump(tag + "-picker-check")
-    names_visible = [n for n in order if exact_nodes(r, n)]
+    names_visible = []
+    for _try in range(4):
+        r = dump(tag + f"-picker-check{_try}")
+        names_visible = [n for n in order if exact_nodes(r, n)]
+        if names_visible:
+            break
+        time.sleep(3)
     print("picker names visible list", names_visible, flush=True)
     if names_visible:
         # 51435930227 fixed GetContent: single tap returns immediately

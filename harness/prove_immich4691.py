@@ -129,16 +129,17 @@ def do_task(tag, second=False):
     dump(tag + "-after-save-add")
     tap_any([], ["Create"], tag + "-album-confirm"); time.sleep(4)
     dump(tag + "-after-save-album")
-    # Create may land on album page or Library; tap album card if shown.
-    if try_tap([], ["Harbour Parity4691"], tag + "-album"):
-        time.sleep(3)
+    # 51451854025: Create lands on album page (Add photos/users,
+    # 3 thumbs y~860 x130/400/675, newest first: idx2,idx1,idx0).
+    # Do NOT tap album title / Add photos button.
     dump(tag + "-album-open")
-    for n, idx in enumerate(order):
+    seq = [0, 1, 2] if second else [2, 1, 0]
+    start_x = "675" if second else "130"
+    for n, idx in enumerate(seq):
         if n == 0:
-            if not try_tap([], [f"parity4691-{idx+1}"], tag + "-photo0"):
-                adb("shell", "input", "tap", "270", "600"); time.sleep(2)
+            adb("shell", "input", "tap", start_x, "860"); time.sleep(2)
         else:
-            swipe("left" if not second else "right", f"{tag}-next{n}")
+            swipe("right" if second else "left", f"{tag}-next{n}")
         dump(f"{tag}-photo{idx}-open")
         describe(tag, idx, DESCS[idx])
         back(); time.sleep(1.5)
