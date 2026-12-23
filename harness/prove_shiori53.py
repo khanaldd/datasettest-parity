@@ -36,12 +36,13 @@ def client():
     if _session: c.headers["X-Session-Id"] = _session
     _client = c; return c
 def _bookmarks(c):
-    for path in ["/api/v1/bookmarks", "/api/bookmarks"]:
+    for path in ["/api/bookmarks", "/api/v1/bookmarks"]:  # v1 returns SPA HTML (51350376613)
         code, d = c.json("GET", path)
         print("bookmarks", path, code, str(d)[:700], flush=True)
         if code == 200:
             rows = d.get("message", d) if isinstance(d, dict) else d
-            return path, rows if isinstance(rows, list) else []
+            if isinstance(rows, list):
+                return path, rows
     return None, []
 def seed():
     c = client(); path, rows = _bookmarks(c)
