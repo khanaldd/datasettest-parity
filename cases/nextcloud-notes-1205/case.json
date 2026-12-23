@@ -24,5 +24,13 @@
     "title": "Test.md"
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "FLAG: exact archive asset URLs unresolved (url null); Files SSO companion; Notes 4.0.4 occ-verify + web-strips-# gates."
+  "note": "FLAG: exact archive asset URLs unresolved (url null); Files SSO companion; Notes 4.0.4 occ-verify + web-strips-# gates.",
+  "companion_apk": {
+    "name": "Nextcloud Files",
+    "url": "https://github.com/nextcloud/android/releases/download/stable-3.10.1/nextcloud-30100190.apk",
+    "size_bytes": 16454013,
+    "version": "3.10.1",
+    "env": "COMPANION_APK",
+    "note": "51294* Files-not-installed dialog: no companion was pinned. 3.10.1 pin copied from cases/nextcloud-5416/case.json buggy_apk (same URL/size); era mismatch vs server app must be recorded, SSO companion only, not the case APK pair."
+  }
 }

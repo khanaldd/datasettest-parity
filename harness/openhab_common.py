@@ -123,6 +123,10 @@ def setup_server(tag, port, widget_label):
         flat = " | ".join([(x[0] or "") + " " + (x[1] or "") for x in tx]).lower()
         if find(r, rid="permission_deny_button"):
             tap_rid_safe("permission_deny_button", tag + "-deny2"); time.sleep(1); continue
+        if _exact(r, "Got it"):
+            # openhab-3530 51294183965: immersive fullscreen cling
+            # ("Viewing full screen") ate all 30 setup steps.
+            tap_node(_exact(r, "Got it")[0]); time.sleep(2); continue
         # done: seeded widget visible (unique label, not in demo sitemap)
         if url_done and _contains(r, widget_label) and not _contains(r, "local server url", "demo mode"):
             print("SETUP done: widget visible", flush=True); return
@@ -157,6 +161,11 @@ def setup_server(tag, port, widget_label):
                 url_done = True; time.sleep(3); continue
         if not url_done and url_rows:
             tap_node(url_rows[0]); time.sleep(2); continue
+        if not url_done and not edits and _exact(r, "Local"):
+            # openhab-1658/1107 51294192614/51294201438: Settings
+            # Connection list shows exact "Local"/"Not set" rows, no
+            # EditText and no "local server url" text to match.
+            tap_node(_exact(r, "Local")[0]); time.sleep(2); continue
         # demo mode off (old app): tap only if a checkable near it is checked
         if not demo_done and _contains(r, "demo mode"):
             checks = [n for n in nodes(r) if n.get("checkable") == "true"]
@@ -164,8 +173,10 @@ def setup_server(tag, port, widget_label):
             near = [n for n in checks if abs(center(n)[1] - center(demo_row)[1]) < 120]
             if near and near[0].get("checked") == "true":
                 tap_node(near[0]); time.sleep(2)
-            elif not near:
-                tap_node(demo_row); time.sleep(2)
+            elif _exact(r, "TURN OFF DEMO MODE"):
+                tap_node(_exact(r, "TURN OFF DEMO MODE")[0]); time.sleep(2)
+            # Never tap the demo row itself: 51294192614 drawer had
+            # "TURN ON DEMO MODE" and the old elif turned demo ON.
             demo_done = True; continue
         # navigation towards settings / add-server
         acted = False
@@ -183,7 +194,12 @@ def setup_server(tag, port, widget_label):
         if acted: continue
         # stuck: scroll (settings items below fold), then back
         sig = flat[:200]; seen[sig] = seen.get(sig, 0) + 1
-        if seen[sig] <= 2:
+        if seen[sig] == 1 and ("connection" in flat or "settings" in flat) \
+                and "local" not in flat:
+            # 51294192614: scrolled DOWN away from Connection/Local
+            # and stayed in lower Settings; recover to the top first.
+            adb("shell", "input", "swipe", "540", "700", "540", "1800", "300"); time.sleep(1)
+        elif seen[sig] <= 2:
             adb("shell", "input", "swipe", "540", "1800", "540", "700", "300"); time.sleep(1)
         else:
             back(); time.sleep(1)

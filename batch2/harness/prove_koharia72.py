@@ -18,11 +18,13 @@ EMAIL = "parity@example.invalid"
 _auth = base64.b64encode(f"{EMAIL}:{PASS}".encode()).decode()
 _book_id = None
 
-def req(method, path, body=None, auth=True):
+def req(method, path, body=None, auth=True, headers=None):
     r = urllib.request.Request(BASE + path, method=method,
-        data=json.dumps(body).encode() if body is not None else None,
+        data=(json.dumps(body).encode() if body is not None
+              else b"" if method != "GET" else None),
         headers={"Content-Type": "application/json",
-                 **({"Authorization": "Basic " + _auth} if auth else {})})
+                 **({"Authorization": "Basic " + _auth} if auth else {}),
+                 **(headers or {})})
     try:
         with urllib.request.urlopen(r, timeout=30) as resp:
             raw = resp.read().decode("utf-8", "ignore")
@@ -33,22 +35,34 @@ def req(method, path, body=None, auth=True):
         except Exception: return e.code, raw[:500]
 
 def ensure_admin():
+    # Explore 51278299957: POST /api/v1/users -> 401 and
+    # POST /api/v1/claim with a JSON body -> 400 "Required header
+    # 'X-Komga-Email' is not present" (Komga 1.27.1). The claim API
+    # takes the first admin's credentials as HEADERS
+    # X-Komga-Email / X-Komga-Password with no body; the old code
+    # retried the same wrong request 30x. Claim once per round,
+    # verify via /users/me, and only fall back to user-create if
+    # claim is not routed (404/405, older Komga).
     for i in range(30):
-        code, d = req("GET", "/api/v1/users/me")
+        code, d = req("GET", "/api/v2/users/me")
         print("komga me", code, str(d)[:300], flush=True)
         if code == 200:
             return
-        # First-run claim variants (Komga: POST /api/v1/users when empty,
-        # or /api/v1/claim in newer builds); printed for explore lock.
-        for path, body in [
-            ("/api/v1/users", {"email": EMAIL, "password": PASS,
-                               "roles": ["ADMIN", "USER", "FILE_DOWNLOAD", "PAGE_STREAMING"]}),
-            ("/api/v1/claim", {"email": EMAIL, "password": PASS}),
-        ]:
-            code, d = req("POST", path, body, auth=False)
-            print("claim try", path, code, str(d)[:300], flush=True)
-            if code in (200, 201, 204):
-                break
+        code, d = req("POST", "/api/v1/claim", auth=False,
+                      headers={"X-Komga-Email": EMAIL,
+                               "X-Komga-Password": PASS})
+        print("claim try /api/v1/claim (headers)", code, str(d)[:300], flush=True)
+        if code in (200, 201, 204):
+            code, d = req("GET", "/api/v2/users/me")
+            print("komga me after claim", code, str(d)[:300], flush=True)
+            if code == 200:
+                return
+        elif code in (404, 405):
+            code, d = req("POST", "/api/v1/users",
+                          {"email": EMAIL, "password": PASS,
+                           "roles": ["ADMIN", "USER", "FILE_DOWNLOAD", "PAGE_STREAMING"]},
+                          auth=False)
+            print("claim fallback /api/v1/users", code, str(d)[:300], flush=True)
         time.sleep(2)
     raise RuntimeError("komga admin seed failed (see claim tries)")
 
@@ -129,14 +143,17 @@ def seed():
 
 def setup_account(tag):
     r = dump(tag + "-setup0"); print("SETUP UI", texts(r), flush=True)
-    if try_tap([], ["Add server", "Add", "Login", "Sign in"], tag + "-add"):
-        time.sleep(2)
-    set_field(["server", "url", "host", "address"], ["Server", "URL", "Host", "Address"],
+    if not [n for n in nodes(r) if "EditText" in n.get("class", "")]:
+        if try_tap([], ["Add server", "Add"], tag + "-add"):
+            time.sleep(2)
+    set_field(["server", "url", "host", "address"],
+              ["Server address", "Server URL", "Server", "URL", "Host", "Address"],
               APP_URL, tag + "-server")
-    set_field(["username", "email", "user"], ["Username", "Email", "User"], EMAIL, tag + "-user")
+    set_field(["username", "email", "user"],
+              ["Email", "Username", "Login", "User"], EMAIL, tag + "-user")
     set_field(["password"], ["Password"], PASS, tag + "-pass")
-    back()
-    tap_any(["login", "connect", "save"], ["Log in", "Login", "Connect", "Save", "Sign in"],
+    hide_kb()
+    tap_any(["login", "connect", "save"], ["Connect", "Log in", "Login", "Save", "Sign in"],
             tag + "-login")
     time.sleep(6)
     r = dump(tag + "-after-setup"); print("AFTER SETUP", texts(r), flush=True)

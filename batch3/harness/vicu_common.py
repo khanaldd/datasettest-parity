@@ -30,16 +30,26 @@ def ensure_project(c):
         return d["id"]
     raise RuntimeError(f"project create failed code={code} {str(d)[:400]}")
 
-def tasks(c, title):
-    code, d = c.json("GET", "/api/v1/tasks/all?per_page=100")
-    rows = d if isinstance(d, list) else (d.get("tasks") or []) if isinstance(d, dict) else []
+def tasks(c, title, pid=None):
+    # 51294159129: /tasks/all?per_page=100 -> HTTP 400 on pinned
+    # Vikunja. Try route variants, print each code, use first list.
+    paths = ["/api/v1/tasks/all", "/api/v1/tasks"]
+    if pid:
+        paths.append(f"/api/v1/projects/{pid}/tasks")
+    rows = []
+    for path in paths:
+        code, d = c.json("GET", path)
+        print("tasks try", path, code, flush=True)
+        rows = d if isinstance(d, list) else (d.get("tasks") or []) if isinstance(d, dict) else []
+        if code == 200:
+            break
     print("tasks total", len(rows), [r.get("title") for r in rows][:20], flush=True)
     return [r for r in rows if r.get("title") == title]
 
 def seed(port, title):
     c = make_client(port)
     pid = ensure_project(c)
-    for t in tasks(c, title):
+    for t in tasks(c, title, pid):
         c.json("DELETE", f"/api/v1/tasks/{t['id']}")
     print("seeded vikunja project", pid, "title cleared", title, flush=True)
     return c, pid

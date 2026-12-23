@@ -3,20 +3,20 @@
   "tier": "B",
   "port": 12920,
   "extra_ports": [],
-  "compose": "batch9/cases/shiori-53/docker/compose.yml",
+  "compose": "cases/shiori-53/docker/compose.yml",
   "health": "http://127.0.0.1:12920/",
   "buggy_apk": {
-    "url": null,
-    "size_bytes": null,
+    "url": "https://github.com/DesarrolloAntonio/Shiori-Android-Client/releases/download/v1.52.03/Shiori.v1.52.03.apk",
+    "size_bytes": 3297928,
     "version": "v1.52.03"
   },
   "fixed_apk": {
-    "url": null,
-    "size_bytes": null,
+    "url": "https://github.com/DesarrolloAntonio/Shiori-Android-Client/releases/download/v1.53.01/Shiori.v1.53.01.apk",
+    "size_bytes": 4090404,
     "version": "v1.53.01"
   },
-  "app_script": "batch9/harness/prove_shiori53.py",
-  "web_script": "batch9/harness/website_shiori53.py",
+  "app_script": "harness/prove_shiori53.py",
+  "web_script": "harness/website_shiori53.py",
   "wrong": {
     "title": "https://example.com/"
   },
@@ -24,5 +24,7 @@
     "title": "Example Domain"
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "FLAG: exact GitHub asset URLs unresolved (url null, asset names in apk txt); Firefox companion via COMPANION_APK + example.com egress gates."
+  "note": "FLAG: exact GitHub asset URLs unresolved (url null, asset names in apk txt); Firefox companion via COMPANION_APK + example.com egress gates.",
+  "companion_apk_env": "COMPANION_APK",
+  "companion_note": "Firefox companion required for share flow; exact x86_64 APK URL/size NOT verified, do not guess. Harness raises companion gate until pinned."
 }

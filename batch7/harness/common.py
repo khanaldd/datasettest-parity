@@ -433,7 +433,9 @@ def setup_server_login(tag, app_url, user=None, password=None, extra_fields=()):
             break
         acted = False
         for lab in ["Add account", "Add server", "Get started", "Next",
-                    "Continue", "Log in", "Login", "Sign in", "Connect"]:
+                    "Continue", "Sign in with password",
+                    "Username and password", "Log in", "Login",
+                    "Sign in", "Connect"]:  # vicu-98 51294159129: card, not title
             if _exact_nodes(r, lab):
                 print("setup onboarding", step, "via", lab, flush=True)
                 try_tap([], [lab], tag + f"-entry{step}")
@@ -483,17 +485,24 @@ def setup_server_login(tag, app_url, user=None, password=None, extra_fields=()):
                    for n in nodes(rr)
                    for k in ("username", "password", "email"))
     if filled.get("server"):
-        for step in range(4):
+        for step in range(10):
             r = dump(f"{tag}-creds-probe{step}")
             r = dismiss_dialogs(r, tag)
             print("CREDS PROBE", step, texts(r), flush=True)
             if _creds_present(r):
                 break
+            if not texts(r):
+                # nc5416 51294268007: WebView SSO page still loading,
+                # probe UI was [] and the loop broke to the cred gate.
+                print("setup: empty probe UI (WebView loading), waiting",
+                      flush=True)
+                time.sleep(5); continue
             hide_kb()
             advanced = False
-            for lab in ["Next", "Test server connection", "Continue",
+            for lab in ["Sign in with password", "Username and password",
+                        "Next", "Test server connection", "Continue",
                         "Connect", "Log in", "Login", "Sign in",
-                        "Log in with Nextcloud", "Use another account"]:
+                        "Log in with Nextcloud", "Use another account"]:  # vicu-98 card before title
                 if _exact_nodes(r, lab):
                     print("setup: advancing via", lab, flush=True)
                     try_tap([], [lab], tag + "-advance")

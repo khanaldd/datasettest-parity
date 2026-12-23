@@ -42,13 +42,20 @@ def ensure_admin():
     # 15x loop. Claim must be UNAUTHENTICATED with X-Komga-* headers
     # (koharia-72 pattern); only /users/me carries Basic auth.
     for i in range(30):
-        code, d = _auth_client().json("GET", "/api/v1/users/me")
-        print("komga me", code, flush=True)
+        # 51294141394: claim 200 then /api/v1/users/me 404 looped
+        # into "already been claimed". Current user is /api/v2.
+        code, d = _auth_client().json("GET", "/api/v2/users/me")
+        print("komga me v2", code, flush=True)
         if code == 200:
             return
         code, d = client().req("POST", "/api/v1/claim", None,
                         {"X-Komga-Email": EMAIL, "X-Komga-Password": PASS})
         print("komga claim (unauth)", code, str(d)[:200], flush=True)
+        if code in (200, 400):  # claimed now / already claimed: verify, do not re-claim blindly
+            code2, _ = _auth_client().json("GET", "/api/v2/users/me")
+            print("komga me v2 after claim", code2, flush=True)
+            if code2 == 200:
+                return
         time.sleep(2)
     raise RuntimeError("komga claim gate: admin never created")
 

@@ -3,20 +3,20 @@
   "tier": "B",
   "port": 12903,
   "extra_ports": [],
-  "compose": "batch9/cases/nextcloud-notes-1104/docker/compose.yml",
+  "compose": "cases/nextcloud-notes-1104/docker/compose.yml",
   "health": "http://127.0.0.1:12903/status.php",
   "buggy_apk": {
-    "url": null,
-    "size_bytes": null,
+    "url": "https://f-droid.org/archive/it.niedermann.owncloud.notes_3002002.apk",
+    "size_bytes": 7148488,
     "version": "3.2.2"
   },
   "fixed_apk": {
-    "url": null,
-    "size_bytes": null,
+    "url": "https://f-droid.org/archive/it.niedermann.owncloud.notes_3004001.apk",
+    "size_bytes": 7034112,
     "version": "3.4.1"
   },
-  "app_script": "batch9/harness/prove_nextcloudnotes1104.py",
-  "web_script": "batch9/harness/website_nextcloudnotes1104.py",
+  "app_script": "harness/prove_nextcloudnotes1104.py",
+  "web_script": "harness/website_nextcloudnotes1104.py",
   "wrong": {
     "title": "2021-03-24 Example note title"
   },
@@ -24,5 +24,13 @@
     "title": "2021-03-24 - Example note title"
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "FLAG: exact archive asset URLs unresolved (url null); Files SSO companion via COMPANION_APK; Notes 3.6.4 occ-verify gate."
+  "note": "FLAG: exact archive asset URLs unresolved (url null); Files SSO companion via COMPANION_APK; Notes 3.6.4 occ-verify gate.",
+  "companion_apk": {
+    "name": "Nextcloud Files",
+    "url": "https://github.com/nextcloud/android/releases/download/stable-3.10.1/nextcloud-30100190.apk",
+    "size_bytes": 16454013,
+    "version": "3.10.1",
+    "env": "COMPANION_APK",
+    "note": "51294* Files-not-installed dialog: no companion was pinned. 3.10.1 pin copied from cases/nextcloud-5416/case.json buggy_apk (same URL/size); era mismatch vs server app must be recorded, SSO companion only, not the case APK pair."
+  }
 }

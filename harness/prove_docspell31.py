@@ -42,8 +42,10 @@ def auth_client():
 def seed():
     c = client()
     if not _login(c):
-        code, d = c.json("POST", "/api/v1/open/signup",
-                         {"collective": "parity", "user": "parity",
+        # 51294149946: /open/signup 404. Verified route is
+        # POST /api/v1/open/signup/register {collectiveName, login}.
+        code, d = c.json("POST", "/api/v1/open/signup/register",
+                         {"collectiveName": "parity", "login": "parity",
                           "password": PASS})
         print("docspell signup", code, str(d)[:300], flush=True)
         if not _login(c):

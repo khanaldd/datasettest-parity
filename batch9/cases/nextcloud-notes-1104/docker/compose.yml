@@ -11,6 +11,11 @@ services:
       NEXTCLOUD_ADMIN_USER: ${NC_ADMIN_USER:-parityadmin}
       NEXTCLOUD_ADMIN_PASSWORD: "${PARITY_PASS:-parity-madeup-pass-123}"
       NEXTCLOUD_TRUSTED_DOMAINS: "127.0.0.1 10.0.2.2"
+      # 51294*: without a DB env the entrypoint never auto-
+      # installs, trusted domains are not applied, and the app
+      # via 10.0.2.2 gets HTTP 400 (talk-5420). SQLite + admin
+      # env makes first boot install with trusted domains.
+      SQLITE_DATABASE: nextcloud
     volumes:
       - nc-data:/var/www/html
 volumes:

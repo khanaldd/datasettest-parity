@@ -36,6 +36,15 @@ jobs:
       - name: Start server (pinned compose)
         run: |
           mkdir -p evidence
+          # 51294209687 immich-8670: GHCR pull died toomanyrequests
+          # before any container started. Pull separately with
+          # backoff so a registry rate limit is not an app failure.
+          for attempt in 1 2 3; do
+            if docker compose -f "${{ steps.cfg.outputs.compose }}" pull; then break; fi
+            echo "compose pull attempt $attempt failed; backing off"
+            if [ "$attempt" = 3 ]; then echo "::error::compose pull failed after 3 attempts"; exit 1; fi
+            sleep $((attempt * 30))
+          done
           docker compose -f "${{ steps.cfg.outputs.compose }}" up -d
           # Fail fast with logs if a container exits (capy/vicu/openhab
           # 51289*: exited(1) at once, harness then burned 300-600s in

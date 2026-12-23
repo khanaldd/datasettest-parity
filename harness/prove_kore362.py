@@ -81,11 +81,41 @@ def do_task(tag, second=False):
     tap_any([], ["Play"], tag + "-play")
     time.sleep(4); dump(tag + "-after-save")
 
+def kore_setup(tag):
+    # 51294091389: generic setup typed the full URL as server address;
+    # Kore manual config wants name/address/port/user/pass separately.
+    r = dump(tag + "-kore0"); print("KORE SETUP UI", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag)
+    for lab in ("Add manually", "Manual configuration", "Configure manually",
+                "Add server", "Next"):
+        if exact_nodes(r, lab) and not [n for n in nodes(r)
+                                        if "EditText" in n.get("class", "")]:
+            try_tap([], [lab], tag + "-entry"); time.sleep(2)
+            r = dump(tag + "-kore-entry"); print("KORE ENTRY UI", texts(r), flush=True)
+            break
+    set_field([], ["Media center name", "Name"], "Parity", tag + "-name")
+    set_field([], ["Address"], "10.0.2.2", tag + "-address")
+    set_field([], ["Port"], str(PORT), tag + "-port")
+    set_field([], ["Username"], "kodi", tag + "-user")
+    set_field([], ["Password"], "kodi", tag + "-pass")
+    hide_kb(); dump(tag + "-kore-filled")
+    tap_any(["next"], ["TEST", "Test"], tag + "-test")
+    time.sleep(6); r = dump(tag + "-kore-tested")
+    print("KORE TESTED UI", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag)
+    flat = " ".join((n.get("text") or "") for n in nodes(r))
+    if "Media center name" in flat and ("TEST" in flat or "Test" in flat):
+        raise RuntimeError(f"setup gate: Kore still on manual configuration after TEST ui={texts(r)}")
+    for lab in ("Finish", "Done", "Save", "Next", "Continue", "OK"):
+        if exact_nodes(r, lab):
+            try_tap([], [lab], tag + "-finish"); time.sleep(3); break
+    r = dump(tag + "-kore-ready"); print("KORE READY UI", texts(r), flush=True)
+
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, "org.xbmc.kore")
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL, user="kodi", password="kodi")
+    kore_setup(tag)
     time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(2)
     after = get(); print(tag, "after", after, flush=True)

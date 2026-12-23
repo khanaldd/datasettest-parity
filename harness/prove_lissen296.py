@@ -178,18 +178,36 @@ def setup_account(tag):
             return
     raise RuntimeError(f"lissen still on Connect-to-server ui={texts(r)}")
 
+def _mark_finished(tag, title):
+    long_press_text(title, tag + "-lp-" + title.replace(" ", "-"))
+    time.sleep(2); r = dump(tag + "-menu-" + title.replace(" ", "-"))
+    print("EPISODE MENU", title, texts(r), flush=True)
+    for lab in ("Mark as finished", "Mark finished", "Finished", "Complete"):
+        if exact_nodes(r, lab):
+            try_tap([], [lab], tag + "-mark-" + title.replace(" ", "-"))
+            time.sleep(2); dump(tag + "-marked-" + title.replace(" ", "-"))
+            return
+    raise RuntimeError(f"task gate: no mark-as-finished affordance for {title} "
+                       f"(long-press menu explore-lock) ui={texts(r)}")
+
 def do_task(tag, second=False):
-    for n, (kind, labels) in enumerate(STEPS):
-        name = f"{tag}-step{n}-{kind}"
-        if kind == "tap":
-            if second and n == 0:
-                swipe("up", name + "-alt-scroll")
-            tap_any([], labels, name); time.sleep(2); dump(name + "-after")
-        elif kind == "save":
-            dump(tag + "-before-save")
-            try_tap(["save", "done", "confirm"],
-                    ["Save", "Done", "Confirm", "Add", "OK", "Back"], name)
-            time.sleep(3); dump(tag + "-after-save")
+    # 51294132979: step0 tapped "Podcasts", substring-matched library
+    # title "Parity Podcasts" and opened the library picker sheet;
+    # step1 then matched the sheet row. Start from the exact item.
+    tap_any([], ["Parity Podcast"], tag + "-open-podcast")
+    time.sleep(3); r = dump(tag + "-episodes")
+    print("EPISODES UI", texts(r), flush=True)
+    for i in (4, 3, 2, 1):  # four newest episodes finished
+        _mark_finished(tag, f"Parity Episode {i}")
+        r = dump(tag + f"-episodes-after-{i}")
+        print("EPISODES UI after", i, texts(r), flush=True)
+    back(); time.sleep(3); dump(tag + "-back-to-library")
+    dump(tag + "-before-save")
+    tap_any([], ["Parity Podcast"], tag + "-reopen-podcast")  # BUG STEP
+    time.sleep(3); r = dump(tag + "-reopened")
+    print("REOPENED UI", texts(r), flush=True)
+    try_tap([], ["Parity Episode 4"], tag + "-open-latest")
+    time.sleep(3); dump(tag + "-after-save")
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:800], flush=True)

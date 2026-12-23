@@ -24,5 +24,7 @@
     "title": "Example Domain"
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "FLAG: exact GitHub asset URLs unresolved (url null, asset names in apk txt); Firefox companion via COMPANION_APK + example.com egress gates."
+  "note": "FLAG: exact GitHub asset URLs unresolved (url null, asset names in apk txt); Firefox companion via COMPANION_APK + example.com egress gates.",
+  "companion_apk_env": "COMPANION_APK",
+  "companion_note": "Firefox companion required for share flow; exact x86_64 APK URL/size NOT verified, do not guess. Harness raises companion gate until pinned."
 }

@@ -15,6 +15,24 @@ _c, _token = None, None
 def csrf(html):
     m = re.search(r'name="_token"[^>]*value="([^"]+)"', html) or re.search(r'csrf-token" content="([^"]+)"', html)
     return m.group(1) if m else ""
+def _ensure_passport_client():
+    # 51294343398: POST /oauth/personal-access-tokens 500 "Personal
+    # access client not found". Create it in the compose container;
+    # stdout suppressed (artisan may print the client secret).
+    import subprocess
+    compose = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                           "..", "cases", "waterfly-779", "docker",
+                           "compose.yml")
+    for args in (["php", "artisan", "passport:keys", "--no-interaction"],
+                 ["php", "artisan", "passport:client", "--personal",
+                  "--no-interaction"]):
+        try:
+            r = subprocess.run(["docker", "compose", "-f", compose,
+                                "exec", "-T", "app"] + args,
+                               capture_output=True, text=True, timeout=180)
+            print("passport setup", args[2], "rc", r.returncode, flush=True)
+        except Exception as e:
+            print("passport setup", args[2], "ERR", repr(e), flush=True)
 def client():
     global _c, _token
     if _c: return _c
@@ -25,13 +43,23 @@ def client():
     code, html = c.req("GET", "/login")
     c.req("POST", "/login", {"_token": csrf(html), "email": EMAIL, "password": PASS}, form=True)
     code, html = c.req("GET", "/profile"); tok = csrf(html)
-    for path, body in [("/oauth/personal-access-tokens", {"name": "parity", "scopes": []}), ("/api/v1/oauth/personal-access-tokens", {"name": "parity"})]:
-        code, d = c.json("POST", path, body, {"X-CSRF-TOKEN": tok, "Accept": "application/json"})
-        if isinstance(d, dict):
-            _token = d.get("accessToken") or d.get("access_token") or (d.get("data") or {}).get("accessToken")
-        print("pat try", path, code, "ok" if _token else str(d)[:200], flush=True)
-        if _token: break
-    if not _token: raise RuntimeError("PAT gate (explore-lock profile/OAuth DOM); no UI-only proof")
+    def _try_pat(tok):
+        global _token
+        for path, body in [("/oauth/personal-access-tokens", {"name": "parity", "scopes": []}), ("/api/v1/oauth/personal-access-tokens", {"name": "parity"})]:
+            code, d = c.json("POST", path, body, {"X-CSRF-TOKEN": tok, "Accept": "application/json"})
+            if isinstance(d, dict):
+                nested = d.get("token") if isinstance(d.get("token"), dict) else {}
+                _token = d.get("accessToken") or d.get("access_token") or nested.get("access_token") or _token
+            print("pat try", path, code, "ok" if _token else str(d)[:200], flush=True)
+            if _token:
+                break
+    _try_pat(tok)
+    if not _token:
+        _ensure_passport_client()
+        code, html = c.req("GET", "/profile"); tok = csrf(html)
+        _try_pat(tok)
+    if not _token:
+        raise RuntimeError("PAT gate after passport:client --personal (51294343398); no UI-only proof")
     _c = Client(BASE); _c.headers["Authorization"] = "Bearer " + _token; _c.headers["Accept"] = "application/json"
     return _c
 def ensure(c, path, payload):

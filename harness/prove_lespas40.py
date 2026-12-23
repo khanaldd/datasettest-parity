@@ -24,6 +24,46 @@ def get():
         code, txt = dav(cu,"PROPFIND",_davroot(cu)+folder+"/",b"<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:getetag/></d:prop></d:propfind>",depth=1)
         out[folder] = {"code": code, "hrefs": hrefs(txt)}
     print("lespas40 folders", out, flush=True); return out
+def lespas_setup(tag):
+    # 51294259612: welcome host field carries an https:// prefix
+    # ("Touch prefix to toggle unsecure HTTP"); generic setup typed
+    # the full http:// URL into it and no advance button existed.
+    r = dump(tag + "-lespas0"); print("LESPAS SETUP UI", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag)
+    for lab in ("https://", "https"):
+        if exact_nodes(r, lab) or find(r, substr=lab):
+            try_tap([], [lab], tag + "-prefix-toggle"); time.sleep(1.5); break
+    r = dump(tag + "-lespas-prefix"); print("LESPAS PREFIX UI", texts(r), flush=True)
+    set_field(["host", "server", "url"], ["Host", "Server", "Address"],
+              f"10.0.2.2:{PORT}", tag + "-host")
+    r = dump(tag + "-lespas-host"); print("LESPAS HOST UI", texts(r), flush=True)
+    flat = " ".join((n.get("text") or "") for n in nodes(r))
+    if "https://10.0.2.2" in flat or "http://http" in flat:
+        raise RuntimeError(f"lespas setup gate: scheme duplication/prefix not toggled ui={texts(r)}")
+    hide_kb()
+    if not try_tap([], ["Next", "Continue", "Connect", "Log in", "Login"], tag + "-host-next"):
+        adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+    time.sleep(5)
+    # Nextcloud WebView login/grant chain
+    for step in range(8):
+        r = dump(f"{tag}-lespas-login{step}"); r = dismiss_dialogs(r, tag)
+        print("LESPAS LOGIN UI", step, texts(r), flush=True)
+        if exact_nodes(r, "Grant access"):
+            try_tap([], ["Grant access"], tag + "-grant"); time.sleep(4); continue
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        if len(edits) >= 2 or exact_nodes(r, "Password"):
+            set_field(["username", "user"], ["Username", "User name"], USER, tag + "-user")
+            set_field(["password"], ["Password"], PASS, tag + "-pass")
+            hide_kb()
+            try_tap([], ["Log in", "Login"], tag + "-login-submit")
+            time.sleep(6); continue
+        if exact_nodes(r, "Log in") or exact_nodes(r, "Login"):
+            try_tap([], ["Log in", "Login"], tag + "-login-entry")
+            time.sleep(5); continue
+        if not texts(r):
+            time.sleep(5); continue
+        break
+    r = dump(tag + "-lespas-ready"); print("LESPAS READY UI", texts(r), flush=True)
 def do_task(tag, second=False):
     try_tap([], ["Remote albums", "Albums", "Remote"], tag+"-remote"); time.sleep(3); dump(tag+"-albums")
     try_tap(["menu","more"], ["Show hidden albums", "Show hidden", "Hidden albums", "More options"], tag+"-show-hidden"); time.sleep(2); dump(tag+"-hidden-shown")
@@ -37,7 +77,7 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:900], flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL)
+    lespas_setup(tag)
     time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", str(after)[:900], flush=True)

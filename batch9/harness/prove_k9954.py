@@ -35,8 +35,19 @@ def mail_setup(tag, second=False):
 import imaplib, base64
 SUBJ = "Parity draft 954"
 def _imap():
-    m = imaplib.IMAP4("127.0.0.1", PORT)
-    m.login(USER, PASS); return m
+    # 51294232640/51294225063: raw IMAP4.abort EOF (wrong container
+    # port 143 vs dovecot 2.4 listener 31143). Retry with greeting
+    # evidence and a named gate instead of a bare EOF.
+    last = None
+    for i in range(12):
+        try:
+            m = imaplib.IMAP4("127.0.0.1", PORT, timeout=10)
+            print("imap greeting", m.welcome, flush=True)
+            m.login(USER, PASS); return m
+        except Exception as e:
+            last = e; print("imap try", i, "ERR", repr(e), flush=True)
+            time.sleep(5)
+    raise RuntimeError(f"imap seed gate: no login on 127.0.0.1:{PORT} after retries: {last!r} (dovecot listener 31143 / USER_PASSWORD, see compose)")
 def seed():
     m = _imap()
     for box in ["INBOX", "Drafts", "Sent"]:

@@ -44,7 +44,7 @@ def ensure_admin():
     # verify via /users/me, and only fall back to user-create if
     # claim is not routed (404/405, older Komga).
     for i in range(30):
-        code, d = req("GET", "/api/v1/users/me")
+        code, d = req("GET", "/api/v2/users/me")
         print("komga me", code, str(d)[:300], flush=True)
         if code == 200:
             return
@@ -53,7 +53,7 @@ def ensure_admin():
                                "X-Komga-Password": PASS})
         print("claim try /api/v1/claim (headers)", code, str(d)[:300], flush=True)
         if code in (200, 201, 204):
-            code, d = req("GET", "/api/v1/users/me")
+            code, d = req("GET", "/api/v2/users/me")
             print("komga me after claim", code, str(d)[:300], flush=True)
             if code == 200:
                 return

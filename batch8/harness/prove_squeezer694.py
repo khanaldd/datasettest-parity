@@ -58,11 +58,31 @@ def do_task(tag, second=False):
     tap_any([], ["OK", "Save", "Done", "Set"], tag + "-ok")
     time.sleep(3); dump(tag + "-after-save")
 
+def squeezer_setup(tag):
+    # 51294083700: generic setup typed full URL ("Please enter a valid
+    # address") and filled parity credentials though LMS auth is off.
+    r = dump(tag + "-sq0"); print("SQUEEZER SETUP UI", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag)
+    set_field(["server", "address", "host"],
+              ["Name or IP address of server", "Server address", "Address",
+               "Server"], f"10.0.2.2:{PORT}", tag + "-server")
+    # username/password intentionally left blank (no LMS auth configured)
+    hide_kb(); dump(tag + "-sq-filled")
+    tap_any(["connect"], ["CONNECT", "Connect"], tag + "-connect")
+    time.sleep(6); r = dump(tag + "-sq-connected")
+    print("SQUEEZER CONNECTED UI", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag)
+    flat = " ".join((n.get("text") or "") for n in nodes(r))
+    if "valid address" in flat:
+        raise RuntimeError(f"setup gate: Squeezer rejected host:port address ui={texts(r)}")
+    if "Disconnected" in flat and "Name or IP" in flat:
+        raise RuntimeError(f"setup gate: Squeezer still disconnected on server screen ui={texts(r)}")
+
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, "uk.org.ngo.squeezer")
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL); time.sleep(5); dump(tag + "-ready")
+    squeezer_setup(tag); time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(3)
     after = get(before["playerid"]); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}

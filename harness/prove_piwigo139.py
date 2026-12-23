@@ -11,13 +11,34 @@ PORT, PKG = 12915, "com.piwigo.piwigo_ng"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 
 _client = None
+def _login(c):
+    code, out = c.req("POST", "/ws.php?format=json", {"method": "pwg.session.login", "username": USER, "password": PASS}, form=True)
+    ok = '"stat":"ok"' in out.replace(" ", "") or '"stat": "ok"' in out
+    print("piwigo login", code, "ok" if ok else str(out)[:300], flush=True)
+    return ok
+def _install(c):
+    # 51294318982/51294326482: server sat on the web installer, every
+    # ws.php call returned installer HTML. DB password is PARITY_PASS
+    # (compose MYSQL_PASSWORD=${PARITY_PASS:-...}); admin = parity/PASS.
+    form = {"language": "en_UK", "dbhost": "db", "dbuser": "piwigo",
+            "dbpasswd": PASS, "dbname": "piwigo", "prefix": "piwigo_",
+            "admin_name": USER, "admin_pass1": PASS, "admin_pass2": PASS,
+            "admin_mail": "parity@example.invalid",
+            "install": "Start installation"}
+    code, out = c.req("POST", "/install.php?language=en_UK", form, form=True)
+    print("piwigo installer", code, str(out)[:400], flush=True)
+def ws_post(c, method, **kw):
+    body = {"method": method}; body.update(kw)
+    code, d = c.json("POST", "/ws.php?format=json", body, form=True)
+    print("ws POST", method, code, str(d)[:500], flush=True); return d
 def client():
     global _client
     if _client: return _client
     c = Client(BASE); wait_health(c, "/", want=(200,302,401,403))
-    code, out = c.req("POST", "/ws.php?format=json", {"method": "pwg.session.login", "username": USER, "password": PASS}, form=True)
-    print("piwigo login", code, str(out)[:300], flush=True)
-    print("SEED GATE: Piwigo web installer vs db + made-up admin first (explore); plugin-free for 139, metadata setting ON for 166", flush=True)
+    if not _login(c):
+        _install(c)
+        if not _login(c):
+            raise RuntimeError("seed gate: Piwigo installer/login still failing; do not launch app against uninstalled server")
     _client = c; return c
 def ws(c, method, **kw):
     q = "&".join([f"method={method}"] + [f"{k}={v}" for k, v in kw.items()])
@@ -25,8 +46,16 @@ def ws(c, method, **kw):
     print("ws", method, code, str(d)[:700], flush=True); return d
 def seed():
     c = client()
-    print("categories", str(ws(c, "pwg.categories.getList"))[:500], flush=True)
-    print("tags", str(ws(c, "pwg.tags.getList"))[:500], flush=True)
+    cats = ws(c, "pwg.categories.getList")
+    cat_rows = (((cats.get("result") or {}).get("categories")) if isinstance(cats, dict) else None) or []
+    if not any(isinstance(r, dict) and r.get("name") == "Parity Album" for r in cat_rows):
+        ws_post(c, "pwg.categories.add", name="Parity Album")
+    tags = ws(c, "pwg.tags.getList")
+    tag_rows = (((tags.get("result") or {}).get("tags")) if isinstance(tags, dict) else None) or []
+    have = {r.get("name") for r in tag_rows if isinstance(r, dict)}
+    for t in ("parity-tag-1", "parity-tag-2", "parity-tag-3"):
+        if t not in have:
+            ws_post(c, "pwg.tags.add", name=t)
     # delete prior Parity images (method/ids explore-lock, raw printed)
     d = ws(c, "pwg.images.search", query="Parity")
     return get()

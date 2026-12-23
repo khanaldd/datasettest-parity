@@ -3,7 +3,7 @@
   "tier": "B",
   "port": 12803,
   "extra_ports": [],
-  "compose": "batch8/cases/jellyfin-565/docker/compose.yml",
+  "compose": "cases/jellyfin-565/docker/compose.yml",
   "health": "http://127.0.0.1:12803/",
   "buggy_apk": {
     "url": "https://github.com/jellyfin/jellyfin-android/releases/download/v2.4.4/jellyfin-android-v2.4.4-libre-release.apk",
@@ -15,8 +15,8 @@
     "size_bytes": 19512913,
     "version": "2.5.0 libre"
   },
-  "app_script": "batch8/harness/prove_jellyfin565.py",
-  "web_script": "batch8/harness/website_jellyfin565.py",
+  "app_script": "harness/prove_jellyfin565.py",
+  "web_script": "harness/website_jellyfin565.py",
   "wrong": {
     "resume_ms": "~660951 (sum 5min+6min)"
   },
@@ -25,5 +25,6 @@
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
   "note": "Libre-release asset URLs resolved by official naming pattern jellyfin-android-v<ver>-libre-release.apk (evidenced v2.5.2); CI size verify vs pinned 7662424/19512913 confirms or rejects. HARD gate: subtitle-bearing fixture (without subtitles 2.4.4 already has PR566). MPV companion 2022-07-30 x86_64 17641685B via COMPANION_APK (URL still unpinned).",
-  "companion_apk_env": "COMPANION_APK"
+  "companion_apk_env": "COMPANION_APK",
+  "companion_note": "MPV 2022-07-30 x86_64 companion required; package is.xyz.mpv, versionCode 4029, size 17641685 bytes corroborated, exact official asset URL NOT verified, do not guess. Harness companion gate fires until pinned."
 }

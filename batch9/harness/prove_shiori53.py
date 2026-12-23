@@ -32,12 +32,14 @@ def client():
         if _token and user == USER: break
         if _token and user == "shiori":
             h = {"X-Session-Id": _session or "", "Authorization": "Bearer " + _token}
-            print("create parity account", c.json("POST", "/api/accounts", {"username": USER, "password": PASS, "owner": 0}, h)[0], flush=True)
+            # 51294336132: legacy /api/accounts returned HTML 200 and
+            # created nothing. v1 route + owner boolean + Bearer.
+            print("create parity account", c.json("POST", "/api/v1/accounts", {"username": USER, "password": PASS, "owner": True}, h)[0], flush=True)
             code, d = c.json("POST", "/api/v1/auth/login", {"username": USER, "password": PASS, "remember_me": True})
             _token = _extract(d, ("token","access_token","jwt")); _session = _extract(d, ("session","sessionId"))
             print("parity login", code, "token" if _token else str(d)[:240], flush=True)
     if _token: c.headers["Authorization"] = "Bearer " + _token  # memory only
-    else: print("SEED GATE: Shiori account creation route in explore; no UI-only proof", flush=True)
+    else: raise RuntimeError("seed gate: parity login still failing after v1 account create (51294336132); do not launch app into HTTP 400 dialog")
     _client = c; return c
 def _bookmarks(c):
     for path in ["/api/v1/bookmarks", "/api/bookmarks"]:
@@ -65,7 +67,7 @@ def do_task(tag, second=False):
     if comp:
         install_discover(comp, tag+"-firefox", "org.mozilla.firefox")
     else:
-        print("COMPANION GATE: COMPANION_APK (Firefox) not set; share source missing", flush=True)
+        raise RuntimeError("companion gate: COMPANION_APK (Firefox) not pinned/set; share source missing, exact x86_64 APK URL/size unverified")
     launch("org.mozilla.firefox", tag+"-ff"); time.sleep(4); dump(tag+"-ff-home")
     set_field(["url","address","search"], ["Search or enter address", "Address"], URL, tag+"-ff-url")
     adb("shell","input","keyevent","KEYCODE_ENTER"); time.sleep(8); dump(tag+"-ff-page")

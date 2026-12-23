@@ -42,7 +42,9 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:900], flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
-    companion_login(tag, PORT); launch(pkg, tag+"-notes")
+    if not companion_login(tag, PORT):
+        raise RuntimeError("companion gate: Nextcloud Files companion missing (51294294699 Files-not-installed dialog); pin companion_apk in case.json and push workflow+harness+cases together")
+    launch(pkg, tag+"-notes")
     time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", str(after)[:900], flush=True)

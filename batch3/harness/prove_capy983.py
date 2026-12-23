@@ -24,7 +24,83 @@ def client():
     _c = c
     return c
 
+
+def _form_fields(html):
+    """Parse first form: action + {name: value} for inputs (names only
+    are ever printed; values stay in memory)."""
+    import re as _re
+    m = _re.search(r'<form[^>]*action="([^"]*)"', html)
+    action = m.group(1) if m else ""
+    fields = {}
+    for tag in _re.findall(r"<input[^>]*>", html):
+        nm = _re.search(r'name="([^"]+)"', tag)
+        if not nm:
+            continue
+        if 'type="checkbox"' in tag and "checked" not in tag:
+            continue
+        vm = _re.search(r'value="([^"]*)"', tag)
+        fields[nm.group(1)] = vm.group(1) if vm else ""
+    return action, fields
+
+def _quiet_post(c, path, form):
+    """POST form without printing the body (ClientLogin returns Auth=)."""
+    import urllib.request, urllib.parse, urllib.error
+    data = urllib.parse.urlencode(form).encode()
+    req = urllib.request.Request(c.base + path, method="POST", data=data,
+        headers={"Content-Type": "application/x-www-form-urlencoded"})
+    try:
+        with c.opener.open(req, timeout=30) as resp:
+            return resp.status, resp.read().decode("utf-8", "ignore")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode("utf-8", "ignore")
+
+def enable_google_reader():
+    # 51294174980: Capy Reader-API login 401. Miniflux Google Reader
+    # integration is OFF by default with separate credentials; enable
+    # it for the made-up user via the web integrations form (field
+    # names parsed from the page, not guessed), then verify ClientLogin.
+    c = Client(BASE); wait_health(c, "/healthcheck", want=(200,))
+    code, html = c.req("GET", "/")
+    action, fields = _form_fields(html)
+    for k in list(fields):
+        if "user" in k.lower():
+            fields[k] = USER
+        elif "pass" in k.lower():
+            fields[k] = PASS
+    code, _ = _quiet_post(c, action or "/login", fields)
+    print("miniflux web login", code, "fields", sorted(fields), flush=True)
+    code, html = c.req("GET", "/settings/integrations")
+    action, fields = _form_fields(html)
+    gr = [k for k in fields if "google" in k.lower()]
+    print("integrations form", code, "action", action,
+          "google fields", gr, flush=True)
+    if not gr:
+        # unchecked checkbox inputs were skipped above; rescan raw names
+        import re as _re
+        names = _re.findall(r'<input[^>]*name="([^"]*google[^"]*)"', html, _re.I)
+        print("google input names (raw)", names, flush=True)
+        gr = names
+    for k in gr:
+        lk = k.lower()
+        if "enabl" in lk:
+            fields[k] = "1"
+        elif "user" in lk:
+            fields[k] = USER
+        elif "pass" in lk:
+            fields[k] = PASS
+    if gr:
+        code, _ = _quiet_post(c, action or "/integration/update", fields)
+        print("integrations update", code, flush=True)
+    code, body = _quiet_post(c, "/accounts/ClientLogin",
+                             {"Email": USER, "Passwd": PASS})
+    print("google reader ClientLogin", code, "Auth=" in body, flush=True)
+    if code != 200 or "Auth=" not in body:
+        raise RuntimeError("seed gate: Miniflux Google Reader integration "
+                           "not enabled/verified (51294174980 Capy 401); "
+                           "do not launch app into Reader login failure")
+
 def seed():
+    enable_google_reader()
     c = client()
     code, feeds = c.json("GET", "/v1/feeds")
     for f in feeds if isinstance(feeds, list) else []:
@@ -91,6 +167,10 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag); setup_server_login(tag, APP_URL)
+    time.sleep(3); r = dump(tag + "-ready"); print("READY UI", texts(r), flush=True)
+    flat = " ".join((n.get("text") or "") for n in nodes(r))
+    if "401" in flat or "Failed with status" in flat:
+        raise RuntimeError(f"setup gate: Capy login failed, not tapping drawer/category on login screen ui={texts(r)}")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
