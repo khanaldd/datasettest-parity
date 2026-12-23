@@ -110,6 +110,15 @@ def tasks_setup(tag):
     print("TASKS READY UI", texts(r), flush=True)
 
 def do_task(tag, second=False):
+    # after account save we are in Settings; back to main, open drawer.
+    for i in range(3):
+        r = dump(tag + f"-nav{i}"); print("TASKS NAV", texts(r), flush=True)
+        if exact_nodes(r, "List 1") or exact_nodes(r, "Parity parent"):
+            break
+        if exact_nodes(r, "Settings"):
+            adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(2); continue
+        adb("shell", "input", "tap", "75", "2260"); time.sleep(2)
+    time.sleep(3); dump(tag + "-nav-end")  # allow sync
     for n, (kind, labels) in enumerate(STEPS):
         name = f"{tag}-step{n}-{kind}"
         if kind == "tap":
