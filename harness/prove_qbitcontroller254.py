@@ -268,7 +268,7 @@ def do_task(tag, second=False):
     else:
         fields(); selects()
     # Apply to seeded feed checkbox.
-    r = scroll_to("ParityFeed", tag + "-feed-scroll")
+    hide_kb(); r = scroll_to("ParityFeed", tag + "-feed-scroll", tries=12)
     print("FEED UI", texts(r), flush=True)
     try:
         toggle_near("ParityFeed", True, tag + "-feed")
