@@ -22,12 +22,13 @@ def client():
     return c
 
 EMAIL = f"{USER}@example.com"
+KPASS = "Parity-madeup-pass-123"
 def token():
     global _token
     if _token: return _token
     c = client()
-    for path, body in [("/api/auth/register", {"email": EMAIL, "password": PASS, "displayName": USER}),
-                       ("/api/auth/login", {"email": EMAIL, "password": PASS})]:
+    for path, body in [("/api/auth/register", {"email": EMAIL, "password": KPASS, "displayName": USER}),
+                       ("/api/auth/login", {"email": EMAIL, "password": KPASS})]:
         code, out = c.json("POST", path, body)
         print("auth attempt", path, code, list(out) if isinstance(out, dict) else type(out), flush=True)
         if isinstance(out, dict):
@@ -104,7 +105,7 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, "")
     launch(pkg, tag)
-    dismiss_anr(tag); setup_server_login(tag, APP_URL, user=EMAIL); time.sleep(5); dump(tag + "-ready")
+    dismiss_anr(tag); setup_server_login(tag, APP_URL, user=EMAIL, password=KPASS); time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
