@@ -146,7 +146,17 @@ def click_scope(pg, label, tag):
                         f"(Calendar 5.5.24 pin; see DOM/editor dumps)")
     SCOPE_SEEN.append(label)
     c = [x for x in cands if x["rx"] >= 320] or cands
+    print("SCOPE clicking", tag, label, c[-1], flush=True)
     pg.mouse.click(c[-1]["x"], c[-1]["y"])
+    print("SCOPE clicked", tag, label, flush=True)
+    if "all future" in label:
+        # NC Calendar 5.5.24 page main thread hangs after this click
+        # (runs 51431414901/51438796523 stuck >20min in dump_dom
+        # evaluate). Do not touch page again; CalDAV poll decides.
+        import time as _t; _t.sleep(8)
+        print("SCOPE all-future: skipping page dumps (hang), "
+              "server poll decides", flush=True)
+        return
     pg.wait_for_timeout(3500)
     dump_dom(pg, tag + "-scope-clicked")
     close_wizard(pg, tag + "-wizard")
