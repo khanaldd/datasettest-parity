@@ -10,10 +10,13 @@ from nc_common import nc_client, ensure_user, enable_app, dav, hrefs, companion_
 PORT, PKG = 12901, "site.leos.apps.lespas"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 
-def _davroot(c): return f"/remote.php/dav/files/{USER}/"
+def _davroot(c): return f"/remote.php/dav/files/{USER}/lespas/"  # app root (docker log 51307502030)
 def seed():
     c = nc_client(PORT, "parityadmin"); ensure_user(c, USER); cu = nc_client(PORT)
-    for folder, fn, body in [(".ParityTrip","photo-A.jpg",b"PARITY-PHOTO-A-40"),("ParityTrip","photo-B.jpg",b"PARITY-PHOTO-B-40")]:
+    print("mkcol lespas", dav(cu,"MKCOL",f"/remote.php/dav/files/{USER}/lespas/")[0], flush=True)
+    import base64 as _b64
+    _jpg = _b64.b64decode("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==")
+    for folder, fn, body in [(".ParityTrip","photo-A.jpg",_jpg+b"PARITY-A"),("ParityTrip","photo-B.jpg",_jpg+b"PARITY-B")]:
         print("mkcol", folder, dav(cu,"MKCOL",_davroot(cu)+folder+"/")[0], flush=True)
         print("put", fn, dav(cu,"PUT",_davroot(cu)+folder+"/"+fn,body,ctype="image/jpeg")[0], flush=True)
     print("SEED GATE: LesPas remote root may differ (explore: record root in app, re-seed there if PROPFIND/app disagree)", flush=True)
