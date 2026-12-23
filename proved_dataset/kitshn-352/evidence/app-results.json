@@ -1,0 +1,86 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "shopping_entries": []
+    },
+    "after": {
+      "shopping_entries_include": [
+        "salt",
+        "water"
+      ]
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "shopping_entries": []
+    },
+    "after": {
+      "shopping_entries_include": [
+        "salt",
+        "water"
+      ]
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "shopping_entries": []
+    },
+    "after": {
+      "shopping_entries_include": [
+        "salt",
+        "water"
+      ]
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "shopping_entries": []
+    },
+    "after": {
+      "shopping_entries_exclude": [
+        "salt",
+        "water"
+      ]
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "shopping_entries": []
+    },
+    "after": {
+      "shopping_entries_exclude": [
+        "salt",
+        "water"
+      ]
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "shopping_entries": []
+    },
+    "after": {
+      "shopping_entries_exclude": [
+        "salt",
+        "water"
+      ]
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "shopping_entries": []
+    },
+    "after": {
+      "shopping_entries_include": [
+        "salt",
+        "water"
+      ]
+    }
+  }
+]
