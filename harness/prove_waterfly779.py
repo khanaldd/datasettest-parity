@@ -160,6 +160,11 @@ def do_task(tag, second=False):
                         or ((n.get("text") or "").strip() == val and "EditText" not in n.get("class", ""))]
             scands = _desc_cands(r)
             if not scands:
+                adb("shell","input","keyevent","KEYCODE_DEL"); time.sleep(2.5)
+                r = dump(tag+"-"+lab.lower().replace(" ","-")+"-suggest-del")
+                print("WATERFLY SUGGEST DEL", lab, texts(r), flush=True)
+                scands = _desc_cands(r)
+            if not scands:
                 x, y = center(edits[idx]); adb("shell","input","tap",str(x),str(y+170)); time.sleep(1.5)
                 r = dump(tag+"-"+lab.lower().replace(" ","-")+"-suggest2")
                 print("WATERFLY SUGGEST2", lab, texts(r), flush=True)
