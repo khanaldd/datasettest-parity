@@ -44,7 +44,7 @@ with sync_playwright() as p:
             .filter(i => i.offsetParent !== null);
           const info = ins.map(i => ({type:i.type, value:i.value,
             cls:i.className, ph:i.placeholder}));
-          const nums = ins.filter(i => /^\d{1,2}$/.test(i.value || ''));
+          const nums = ins.filter(i => /^\\d{1,2}$/.test(i.value || ''));
           if (nums.length >= 2) {
             const set = (el, v) => { el.focus(); el.value = v;
               el.dispatchEvent(new Event('input',{bubbles:true}));
