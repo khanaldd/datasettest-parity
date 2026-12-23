@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""jtx-1815 website: Tasks edit+move, CREATED preserved (LOCAL PREP ONLY, not run, NOT PROVEN)."""
-import os, sys
+"""jtx-1815 website: NC Tasks detail pane edit + collection-dropdown
+move parity-src->parity-dst, CREATED preserved. 51458345308 explore:
+pane shows Created 01/01/2020, collection dropdown, Notes tab, tags."""
+import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from prove_jtx1815 import seed, get, BASE, SRC, DST
 from common import USER, PASS
@@ -12,7 +14,6 @@ before = seed(); print("website before", before, flush=True)
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
     pg = b.new_page(viewport={"width": 1280, "height": 900})
-
     pg.goto(BASE + "/login", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
     dismiss_nc_wizard(pg, "wizard-login")
@@ -20,28 +21,54 @@ with sync_playwright() as p:
     pg.wait_for_timeout(5000); dismiss_nc_wizard(pg, "wizard-tasks")
     dump_dom(pg, "tasks")
     if MODE != "explore":
-        try_click(pg, [f"text={SRC}"], "src"); pg.wait_for_timeout(3000); dump_dom(pg, "src")
+        try_click(pg, [f"text={SRC}"], "src"); pg.wait_for_timeout(2500)
         click_any(pg, ["text=Parity seed task 1815"], "task")
         pg.wait_for_timeout(2500); dump_dom(pg, "task")
-        for pat, val in [("title|summary", "Parity moved task 1815"),
-                         ("description|note", "Updated description 1815"),
-                         ("due|date", "2027-01-15"), ("categor|tag", "parity")]:
-            try: fill_by_label(pg, pat, val, pat)
-            except Exception as e: print("fill miss", pat, e, flush=True)
-            pg.wait_for_timeout(800); dump_dom(pg, "filled")
-        select_by_option(pg, "High|^1$", "priority")
-        dump_dom(pg, "before-save-edits")
-        try_click(pg, ["button:has-text('Save')", "[aria-label*='close' i]"], "save-edits")
-        pg.wait_for_timeout(4000); dump_dom(pg, "after-save-edits")
-        # move: drag task onto DST calendar (explore-lock selectors)
-        dump_dom(pg, "before-save")
+        # title in detail pane (top right)
         try:
-            pg.drag_and_drop("text=Parity moved task 1815", f"text={DST}")
-        except Exception as e:
-            print("drag move miss (explore-lock)", e, flush=True)
-            try_click(pg, ["[aria-label*='more' i]", "[aria-label*='actions' i]"], "task-actions")
-            pg.wait_for_timeout(1500); dump_dom(pg, "task-actions")
-            try_click(pg, [f"text={DST}"], "move-dst")
-        pg.wait_for_timeout(5000); dump_dom(pg, "after-save")
+            pg.mouse.click(1050, 75); pg.wait_for_timeout(1200)
+            pg.keyboard.press("Control+A")
+            pg.keyboard.type("Parity moved task 1815")
+            pg.keyboard.press("Enter"); pg.wait_for_timeout(2000)
+        except Exception as e: print("title miss", e, flush=True)
+        dump_dom(pg, "title-edited")
+        # description via Notes tab
+        try:
+            click_any(pg, ["text=Notes"], "notes-tab"); pg.wait_for_timeout(1500)
+            dump_dom(pg, "notes")
+            ta = pg.locator("textarea").last
+            ta.click(); ta.fill("Updated description 1815")
+            pg.wait_for_timeout(2000)
+            click_any(pg, ["text=Details"], "details-tab"); pg.wait_for_timeout(1500)
+        except Exception as e: print("notes miss", e, flush=True)
+        # tags
+        try:
+            click_any(pg, ["text=Select tags"], "tags-open"); pg.wait_for_timeout(1500)
+            dump_dom(pg, "tags-open")
+            pg.keyboard.type("parity"); pg.wait_for_timeout(1500)
+            dump_dom(pg, "tags-typed")
+            try_click(pg, ["text=parity"], "tag-pick")
+            pg.keyboard.press("Enter"); pg.wait_for_timeout(2000)
+        except Exception as e: print("tags miss", e, flush=True)
+        # priority
+        try:
+            click_any(pg, ["text=Priority 5: medium"], "prio-open")
+            pg.wait_for_timeout(1500); dump_dom(pg, "prio-open")
+            try_click(pg, ["text=Priority 1: high", "text=1: high",
+                           "text=High"], "prio-pick")
+            pg.wait_for_timeout(2000)
+        except Exception as e: print("prio miss", e, flush=True)
+        dump_dom(pg, "before-save-edits")
+        # move via collection dropdown in pane
+        dump_dom(pg, "before-save")
+        pg.locator(f"text={SRC}").last.click(); pg.wait_for_timeout(2000)
+        dump_dom(pg, "coll-dropdown")
+        pg.locator(f"text={DST}").last.click(); pg.wait_for_timeout(5000)
+        dump_dom(pg, "after-save")
     b.close()
-after = get(); write_result(before, after)
+after = get()
+for i in range(6):
+    if after.get("CREATED"):
+        break
+    time.sleep(5); after = get(); print("web poll", i, after, flush=True)
+write_result(before, after)
