@@ -52,11 +52,11 @@ with sync_playwright() as p:
             el.dispatchEvent(new Event('change',{bubbles:true}));
             el.dispatchEvent(new KeyboardEvent('keyup',{bubbles:true}));
             return true; };
-          const prod = document.querySelector('#product_id')
+          const prod = document.querySelector('#product_id_text_input')
             || document.querySelector('input[name=product_id]')
             || [...document.querySelectorAll('.modal input[type=text]')]
                  .find(e => e.offsetParent !== null);
-          const amt = document.querySelector('#amount')
+          const amt = document.querySelector('#display_amount')
             || document.querySelector('input[name=amount]');
           return {prod: set(prod, 'Parity Oats 731'),
                   prodId: prod && prod.id, amt: set(amt, '2'),
