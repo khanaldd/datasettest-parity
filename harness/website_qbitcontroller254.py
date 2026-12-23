@@ -35,12 +35,26 @@ with sync_playwright() as p:
         pg.mouse.click(640,475); pg.wait_for_timeout(500)
         print("ok coords clicked", flush=True)
         pg.wait_for_timeout(2000); dump_dom(pg, "rule-editor")
-        check_by_label(pg, "enable", True, "enabled")
-        fill_by_label(pg, "must contain", "parity-release", "must")
-        fill_by_label(pg, "must not contain", "sample", "mustnot")
-        select_by_option(pg, "^parity-cat$", "category")
-        select_by_option(pg, "no subfolder|don.t create.*subfolder", "layout")
-        check_by_label(pg, "ParityFeed|parity-feed", True, "feed")
+        # Native coords fills (JS label fill crashes handler)
+        for _xy,_val in [((690,198),"parity-release"),((690,225),"sample")]:
+            pg.mouse.click(*_xy); pg.wait_for_timeout(400)
+            pg.keyboard.type(_val, delay=30); pg.wait_for_timeout(400)
+        print("selects", pg.evaluate("() => [...document.querySelectorAll('select')].map(s=>({id:s.id,opts:[...s.options].map(o=>o.text)}))"), flush=True)
+        for _sel,_lab in [("select","parity-cat")]:
+            pass
+        _sels=pg.locator("select:visible")
+        for _i in range(_sels.count()):
+            try:
+                _opts=_sels.nth(_i).evaluate("s=>[...s.options].map(o=>o.text)")
+                print("select",_i,_opts,flush=True)
+                if "parity-cat" in _opts: _sels.nth(_i).select_option(label="parity-cat")
+                if any("subfolder" in o.lower() for o in _opts):
+                    _tgt=[o for o in _opts if "don" in o.lower() and "subfolder" in o.lower()]
+                    if _tgt: _sels.nth(_i).select_option(label=_tgt[0])
+            except Exception as e: print("select miss",_i,str(e)[:200],flush=True)
+        print("feed dom", pg.evaluate("() => document.body.innerText.slice(0,2000)"), flush=True)
+        try: pg.click("text=ParityFeed", timeout=4000)
+        except Exception as e: print("feed click miss",str(e)[:200],flush=True)
         dump_dom(pg, "filled")
         click_any(pg, [".ui-dialog button:has-text('Save')",
                        ".ui-dialog button:has-text('OK')",
