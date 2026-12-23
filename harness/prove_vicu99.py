@@ -104,13 +104,25 @@ def pick_due(tag, day_offset, hhmm_label, typed):
             edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
             print("vicu99 date edits", [(n.get("text"), n.get("bounds")) for n in edits], flush=True)
             typed_val = day.strftime("%a, %b %-d, ") + hhmm_label + " AM"
-            if edits:
+            if edits and TITLE not in (edits[0].get("text") or ""):
                 tap_node(edits[0]); time.sleep(1); clear_field()
                 for word in typed_val.split(" "):
                     adb("shell", "input", "text", word); adb("shell", "input", "text", "%s"); time.sleep(0.6)
                 time.sleep(1.5); dump(tag + "-date-typed")
             else:
-                try_tap([], [str(day.day)], tag + "-cal-day")
+                # 51456105063: create-details calendar grid is below
+                # the fold; hand-typing hit the title field. Scroll
+                # and tap the day number in the grid.
+                for i in range(3):
+                    swipe("up", tag + f"-cal-scroll{i}")
+                    r = dump(tag + "-cal-grid")
+                    days = [n for n in nodes(r)
+                            if (n.get("text") or "") == str(day.day)]
+                    print("cal day cands", [(n.get("bounds")) for n in days], flush=True)
+                    if days:
+                        tap_node(days[-1]); time.sleep(2); break
+                dump(tag + "-cal-day-picked")
+                swipe("down", tag + "-cal-scroll-back")
             dump(tag + "-cal-picked")
             try_tap([], ["Done", "OK", "Confirm", "Set"], tag + "-cal-done")
         elif not try_tap([], [day.strftime("%a %-d"), day.strftime("%b %-d"), str(day.day)], tag + "-day-num"):
@@ -125,6 +137,12 @@ def pick_due(tag, day_offset, hhmm_label, typed):
                         hhmm_label.replace("10:30", "10:30 AM")], tag + "-time-label"):
         if try_tap([], ["Other time…", "Other time"], tag + "-other-time"):
             time.sleep(2); r = dump(tag + "-time-picker"); print("TIME PICKER", texts(r), flush=True)
+            # clock dial (vicu-98): hour/minute desc taps
+            hh, mm = hhmm_label.split(":")
+            if try_tap([], [f"{int(hh)} o'clock"], tag + "-clock-hour"):
+                time.sleep(1.5); dump(tag + "-clock-min")
+                try_tap([], [f"{int(mm)} minutes"], tag + "-clock-min-tap")
+                time.sleep(1); try_tap([], ["AM"], tag + "-clock-am")
             try:
                 set_field(["time"], ["Time"], hhmm_label, tag + "-time-typed")
             except Exception as e:
