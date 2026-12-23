@@ -54,7 +54,7 @@ with sync_playwright() as p:
     # Magnet URL field: textarea/input in dialog.
     filled = pg.evaluate("""(magnet) => {
       const els=[...document.querySelectorAll('textarea,input[type=text],input:not([type])')];
-      const el=els.find(e=>/url|magnet|link/i.test(e.id+' '+e.name+' '+(e.placeholder||'')))||els[0];
+      const el=els.find(e=>/url|magnet|link/i.test((e.id||'')+' '+(e.name||'')+' '+(e.placeholder||'')))||els[0];
       if(!el) return null;
       el.focus(); el.value=magnet;
       el.dispatchEvent(new Event('input',{bubbles:true}));
@@ -70,7 +70,7 @@ with sync_playwright() as p:
         const cat=opts.findIndex(o=>o=='parity-cat');
         const auto=opts.findIndex(o=>/^(Automatic|Default)$/i.test(o));
         if (cat>=0){ s.selectedIndex=cat; s.dispatchEvent(new Event('change',{bubbles:true})); }
-        else if (auto>=0 && /tmm|management|mode/i.test(s.id+' '+s.name)){
+        else if (auto>=0 && /tmm|management|mode/i.test((s.id||'')+' '+(s.name||''))){
           s.selectedIndex=auto; s.dispatchEvent(new Event('change',{bubbles:true})); }
         out.push({id:s.id,name:s.name,opts,chosen:s.options[s.selectedIndex]?.text});
       }
