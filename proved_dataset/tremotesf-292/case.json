@@ -1,0 +1,29 @@
+{
+  "case": "tremotesf-292",
+  "tier": "B",
+  "port": 12000,
+  "compose": "cases/tremotesf-292/docker/compose.yml",
+  "health": "http://127.0.0.1:12000/transmission/web/",
+  "buggy_apk": {
+    "url": "https://github.com/equeim/tremotesf-android/releases/download/2.10.2/app-fdroid-release.apk",
+    "size_bytes": 3772724,
+    "version": "2.10.2"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/equeim/tremotesf-android/releases/download/2.11.0/app-fdroid-release.apk",
+    "size_bytes": 3585155,
+    "version": "2.11.0"
+  },
+  "app_script": "harness/prove_tremotesf292.py",
+  "web_script": "harness/website_tremotesf292.py",
+  "wrong": {
+    "down": 222,
+    "up": 60,
+    "enabled": true
+  },
+  "right": {
+    "down": 111,
+    "up": 222,
+    "enabled": true
+  }
+}
