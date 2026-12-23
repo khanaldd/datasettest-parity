@@ -1,0 +1,32 @@
+# batch7 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
+# Screening only — NOT-YET-RUN. Tandoor pin: reporter server unreported; 2.6.4 chosen
+# (kitshn v2.0.9 notes mark Tandoor 2.6.1-2.6.4 mixed-compat; tag existence verified
+# Docker Hub 2026-12-22, amd64 digest sha256:571a6b79cf49961a3b9417e0f8d66e89887e6f9586f6caeea7f4da007a891e18).
+# Re-verify at approval. Container names must not start with "parity".
+services:
+  db:
+    image: postgres:16.4-alpine
+    environment:
+      POSTGRES_DB: tandoor_test
+      POSTGRES_USER: tandoor_test
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-parity-madeup-pass-123}"
+    volumes: [db_data:/var/lib/postgresql/data]
+  web:
+    image: vabene1111/recipes:2.6.4
+    depends_on: [db]
+    ports: ["127.0.0.1:12705:80"]
+    environment:
+      SECRET_KEY: "${SECRET_KEY:-parity-madeup-pass-123}"
+      DB_ENGINE: django.db.backends.postgresql
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: tandoor_test
+      POSTGRES_USER: tandoor_test
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-parity-madeup-pass-123}"
+      ALLOWED_HOSTS: "*"
+      ENABLE_SIGNUP: "1"
+    volumes: [staticfiles:/opt/recipes/staticfiles, mediafiles:/opt/recipes/mediafiles]
+volumes: {db_data: {}, staticfiles: {}, mediafiles: {}}
+# Seed (proof time, made-up accounts only): user+space; foods salt/water ignore_shopping=true,
+# other ingredients false; recipe "Parity Stew" with >=5 ingredients incl. salt+water;
+# empty shopping list; emulator http://10.0.2.2:12705; fresh volume per arm.
