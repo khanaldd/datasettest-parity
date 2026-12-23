@@ -87,6 +87,8 @@ def do_task(tag, second=False):
         try_tap([], ["Music"], tag + "-music")
     time.sleep(3)
     r = dump(tag + "-music-open"); print("KORE MUSIC UI", texts(r)[:20], flush=True)
+    tap_exact(["SONGS", "Songs"], tag + "-songs-tab0"); time.sleep(3)
+    r = dump(tag + "-songs-list"); print("KORE SONGS LIST", texts(r)[:20], flush=True)
     if not try_tap(["search"], ["Search"], tag + "-search"):
         # No search affordance: browse Songs list directly.
         try_tap([], ["Songs", "All songs", "Library"], tag + "-songs")
