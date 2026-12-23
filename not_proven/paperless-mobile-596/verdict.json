@@ -1,0 +1,87 @@
+{
+  "case": "paperless-mobile-596",
+  "mode": "full",
+  "status": "NOT_PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "created": "2026-03-26"
+      },
+      "after": {
+        "created": "2026-03-26"
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "created": "2026-03-26"
+      },
+      "after": {
+        "created": "2026-03-26"
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "created": "2026-03-26"
+      },
+      "after": {
+        "created": "2026-03-26"
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "created": "2026-03-26"
+      },
+      "after": {
+        "created": "2026-03-26"
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "created": "2026-03-26"
+      },
+      "after": {
+        "created": "2026-03-26"
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "created": "2026-03-26"
+      },
+      "after": {
+        "created": "2026-03-26"
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "created": "2026-03-26"
+      },
+      "after": {
+        "created": "2026-03-26"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "created": "2026-03-26"
+      },
+      "after": {
+        "created": "2026-03-26"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "0/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "created": "2026-03-26"
+    }
+  }
+}

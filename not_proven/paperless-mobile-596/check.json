@@ -1,0 +1,6 @@
+{
+  "api": "GET http://127.0.0.1:12403/api/documents/{id}/ (Authorization: Token <env>)",
+  "field": "created (date)",
+  "right": "2026-03-26",
+  "wrong": "2026-03-25 (one day earlier, GMT+8 emulator)"
+}
