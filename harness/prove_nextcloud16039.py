@@ -67,6 +67,10 @@ def shares():
 def remaining_of(share):
     """Search share + attributes recursively for limit/count/remaining."""
     found = {}
+    # attributes may be a JSON string (51301586483)
+    if isinstance(share.get("attributes"), str):
+        try: share = {**share, "attributes": json.loads(share["attributes"])}
+        except Exception: pass
     def walk(o, prefix=""):
         if isinstance(o, dict):
             for k, v in o.items():
@@ -110,6 +114,10 @@ def get():
 
 def seed():
     wait_server()
+    for path in ["/ocs/v2.php/apps/appstore/api/v1/apps/enable",
+                 "/ocs/v1.php/cloud/apps/files_downloadlimit"]:
+        code, d = ocs("POST", path, {"appId": "files_downloadlimit", "groups": []} if "appstore" in path else {})
+        print("enable files_downloadlimit", path, code, flush=True)
     # WebDAV folders + file (409/405 = already exists, fine).
     for d in ["/Projects", "/Projects/2026", "/Projects/2026/Clients"]:
         print("mkcol", d, req("MKCOL", f"/remote.php/dav/files/{USER}" + d)[0], flush=True)
