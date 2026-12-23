@@ -26,7 +26,12 @@ with sync_playwright() as p:
             fx=_os.path.join(tempfile.gettempdir(),"Kassenbon_2023-02-23_05.29.pdf")
             open(fx,"wb").write(b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n")
         dump_dom(pg, "before-save")
-        if fx: pg.set_input_files("input[type=file]", fx); pg.wait_for_timeout(6000)
+        if fx:
+            print("file inputs", pg.locator("input[type=file]").count(), flush=True)
+            pg.set_input_files("input[type=file]", fx)
+            for _i in range(12):
+                pg.wait_for_timeout(5000); print("upload poll",_i,get(),flush=True)
+                if get().get("title"): break
         else: print("FIXTURE_PATH not set: explore only", flush=True)
         pg.wait_for_timeout(3000); dump_dom(pg, "after-save")
     b.close()
