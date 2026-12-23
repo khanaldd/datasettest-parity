@@ -136,8 +136,12 @@ def setup_matrix(tag, app_url, room_name):
             _t.sleep(4); continue
         if edits and "password" in flat.lower():
             if find(r, rid="loginField"):
-                set_field_by_rid("loginField", USER, tag + "-mx-user")
-                set_field_by_rid("passwordField", PASS, tag + "-mx-pass")
+                # coordinate fill: set_field_by_rid spliced into password
+                for node, val in [(find(r, rid="loginField")[0], USER),
+                                  (find(r, rid="passwordField")[0], PASS)]:
+                    x, y = center(node)
+                    adb("shell", "input", "tap", str(x), str(y))
+                    _t.sleep(1); clear_field(); type_value(val); _t.sleep(0.5)
                 hide_kb(); dump(tag + "-mx-filled")
                 tap_rid("loginSubmit", tag + "-mx-submit")
             else:

@@ -113,7 +113,7 @@ def ensure_api_key():
                 if v.lower() not in ("parity",) and len(v) >= 32:
                     return v
         return ""
-    for path in ("/api-keys", "/api-keys/new", "/user/api-keys"):
+    for path in ("/manageapikeys", "/api-keys", "/api-keys/new", "/user/api-keys"):
         code, html = c.req("GET", path)
         print("api-keys page", path, code, len(html or ""), flush=True)
         if code == 200:
@@ -126,7 +126,7 @@ def ensure_api_key():
                 print("api key scraped from", path, flush=True); return k
             m = re.search(r'name="_token"[^>]*value="([^"]+)"', html or "")
             tok = {"_token": m.group(1)} if m else {}
-            for post in ("/user/api-keys/new", "/user/api-keys", "/api-keys/new", "/api-keys"):
+            for post in ("/manageapikeys", "/user/api-keys/new", "/user/api-keys", "/api-keys/new", "/api-keys"):
                 code2, html2 = c.req("POST", post,
                                      {"description": "parity", **tok},
                                      form=True)
