@@ -157,7 +157,7 @@ def setup_server(tag, port, widget_label):
             # 51301504067: back() from Edit server looped Unsaved dialog
             save = [n for n in nodes(r) if (n.get("text") or "") == "Save"]
             if save: tap_node(save[0]); time.sleep(3); continue
-        if _exact(r, "Edit server") and _exact(r, "Local") and _exact(r, "Not set"):
+        if _exact(r, "Edit server") and _exact(r, "Local") and _exact(r, "Not set") and url not in flat:
             # URL was typed somewhere else / dialog cancelled; redo Local
             url_done = False
             tap_node(_exact(r, "Local")[0]); time.sleep(2); continue
@@ -172,6 +172,9 @@ def setup_server(tag, port, widget_label):
         # done: seeded widget visible (unique label, not in demo sitemap)
         if url_done and _contains(r, widget_label) and not _contains(r, "local server url", "demo mode"):
             print("SETUP done: widget visible", flush=True); return
+        if url_done and _exact(r, "Local") and _contains(r, "local server url") and url in flat:
+            print("setup: URL set on Local screen, backing to Edit server", flush=True)
+            back(); time.sleep(2); continue
         if url_done and _exact(r, "Settings") and _contains(r, "connected to", "clear default sitemap"):
             print("setup: connected, backing out of Settings to sitemap", flush=True)
             back(); time.sleep(3); continue
@@ -237,6 +240,16 @@ def setup_server(tag, port, widget_label):
             if _exact(r, label):
                 tap_node(_exact(r, label)[0]); time.sleep(2); acted = True; break
         if acted: continue
+        if edits and any((n.get("text") or "") == url for n in edits):
+            print("setup: URL dialog already correct, tapping OK", flush=True)
+            ok = _exact(r, "OK")
+            if ok: tap_node(ok[0])
+            url_done = True; time.sleep(3); continue
+        if edits:
+            # Dialog/keyboard up: swipe glide-types "by by..." (51316739561)
+            cancel = _exact(r, "Cancel")
+            if cancel: tap_node(cancel[0]); time.sleep(2); continue
+            back(); time.sleep(1); continue
         # stuck: scroll (settings items below fold), then back
         sig = flat[:200]; seen[sig] = seen.get(sig, 0) + 1
         if seen[sig] == 1 and ("connection" in flat or "settings" in flat) \
