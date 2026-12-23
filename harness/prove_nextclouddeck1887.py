@@ -56,6 +56,10 @@ def get():
     return {"color": None}
 
 def do_task(tag, second=False):
+    r = dump(tag+"-drawer-probe")
+    acct = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("accountName")]
+    if acct:
+        tap_node(acct[0]); time.sleep(5); dump(tag+"-drawer-closed")
     tap_any([], ["Parity"], tag + "-board"); time.sleep(3); dump(tag + "-board-open")
     tap_any([], ["Parity colour card"], tag + "-card"); time.sleep(2); dump(tag + "-card-open")
     if not second:
