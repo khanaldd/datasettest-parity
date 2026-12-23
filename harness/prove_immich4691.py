@@ -98,7 +98,13 @@ def describe(tag, idx, text):
 
 def do_task(tag, second=False):
     order = [2, 1, 0] if second else [0, 1, 2]
-    tap_any([], ["Albums"], tag + "-albums"); time.sleep(3)
+    # 51444328024: v1.83 tabs Photos/Search/Sharing/Library (no
+    # Albums tab) + update dialog. Library holds Albums.
+    try_tap([], ["Acknowledge"], tag + "-ack"); time.sleep(1.5)
+    if not try_tap([], ["Albums"], tag + "-albums"):
+        tap_any([], ["Library"], tag + "-library"); time.sleep(3)
+        r = dump(tag + "-library-open"); print("LIBRARY", texts(r), flush=True)
+        try_tap([], ["Albums"], tag + "-albums-in-library"); time.sleep(2)
     dump(tag + "-albums-open")
     tap_any(["create", "add"], ["Create album", "New album", "Create"],
             tag + "-create"); time.sleep(2); dump(tag + "-create-form")
