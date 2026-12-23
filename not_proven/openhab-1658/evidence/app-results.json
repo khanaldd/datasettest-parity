@@ -1,0 +1,100 @@
+[
+  {
+    "tag": "buggy-1",
+    "method": "drag-80-to-45",
+    "before": {
+      "hue": 120,
+      "saturation": 100
+    },
+    "before_raw": "120,100,80",
+    "after": {
+      "hue": 120,
+      "saturation": 100
+    },
+    "after_raw": "120,100,43.0"
+  },
+  {
+    "tag": "buggy-2",
+    "method": "drag-80-to-45",
+    "before": {
+      "hue": 120,
+      "saturation": 100
+    },
+    "before_raw": "120,100,80",
+    "after": {
+      "hue": 120,
+      "saturation": 100
+    },
+    "after_raw": "120,100,43.0"
+  },
+  {
+    "tag": "buggy-3",
+    "method": "drag-80-to-45",
+    "before": {
+      "hue": 120,
+      "saturation": 100
+    },
+    "before_raw": "120,100,80",
+    "after": {
+      "hue": 120,
+      "saturation": 100
+    },
+    "after_raw": "120,100,43.0"
+  },
+  {
+    "tag": "fixed-1",
+    "method": "drag-80-to-45",
+    "before": {
+      "hue": 120,
+      "saturation": 100
+    },
+    "before_raw": "120,100,80",
+    "after": {
+      "hue": 120,
+      "saturation": 100
+    },
+    "after_raw": "120,100,43"
+  },
+  {
+    "tag": "fixed-2",
+    "method": "drag-80-to-45",
+    "before": {
+      "hue": 120,
+      "saturation": 100
+    },
+    "before_raw": "120,100,80",
+    "after": {
+      "hue": 120,
+      "saturation": 100
+    },
+    "after_raw": "120,100,43"
+  },
+  {
+    "tag": "fixed-3",
+    "method": "drag-80-to-45",
+    "before": {
+      "hue": 120,
+      "saturation": 100
+    },
+    "before_raw": "120,100,80",
+    "after": {
+      "hue": 120,
+      "saturation": 100
+    },
+    "after_raw": "120,100,43"
+  },
+  {
+    "tag": "second-route",
+    "method": "tap-45pct(second-route)",
+    "before": {
+      "hue": 120,
+      "saturation": 100
+    },
+    "before_raw": "120,100,80",
+    "after": {
+      "hue": 120,
+      "saturation": 100
+    },
+    "after_raw": "120,100,43.0"
+  }
+]
