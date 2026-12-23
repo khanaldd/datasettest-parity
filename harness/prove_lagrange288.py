@@ -83,6 +83,8 @@ def discover(c):
     texts = []
     for path in ["/api/v1/libraries", "/api/v1/books/1",
                  "/api/v1/books/1/sessions", "/api/v1/libraries/1/books",
+                 "/api/v1/books/1/progress",
+                 "/api/v1/users/me/progress", "/api/v1/me/books/1",
                  "/api/v1/books", "/api/v1/audiobooks",
                  "/api/libraries", "/api/books", "/api/audiobooks",
                  "/api/library/books", "/api/users/me/progress",
@@ -130,7 +132,7 @@ def get():
     for path, txt in discover(c):
         if "Parity Test Book" not in txt and "progress" not in txt.lower():
             continue
-        print("progress candidate", path, txt[:2500], flush=True)
+        print("progress candidate", path, txt[:6000], flush=True)
         pcts = [float(x) for x in re.findall(
             r'"(?:progressPercent|progress_percent|percent|progress)"\s*:\s*([0-9.]+)', txt)]
         tracks = [int(x) for x in re.findall(

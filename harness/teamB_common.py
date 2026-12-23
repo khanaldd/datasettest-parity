@@ -418,10 +418,28 @@ def davx5_setup(tag, app_url, collections=()):
     r = dump(tag + "-dav-perm-probe")
     if exact_nodes(r, "Manage permissions"):
         tap_exact(["Manage permissions"], tag + "-dav-manage-perm")
-        time.sleep(3); dump(tag + "-dav-perm-open")
-        for lab in ["Allow", "OK", "Continue", "Grant"]:
-            if tap_exact([lab], tag + "-dav-perm-allow"):
-                time.sleep(2); break
+        time.sleep(3); r = dump(tag + "-dav-perm-open")
+        print("DAVX5 PERM UI", texts(r)[:20], flush=True)
+        # App permissions screen: jtx Board switch off = No task sync
+        # (51387179230). Tap All-of-below / jtx switch, Allow, back.
+        for lab in ["All of the below", "jtx Board permissions"]:
+            if exact_nodes(r, lab):
+                hit = exact_nodes(r, lab)[0]
+                cy = center(hit)[1]
+                adb("shell", "input", "tap", "945", str(cy))
+                time.sleep(3); r = dump(tag + "-dav-perm-switch")
+                print("DAVX5 PERM SWITCH", lab, texts(r)[:16], flush=True)
+                for alab in ["Allow", "OK", "Continue", "Grant",
+                             "While using the app"]:
+                    if tap_exact([alab], tag + "-dav-perm-allow"):
+                        time.sleep(2); break
+                r = dump(tag + "-dav-perm-after-allow")
+                if exact_nodes(r, "jtx Board permissions"):
+                    continue
+                break
+        if exact_nodes(dump(tag + "-dav-perm-check"),
+                       "App permissions"):
+            back(); time.sleep(3)
         dump(tag + "-dav-perm-done")
     tap_exact(["Synchronize now", "Sync", "Refresh"], tag + "-dav-sync")
     time.sleep(10); dump(tag + "-dav-ready")
@@ -588,7 +606,13 @@ def koharia_setup(tag, app_url, email):
                        if "EditText" in n.get("class", "")]
                 if eds:
                     tap_node(eds[0]); time.sleep(0.8)
-                    clear_field(); type_value(val); hide_kb()
+                    clear_field(); type_value(val)
+                    # No hide_kb: Back closes the preference dialog
+                    # and discards the value (51387128538).
+                    r2b = dump(tag + "-koh-dialog-filled-" + nm)
+                    print("KOHARIA DIALOG FILLED", nm,
+                          [(n.get("text") or "")[:40] for n in nodes(r2b)
+                           if "EditText" in n.get("class", "")], flush=True)
                 tap_exact(["OK", "Save", "Done"], tag + "-koh-dialog-ok")
                 time.sleep(2)
             r3 = dump(tag + "-koh-after-rows")
