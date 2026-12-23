@@ -23,7 +23,8 @@ with sync_playwright() as p:
     if MODE != "explore":
         click_any(pg, [f"text={NAMES[0]}"], "open-playlist")
         pg.wait_for_timeout(2500); dump_dom(pg, "playlist")
-        pg.mouse.click(85, 525, button="right"); pg.wait_for_timeout(1500); dump_dom(pg, "overflow")
+        pg.goto(ND.base + "/app/#/playlist", wait_until="networkidle", timeout=60000)
+        pg.wait_for_timeout(2500); dump_dom(pg, "overflow")
         try_click(pg, ["text=Edit", "button:has-text('Edit')", "[aria-label*='edit' i]"], "edit")
         pg.wait_for_timeout(1500); dump_dom(pg, "editor")
         try:
