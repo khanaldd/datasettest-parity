@@ -253,7 +253,20 @@ def setup_grocy(tag):
 
 
 def pick(tag, labels, value):
-    tap_any([], labels, tag + "-open"); time.sleep(2)
+    # Tap the LOWEST exact-label node: entry form shows label+value
+    # ('Shopping list' / 'Shopping list'); toolbar title must not win.
+    r = dump(tag + "-open-probe"); print("PICK OPEN", labels, texts(r), flush=True)
+    cands = []
+    for lab in labels:
+        cands += exact_nodes(r, lab)
+    cands = [n for n in cands if center(n)[1] > 300]
+    if cands:
+        cands.sort(key=lambda n: center(n)[1])
+        print("pick open tap", cands[-1].get("text"), cands[-1].get("bounds"), flush=True)
+        tap_node(cands[-1])
+    else:
+        tap_any([], labels, tag + "-open")
+    time.sleep(2)
     r = dump(tag + "-picker"); print("PICKER", labels, texts(r), flush=True)
     tap_any([], [value], tag + "-value"); time.sleep(1.5); dump(tag + "-picked")
 
@@ -268,15 +281,25 @@ def do_task(tag, second=False):
         tap_any([], ["Shopping list", "Shopping lists", "Shopping"],
                 tag + "-lists2")
     time.sleep(2); dump(tag + "-list")
-    tap_any(["fab", "add"], ["New entry", "Add", "New", "+"], tag + "-new-entry")
-    time.sleep(2); dump(tag + "-entry-form")
+    tap_any(["fab_main", "fab", "add"], ["New entry", "Add", "New", "+"], tag + "-new-entry")
+    # 51439240907: entry form opened (png) but uiautomator dump lagged
+    # on the list page; the list pick then tapped the toolbar title.
+    # Poll until the New entry form is really in the dump.
+    for i in range(10):
+        time.sleep(1.5); r = dump(tag + "-entry-form")
+        print("ENTRY FORM", texts(r), flush=True)
+        if exact_nodes(r, "New entry") or exact_nodes(r, "Product"):
+            break
+    else:
+        raise RuntimeError(f"grocy new-entry form never appeared ui={texts(r)}")
     if second:  # alt route: product name first, then list selector
         set_field(["product", "name"], ["Product", "Name"], "Parity Oats 731", tag + "-product")
         pick(tag + "-list", ["Shopping list", "List"], "Weekend")
     else:
         pick(tag + "-list", ["Shopping list", "List"], "Weekend")
         set_field(["product", "name"], ["Product", "Name"], "Parity Oats 731", tag + "-product")
-    tap_any([], ["Continue", "Next", "Create"], tag + "-continue")
+    if not try_tap(["fab_main"], ["Continue", "Next", "Create"], tag + "-continue"):
+        raise RuntimeError("grocy continue (cloud FAB) not found")
     time.sleep(2); r = dump(tag + "-create-product"); print("CREATE", texts(r), flush=True)
     tap_any([], ["Create new product", "Create product", "Use input as name"],
             tag + "-create-new")  # BUG STEP: list selection lost here (buggy)
@@ -286,11 +309,13 @@ def do_task(tag, second=False):
     try: pick(tag + "-unit", ["Quantity unit", "Unit"], "Piece")
     except Exception as e: print("unit miss", e, flush=True)
     dump(tag + "-before-save-product")
-    tap_any([], ["Continue", "Save", "Next"], tag + "-save-product")
+    if not try_tap(["fab_main"], ["Continue", "Save", "Next"], tag + "-save-product"):
+        raise RuntimeError("grocy save-product (cloud FAB) not found")
     time.sleep(2); dump(tag + "-after-save-product")
     set_field(["amount", "quantity"], ["Amount", "Quantity"], "2", tag + "-amount")
     hide_kb(); dump(tag + "-before-save")
-    tap_any(["save", "done"], ["Save", "Done", "Add"], tag + "-save")
+    if not try_tap(["fab_main", "save", "done"], ["Save", "Done", "Add"], tag + "-save"):
+        raise RuntimeError("grocy final save (cloud FAB) not found")
     time.sleep(4); dump(tag + "-after-save")
 
 def arm(apk, tag, second=False):
