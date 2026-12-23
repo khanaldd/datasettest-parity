@@ -77,12 +77,25 @@ def do_task(tag, second=False):
         if exact_nodes(r, "Enter search term"):
             back(); time.sleep(2)
     tap_any([], ["Parity Card 1720"], tag + "-card"); time.sleep(3); dump(tag + "-card-open")
-    tap_any(["description"], ["Buy milk", "Description"], tag + "-desc-view")
-    time.sleep(2); dump(tag + "-checklist")
+    hide_kb(); time.sleep(1)
+    swipe("up", tag+"-scroll-desc"); time.sleep(2)
+    r = dump(tag + "-checklist"); print("CHECKLIST", texts(r), flush=True)
     order = ["Buy eggs", "Buy milk"] if second else ["Buy milk", "Buy eggs"]
-    for item in order:  # BUG STEP: view-mode tick
-        tap_any([], [item], tag + "-tick-" + item.split()[-1]); time.sleep(1.5)
-        dump(tag + "-ticked-" + item.split()[-1])
+    for item in order:  # BUG STEP: view-mode tick (checkbox left of text)
+        r = dump(tag+"-tick-probe")
+        hits = [n for n in nodes(r) if item in (n.get("text") or "")]
+        print("tick", item, [(n.get("text"), n.get("bounds"), n.get("class")) for n in hits], flush=True)
+        if hits:
+            import re as _re
+            m = _re.findall(r"\d+", hits[0].get("bounds") or "")
+            if len(m) == 4:
+                x1, y1, x2, y2 = map(int, m)
+                adb("shell","input","tap",str(max(40,x1-60)),str((y1+y2)//2))
+            else:
+                tap_node(hits[0])
+        else:
+            tap_any([], [item], tag + "-tick-" + item.split()[-1])
+        time.sleep(2); dump(tag + "-ticked-" + item.split()[-1])
     if try_tap([], ["Due date", "Set due date", "Due"], tag + "-due-open"):
         time.sleep(2); dump(tag + "-due-picker")  # explore-lock: navigate to 2027-01-15
         try:
