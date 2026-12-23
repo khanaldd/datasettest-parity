@@ -7,6 +7,7 @@ Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN cases live in ../not_proven/ and
 | kitshn-352 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51336637711 |
 | moememos-399 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51279531639 |
 | openhab-3530 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51330858503 |
+| pinkt-335 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51341277842 |
 | qbitcontroller-108 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51340119715 |
 | squeezer-694 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51330356415 |
 | tremotesf-292 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51267232257 |
