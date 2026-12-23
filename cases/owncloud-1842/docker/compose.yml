@@ -4,7 +4,7 @@
 services:
   owncloud:
     image: owncloud/server:9.1.1
-    ports: ['127.0.0.1:12709:8080']
+    ports: ['127.0.0.1:12709:80']
     environment:
       OWNCLOUD_ADMIN_USERNAME: ${OC_ADMIN_USER:-parity}
       OWNCLOUD_ADMIN_PASSWORD: ${OC_ADMIN_PASSWORD:-parity-madeup-pass-123}
