@@ -15,6 +15,11 @@ _client = None
 def seed():
     global _client
     _client, _ = vseed(PORT, TITLE)
+    code, d = _client.json("GET", "/api/v1/tasks")
+    for r in d if isinstance(d, list) else []:
+        if "Vicu 99" in str(r.get("title") or ""):
+            print("delete leftover", r.get("title"),
+                  _client.json("DELETE", f"/api/v1/tasks/{r['id']}")[0], flush=True)
     return get()
 
 def get():
@@ -143,9 +148,20 @@ def do_task(tag, second=False):
     r = dump(tag + "-title-probe")
     edits = [n for n in nodes(r) if n.get("class") == "android.widget.EditText"]
     if edits: tap_node(edits[0]); time.sleep(1)
-    for chunk in ["Parity", "%sVicu", "%s99"]:  # slow typing, 51353407494 mangled
-        adb("shell", "input", "text", chunk); time.sleep(0.9)
-    time.sleep(1); dump(tag + "-title-typed")
+    # 51435865961: chunk input mangled title to 'Parit Vicu 99y'.
+    # Char-by-char slow typing + verify (as vicu-98 fix).
+    for attempt in range(3):
+        clear_field()
+        for ch in TITLE:
+            adb("shell", "input", "text", "%s" if ch == " " else ch)
+            time.sleep(0.25)
+        time.sleep(1); r = dump(tag + "-title-typed")
+        print("VICU99 TITLE UI", texts(r), flush=True)
+        if exact_nodes(r, TITLE):
+            break
+        print(f"vicu99 title mismatch attempt {attempt}, retrying", flush=True)
+    else:
+        raise RuntimeError(f"vicu99 title never typed cleanly ui={texts(r)}")
     d1 = datetime.date.today() + datetime.timedelta(days=1)
     pick_due(tag + "-first", 1, "9:00", d1.strftime("Tomorrow, %b %-d, 9:00 a.m."))
     # reminders -> at due time
@@ -159,15 +175,22 @@ def do_task(tag, second=False):
     try_tap(["save", "done"], ["Save task", "Save", "Create", "Done", "Add"], tag + "-save")
     time.sleep(4); dump(tag + "-after-save")
     # reopen and move due (BUG STEP)
-    r = dump(tag + "-reopen-probe")
-    if not exact_nodes(r, TITLE):
+    def _rows(rr):
+        return [n for n in nodes(rr)
+                if "Vicu 99" in (n.get("text") or "")
+                and "CheckBox" not in n.get("class", "")
+                and "EditText" not in n.get("class", "")]
+    r = dump(tag + "-reopen-probe"); print("REOPEN PROBE", texts(r), flush=True)
+    rows = _rows(r)
+    if not rows:
         try_tap([], ["Open menu"], tag + "-reopen-menu"); time.sleep(2)
         r = dump(tag + "-reopen-menu-open"); print("VICU REOPEN MENU", texts(r), flush=True)
-        if exact_nodes(r, "Parity Project"):
-            tap_any([], ["Parity Project"], tag + "-reopen-project"); time.sleep(2)
-    # 51344843005: first exact TITLE node is the CheckBox (completes task).
-    r = dump(tag + "-reopen-rows")
-    rows = [n for n in exact_nodes(r, TITLE) if "CheckBox" not in n.get("class", "")]
+        for lab in ("Parity Project", "Inbox"):
+            if exact_nodes(r, lab):
+                tap_any([], [lab], tag + "-reopen-project"); time.sleep(2)
+                break
+        r = dump(tag + "-reopen-rows"); print("REOPEN ROWS", texts(r), flush=True)
+        rows = _rows(r)
     if not rows: raise RuntimeError(f"vicu99 reopen row not found ui={texts(r)}")
     tap_node(rows[0]); time.sleep(2); r = dump(tag + "-reopened"); print("VICU99 REOPENED", texts(r), flush=True)
     if not try_tap(["edit"], ["Edit"], tag + "-edit"):

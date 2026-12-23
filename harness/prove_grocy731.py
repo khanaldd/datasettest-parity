@@ -93,52 +93,50 @@ def get():
             "shopping_list": next(iter(lst))}
 
 def ensure_api_key():
-    """Create/read a Grocy API key via the session-authenticated API.
+    """Create/read a Grocy API key via the session-authenticated web UI.
 
-    Manual login may ask for server URL + API key (QR flow encodes
-    both) rather than username/password. Key value is never printed.
-    Tries existing keys, then creation variants; returns '' if none."""
+    51435866044: GET /manageapikeys/new?description=parity returned 200
+    (59k page) but regex scrape missed the key format, POST variants
+    500/404, and the in-app 'Create key' route stranded the harness on
+    the Grocy web login in Chrome. Fix: harvest token-like candidate
+    strings from the manageapikeys pages and TEST each as
+    GROCY-API-KEY against the API; the key value is never printed."""
     c = client()
     env_key = os.environ.get("GROCY_API_KEY", "")
     if env_key:
         return env_key
-    # 51301707746: api_keys entity not exposed via REST. Use the
-    # web session (seed login already works): /api-keys pages.
-    def scrape_key(html):
-        for pat in (r'name="api_key"[^>]*value="([^"]+)"',
-                    r'value="([A-Za-z0-9+/=_-]{32,})"',
-                    r'>([A-Za-z0-9+/=_-]{40,})<'):
-            for m in re.finditer(pat, html or ""):
-                v = m.group(1)
-                if v.lower() not in ("parity",) and len(v) >= 32:
-                    return v
-        return ""
+    def try_key(k):
+        import urllib.request, urllib.error
+        req = urllib.request.Request(
+            BASE + "/api/objects/shopping_lists",
+            headers={"GROCY-API-KEY": k})
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                return resp.status == 200
+        except Exception:
+            return False
+    seen = set()
     for path in ("/manageapikeys/new?description=parity",
-                 "/manageapikeys/create?description=parity",
-                 "/manageapikeys", "/api-keys", "/api-keys/new",
-                 "/user/api-keys"):
+                 "/manageapikeys", "/manageapikeys/new?description=parity2"):
         code, html = c.req("GET", path)
         print("api-keys page", path, code, len(html or ""), flush=True)
-        if code == 200:
-            for fm in re.finditer(r"<form[^>]*>.*?</form>", html or "", re.S):
-                s = re.sub(r'value="[^"]{16,}"', 'value="X"', fm.group(0))
-                print("GROCY FORM", path, re.sub(r"\s+", " ", s)[:1500],
+        if code != 200:
+            continue
+        cands = re.findall(r"[A-Za-z0-9+/=_\-]{20,}", html or "")
+        # longest first; skip obvious asset/version strings
+        cands = sorted(set(cands), key=len, reverse=True)
+        print("api-key candidates", len(cands),
+              "lengths", sorted({len(x) for x in cands}, reverse=True)[:10],
+              flush=True)
+        for k in cands[:250]:
+            if k in seen or k.lower().endswith((".js", ".css")):
+                continue
+            seen.add(k)
+            if try_key(k):
+                print("api key verified via candidate test, len", len(k),
                       flush=True)
-            k = scrape_key(html)
-            if k:
-                print("api key scraped from", path, flush=True); return k
-            m = re.search(r'name="_token"[^>]*value="([^"]+)"', html or "")
-            tok = {"_token": m.group(1)} if m else {}
-            for post in ("/manageapikeys", "/user/api-keys/new", "/user/api-keys", "/api-keys/new", "/api-keys"):
-                code2, html2 = c.req("POST", post,
-                                     {"description": "parity", **tok},
-                                     form=True)
-                print("api-keys post", post, code2, len(html2 or ""),
-                      flush=True)
-                k = scrape_key(html2)
-                if k:
-                    print("api key created via", post, flush=True)
-                    return k
+                return k
+    print("api key: no candidate verified", flush=True)
     return ""
 
 def setup_grocy(tag):

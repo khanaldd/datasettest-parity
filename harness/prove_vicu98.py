@@ -90,9 +90,22 @@ def do_task(tag, second=False):
     r = dump(tag + "-title-probe")
     edits = [n for n in nodes(r) if n.get("class") == "android.widget.EditText"]
     if edits: tap_node(edits[0]); time.sleep(1)
-    for word in TITLE.split(" "):
-        adb("shell", "input", "text", word); adb("shell", "input", "text", "%s"); time.sleep(0.7)
-    time.sleep(1); r = dump(tag + "-title-typed"); print("VICU98 TITLE UI", texts(r), flush=True)
+    # 51435865846: word-at-a-time input text mangled title to
+    # 'Paity Vicu 98 r' (Compose drops/reorders fast input). Type
+    # char-by-char slowly and verify the field before proceeding.
+    for attempt in range(3):
+        clear_field()
+        for ch in TITLE:
+            adb("shell", "input", "text", "%s" if ch == " " else ch)
+            time.sleep(0.25)
+        time.sleep(1); r = dump(tag + "-title-typed")
+        print("VICU98 TITLE UI", texts(r), flush=True)
+        if exact_nodes(r, TITLE):
+            break
+        print(f"vicu98 title mismatch attempt {attempt}, retrying slower", flush=True)
+        time.sleep(1)
+    else:
+        raise RuntimeError(f"vicu98 title never typed cleanly ui={texts(r)}")
     hide_kb(); time.sleep(1)
     tap_any([], ["When"], tag + "-when-open"); time.sleep(2)
     r = dump(tag + "-when-sheet"); print("WHEN SHEET", texts(r), flush=True)
@@ -114,18 +127,24 @@ def do_task(tag, second=False):
     dump(tag + "-detail")
     try_tap([], ["Add"], tag + "-add-first"); time.sleep(4)
     r = dump(tag + "-reopen-probe"); print("REOPEN PROBE", texts(r), flush=True)
-    rows = [n for n in exact_nodes(r, TITLE) if "CheckBox" not in n.get("class", "")]
+    def _rows(rr):
+        return [n for n in nodes(rr)
+                if "Vicu 98" in (n.get("text") or "")
+                and "CheckBox" not in n.get("class", "")
+                and "EditText" not in n.get("class", "")]
+    rows = _rows(r)
     if not rows:
+        # Row not on screen: go via menu -> Inbox/Parity Project.
+        # (51435865846: row WAS visible but exact-title match failed,
+        # menu opened, then BACK exited to launcher.)
         try_tap([], ["Open menu"], tag + "-reopen-menu"); time.sleep(2)
         r = dump(tag + "-reopen-menu-open")
-        if exact_nodes(r, "Parity Project"):
-            tap_any([], ["Parity Project"], tag + "-reopen-project"); time.sleep(2)
-        r = dump(tag + "-reopen-rows")
-        rows = [n for n in exact_nodes(r, TITLE) if "CheckBox" not in n.get("class", "")]
-    if not rows:
-        adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(2)
-        r = dump(tag + "-reopen-retry"); print("REOPEN RETRY", texts(r), flush=True)
-        rows = [n for n in exact_nodes(r, TITLE) if "CheckBox" not in n.get("class", "")]
+        for lab in ("Parity Project", "Inbox"):
+            if exact_nodes(r, lab):
+                tap_any([], [lab], tag + "-reopen-project"); time.sleep(2)
+                break
+        r = dump(tag + "-reopen-rows"); print("REOPEN ROWS", texts(r), flush=True)
+        rows = _rows(r)
     if not rows: raise RuntimeError(f"vicu98 reopen row not found ui={texts(r)}")
     tap_node(rows[0]); time.sleep(2)
     r = dump(tag + "-reopened"); print("VICU98 REOPENED", texts(r), flush=True)
