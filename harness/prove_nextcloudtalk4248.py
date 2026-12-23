@@ -58,16 +58,31 @@ def _message_id(c):
 
 def get():
     if not _token:
-        return {"reminder": None}
+        return {"reminder_is_target": False, "reminder_is_wrong_weekday": False}
     c = nc_client(PORT)
     mid = _message_id(c)
     if not mid:
-        return {"reminder": None, "message_id": None}
+        return {"reminder_is_target": False, "reminder_is_wrong_weekday": False}
     code, rem = c.json("GET", f"/ocs/v2.php/apps/spreed/api/v1/chat/{_token}/{mid}/reminder?format=json")
     d = rem.get("ocs", {}).get("data", rem) if isinstance(rem, dict) else rem
     t, w = target_wrong()
-    return {"reminder": d, "message_id": mid,
-            "target_epoch": int(t.timestamp()), "wrong_epoch": int(w.timestamp())}
+    print("reminder raw", d, "mid", mid, "target", int(t.timestamp()), "wrong", int(w.timestamp()), flush=True)
+    epoch = None
+    def find_epoch(o):
+        if isinstance(o, (int, float)) and o > 1000000000: return int(o)
+        if isinstance(o, dict):
+            for v in o.values():
+                e = find_epoch(v)
+                if e: return e
+        if isinstance(o, list):
+            for v in o:
+                e = find_epoch(v)
+                if e: return e
+        if isinstance(o, str) and o.isdigit() and int(o) > 1000000000: return int(o)
+        return None
+    epoch = find_epoch(d)
+    return {"reminder_is_target": epoch is not None and abs(epoch-int(t.timestamp())) < 3600,
+            "reminder_is_wrong_weekday": epoch is not None and abs(epoch-int(w.timestamp())) < 3600}
 
 def do_task(tag, second=False):
     target, wrong = target_wrong()
