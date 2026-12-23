@@ -124,6 +124,12 @@ def do_task(tag, second=False):
     try_tap(["save", "done"], ["Save task", "Save", "Create", "Done", "Add"], tag + "-save")
     time.sleep(4); dump(tag + "-after-save")
     # reopen and move due (BUG STEP)
+    r = dump(tag + "-reopen-probe")
+    if not exact_nodes(r, TITLE):
+        try_tap([], ["Open menu"], tag + "-reopen-menu"); time.sleep(2)
+        r = dump(tag + "-reopen-menu-open"); print("VICU REOPEN MENU", texts(r), flush=True)
+        if exact_nodes(r, "Parity Project"):
+            tap_any([], ["Parity Project"], tag + "-reopen-project"); time.sleep(2)
     tap_any([], [TITLE], tag + "-reopen"); time.sleep(2); dump(tag + "-reopened")
     if not try_tap(["edit"], ["Edit"], tag + "-edit"):
         dump(tag + "-edit-probe")
