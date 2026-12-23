@@ -182,7 +182,11 @@ def do_task(tag, second=False):
     hide_kb(); time.sleep(1)
     r = dump(tag + "-budget-probe"); print("BUDGET PROBE", texts(r), flush=True)
     # tap Budget row coord if present in screenshot layout (below Category)
-    adb("shell", "input", "tap", "530", "1430"); time.sleep(2)
+    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    cat = next((n for n in edits if (n.get("text") or "") == "Parity Food"), None)
+    by = center(cat)[1] + 190 if cat else 1430
+    print("budget tap y", by, flush=True)
+    adb("shell", "input", "tap", "530", str(by)); time.sleep(2)
     r = dump(tag + "-budget-picker"); print("BUDGET PICKER", texts(r), flush=True)
     if exact_nodes(r, "Parity Monthly Food"):
         try_tap([], ["Parity Monthly Food"], tag + "-budget-pick"); time.sleep(1.5)
