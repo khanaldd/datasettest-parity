@@ -386,6 +386,9 @@ def reopen_torrent(tag, why):
             raise RuntimeError(f"torrent row vanished on recover ui={texts(r)}")
         tap_node(torrent[0]); time.sleep(3)
         r = dump_all(tag + f"-recover-details{attempt}")
+        if find(r, rid="permission_deny_button"):
+            tap_rid("permission_deny_button", tag + "-deny-notif2"); time.sleep(2)
+            r = dump_all(tag + f"-recover-details{attempt}b")
         last = screen_state(r)
         print(f"reopen attempt {attempt}: landed on {last}", flush=True)
         if last == "details":
@@ -543,7 +546,9 @@ def do_task(tag, second=False):
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
-    install(apk); launch(tag); setup_server(tag); do_task(tag, second=second)
+    install(apk)
+    adb("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
+    launch(tag); setup_server(tag); do_task(tag, second=second)
     after = get()
     for _ in range(10):  # allow async RPC save to land
         if after.get("trackers"):
