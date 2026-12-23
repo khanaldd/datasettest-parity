@@ -100,9 +100,12 @@ def do_task(tag, second=False):
         if exact_nodes(r, "Playlists"): break
         adb("shell", "input", "tap", "540", "2230"); time.sleep(2)
         r = dump(tag + "-library-open"); print("TEMPUS LIBRARY", texts(r), flush=True)
-    for i in range(4):
+    if not exact_nodes(dump(tag + "-lib0"), "Playlists"):
+        try_tap([], ["Music Library"], tag + "-music-library"); time.sleep(2)
+        r = dump(tag + "-music-library-open"); print("TEMPUS ML", texts(r), flush=True)
+    for i in range(6):
         if exact_nodes(dump(tag + f"-libscroll{i}"), "Playlists"): break
-        swipe("up", tag + f"-libswipe{i}"); time.sleep(1.5)
+        adb("shell", "input", "swipe", "540", "1800", "540", "600", "400"); time.sleep(1.5)
     tap_any([], ["Playlists"], tag + "-playlists")
     time.sleep(2); dump(tag + "-playlists-list")
     tap_any(["fab", "add", "create"], ["New playlist", "Create playlist", "Add", "+"],
