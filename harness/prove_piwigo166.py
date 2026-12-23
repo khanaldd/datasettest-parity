@@ -77,7 +77,7 @@ def seed():
     cats = ws(c, "pwg.categories.getList")
     cat_rows = (((cats.get("result") or {}).get("categories")) if isinstance(cats, dict) else None) or []
     if not any(isinstance(r, dict) and r.get("name") == "Parity Album" for r in cat_rows):
-        ws_post(c, "pwg.categories.add", name="Parity Album")
+        ws_post(c, "pwg.categories.add", name="Parity Album", status="public")
     tags = ws(c, "pwg.tags.getList")
     tag_rows = (((tags.get("result") or {}).get("tags")) if isinstance(tags, dict) else None) or []
     have = {r.get("name") for r in tag_rows if isinstance(r, dict)}
@@ -115,8 +115,16 @@ def do_task(tag, second=False):
         if any("Parity Album" in ((n.get("text") or "")+(n.get("content-desc") or "")) for n in nodes(r)):
             break
         swipe("down", tag + f"-albums-refresh{_i}"); time.sleep(4)
-    tap_any([], ["Parity Album", "Albums"], tag+"-album"); time.sleep(3); dump(tag+"-album-open")
-    tap_any(["add","fab","upload"], ["Upload", "Add photo", "+"], tag+"-upload-entry"); time.sleep(2); dump(tag+"-upload-menu")
+    r=dump(tag+"-albums-final"); print("ALBUMS FINAL",texts(r),flush=True)
+    if any("Parity Album" in ((n.get("text") or "")+(n.get("content-desc") or "")) for n in nodes(r)):
+        tap_any([], ["Parity Album"], tag+"-album"); time.sleep(3); dump(tag+"-album-open")
+    if not try_tap(["add","fab","upload"], ["Upload", "Add photo", "+"], tag+"-upload-entry"):
+        # 51313936451: Albums screen has gear + overflow (top-right);
+        # upload/create-album lives in overflow menu.
+        adb("shell","input","tap","1010","200"); time.sleep(2)
+        r=dump(tag+"-overflow"); print("OVERFLOW",texts(r),flush=True)
+        tap_any([], ["Upload","Add photos","Add photo","Create album","New album","Add album"], tag+"-overflow-pick")
+    time.sleep(2); dump(tag+"-upload-menu")
     tap_any([], ["Upload from gallery", "Gallery", "Choose photo"], tag+"-gallery"); time.sleep(3); dump(tag+"-picker")
     tap_any([], [fn, "parity-piwigo"], tag+"-pick-photo"); time.sleep(3); dump(tag+"-upload-form")
     set_field(["name","title"], ["Name", "Title"], "Parity Piwigo 12916", tag+"-name")
