@@ -40,6 +40,8 @@ def setup_server(tag):
 def do_task(tag,second=False):
     tap_rid("id/transmission_settings",tag+"-tsettings")
     time.sleep(2); r=dump(tag+"-serversettings"); print("SS",texts(r),flush=True)
+    tap_rid("id/server_settings",tag+"-serversettings-tap"); time.sleep(2)
+    r=dump(tag+"-serversettings2"); print("SS2",texts(r),flush=True)
     # Speed entry may need scroll
     for i in range(4):
         r=dump(tag+f"-ss{i}"); t=[x[0] for x in texts(r)]
