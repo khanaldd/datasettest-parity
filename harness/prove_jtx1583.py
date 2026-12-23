@@ -8,7 +8,7 @@ import os, sys, time, re
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from nc_common import nc_client, enable_app, dav, hrefs
-from davx5_common import setup_davx5, davx5_sync
+from teamB_common import davx5_setup
 
 PORT, PKG = 12503, "at.techbee.jtx"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -99,6 +99,9 @@ def create_task(tag, title, desc, day, parent=None):
         print("JTX COLL GATE: parity1583 not in picker", flush=True)
     # Summary: tap exact label node (coord 850 missed box border)
     r = dump(tag + "-summary0")
+    if exact_nodes(r, "Select date"):
+        try_tap([], ["Cancel"], tag + "-sheet-cancel"); time.sleep(1.5)
+        r = dump(tag + "-summary0b")
     hit = exact_nodes(r, "Summary")
     if hit:
         x, y = center(hit[0])
@@ -130,9 +133,17 @@ def create_task(tag, title, desc, day, parent=None):
                             "Parent task"], tag + "-parent-open"):
                 time.sleep(2); r = dump(tag + "-parent-list")
                 print("JTX PARENT LIST", texts(r), flush=True)
+                print("JTX PARENT DIALOG", texts(r), flush=True)
+                if exact_nodes(r, "Parent"):
+                    tap_any([], ["Parent"], tag + "-parent-tab")
+                    time.sleep(2); r = dump(tag + "-parent-tab-open")
+                    print("JTX PARENT TAB", texts(r), flush=True)
                 if exact_nodes(r, parent):
                     tap_any([], [parent], tag + "-parent-pick")
-                    time.sleep(1.5)
+                    time.sleep(2); r = dump(tag + "-parent-picked")
+                    print("JTX PARENT PICKED", texts(r), flush=True)
+                    try_tap([], ["OK", "Done", "Link", "Save", "Confirm"],
+                            tag + "-parent-confirm"); time.sleep(2)
                 break
             swipe("up", f"{tag}-parent-swipe{i}"); time.sleep(1.5)
     dump(tag + "-before-save")
@@ -157,6 +168,12 @@ def do_task(tag, second=False):
     create_task(tag + "-child", CHILD, "Child description", "16",
                 parent=PARENT)
     sync(tag + "-post-create")
+    r = dump(tag + "-pre-open-child")
+    print("JTX PRE OPEN", texts(r)[:16], flush=True)
+    if not exact_nodes(r, CHILD):
+        adb("shell", "input", "tap", "95", "212"); time.sleep(3)
+        r = dump(tag + "-pre-open-child2")
+        print("JTX PRE OPEN2", texts(r)[:16], flush=True)
     tap_any([], [CHILD], tag + "-open-child"); time.sleep(2)
     dump(tag + "-child-open")
     dump(tag + "-before-save-duplicate")
@@ -203,7 +220,14 @@ def arm(apk, tag, second=False):
                  "WRITE_CONTACTS", "POST_NOTIFICATIONS", "GET_ACCOUNTS",
                  "READ_EXTERNAL_STORAGE"):
         adb("shell", "pm", "grant", pkg, f"android.permission.{perm}")
-    setup_davx5(tag, APP_URL + "/remote.php/dav", collections=[COLL])
+    comp = os.environ.get("COMPANION_APK", "")
+    if comp and not os.path.exists(comp): comp = ""
+    if not comp:
+        raise RuntimeError("companion gate: COMPANION_APK=DAVx5")
+    install_discover(comp, tag + "-davx5", "at.bitfire.davdroid")
+    launch("at.bitfire.davdroid", tag + "-davx5")
+    davx5_setup(tag + "-davx5", APP_URL + "/remote.php/dav",
+                collections=(COLL,))
     launch(pkg, tag)
     time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
