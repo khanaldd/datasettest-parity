@@ -70,6 +70,31 @@ def get():
     if food == "oil" and unit == "olive":
         return {"food_unit": "oil / olive (split)"}
     return {"food": food, "unit": unit, "amount": amount}
+def _pick_unit(tag):
+    """Unit via suggestion picker: tap Unit field (right half of
+    amount row, 51364889851), type tbsp, tap the tbsp suggestion
+    row below the field, verify field shows tbsp. Typing alone
+    saved unit=tb/t in explore runs; the suggestion tap is the
+    picker step and must be verified, not assumed."""
+    adb("shell", "input", "tap", "800", "650"); time.sleep(2)
+    dump(tag + "-unit-field")
+    type_value("tbsp"); time.sleep(2)
+    r = dump(tag + "-unit-suggestions")
+    print("UNIT SUGGESTIONS", texts(r)[:20], flush=True)
+    # Suggestion row is the exact 'tbsp' node below the field
+    # (field itself also contains tbsp); pick lowest exact node.
+    cands = [n for n in exact_nodes(r, "tbsp")]
+    print("tbsp nodes", [(n.get("class"), n.get("bounds")) for n in cands],
+          flush=True)
+    if len(cands) > 1:
+        def _y(n):
+            m = re.match(r"\[(\d+),(\d+)\]", n.get("bounds") or "")
+            return int(m.group(2)) if m else 0
+        tap_node(max(cands, key=_y)); time.sleep(2)
+    r = dump(tag + "-unit-picked")
+    print("UNIT PICKED UI", texts(r)[:20], flush=True)
+    hide_kb()
+
 def do_task(tag, second=False):
     for i in range(6):  # welcome onboarding Next (desc) 51301687953
         r = dump(tag + f"-onboard{i}")
@@ -81,21 +106,20 @@ def do_task(tag, second=False):
     dump(tag + "-home")
     tap_any([], ["Shopping", "Shopping list"], tag+"-shopping"); time.sleep(3); dump(tag+"-shopping-list")
     tap_any(["add","fab"], ["Add", "New entry", "Add entry", "+"], tag+"-add"); time.sleep(2); dump(tag+"-entry-form")
+    # B2 order (51353762479 full masked the bug): amount + unit picker
+    # FIRST, food suggestion LAST. Buggy add runs ingredient-parser
+    # and splits multi-word food into unit=olive / food=oil,
+    # overwriting the picked tbsp; setting unit after food hid it.
+    set_field(["amount"], ["Amount"], "2", tag+"-amount"); hide_kb()
+    _pick_unit(tag)
     set_field(["food","ingredient","name"], ["Food", "Ingredient", "Name"], "olive oil", tag+"-food")
     time.sleep(2); dump(tag+"-suggestions")
-    tap_any([], ["olive oil"], tag+"-pick-suggestion"); time.sleep(2); dump(tag+"-after-pick")  # BUG TRIGGER
-    try: set_field(["amount"], ["Amount"], "2", tag+"-amount"); hide_kb()
-    except Exception as e: print("amount miss", e, flush=True)
-    try:
-        # Unit field is right half of amount row (51327036120).
-        adb("shell", "input", "tap", "800", "650"); time.sleep(2)
-        r = dump(tag+"-unit-picker")
-        print("UNIT PICKER", texts(r)[:20], flush=True)
-        if not try_tap([], ["tbsp"], tag+"-pick-tbsp"):
-            type_value("tb"); time.sleep(2); dump(tag+"-unit-typed")
-            try_tap([], ["tbsp"], tag+"-pick-tbsp2")
-        time.sleep(1.5); hide_kb()
-    except Exception as e: print("unit miss", e, flush=True)
+    if second:
+        # Alt route: no suggestion tap, typed food only.
+        hide_kb(); dump(tag+"-after-typed-food")
+    else:
+        tap_any([], ["olive oil"], tag+"-pick-suggestion"); time.sleep(2)
+        dump(tag+"-after-pick")  # BUG TRIGGER
     dump(tag+"-before-save")
     tap_any(["save","add"], ["Save", "Add", "Confirm"], tag+"-save"); time.sleep(5); dump(tag+"-after-save")
 
