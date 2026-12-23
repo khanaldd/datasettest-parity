@@ -87,7 +87,17 @@ def do_task(tag, second=False):
         hit=[n for n in nodes(r) if (n.get("text") or "")=="Paperless Mobile"]
         if hit: tap_node(hit[0]); time.sleep(2)
         try_tap([], ["Just once"], tag+"-just-once"); time.sleep(4)
-    dump(tag+"-upload-form")
+    r=dump(tag+"-upload-form"); print("UPLOAD FORM?",texts(r),flush=True)
+    if not any("Correspondent" in ((n.get("text") or "")+(n.get("content-desc") or "")) for n in nodes(r)):
+        # SEND landed on Documents; Scanner tab / hamburger may hold upload
+        for nm,xy in [("scanner",("375","2230")),("menu",("115","200"))]:
+            adb("shell","input","tap",xy[0],xy[1]); time.sleep(3)
+            r=dump(tag+"-"+nm); print(nm.upper(),texts(r),flush=True)
+            if try_tap([], ["Upload","Import","Add document","From file","Choose file","Gallery","Files"], tag+"-"+nm+"-upload"):
+                time.sleep(3); r=dump(tag+"-"+nm+"-picker"); print("PICKER",texts(r),flush=True)
+                try_tap([], [FN,"Kassenbon"], tag+"-pick-file"); time.sleep(4)
+                r=dump(tag+"-upload-form2"); print("UPLOAD FORM2",texts(r),flush=True)
+                break
     print("VISIBLE-FAULT: record pre-filled title in dump; never self-correct", flush=True)
     for lab, val in [("Correspondent","Parity Receipts"),("Document type","Receipt"),("Tag","parity-120")]:
         try:
