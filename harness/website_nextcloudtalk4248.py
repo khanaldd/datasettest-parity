@@ -18,6 +18,15 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
     pg.goto(BASE + "/apps/spreed/", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(5000); dump_dom(pg, "spreed")
+    for _ in range(4):
+        if try_click(pg, ["button:text-is('Skip')", "[aria-label='Close']"], "firstrun-skip"):
+            pg.wait_for_timeout(1500); dump_dom(pg, "spreed-after-skip"); continue
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(1200)
+        dump_dom(pg, "spreed-after-esc")
+        if pg.locator("text=Nextcloud on all your devices").count():
+            pg.mouse.click(923, 175); pg.wait_for_timeout(1500)
+            dump_dom(pg, "spreed-after-x"); continue
+        break
     if MODE != "explore":
         click_any(pg, [f"text={ROOM}"], "room"); pg.wait_for_timeout(4000); dump_dom(pg, "room")
         fill_by_label(pg, "message|write", MSG, "msg")

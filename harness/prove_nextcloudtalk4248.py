@@ -115,9 +115,10 @@ def do_task(tag, second=False):
         dump(tag+"-date-typed")
     else:
         if target.month != datetime.date.today().month:
-            try_tap(["next"], ["Next month", ">"], tag + "-next-month"); time.sleep(1.5)
+            try_tap([], ["Next month"], tag + "-next-month"); time.sleep(1.5)
         tap_any([], [str(target.day)], tag + "-pick-day"); time.sleep(1.5)
-    dump(tag + "-before-save-date")
+    r = dump(tag + "-before-save-date")
+    print("DATE SELECTED", texts(r)[:4], flush=True)
     tap_any([], ["OK", "Done", "Set"], tag + "-date-ok"); time.sleep(2)
     dump(tag + "-time-picker")
     # Material time picker (51306875192: 12:00 AM, typed set_field failed)

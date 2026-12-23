@@ -75,6 +75,12 @@ def dismiss_update_dialog(r, tag):
         return _tap_exact_label(r, ["Accept & continue"], tag, "chrome")
     if _exact_nodes(r, "Welcome to Chrome") or find(r, rid="terms_accept"):
         return _tap_exact_label(r, ["Accept & continue", "No thanks"], tag, "chrome")
+    # Talk reminder picker title is "Remind me later" (51449202517):
+    # never dismiss the journey's own picker/dialog.
+    if any(("mtrl_picker" in (n.get("resource-id") or "")
+            or "date_time_picker" in (n.get("resource-id") or ""))
+           for n in nodes(r)):
+        return False
     return _tap_exact_label(
         r, ["Remind me later", "Not now", "Later", "Skip", "No thanks"], tag, "update")
 
