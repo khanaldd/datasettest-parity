@@ -63,7 +63,11 @@ def get():
         else "absent, size collapses"}
 def do_task(tag, second=False):
     mail_setup(tag, second)
-    try_tap([], ["Drafts"], tag+"-drafts"); time.sleep(5); dump(tag+"-drafts-open")
+    if not try_tap([], ["Drafts"], tag+"-drafts"):
+        try_tap([], ["Navigate up"], tag+"-drawer"); time.sleep(2)
+        dump(tag+"-drawer-open")
+        try_tap([], ["Drafts"], tag+"-drafts2")
+    time.sleep(5); dump(tag+"-drafts-open")
     tap_any([], [SUBJ], tag+"-open-draft"); time.sleep(4); dump(tag+"-draft-open")
     print("VISIBLE-ABSENCE: record attachment visibility; never re-attach/self-correct", flush=True)
     try_tap(["edit"], ["Edit", "Resume"], tag+"-edit"); time.sleep(3); dump(tag+"-composer")
