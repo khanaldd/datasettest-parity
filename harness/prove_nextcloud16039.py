@@ -268,7 +268,10 @@ def do_task(tag, second=False):
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
-    install(PKG, apk); launch(PKG, tag); setup_server_login(tag, APP_URL); time.sleep(5); dump(tag+"-ready"); do_task(tag, second=second)
+    install(PKG, apk)
+    for perm in ["android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.READ_MEDIA_IMAGES","android.permission.READ_MEDIA_VIDEO"]:
+        adb("shell","pm","grant",PKG,perm)
+    launch(PKG, tag); setup_server_login(tag, APP_URL); time.sleep(5); dump(tag+"-ready"); do_task(tag, second=second)
     time.sleep(3)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
