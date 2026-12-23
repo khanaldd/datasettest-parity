@@ -41,20 +41,17 @@ with sync_playwright() as p:
         pg.wait_for_timeout(1500); dump_dom(pg, "checked")
         # Shopping action is an icon button; dump html then click by
         # aria/title/text, else buttons near ingredient list.
-        btns = pg.evaluate("""() => [...document.querySelectorAll('button,a')]
-          .map((e,i)=>({i,t:(e.textContent||'').trim().slice(0,60),
-            aria:e.getAttribute('aria-label')||'',title:e.title||'',
-            html:e.outerHTML.slice(0,220)}))""")
-        print("web buttons", btns, flush=True)
-        clicked = pg.evaluate("""() => {
-          const els=[...document.querySelectorAll('button,a')];
-          const el=els.find(e=>/shopping|cart/i.test(
-            (e.getAttribute('aria-label')||'')+' '+(e.title||'')+' '+
-            e.textContent+' '+e.outerHTML));
-          if (el) { el.click(); return el.outerHTML.slice(0,220); }
-          return null; }""")
-        print("web shopping clicked", clicked, flush=True)
-        pg.wait_for_timeout(2500); dump_dom(pg, "shopping-dialog")
+        # Recipe action menus are icon buttons with recipe attr.
+        for idx in (3, 4, 2):
+            pg.evaluate("""(i) => { const els=[...document.querySelectorAll('button,a')];
+              if (els[i]) els[i].click(); }""", idx)
+            pg.wait_for_timeout(1800); dump_dom(pg, f"menu{idx}")
+            if try_click(pg, ["text=Add to shopping list",
+                              "text=Add to shopping",
+                              "text=Shopping list"], f"menu{idx}-shopping"):
+                break
+            pg.keyboard.press("Escape"); pg.wait_for_timeout(800)
+        pg.wait_for_timeout(2000); dump_dom(pg, "shopping-dialog")
         try_click(pg, ["button:has-text('Add')", "text=Add",
                        "button:has-text('Confirm')"], "confirm-add")
         pg.wait_for_timeout(3000); dump_dom(pg, "after-save")
