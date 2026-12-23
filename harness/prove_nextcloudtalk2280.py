@@ -6,7 +6,7 @@ Gate: in-app attach route; if buggy renames/dialogs, share-intent route (bug.md)
 import os, sys, time, hashlib, base64, urllib.parse
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
-from nc_common import nc_client, enable_app, ensure_user, dav, hrefs
+from nc_common import nc_client, enable_app, ensure_user, dav, hrefs, ensure_trusted_and_app
 
 PORT, PKG = 12407, "com.nextcloud.talk2"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -31,6 +31,7 @@ def push_fixture(data):
     time.sleep(2)
 
 def seed():
+    ensure_trusted_and_app(PORT, "spreed")
     c = nc_client(PORT); enable_app(c, "spreed"); ensure_user(c, "bob")
     code, txt = dav(c, "PROPFIND", f"/remote.php/dav/files/{USER}/Talk/", depth=1,
                     body=b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:">'
