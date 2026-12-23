@@ -19,7 +19,7 @@ def seed():
     return get()
 
 def get():
-    t = get_task(_client, TITLE)
+    t = get_task(_client, TITLE) or get_task(_client, "Parity Vicu98")
     if not t:
         return {"title": TITLE, "due_offset_days": None, "due_time": None}
     offset, hhmm = due_parts(t)
