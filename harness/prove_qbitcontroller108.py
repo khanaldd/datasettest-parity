@@ -173,6 +173,10 @@ def dismiss_permission(r, tag):
     was permission_message/allow/deny), so add-open retried against
     the dialog for its whole timeout and failed. Check for it after
     setup and inside tap_any, not just in launch()."""
+    anr = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("aerr_wait")]
+    if anr:  # 51299026755 Pixel Launcher ANR blocked add-server
+        print("dismissing ANR dialog via Wait at", tag, flush=True)
+        tap_node(anr[0]); time.sleep(3); return True
     if find(r, rid="permission_deny_button"):
         print("dismissing notification permission dialog at", tag, flush=True)
         tap_rid("permission_deny_button", tag + "-deny-notif"); time.sleep(2)
@@ -258,7 +262,7 @@ def setup_server(tag):
     # If a server list / welcome screen precedes the form, open add-server.
     if not [n for n in nodes(r) if "EditText" in n.get("class", "")]:
         tap_any(["Add server", "Add", "+"], tag + "-add-server",
-                rids=["fab", "add_server", "add"], descs=["Add server", "Add"])
+                rids=["text_click_to_add_server", "fab", "add_server", "add"], descs=["Add server", "Add"])
         time.sleep(2); r = show(tag + "-setup1")
     type_into(["Name"], "parity", tag + "-name", rids=["name"])
     type_into(["Host", "Address", "IP", "URL", "Server"], "10.0.2.2", tag + "-host",
