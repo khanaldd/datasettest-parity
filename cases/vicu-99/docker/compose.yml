@@ -4,6 +4,7 @@
 services:
   vikunja:
     image: vikunja/vikunja:2.8.0 # K3 pin, matches vicu-98
+    user: "0:0" # vicu-98 fix: uid1000 + root volumes exited(1)
     ports:
       - "127.0.0.1:12302:3456"
     environment:
