@@ -63,7 +63,10 @@ def do_task(tag, second=False):
     try_tap([], ["Move"], tag+"-move-mode"); time.sleep(1.5)
     dump(tag+"-move-mode-open")
     dump(tag+"-before-save")
-    tap_any([], [ALBUM], tag+"-pick-album"); time.sleep(6); dump(tag+"-after-save")
+    if not try_tap([], [ALBUM], tag+"-pick-album"):
+        swipe("up", tag+"-album-scroll"); time.sleep(2); dump(tag+"-album-list2")
+        tap_any([], [ALBUM], tag+"-pick-album2")
+    time.sleep(6); dump(tag+"-after-save")
     swipe("down", tag+"-refresh"); time.sleep(5); dump(tag+"-synced")
 
 def arm(apk, tag, second=False):
