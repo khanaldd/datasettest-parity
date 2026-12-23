@@ -62,8 +62,15 @@ def k9_setup(tag, imap_port, smtp_port):
                 continue
             # switches screen: tap bottom-right area via Continue bounds
             adb("shell", "input", "tap", "900", "2280"); time.sleep(2); continue
+        if "Search with any image" in t or "nexuslauncher" in str(texts(r)):
+            print("k9: left app (Lens/launcher), back+relaunch", flush=True)
+            back(); time.sleep(2)
+            adb("shell", "monkey", "-p", "com.fsck.k9", "-c",
+                "android.intent.category.LAUNCHER", "1"); time.sleep(4); continue
         if exact_nodes(r, "Get started"):
             tap_exact(["Get started"], tag + "-k9-start"); continue
+        if exact_nodes(r, "Add an email account"):
+            tap_exact(["Add an email account"], tag + "-k9-add-email"); continue
         edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
         if edits:
             # Order matters: specific server fields before generic.
@@ -124,7 +131,8 @@ def kashcal_setup(tag, app_url, user=None):
             break
         sig = tuple(texts(r)); done = tried.setdefault(sig, set())
         acted = False
-        for lab in ("Add account", "Add CalDAV account", "CalDAV",
+        for lab in ("Calendar Accounts", "Calendar accounts",
+                    "Add account", "Add CalDAV account", "CalDAV",
                     "Nextcloud", "Accounts", "Account", "Sync",
                     "Settings", "Connect account", "Connect"):
             if lab not in done and exact_nodes(r, lab):
@@ -212,9 +220,10 @@ def davx5_setup(tag, app_url, collections=()):
                 if hit:
                     print("davx5 collection present", c, flush=True)
             break
-        if tap_exact(["Login with URL and user name",
-                      "Login with URL and username"], tag + "-dav-entry"):
-            continue
+        if exact_nodes(r, "Login with URL and user name"):
+            # Row is a selector; Continue at bottom advances (51301611936).
+            tap_exact(["Login with URL and user name"], tag + "-dav-entry")
+            tap_exact(["Continue"], tag + "-dav-continue"); continue
         edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
         if edits:
             fill_present([
@@ -290,3 +299,35 @@ def tandoor_seed_user_space(compose, user=None):
         if r.returncode == 0 and "tandoor seed ok" in (r.stdout or ""):
             return True
     return False
+
+
+def koharia_onboarding(tag):
+    """Koharia welcome: theme -> storage folder -> ... -> Next chain."""
+    for step in range(8):
+        r = dismiss_anr(tag + f"-koh{step}")
+        t = flat(r)
+        print("KOHARIA ONBOARD", step, texts(r)[:12], flush=True)
+        if [n for n in nodes(r) if "EditText" in n.get("class", "")]:
+            return r
+        if "Select a folder" in t and "No storage location set" in t:
+            # Try Next first; folder may be optional.
+            if tap_exact(["Next"], tag + "-koh-next"):
+                r2 = dump(tag + "-koh-after-next")
+                if "Select a folder" not in flat(r2):
+                    continue
+            tap_exact(["Select a folder"], tag + "-koh-folder")
+            time.sleep(3)
+            for lab in ("Use this folder", "Allow", "Select", "OK"):
+                if tap_exact([lab], tag + "-koh-folder-confirm"):
+                    time.sleep(3); break
+            continue
+        if tap_exact(["Next", "Continue", "Done", "Skip", "Dismiss"],
+                     tag + "-koh-advance"):
+            continue
+        return r
+    return dump(tag + "-koh-done")
+
+def dismiss_update(tag):
+    r = dump(tag + "-upd-probe")
+    if "New version is available" in flat(r):
+        tap_exact(["Dismiss", "Not now", "Later"], tag + "-upd-dismiss")
