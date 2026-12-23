@@ -74,6 +74,10 @@ def arm(apk, tag, second=False):
                  "POST_NOTIFICATIONS"):
         adb("shell", "pm", "grant", pkg,
             f"android.permission.{perm}")
+    adb("shell", "settings", "put", "global", "time_zone",
+        "America/New_York")
+    adb("shell", "service", "call", "alarm", "3", "s16",
+        "America/New_York")
     launch(pkg, tag); time.sleep(3); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(3)
     after = get(); print(tag, "after", after, flush=True)
