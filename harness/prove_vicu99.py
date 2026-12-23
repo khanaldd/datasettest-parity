@@ -44,24 +44,25 @@ def pick_due(tag, day_offset, hhmm_label, typed):
             tag + "-due-open")
     time.sleep(2); r = dump(tag + "-picker"); print("PICKER", texts(r), flush=True)
     day = datetime.date.today() + datetime.timedelta(days=day_offset)
-    labels = ["Tomorrow"] if day_offset == 1 else []
-    done = False
-    for lab in labels:
-        done = try_tap([], [lab], tag + "-day") or done
-    if not done:
-        try_tap([], [str(day.day)], tag + "-day-num")
-    dump(tag + "-date-picked")
-    try:
-        set_field(["time", "due", "when", "text"], ["Time", "Due date", "When"], typed,
-                  tag + "-typed")
-    except Exception as e:
-        print("typed due miss, picker labels", e, flush=True)
-        for lab in [hhmm_label]:
-            try_tap([], [lab], tag + "-time-label")
+    if day_offset == 1:
+        try_tap([], ["Tomorrow"], tag + "-day")
+    else:
+        # calendar grid / next-week label; dump shows options
+        if not try_tap([], [str(day.day)], tag + "-day-num"):
+            try_tap([], ["Next week"], tag + "-day-next")
+    time.sleep(1); dump(tag + "-date-picked")
+    if not try_tap([], [hhmm_label, hhmm_label.replace("9:00", "9:00 AM"),
+                        hhmm_label.replace("10:30", "10:30 AM")], tag + "-time-label"):
+        if try_tap([], ["Other time…", "Other time"], tag + "-other-time"):
+            time.sleep(2); r = dump(tag + "-time-picker"); print("TIME PICKER", texts(r), flush=True)
+            try:
+                set_field(["time"], ["Time"], hhmm_label, tag + "-time-typed")
+            except Exception as e:
+                print("time typed miss", e, flush=True)
+            try_tap([], ["OK", "Done", "Set", "Confirm"], tag + "-time-ok")
     dump(tag + "-before-picker-done")
-    tap_any([], ["Done", "OK", "Confirm", "Save", "Set"], tag + "-picker-done")
+    try_tap([], ["Done", "OK", "Confirm", "Save task", "Set"], tag + "-picker-done")
     time.sleep(2); dump(tag + "-due-set")
-
 
 def vicu_setup(tag):
     """51299125060: generic submit tapped the 'Sign In' TITLE (y952), not
