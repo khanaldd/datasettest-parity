@@ -137,7 +137,11 @@ def do_task(tag, second=False):
         r=dump(tag+"-pw-protect-on"); print("PW PROTECT ON",texts(r),flush=True)
     time.sleep(1.5); dump(tag + "-password-screen")
     dump(tag + "-before-save")
-    set_field(["password"], ["Password"], "Hello&World", tag + "-password")
+    # dialog EditText absent from a11y tree (51331967081); tap field
+    # coords + type with shell-escaped ampersand
+    adb("shell","input","tap","540","810"); time.sleep(0.8)
+    adb("shell", r"input text Hello\&World"); time.sleep(1)
+    dump(tag+"-password-typed")
     hide_kb(); dump(tag + "-before-save2")
     tap_any(["save", "done", "confirm", "ok"],
             ["Save", "Done", "Confirm", "Add", "OK"], tag + "-save")
