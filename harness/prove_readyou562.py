@@ -123,7 +123,7 @@ def readyou_setup(tag, url, user, password):
                    or (n.get("content-desc") or "") == lab]
             if hit:
                 print("readyou onboarding via", lab, flush=True)
-                tap_node(hit[0]); time.sleep(2.5); acted = True; break
+                _x,_y=center(hit[0]); adb("shell","input","tap","540",str(_y)); time.sleep(2.5); acted = True; break
         if not acted:
             break
     setup_server_login(tag, url, user=user, password=password)
