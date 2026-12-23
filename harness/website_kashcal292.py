@@ -27,8 +27,9 @@ with sync_playwright() as p:
         except Exception as e: print("note miss", e, flush=True)
         select_by_option(pg, CALS[0], "cal1")
         dump_dom(pg, "before-save-create")
-        click_any(pg, ["button:has-text('Save')", "button[type=submit]"],
-                  "save-create")
+        pg.evaluate("""() => { const els=[...document.querySelectorAll('button')];
+          const el=els.find(e=>['Save','Create'].includes(e.textContent.trim()));
+          if (el) el.click(); }""")
         pg.wait_for_timeout(5000); dump_dom(pg, "after-save-create")
         click_any(pg, ["text=Room 1"], "open-event")
         pg.wait_for_timeout(3000); dump_dom(pg, "event")
@@ -40,8 +41,9 @@ with sync_playwright() as p:
         except Exception as e: print("note2 miss", e, flush=True)
         select_by_option(pg, CALS[1], "cal2")
         dump_dom(pg, "before-save")
-        click_any(pg, ["button:has-text('Save')", "button[type=submit]"],
-                  "save")
+        pg.evaluate("""() => { const els=[...document.querySelectorAll('button')];
+          const el=els.find(e=>['Save','Update'].includes(e.textContent.trim()));
+          if (el) el.click(); }""")
         pg.wait_for_timeout(6000); dump_dom(pg, "after-save")
     b.close()
 after = get(); write_result(before, after)
