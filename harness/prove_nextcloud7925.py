@@ -64,7 +64,10 @@ def do_task(tag, second=False):
     tap_any([], [A], tag + "-open-a"); time.sleep(3); dump(tag + "-a-open")
     new_folder(tag + "-b", B)
     dump(tag + "-b-listed")
-    # 51301608725: share-icon tap opened B folder. Long-press B row in A.
+    # Creating B auto-opens B (51304580346 title=ParityB7925); back to A list.
+    r = dump(tag+"-b-open-probe")
+    if exact_nodes(r, B) and exact_nodes(r, "No files here"):
+        back(); time.sleep(3); dump(tag+"-back-in-a")
     long_press_text(B, tag + "-b-longpress"); time.sleep(2); dump(tag+"-b-menu")
     tap_any([], ["Share"], tag + "-share-menu")
     time.sleep(3); dump(tag + "-share-open")
