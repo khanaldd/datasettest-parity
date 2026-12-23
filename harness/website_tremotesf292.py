@@ -30,8 +30,8 @@ with sync_playwright() as p:
       return {dlId:dl&&dl.id,ulId:ul&&ul.id,dlVal:dl&&dl.value,ulVal:ul&&ul.value,info:inputs.map(i=>({id:i.id,type:i.type,value:i.value,label:lab(i)}))};
     }""")
     print("alt ids",ids)
-    pg.fill("#"+ids["dlId"],"111"); pg.keyboard.press("Tab"); pg.wait_for_timeout(800)
-    pg.fill("#"+ids["ulId"],"222"); pg.keyboard.press("Tab"); pg.wait_for_timeout(800)
+    pg.fill(f'[id="{ids["dlId"]}"]',"111"); pg.keyboard.press("Tab"); pg.wait_for_timeout(800)
+    pg.fill(f'[id="{ids["ulId"]}"]',"222"); pg.keyboard.press("Tab"); pg.wait_for_timeout(800)
     filled=ids
     print("filled",filled)
     pg.wait_for_timeout(2500); pg.screenshot(path=f"{EVID}/web-after.png")
