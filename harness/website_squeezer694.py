@@ -43,8 +43,12 @@ with sync_playwright() as p:
                   document.getElementById('alarmtime_new')?.value];
         }""")
         dump_dom(pg, "alarm-form")
-        try_click(pg, ["#saveSettings", "button:has-text('Save')",
-                       "input[name='saveSettings']", "text=Save"], "step5")
+        print("save click", pg.evaluate("""() => {
+          const f = document.querySelector('form');
+          const b = document.getElementById('saveSettings');
+          if (b) { b.click(); return 'button'; }
+          if (f) { f.submit(); return 'form'; }
+          return 'none'; }"""), flush=True)
         pg.wait_for_timeout(4000); dump_dom(pg, "after-save")
     b.close()
 after = get(); write_result(before, after)
