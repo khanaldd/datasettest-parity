@@ -112,11 +112,11 @@ def do_task(tag, second=False):
         cand_ys = ()
     else:
         selected = False
-        cand_ys = (620, 760, 500, 900, 1040)
+        cand_ys = (530, 620, 700, 500, 760)
     for cand_y in cand_ys:
         adb("shell", "input", "tap", "855", "412"); time.sleep(2)
         shot(tag + f"-coll-dropdown-{cand_y}")
-        adb("shell", "input", "tap", "400", str(cand_y)); time.sleep(2)
+        adb("shell", "input", "tap", "260", str(cand_y)); time.sleep(2)
         r = dump(tag + f"-coll-after-{cand_y}")
         t = " ".join((x[0] or "") for x in texts(r))
         print("JTX COLL TRY", cand_y, texts(r)[:6], flush=True)
