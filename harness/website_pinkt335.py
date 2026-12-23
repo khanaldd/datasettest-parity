@@ -25,7 +25,10 @@ with sync_playwright() as p:
             try: pg.fill(f"input[name={name}], textarea[name={name}]", val, timeout=3000)
             except Exception as e: print("fill skip", name, e)
         try: pg.check("input[name=unread]", timeout=3000)
-        except Exception as e: print("unread check skip", e)
+        except Exception as e:
+            print("unread check skip", e)
+            try: pg.click("text=Mark as unread", timeout=3000)
+            except Exception as e2: print("unread label skip", e2)
         pg.click("button:has-text('Save')", timeout=10000); pg.wait_for_timeout(3000); pg.screenshot(path=f"{EVID}/web-created.png"); print("created url",pg.url); print("web mid", get())
         # edit the bookmark and uncheck unread
         pg.goto(BASE + "/bookmarks", wait_until="networkidle", timeout=60000)
@@ -39,7 +42,9 @@ with sync_playwright() as p:
             try: pg.click(sel, timeout=4000); break
             except Exception as e: print("edit click fail", sel, e)
         pg.wait_for_timeout(1500); pg.screenshot(path=f"{EVID}/web-edit.png"); print(pg.content()[:8000])
-        pg.uncheck("input[name=unread]", timeout=10000)
+        try: pg.uncheck("input[name=unread]", timeout=5000)
+        except Exception:
+            pg.click("text=Mark as unread", timeout=5000)
         pg.click("button:has-text('Save')", timeout=10000); pg.wait_for_timeout(3000)
         pg.screenshot(path=f"{EVID}/web-after.png")
     b.close()
