@@ -227,8 +227,11 @@ def do_task(tag, second=False):
     if not done:
         long_press_text("harbour-brief.pdf", tag + "-longpress")
     time.sleep(1.5); dump(tag + "-file-menu")
-    tap_any([], ["Share"], tag + "-share")
-    time.sleep(2); dump(tag + "-sharing")
+    if not try_tap([], ["Details", "Share"], tag + "-share"):
+        pass
+    time.sleep(2); r = dump(tag + "-sharing"); print("SHARING UI", texts(r), flush=True)
+    if exact_nodes(r, "Sharing"):
+        try_tap([], ["Sharing"], tag+"-sharing-tab"); time.sleep(2); dump(tag+"-sharing2")
     # Edit existing public link (pencil/edit icon or label row).
     if not try_tap(["edit"], ["Edit link", "Edit share", "Edit"], tag + "-edit-link"):
         tap_any([], ["Link", "Harbour client copy", "Share link", "Public link"], tag + "-link-row")
