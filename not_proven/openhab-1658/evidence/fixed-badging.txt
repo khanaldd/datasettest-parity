@@ -1,0 +1,5 @@
+package: name='org.openhab.habdroid' versionCode='232' versionName='2.11.0' platformBuildVersionName='10' platformBuildVersionCode='29' compileSdkVersion='29' compileSdkVersionCodename='10'
+install-location:'internalOnly'
+sdkVersion:'19'
+targetSdkVersion:'29'
+uses-permission: name='android.permission.INTERNET'
