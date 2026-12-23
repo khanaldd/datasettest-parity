@@ -162,27 +162,25 @@ def _fresh(tag):
     return r
 
 def do_task(tag, second=False):
-    tap_any([], ["Inbox"], tag + "-inbox"); time.sleep(3)
-    dump(tag + "-inbox-open")
-    try_tap([], ["Got it!"], tag + "-got-it"); time.sleep(1.5)
-    r=dump(tag+"-doc-probe2"); print("DOC PROBE",texts(r),flush=True)
-    opened=False
-    if not opened:
-        r=dump(tag+"-doc-probe3"); print("DOC PROBE3",texts(r),flush=True)
-        hit=[n for n in nodes(r) if TITLE in ((n.get("text") or "")+(n.get("content-desc") or ""))]
-        if hit:
-            _x,_y=center(hit[0]); adb("shell","input","tap","540",str(max(100,_y-150)))
-        else: tap_any([], [TITLE], tag + "-doc")
-        time.sleep(5)
-        print("focus", adb("shell","dumpsys","window","windows").stdout[-2000:], flush=True)
-        r=_fresh(tag+"-doc-open"); print("DOC OPEN",texts(r),flush=True)
-        if not try_tap(["edit"], ["Edit"], tag + "-edit"):
-            for _px,_py in [(912,190),(864,190),(960,190),(1000,190),(912,260)]:
-                print("edit coord tap", _px, _py, flush=True)
-                adb("shell", "input", "tap", str(_px), str(_py)); time.sleep(3)
-                r = _fresh(tag + "-form-probe"); print("FORM PROBE", texts(r), flush=True)
-                if texts(r):
-                    break
+    # 51458252829: Inbox card tap opens viewer and kills emulator
+    # (device offline) even for PNG doc. Documents tab opens
+    # overview (cf 596) with Edit, no viewer.
+    tap_any([], ["Documents"], tag + "-documents"); time.sleep(3)
+    r = dump(tag + "-documents-open"); print("DOCS", texts(r), flush=True)
+    hit = [n for n in nodes(r) if TITLE in ((n.get("text") or "") + (n.get("content-desc") or "")) and "EditText" not in n.get("class", "")]
+    if hit:
+        tap_node(hit[0])
+    else:
+        tap_any([], [TITLE], tag + "-doc")
+    time.sleep(4)
+    r = _fresh(tag + "-doc-open"); print("DOC OPEN", texts(r), flush=True)
+    if not try_tap(["edit"], ["Edit"], tag + "-edit"):
+        for _px, _py in [(912, 190), (864, 190), (960, 190), (1000, 190), (912, 260)]:
+            print("edit coord tap", _px, _py, flush=True)
+            adb("shell", "input", "tap", str(_px), str(_py)); time.sleep(3)
+            r = _fresh(tag + "-form-probe"); print("FORM PROBE", texts(r), flush=True)
+            if texts(r):
+                break
     r = _fresh(tag + "-form"); print("FORM", texts(r), flush=True)
     set_field(["title"], ["Title"], NEW_TITLE, tag + "-title")
     pick(tag + "-corr", ["Correspondent"], "Parity Energy")
