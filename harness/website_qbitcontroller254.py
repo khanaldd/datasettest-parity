@@ -27,13 +27,14 @@ with sync_playwright() as p:
                        "text=New rule", "#newRuleButton"], "new-rule")
         pg.wait_for_timeout(1500); dump_dom(pg, "rule-dialog")
         # Rule-name prompt dialog first in stock WebUI, then editor dialog.
-        try:
-            fill_by_label(pg, "rule.*name|name", "parity-rule", "rule-name")
-            click_any(pg, [".ui-dialog button:has-text('OK')",
-                           "button:has-text('Create')", "button:has-text('OK')"], "rule-create")
-            pg.wait_for_timeout(2000); dump_dom(pg, "rule-editor")
-        except Exception as e:
-            print("rule-name prompt absent/failed, editor may be direct", e, flush=True)
+        # New rule name dialog (51349401932 screenshot)
+        print("rule name fill", pg.evaluate("""()=>{const ins=[...document.querySelectorAll('input')].filter(e=>e.offsetParent&&e.type=='text');
+          const el=ins[ins.length-1]; if(el){el.focus(); el.value='parity-rule';
+          el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true}));}
+          return ins.map(e=>e.id);}"""), flush=True)
+        pg.keyboard.type(""); pg.wait_for_timeout(500)
+        click_any(pg, ["button:has-text('OK')"], "rule-create")
+        pg.wait_for_timeout(2000); dump_dom(pg, "rule-editor")
         check_by_label(pg, "enable", True, "enabled")
         fill_by_label(pg, "must contain", "parity-release", "must")
         fill_by_label(pg, "must not contain", "sample", "mustnot")
