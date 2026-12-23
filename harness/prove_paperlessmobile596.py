@@ -134,26 +134,11 @@ def do_task(tag, second=False):
     if try_tap([], ["Document type", "Type"], tag + "-type-open"):
         time.sleep(2); dump(tag + "-type-list")
         try_tap([], ["Invoice"], tag + "-type-pick"); time.sleep(1.5)
-    # 51325407330: Created at = MM/DD/YYYY segment EditTexts; typed
-    # date overwrote Title. Set day segment (2nd small edit) to 26.
-    r=dump(tag+"-date-segments"); print("DATE SEG",texts(r),flush=True)
-    segs=[n for n in nodes(r) if "EditText" in n.get("class","") and (n.get("text") or "") in ("03","20","2026")]
-    segs.sort(key=lambda n:center(n)[0])
-    print("date segments",[(n.get("text"),n.get("bounds")) for n in segs],flush=True)
-    if len(segs)>=2:
-        for _try in range(4):
-            r=dump(tag+f"-seg{_try}")
-            segs=[n for n in nodes(r) if "EditText" in n.get("class","") and (n.get("text") or "") in ("03","20","2026","6","2","26")]
-            segs.sort(key=lambda n:center(n)[0])
-            if len(segs)>=2 and segs[1].get("text")=="26": break
-            tap_node(segs[1]); time.sleep(0.8); clear_field()
-            adb("shell","input","text","2"); time.sleep(0.6)
-            adb("shell","input","text","6"); time.sleep(0.8)
-            r=dump(tag+f"-seg-after{_try}"); print("SEG AFTER",texts(r),flush=True)
-        hide_kb()
-    else:
-        raise RuntimeError(f"date segments not found ui={texts(r)}")
-    dump(tag+"-date-picker")
+    r=dump(tag+"-date-row"); print("DATE ROW",texts(r),flush=True)
+    hit=[n for n in nodes(r) if "Created" in ((n.get("text") or "")+(n.get("content-desc") or ""))]
+    if hit: tap_node(hit[0]); time.sleep(2)
+    r=dump(tag+"-date-picker"); print("DATE PICKER",texts(r),flush=True)
+    try_tap([], ["26"], tag+"-date-26"); time.sleep(1); dump(tag+"-date-picked")
     dump(tag + "-before-save-date")
     try_tap([], ["OK", "Done", "Set"], tag + "-date-ok"); time.sleep(1.5)
     dump(tag + "-before-save")
