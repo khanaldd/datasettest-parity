@@ -98,8 +98,15 @@ def do_task(tag, second=False):
             dump(tag + "-after-save"); return
         if not try_tap(["search"], ["Search"], tag + "-search2"):
             raise RuntimeError(f"kore gate: no search/songs route ui={texts(r)}")
-    time.sleep(1)
-    set_field(["search", "query"], ["Search"], SONG, tag + "-query")
+    time.sleep(2); r = dump(tag + "-search-open")
+    print("KORE SEARCH UI", texts(r)[:16], flush=True)
+    try:
+        set_field(["search_src_text", "search", "query"], ["Search"], SONG,
+                  tag + "-query")
+    except Exception as e:
+        print("kore query set_field miss, typing", e, flush=True)
+        adb("shell", "input", "text", SONG.replace(" ", "%s"))
+        time.sleep(1)
     time.sleep(3); dump(tag + "-results")
     long_press_text(SONG, tag + "-song-lp")
     dump(tag + "-before-save")
