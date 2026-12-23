@@ -107,7 +107,16 @@ def seed():
                 "counter": 0, "enabled": True, "priority": "normal",
                 "folder": None, "fileFilter": None, "language": None,
                 "created": 0}
+        # 51304660561 docker log: Invalid priority: normal; id ""
+        # fails decode. id required non-empty, priority low/high.
         bodies = [
+            {"source": {**full, "id": "paritysrc1", "priority": "low"},
+             "tags": []},
+            {"source": {**full, "id": "parity-src-1", "priority": "high"},
+             "tags": []},
+            {"source": {**full, "id": "paritysrc1", "priority": "high",
+                        "folder": "", "fileFilter": "", "language": ""},
+             "tags": []},
             {"source": full, "tags": []},
             {"source": {**full, "folder": "", "fileFilter": "",
                         "language": ""}, "tags": []},
