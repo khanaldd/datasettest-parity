@@ -35,10 +35,12 @@ with sync_playwright() as p:
                 pg.wait_for_timeout(3000); dump_dom(pg, "a-open")
         try_click(pg, [f"[aria-label*='share' i]"], "share-icon")
         pg.wait_for_timeout(3000); dump_dom(pg, "share-open")
+        try_click(pg, ["text=Sharing"], "sharing-tab")
+        pg.wait_for_timeout(2000); dump_dom(pg, "sharing-tab")
         fill_by_label(pg, "share|email|name", EMAIL, "email")
         pg.wait_for_timeout(3000); dump_dom(pg, "email-typed")
         dump_dom(pg, "before-save")
-        click_any(pg, [f"text={EMAIL}", "text=parity2",
+        click_any(pg, [f"text={EMAIL}", "text=parity-ext",
                        "button:has-text('Share')"], "share-confirm")
         pg.wait_for_timeout(5000); dump_dom(pg, "after-save")
     b.close()
