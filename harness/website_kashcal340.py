@@ -18,8 +18,10 @@ with sync_playwright() as p:
     pg.goto(BASE + "/apps/calendar/", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(4000); dump_dom(pg, "calendar")
     if MODE != "explore":
-        click_any(pg, ["button:has-text('New event')", "button:has-text('Create')",
-                       "[aria-label*='new event' i]"], "new-event")
+        click_any(pg, ["[aria-label='Create new event']",
+                       "button:has-text('New event')",
+                       "button:has-text('Event')",
+                       "button:has-text('Create')"], "new-event")
         pg.wait_for_timeout(2500); dump_dom(pg, "event-form")
         for pat, val in [("title", TITLE), ("location", "Parity Room"),
                          ("description|note", "parity note 340"),
