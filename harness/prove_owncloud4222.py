@@ -14,12 +14,20 @@ from common import *  # noqa: F401,F403
 import common as _common
 _orig_dismiss_dialogs = _common.dismiss_dialogs
 def _dismiss_anr(r, tag, rounds=5):
-    for _i in range(3):
-        hit = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("aerr_wait")]
+    for _i in range(6):
+        title = " ".join((n.get("text") or "") for n in nodes(r)
+                         if (n.get("resource-id") or "").endswith("alertTitle"))
+        if "isn't responding" not in title and "keeps stopping" not in title:
+            break
+        # Launcher/SystemUI ANR: Close app is safe and unblocks the app.
+        # App ANR: Wait (never Close, that kills the arm).
+        rid = "aerr_close" if ("Launcher" in title or "System UI" in title
+                               or "keeps stopping" in title) else "aerr_wait"
+        hit = [n for n in nodes(r) if (n.get("resource-id") or "").endswith(rid)]
         if not hit:
             break
-        print("dismissing ANR dialog via Wait at", tag, flush=True)
-        tap_node(hit[0]); time.sleep(3); r = dump(tag + "-anr-wait")
+        print("dismissing ANR dialog", title, "via", rid, "at", tag, flush=True)
+        tap_node(hit[0]); time.sleep(4); r = dump(tag + "-anr-wait")
     return _orig_dismiss_dialogs(r, tag, rounds=rounds)
 _common.dismiss_dialogs = _dismiss_anr
 from api import Client, wait_health
@@ -77,6 +85,12 @@ def do_task(tag, second=False):
     dump(tag + "-before-save")  # before copy confirm (bug step)
     tap_any([], ["Copy", "Paste", "Copy here", "Select"], tag + "-copy-confirm")
     time.sleep(3); r = dump(tag + "-after-save")
+    if any("File already exists" in (n.get("text") or "") for n in nodes(r)):
+        # 51299053000: both arms show conflict dialog; KEEP BOTH is the
+        # bug step (buggy extensionless copy then fails, fixed creates (1))
+        tap_any([], ["KEEP BOTH", "Keep both"], tag + "-keep-both")
+        time.sleep(4); r = dump(tag + "-after-keep-both")
+        print("AFTER KEEP BOTH", texts(r), flush=True)
     print("AFTER COPY UI (buggy: error, no copy)", texts(r), flush=True)
     if not find(r, substr="parity-notes (1)"):
         # buggy arm stops here by design; still attempt rename only if copy exists
