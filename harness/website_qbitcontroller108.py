@@ -51,33 +51,41 @@ with sync_playwright() as p:
     click_any(pg, ["#downloadButton", "button[title*='Add Torrent Link']",
                    "[title*='torrent link' i]", "text=Add Torrent Link"], "add-link")
     pg.wait_for_timeout(2000); dump_dom(pg, "2-add-dialog")
-    # Magnet URL field: textarea/input in dialog.
-    filled = None
-    for sel in ["textarea#urls", "#urls", "textarea", "input[name=urls]"]:
+    # Dialog lives in an iframe (51325028360: main-frame fill timed out)
+    print("frames", [f.url for f in pg.frames], flush=True)
+    filled=None
+    for fr in pg.frames:
         try:
-            pg.fill(sel, MAGNET, timeout=3000); filled = sel; break
+            info=fr.evaluate("""() => ({tas:[...document.querySelectorAll('textarea')].map(e=>e.id),
+              sels:[...document.querySelectorAll('select')].map(s=>({id:s.id,opts:[...s.options].map(o=>o.text)})),
+              btns:[...document.querySelectorAll('button,input[type=button],input[type=submit]')].map(e=>(e.textContent||e.value||'').trim())})""")
+            print("frame dom", fr.url, info, flush=True)
         except Exception as e:
-            print("magnet fill fail", sel, str(e)[:150], flush=True)
-    print("magnet filled", filled, flush=True)
-    # Category select -> parity-cat; management mode -> Automatic/Default if present.
-    sel_info = pg.evaluate("""() => {
-      const out=[];
-      for (const s of document.querySelectorAll('select')) {
-        const opts=[...s.options].map(o=>o.text.trim());
-        const cat=opts.findIndex(o=>o=='parity-cat');
-        const auto=opts.findIndex(o=>/^(Automatic|Default)$/i.test(o));
-        if (cat>=0){ s.selectedIndex=cat; s.dispatchEvent(new Event('change',{bubbles:true})); }
-        else if (auto>=0 && /tmm|management|mode/i.test((s.id||'')+' '+(s.name||''))){
-          s.selectedIndex=auto; s.dispatchEvent(new Event('change',{bubbles:true})); }
-        out.push({id:s.id,name:s.name,opts,chosen:s.options[s.selectedIndex]?.text});
-      }
-      return out;
-    }""")
-    print("selects", sel_info, flush=True)
-    dump_dom(pg, "3-filled")
-    click_any(pg, ["#downloadButton + *", "button:has-text('Download')",
-                   "button:has-text('Add')", "input[value='Download']",
-                   ".ui-dialog button:has-text('OK')"], "confirm")
+            print("frame dom fail", fr.url, str(e)[:150], flush=True); continue
+        if not info["tas"]: continue
+        try:
+            fr.fill("textarea", MAGNET, timeout=4000); filled=fr.url; print("magnet filled in frame", filled, flush=True)
+        except Exception as e:
+            print("frame fill fail", str(e)[:200], flush=True)
+            fr.evaluate("""(m)=>{const t=document.querySelector('textarea');t.focus();t.value=m;
+              t.dispatchEvent(new Event('input',{bubbles:true}));t.dispatchEvent(new Event('change',{bubbles:true}));}""", MAGNET)
+            filled=fr.url+"-js"
+        sel_info=fr.evaluate("""() => {const out=[];
+          for(const s of document.querySelectorAll('select')){
+            const opts=[...s.options].map(o=>o.text.trim());
+            const cat=opts.findIndex(o=>o=='parity-cat');
+            if(cat>=0){s.selectedIndex=cat;s.dispatchEvent(new Event('change',{bubbles:true}));}
+            out.push({id:s.id,opts,chosen:s.options[s.selectedIndex]?.text});}
+          return out;}""")
+        print("frame selects", sel_info, flush=True)
+        dump_dom(pg, "3-filled")
+        for sel in ["button:has-text('Download')","input[value='Download']","button:has-text('Add')"]:
+            try:
+                fr.click(sel, timeout=4000); print("frame confirm clicked", sel, flush=True); break
+            except Exception as e: print("frame confirm fail", sel, str(e)[:150], flush=True)
+        break
+    if not filled:
+        raise RuntimeError("website magnet field not found in any frame")
     pg.wait_for_timeout(3000); dump_dom(pg, "4-after")
     b.close()
 after = wait_get(); print("website after", after, flush=True)
