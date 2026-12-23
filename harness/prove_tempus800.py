@@ -107,6 +107,12 @@ def do_task(tag, second=False):
         # Artists carousel traps center swipes; swipe right edge.
         adb("shell", "input", "swipe", "1040", "1900", "1040", "450", "800"); time.sleep(1.5)
     if not exact_nodes(dump(tag + "-lib-end"), "Playlists"):
+        try_tap([], ["Home"], tag + "-go-home0"); time.sleep(2)
+        if try_tap([], ["Reorganize"], tag + "-reorganize"):
+            time.sleep(2); r = dump(tag + "-reorganize-ui"); print("TEMPUS REORG", texts(r), flush=True)
+            try_tap([], ["Playlists"], tag + "-reorg-playlists"); time.sleep(1)
+            try_tap([], ["Done", "Save", "OK"], tag + "-reorg-done"); time.sleep(2)
+            dump(tag + "-after-reorg")
         try_tap([], ["Home"], tag + "-go-home"); time.sleep(2)
         for i in range(6):
             if exact_nodes(dump(tag + f"-homescroll{i}"), "Playlists"): break
