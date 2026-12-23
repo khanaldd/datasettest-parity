@@ -171,6 +171,48 @@ def do_task(tag, second=False):
     tap_any(["save", "done"], ["Save", "Submit", "Done"], tag + "-save")
     time.sleep(4); dump(tag + "-after-save")
 
+
+def waterfly_setup(tag):
+    """51301031232: welcome form = HTTP/HTTPS toggle + URL EditText
+    (https:// prefilled) + PAT field below; generic setup spliced
+    user/pass into URL. Tap HTTP, fill host:port, scroll, fill PAT
+    (in-memory token, never printed), tap Login desc."""
+    if not _token:
+        raise RuntimeError("waterfly setup gate: PAT not obtained in seed")
+    r = dump(tag + "-setup0"); print("WATERFLY SETUP UI", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag)
+    if exact_nodes(r, "HTTP"):
+        tap_any([], ["HTTP"], tag + "-http"); time.sleep(1.5)
+    r = dump(tag + "-http-picked"); print("WATERFLY HTTP UI", texts(r), flush=True)
+    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    if not edits: raise RuntimeError(f"waterfly: no URL field ui={texts(r)}")
+    tap_node(edits[0]); time.sleep(0.8); clear_field()
+    type_value(f"10.0.2.2:{PORT}"); hide_kb(); time.sleep(1)
+    r = dump(tag + "-url-filled"); print("WATERFLY URL UI", texts(r), flush=True)
+    # PAT field: second EditText, may need scroll
+    for attempt in range(3):
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        vals = [(n.get("text") or "") for n in edits]
+        print("waterfly edits", [v[:30] for v in vals], flush=True)
+        pat_i = next((i for i, v in enumerate(vals) if i > 0 and v != f"10.0.2.2:{PORT}"), None)
+        if pat_i is not None:
+            tap_node(edits[pat_i]); time.sleep(0.8); clear_field(); type_value(_token); hide_kb(); break
+        swipe("up", tag + f"-pat-scroll{attempt}")
+        r = dump(tag + f"-pat-probe{attempt}"); print("WATERFLY PAT UI", texts(r), flush=True)
+    else:
+        raise RuntimeError(f"waterfly setup gate: PAT field not found ui={texts(r)}")
+    r = dump(tag + "-setup-filled"); print("WATERFLY FILLED", texts(r), flush=True)
+    cands = [n for n in nodes(r) if (n.get("content-desc") or "").strip() == "Login"]
+    if not cands:
+        swipe("up", tag + "-login-scroll"); r = dump(tag + "-login-probe")
+        cands = [n for n in nodes(r) if (n.get("content-desc") or "").strip() == "Login"]
+    if not cands: raise RuntimeError(f"waterfly: no Login button ui={texts(r)}")
+    tap_node(cands[-1]); time.sleep(8)
+    r = dump(tag + "-after-setup"); print("WATERFLY AFTER SETUP", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag)
+    if find(r, substr="Welcome to Waterfly"):
+        raise RuntimeError(f"waterfly setup gate: still on welcome ui={texts(r)}")
+
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG)
