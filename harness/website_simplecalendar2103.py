@@ -51,7 +51,11 @@ def _type_into(pg, idx, val, tag):
     loc = pg.locator("input").nth(idx)
     loc.click(timeout=5000)
     pg.keyboard.press("Control+A")
-    pg.keyboard.type(val, delay=40)
+    try:
+        loc.fill(val, timeout=5000)
+    except Exception as e:
+        print("fill miss, typing", tag, e, flush=True)
+        pg.keyboard.type(val, delay=40)
     pg.keyboard.press("Tab")
     pg.wait_for_timeout(800)
     print("typed", tag, idx, repr(val), flush=True)
@@ -95,8 +99,22 @@ def set_start_datetime(pg, day, hhmm, tag, date=True):
         raise KillCheck(f"{tag}: no time input in editor (inputs={info})")
     _type_into(pg, times[0]["i"], _fmt_time(hhmm, times[0]["value"]),
                tag + "-time")
-    inputs_info(pg, tag + "-after")
+    after = inputs_info(pg, tag + "-after")
     editor_dump(pg, tag + "-datetime-set")
+    if date:
+        want = _fmt_date(day, dates[0]["value"])
+        got = [e["value"] for e in after if e["i"] == dates[0]["i"]]
+        print("date verify", tag, "want", want, "got", got, flush=True)
+        if not got or got[0] != want:
+            # retry once with ISO format (datepicker may accept it)
+            _type_into(pg, dates[0]["i"], day.isoformat(), tag + "-date-iso")
+            after = inputs_info(pg, tag + "-after-iso")
+            got = [e["value"] for e in after if e["i"] == dates[0]["i"]]
+            print("date verify iso", tag, "got", got, flush=True)
+            if not got or got[0] not in (want, day.isoformat()):
+                raise KillCheck(
+                    f"{tag}: harness-route date set failed want={want} "
+                    f"got={got} (not a scope kill)")
 
 
 def buttons_exact(pg, label):
@@ -207,6 +225,27 @@ def set_repeat_mon_fri(pg, tag):
     """Repeat select -> Custom... -> Mon-Fri checkboxes -> confirm.
     Absent custom/weekday route = kill (website cannot do same task
     as specified; parent decides re-pin, no silent substitute)."""
+    # NC Calendar 5.5.24 full editor: "Does not repeat" + pencil icon,
+    # no <select> until the repeat editor opens. Click the row/pencil.
+    opened = pg.evaluate("""() => {
+      const els=[...document.querySelectorAll('*')].filter(e=>
+        e.children.length===0 &&
+        /^(Does not repeat|Never|No repeat)$/.test(e.textContent.trim()));
+      if(!els.length) return null;
+      const e=els[els.length-1]; const r=e.getBoundingClientRect();
+      let row=e; for(let k=0;k<4&&row.parentElement;k++) row=row.parentElement;
+      const btns=[...row.querySelectorAll('button')].map(b=>{
+        const br=b.getBoundingClientRect();
+        return {x:br.x+br.width/2,y:br.y+br.height/2,w:br.width,
+          aria:b.getAttribute('aria-label')||'',t:b.textContent.trim()};})
+        .filter(b=>b.w>0);
+      return {x:r.x+r.width/2,y:r.y+r.height/2,btns}; }""")
+    print("repeat opener", tag, opened, flush=True)
+    if opened:
+        tgt = opened["btns"][-1] if opened["btns"] else opened
+        pg.mouse.click(tgt["x"], tgt["y"])
+        pg.wait_for_timeout(2500)
+        editor_dump(pg, tag + "-repeat-editor-open")
     selects = pg.evaluate("""() => [...document.querySelectorAll('select')]
       .map((s,i)=>({i, value:s.value,
         opts:[...s.options].map(o=>o.text.trim())}))""")
@@ -228,11 +267,38 @@ def set_repeat_mon_fri(pg, tag):
             if chosen:
                 break
     if not chosen:
-        raise KillCheck(f"{tag}: no Custom/Weekly repeat select "
-                        f"(selects={selects})")
+        # repeat editor may be button/menu based: click Custom/Weekly
+        for lab in ("Custom", "Custom...", "Weekly", "Every week"):
+            if buttons_exact(pg, lab):
+                print("repeat button route", tag, lab, flush=True)
+                click_button(pg, [lab], tag + "-repeat-btn")
+                pg.wait_for_timeout(2500)
+                editor_dump(pg, tag + "-repeat-btn-open")
+                break
+        selects = pg.evaluate("""() => [...document.querySelectorAll('select')]
+          .map((s,i)=>({i, value:s.value,
+            opts:[...s.options].map(o=>o.text.trim())}))""")
+        print("SELECTS2", tag, json.dumps(selects)[:3000], flush=True)
+        for s in selects:
+            for opt in s["opts"]:
+                if re.search(r"custom|weekly", opt, re.I):
+                    chosen = (s["i"], opt); break
+            if chosen: break
+    if not chosen:
+        # weekday checkboxes may already be visible without a select;
+        # fall through to weekday step only if Mon selector exists,
+        # else this is a genuine absent-route kill.
+        has_mon = pg.evaluate("""() => [...document.querySelectorAll(
+          'label,button,span,div')].some(e=>e.children.length<=2 &&
+          e.textContent.trim()==='Mon')""")
+        print("repeat no-select has_mon", tag, has_mon, flush=True)
+        if not has_mon:
+            raise KillCheck(f"{tag}: no Custom/Weekly repeat route "
+                            f"(selects={selects})")
     print("repeat select", tag, chosen, flush=True)
-    pg.locator("select").nth(chosen[0]).select_option(label=chosen[1])
-    pg.wait_for_timeout(2500)
+    if chosen:
+        pg.locator("select").nth(chosen[0]).select_option(label=chosen[1])
+        pg.wait_for_timeout(2500)
     editor_dump(pg, tag + "-repeat-open")
     # weekday checkboxes (modal or inline): click labels Mon-Fri if
     # their checkbox is unchecked; Sat/Sun must stay unchecked.
