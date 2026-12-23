@@ -149,7 +149,7 @@ def readyou_setup(tag, url, user, password):
         if [n for n in nodes(r) if "EditText" in n.get("class", "")]:
             break
         acted = False
-        for lab in ["Agree", "Settings", "Accounts", "Account", "Fever", "Fever API", "Google Reader API",
+        for lab in ["Agree", "Accounts", "Account", "Settings", "Fever", "Fever API", "Google Reader API",
                     "Reader API", "Add account", "Get started", "Next",
                     "Continue", "Sign in", "Log in"]:
             hit = [n for n in nodes(r) if (n.get("text") or "") == lab
