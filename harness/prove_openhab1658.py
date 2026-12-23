@@ -27,8 +27,9 @@ def at_target(raw):
 def do_task(tag, second=False):
     if second:
         slider_tap_fraction(tag, LABEL, 0.45); return "tap-45pct(second-route)"
-    if slider_keys(tag, LABEL, "LEFT", 60, poll, at_target):
-        return "dpad-left-feedback"
-    print("keys did not land ~45 (maybe send-on-release), tap fallback", flush=True)
-    slider_tap_fraction(tag, LABEL, 0.45); return "dpad-left+tap-fallback"
+    # 51304697769 keys+tap preserved hue (integer send); bug is slider
+    # drag sending float percent. Drag thumb 80% -> 45%.
+    slider_drag(tag, LABEL, 0.80, 0.45); time.sleep(3)
+    print("after drag raw", poll(), flush=True)
+    return "drag-80-to-45"
 if __name__ == "__main__": run_arms(CFG, do_task)
