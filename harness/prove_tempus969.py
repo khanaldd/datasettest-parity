@@ -54,7 +54,9 @@ def setup_account(tag):
 
 def add_track_via_chooser(title, tag):
     r = dump(tag + "-row-probe"); print("TRACK UI", texts(r), flush=True)
-    rows = [n for n in nodes(r) if title.lower() in n.get("text", "").lower()]
+    rows = [n for n in nodes(r) if title.lower() in n.get("text", "").lower()
+            and "search" not in n.get("resource-id", "")
+            and n.get("class") != "android.widget.EditText"]
     done = False
     if rows:
         ly = center(rows[0])[1]
