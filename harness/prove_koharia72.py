@@ -10,7 +10,7 @@ import os, sys, json, time, zipfile, struct, zlib, base64
 import urllib.request, urllib.parse, urllib.error
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
-from teamB_common import dismiss_anr
+from teamB_common import dismiss_anr, koharia_onboarding
 
 PORT, PKG = 12204, "app.koharia"
 BASE = f"http://127.0.0.1:{PORT}"
@@ -143,21 +143,8 @@ def seed():
     return g
 
 def setup_account(tag):
-    r = dismiss_anr(tag); print("SETUP UI", texts(r), flush=True)
-    if not [n for n in nodes(r) if "EditText" in n.get("class", "")]:
-        if try_tap([], ["Add server", "Add"], tag + "-add"):
-            time.sleep(2)
-    set_field(["server", "url", "host", "address"],
-              ["Server address", "Server URL", "Server", "URL", "Host", "Address"],
-              APP_URL, tag + "-server")
-    set_field(["username", "email", "user"],
-              ["Email", "Username", "Login", "User"], EMAIL, tag + "-user")
-    set_field(["password"], ["Password"], PASS, tag + "-pass")
-    hide_kb()
-    tap_any(["login", "connect", "save"], ["Connect", "Log in", "Login", "Save", "Sign in"],
-            tag + "-login")
-    time.sleep(6)
-    r = dump(tag + "-after-setup"); print("AFTER SETUP", texts(r), flush=True)
+    koharia_onboarding(tag)
+    setup_server_login(tag, APP_URL, user=EMAIL)
 
 def do_task(tag, second=False):
     tap_any([], ["Parity Series", "Parity Library", "Library"], tag + "-series")
