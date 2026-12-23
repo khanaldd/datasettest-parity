@@ -65,7 +65,23 @@ def squeezer_setup(tag):
     r = dismiss_dialogs(r, tag)
     # 51299162195: label-nearest typed into username, address stayed empty
     # ("Please enter a valid address"). Address rid is known: use it.
-    set_field_by_rid("server_address", f"10.0.2.2:{PORT}", tag + "-server")
+    for attempt, yoff in enumerate((0, 40, -40)):
+        r = dump(tag + f"-addr-probe{attempt}")
+        hit = find(r, rid="server_address")
+        if not hit: raise RuntimeError(f"squeezer: no server_address ui={texts(r)}")
+        x, y = center(hit[0]); adb("shell", "input", "tap", str(x), str(y + yoff)); time.sleep(0.8)
+        clear_field(); type_value(f"10.0.2.2:{PORT}"); time.sleep(0.5)
+        r = dump(tag + f"-addr-check{attempt}")
+        vals = {n.get("resource-id"): n.get("text") for n in nodes(r) if "EditText" in n.get("class", "")}
+        print("squeezer addr check", attempt, vals, flush=True)
+        if any(v == f"10.0.2.2:{PORT}" and "server_address" in (k or "") for k, v in vals.items()):
+            break
+        # clear wrong field (username) before retry
+        for n in nodes(r):
+            if "username" in (n.get("resource-id") or "") and n.get("text"):
+                tap_node(n); time.sleep(0.5); clear_field()
+    else:
+        raise RuntimeError("squeezer setup gate: address never landed in server_address field")
     # username/password intentionally left blank (no LMS auth configured)
     hide_kb(); dump(tag + "-sq-filled")
     tap_any(["connect"], ["CONNECT", "Connect"], tag + "-connect")
