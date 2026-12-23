@@ -43,14 +43,23 @@ def _list(c, path):
     print("get", path, code, str(d)[:600], flush=True)
     return d.get("results", d) if isinstance(d, dict) else d if isinstance(d, list) else []
 def seed():
+    # 51382135560: pre-seeded food/unit objects mask the bug (suggestion
+    # picks existing object, no ingredient-parser). Fix commit says
+    # creating food/unit directly; so arms must create-new. Clean all
+    # olive/oil/tbsp objects between arms, create none.
     c = client()
     for r in _list(c, "/api/shopping-list-entry/"):
-        if isinstance(r, dict) and "olive" in json.dumps(r).lower():
-            print("delete prior entry", r.get("id"), c.req("DELETE", f"/api/shopping-list-entry/{r.get('id')}/")[0], flush=True)
-    for path, name in [("/api/food/","olive oil"),("/api/unit/","tbsp")]:
-        rows = _list(c, path)
-        if _token and not any(r.get("name") == name for r in rows if isinstance(r, dict)):
-            print("create", path, name, c.json("POST", path, {"name": name})[0], flush=True)
+        if isinstance(r, dict) and ("olive" in json.dumps(r).lower()
+                                   or "oil" in json.dumps(r).lower()):
+            print("delete prior entry", r.get("id"),
+                  c.req("DELETE", f"/api/shopping-list-entry/{r.get('id')}/")[0],
+                  flush=True)
+    for path, names in [("/api/food/", {"olive oil", "oil", "olive"}),
+                        ("/api/unit/", {"tbsp", "olive", "oil"})]:
+        for r in _list(c, path + "?page_size=500"):
+            if isinstance(r, dict) and (r.get("name") or "") in names:
+                print("delete prior", path, r.get("name"), r.get("id"),
+                      c.req("DELETE", f"{path}{r.get('id')}/")[0], flush=True)
     return get()
 def get():
     c = client(); out = []
@@ -106,20 +115,26 @@ def do_task(tag, second=False):
     dump(tag + "-home")
     tap_any([], ["Shopping", "Shopping list"], tag+"-shopping"); time.sleep(3); dump(tag+"-shopping-list")
     tap_any(["add","fab"], ["Add", "New entry", "Add entry", "+"], tag+"-add"); time.sleep(2); dump(tag+"-entry-form")
-    # B2 order (51353762479 full masked the bug): amount + unit picker
-    # FIRST, food suggestion LAST. Buggy add runs ingredient-parser
-    # and splits multi-word food into unit=olive / food=oil,
-    # overwriting the picked tbsp; setting unit after food hid it.
-    set_field(["amount"], ["Amount"], "2", tag+"-amount"); hide_kb()
-    _pick_unit(tag)
-    set_field(["food","ingredient","name"], ["Food", "Ingredient", "Name"], "olive oil", tag+"-food")
-    time.sleep(2); dump(tag+"-suggestions")
+    # Create-new path (no seeded food/unit): typed multi-word food.
+    # Primary order food->amount->unit; second route amount->unit->food.
+    def _food():
+        set_field(["food","ingredient","name"],
+                  ["Food", "Ingredient", "Name"], "olive oil", tag+"-food")
+        time.sleep(2); dump(tag+"-suggestions")
+        # Tap suggestion only if it is a create/parse row distinct from
+        # field; with no seeded food there may be none.
+        try:
+            tap_any([], ["olive oil"], tag+"-pick-suggestion")
+        except Exception as e:
+            print("no food suggestion (create-new)", e, flush=True)
+        time.sleep(2); dump(tag+"-after-pick"); hide_kb()
     if second:
-        # Alt route: no suggestion tap, typed food only.
-        hide_kb(); dump(tag+"-after-typed-food")
+        set_field(["amount"], ["Amount"], "2", tag+"-amount"); hide_kb()
+        _pick_unit(tag); _food()
     else:
-        tap_any([], ["olive oil"], tag+"-pick-suggestion"); time.sleep(2)
-        dump(tag+"-after-pick")  # BUG TRIGGER
+        _food()
+        set_field(["amount"], ["Amount"], "2", tag+"-amount"); hide_kb()
+        _pick_unit(tag)
     dump(tag+"-before-save")
     tap_any(["save","add"], ["Save", "Add", "Confirm"], tag+"-save"); time.sleep(5); dump(tag+"-after-save")
 
