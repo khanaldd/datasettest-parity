@@ -19,10 +19,13 @@ def seed():
     return get()
 
 def get():
-    t = get_task(_client, TITLE) or get_task(_client, "Parity Vicu98")
-    if not t:
+    code, d = _client.json("GET", "/api/v1/tasks/all")
+    rows = d if isinstance(d, list) else []
+    cand = [r for r in rows if str(r.get("title") or "").startswith("Parity Vicu")]
+    print("vicu98 cand", [(r.get("title"), r.get("due_date")) for r in cand], flush=True)
+    if not cand:
         return {"title": TITLE, "due_offset_days": None, "due_time": None}
-    offset, hhmm = due_parts(t)
+    offset, hhmm = due_parts(cand[-1])
     return {"title": TITLE, "due_offset_days": offset, "due_time": hhmm}
 
 
