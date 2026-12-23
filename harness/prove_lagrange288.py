@@ -128,6 +128,18 @@ def seed():
 
 def get():
     c = client()
+    # /api/v1/books/1/progress: per-file percentage (51389906969:
+    # buggy all zero). Max percentage + its fileId = bucket/track.
+    code, rows = c.json("GET", "/api/v1/books/1/progress")
+    print("lagrange progress rows", code, str(rows)[:1200], flush=True)
+    if code == 200 and isinstance(rows, list) and rows:
+        best_row = max(rows, key=lambda r: r.get("percentage") or 0)
+        pct = float(best_row.get("percentage") or 0)
+        if pct <= 1.0 and pct > 0:
+            pct *= 100
+        bucket = "<=30" if pct <= 30 else ">50" if pct > 50 else "30-50"
+        track = best_row.get("fileId") if pct > 0 else 1
+        return {"progress_bucket": bucket, "asset_track": track}
     best = {"progress_bucket": "unknown", "asset_track": None}
     for path, txt in discover(c):
         if "Parity Test Book" not in txt and "progress" not in txt.lower():

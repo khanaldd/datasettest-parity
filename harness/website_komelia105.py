@@ -28,7 +28,8 @@ with sync_playwright() as p:
         for i in range(5):  # p1->p2->end prompt->book2 p1 (51381712651)
             try_click(pg, ["[aria-label*='next' i]", "button:has-text('Next')"],
                       f"next{i}")
-            pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(2000)
+            pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(1000)
+            pg.mouse.click(1100, 450); pg.wait_for_timeout(2000)
             dump_dom(pg, f"reader-next{i}")
         dump_dom(pg, "after-save")
         pg.goto(BASE + "/", wait_until="networkidle", timeout=60000)

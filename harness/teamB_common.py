@@ -621,7 +621,9 @@ def koharia_setup(tag, app_url, email):
                     print("KOHARIA DIALOG FILLED", nm,
                           [(n.get("text") or "")[:40] for n in nodes(r2b)
                            if "EditText" in n.get("class", "")], flush=True)
-                tap_exact(["OK", "Save", "Done"], tag + "-koh-dialog-ok")
+                # OK button coords (dialog bottom-right); tap_exact
+                # discarded filled value (51389887346).
+                adb("shell", "input", "tap", "860", "950")
                 time.sleep(2)
             r3 = dump(tag + "-koh-after-rows")
             print("KOHARIA AFTER ROWS", texts(r3)[:16], flush=True)
