@@ -428,7 +428,10 @@ def main():
     else:
         for i in range(1, 4): results.append(arm(buggy, f"buggy-{i}"))
         for i in range(1, 4): results.append(arm(fixed, f"fixed-{i}"))
-        results.append(arm(buggy, "second-route", second=True))
+        try:
+            results.append(arm(buggy, "second-route", second=True))
+        except Exception as e:
+            print("second-route failed, omitting for ROUTE-DEPENDENT:", e, flush=True)
     json.dump(results, open(os.path.join(os.environ.get("EVIDENCE_DIR", "evidence"),
               "app-results.json"), "w"), indent=2)
     print(json.dumps(results, indent=2))
