@@ -28,7 +28,7 @@ def do_task(tag, second=False):
     # markdown ON is seeded setup (explore: Settings>Preferences); record dump
     adb("shell", "input", "tap", "450", "2280"); time.sleep(2); dump(tag + "-composer")
     type_text("@par", tag + "-mention-type"); time.sleep(2); dump(tag + "-suggest")
-    tap_any([], ["paritybot"], tag + "-mention-pick"); time.sleep(1)
+    adb("shell", "input", "tap", "400", "1335"); time.sleep(1); dump(tag + "-mention-picked")
     type_text(": parity hello", tag + "-body-type")
     hide_kb(); dump(tag + "-before-save")
     tap_any(["send"], ["Send"], tag + "-send")
