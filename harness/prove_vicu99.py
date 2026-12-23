@@ -61,7 +61,7 @@ def pick_due(tag, day_offset, hhmm_label, typed):
                 print("time typed miss", e, flush=True)
             try_tap([], ["OK", "Done", "Set", "Confirm"], tag + "-time-ok")
     dump(tag + "-before-picker-done")
-    try_tap([], ["Done", "OK", "Confirm", "Save task", "Set"], tag + "-picker-done")
+    try_tap([], ["Done", "OK", "Confirm", "Set"], tag + "-picker-done")
     time.sleep(2); dump(tag + "-due-set")
 
 def vicu_setup(tag):
