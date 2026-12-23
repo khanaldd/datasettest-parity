@@ -166,6 +166,13 @@ def do_task(tag, second=False):
             tap_any([], ["Start"], tag + "-start-workout"); time.sleep(3)
             r = dump(tag + "-workout-open"); print("WGER WORKOUT", texts(r), flush=True)
     for i in (1, 2):
+        # Gym mode is paged: exercise detail -> next-arrow (bottom right)
+        # is the log page (51344829698 workout-open screenshot).
+        for pg in range(3):
+            r = dump(f"{tag}-gympage{i}-{pg}"); print("WGER GYM PAGE", texts(r), flush=True)
+            if any(k in str(texts(r)) for k in ("Copy", "Weight", "Reps", "Add set", "Log")):
+                break
+            adb("shell", "input", "tap", "1010", "2280"); time.sleep(2)
         for j in range(5):
             r = dump(f"{tag}-ex{i}-probe{j}"); print("UI ex", texts(r), flush=True)
             if any(k in str(texts(r)) for k in ("Copy", "Log", "Weight", "Reps", "Save", "Add set")):
