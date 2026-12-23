@@ -101,7 +101,12 @@ def sync(tag):
     dump(tag + "-synced")
 
 def do_task(tag, second=False):
-    tap_any([], [COLL], tag + "-coll"); time.sleep(3); dump(tag + "-coll-open")
+    try_tap([], ["Tasks"], tag + "-tasks-tab"); time.sleep(3)
+    dump(tag + "-tasks")
+    if not try_tap([], [COLL], tag + "-coll"):
+        try_tap([], ["Local"], tag + "-coll-chip"); time.sleep(2)
+        dump(tag + "-coll-picker")
+        tap_any([], [COLL], tag + "-coll2"); time.sleep(3); dump(tag + "-coll-open")
     create_task(tag + "-parent", PARENT, "Umbrella description", "15")
     create_task(tag + "-child", CHILD, "Child description", "16",
                 parent=PARENT)

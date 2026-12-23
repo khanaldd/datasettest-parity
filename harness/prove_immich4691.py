@@ -52,7 +52,7 @@ def seed():
                               f'name="{name}"\r\n\r\n{val}\r\n').encode())
             parts.append((f"--{boundary}\r\nContent-Disposition: form-data; "
                           f'name="assetData"; filename="parity4691-{i}.jpg"\r\n'
-                          "Content-Type: image/jpeg\r\n\r\n").encode() + JPEG +
+                          "Content-Type: image/jpeg\r\n\r\n").encode() + JPEG + bytes([i]) * 64 +
                          f"\r\n--{boundary}--\r\n".encode())
             code, txt = c.req("POST", "/api/asset/upload", b"".join(parts),
                               {"Content-Type": f"multipart/form-data; boundary={boundary}"})

@@ -80,7 +80,12 @@ def sync(tag):
     dump(tag + "-synced")
 
 def do_task(tag, second=False):
-    tap_any([], [COLL], tag + "-coll"); time.sleep(3); dump(tag + "-coll-open")
+    try_tap([], ["Tasks"], tag + "-tasks-tab"); time.sleep(3)
+    dump(tag + "-tasks")
+    if not try_tap([], [COLL], tag + "-coll"):
+        try_tap([], ["Local"], tag + "-coll-chip"); time.sleep(2)
+        dump(tag + "-coll-picker")
+        tap_any([], [COLL], tag + "-coll2"); time.sleep(3); dump(tag + "-coll-open")
     tap_any(["add", "fab", "create"], ["Add task", "New task", "+", "Add"],
             tag + "-add"); time.sleep(2); dump(tag + "-form")
     set_field(["title", "summary"], ["Title", "Summary"], TITLE, tag + "-title")

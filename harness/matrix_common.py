@@ -102,7 +102,7 @@ def setup_matrix(tag, app_url, room_name):
         if room_name in flat:
             print("mx: room list reached", flush=True)
             return
-        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "") or "AutoComplete" in n.get("class", "")]
         # homeserver field present (label mentions homeserver/server/url)
         if edits and any(k in flat.lower() for k in
                          ("homeserver", "home server", "server address",

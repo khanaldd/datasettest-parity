@@ -53,10 +53,13 @@ def play_stop(tag, seek_label):
 def external_player(tag):
     adb("shell", "input", "tap", "1015", "205"); time.sleep(3)
     r = dump(tag + "-avatar"); print("JF AVATAR", texts(r), flush=True)
-    if try_tap([], ["Settings"], tag + "-settings"):
-        time.sleep(3); r = dump(tag + "-settings")
-        print("JF SETTINGS", texts(r), flush=True)
-        if try_tap([], ["Playback"], tag + "-playback"):
+    # avatar opens Settings list directly (51312754011 screenshot):
+    # Client Settings row ~(250,1395), Playback ~(200,1105)
+    adb("shell", "input", "tap", "250", "1395"); time.sleep(3)
+    r = dump(tag + "-client-settings")
+    print("JF CLIENT SETTINGS", texts(r), flush=True)
+    if True:
+        if True:
             time.sleep(3); r = dump(tag + "-playback")
             print("JF PLAYBACK", texts(r), flush=True)
             for lab in ("External player", "Use external player",

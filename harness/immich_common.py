@@ -44,7 +44,13 @@ def setup_immich(tag, app_url, email):
     hide_kb()
     r = dump(tag + "-immich-server-filled")
     print("IMMICH SERVER FILLED", texts(r), flush=True)
-    tap_any([], ["Next"], tag + "-immich-next"); time.sleep(5)
+    nxt = exact_nodes(r, "Next")
+    if nxt:
+        x, y = center(nxt[0])
+        adb("shell", "input", "tap", str(x), str(y))
+    else:
+        tap_any([], ["Next"], tag + "-immich-next")
+    time.sleep(5)
     r = dump(tag + "-immich-creds"); r = _anr_wait(r, tag)
     print("IMMICH CREDS", texts(r), flush=True)
     login = exact_nodes(r, "Login")
