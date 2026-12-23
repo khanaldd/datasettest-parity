@@ -164,9 +164,37 @@ def companion_login(tag, port, pkg="com.nextcloud.client"):
         print("COMPANION GATE: COMPANION_APK not set; Deck SSO sign-in may fail",
               flush=True)
         return False
+    # 51435861421/51435867866: install_discover uninstalls the companion
+    # every arm, forcing a flaky web re-login (password field-check splice
+    # -> Reset-password page -> SSO gate) on buggy-2+. Companion is setup,
+    # not the app under test: if already installed and signed in (same
+    # port all arms), keep it. Fresh install only when absent/signed out.
+    installed = pkg in adb("shell", "pm", "list", "packages").stdout
+    if installed:
+        launch(pkg, tag + "-companion"); time.sleep(4)
+        r = dump(tag + "-companion-check")
+        t = " ".join((x[0] or "") + " " + (x[1] or "") for x in texts(r))
+        print("companion check", texts(r), flush=True)
+        if "Sign up with provider" not in t and "What's new" not in t \
+                and "Host your own server" not in t:
+            print("companion already signed in; keeping session", flush=True)
+            return True
+        print("companion installed but signed out; reinstalling", flush=True)
     install_discover(apk, tag + "-companion", pkg)
     launch(pkg, tag + "-companion")
-    setup_server_login(tag + "-companion", f"http://10.0.2.2:{port}")
+    try:
+        setup_server_login(tag + "-companion", f"http://10.0.2.2:{port}")
+    except Exception as e:
+        # Password field-check may fail yet submit still signs in
+        # (51435861421 buggy-1). Verify by relaunch before giving up.
+        print("companion setup error, verifying session:", e, flush=True)
+        launch(pkg, tag + "-companion"); time.sleep(4)
+        r = dump(tag + "-companion-verify")
+        t = " ".join((x[0] or "") + " " + (x[1] or "") for x in texts(r))
+        if "Sign up with provider" in t or "What's new" in t:
+            raise
+        print("companion signed in despite setup error", flush=True)
+        return True
     time.sleep(4); dump(tag + "-companion-ready")
     return True
 

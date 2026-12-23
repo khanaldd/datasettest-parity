@@ -10,8 +10,8 @@
     "version": "1.24.3"
   },
   "fixed_apk": {
-    "url": "https://f-droid.org/archive/it.niedermann.nextcloud.deck_1025005.apk",
-    "size_bytes": 20953136,
+    "url": "https://f-droid.org/archive/it.niedermann.nextcloud.deck_1024005.apk",
+    "size_bytes": 17028091,
     "version": "1.24.5"
   },
   "app_script": "harness/prove_nextclouddeck1720.py",
@@ -30,5 +30,5 @@
     "version": "3.34.1",
     "env": "COMPANION_APK"
   },
-  "note": "FLAG: APK-DOWNLOAD-LIST credits after URL vc1025005 (size 20953136, same as deck-1887 after) vs stated fixed 1.24.5; verify exact asset/versionCode before download, do not assume."
+  "note": "Fixed APK corrected 2026-12-23: vc1024005 = 1.24.5 (was vc1025005/1.25.5); HEAD 200 content-length 17028091."
 }

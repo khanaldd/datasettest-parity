@@ -80,16 +80,20 @@ def do_task(tag, second=False):
     set_field(["description", "edit"], ["Description"],
               "Updated from Parity journey", tag + "-desc")
     dump(tag + "-before-save-desc")
-    tap_any(["save", "done"], ["Save", "Done", "OK"], tag + "-desc-save")
-    time.sleep(3); dump(tag + "-after-save-desc")
+    # 51435861421: Save exits card to board; due/labels rows live on the
+    # same card screen, so set them BEFORE the single Save (buggy-1 color
+    # already cleared by that save: after {color: None}).
     if not second:
         due = (datetime.date.today().replace(day=28) + datetime.timedelta(days=4)).replace(day=15)
         print("due target 15th next month", due, flush=True)
         if try_tap([], ["Due date", "Set due date", "Due"], tag + "-due-open"):
             time.sleep(2); dump(tag + "-due-picker")
-            try_tap(["mdtp_next_month_arrow"], ["Next Month"], tag + "-due-next")
+            try_tap(["mdtp_next_month_arrow", "next"], ["Next Month", "Next month"],
+                    tag + "-due-next")
             time.sleep(1.5); dump(tag + "-due-picker2")
-            try_tap([], ["15"], tag + "-due-15")
+            if not try_tap([], [due.strftime("%d %B %Y").lstrip("0")],
+                           tag + "-due-15"):
+                try_tap([], ["15"], tag + "-due-15b")
             dump(tag + "-before-save-due")
             tap_any([], ["OK", "Done", "Set"], tag + "-due-ok")
             time.sleep(2); dump(tag + "-after-save-due")
@@ -99,7 +103,9 @@ def do_task(tag, second=False):
             dump(tag + "-before-save-labels"); back(); time.sleep(1.5)
             dump(tag + "-after-save-labels")
     dump(tag + "-before-save")
-    back(); time.sleep(5); dump(tag + "-after-save")
+    tap_any(["action_card_save", "save", "done"], ["Save", "Done", "OK"],
+            tag + "-save")
+    time.sleep(5); dump(tag + "-after-save")
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
