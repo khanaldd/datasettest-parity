@@ -49,11 +49,17 @@ def client():
     fixture()
     c = Client(BASE); wait_health(c, "/", timeout=600, want=(200,302,401,403,404))
     # setup/login discovery: print every shape (explore-lock)
-    for path, body in [
-            ("/api/v1/auth/setup", {"username": USER, "name": "Parity", "email": EMAIL,
-                                    "password": LPASS})]:
-        code, d = c.json("POST", path, body)
-        print("setup attempt", path, code, flush=True)
+    base = {"username": USER, "name": "Parity", "email": EMAIL,
+            "password": LPASS}
+    for extra, hdrs in [({"setupToken": BOOT}, None),
+                        ({}, {"X-Setup-Token": BOOT}),
+                        ({"bootstrap_token": BOOT}, None), ({}, None)]:
+        body = dict(base); body.update(extra)
+        code, d = c.json("POST", "/api/v1/auth/setup", body, hdrs) \
+            if hdrs else c.json("POST", "/api/v1/auth/setup", body)
+        print("setup attempt", sorted(extra), bool(hdrs), code, flush=True)
+        if code in (200, 201):
+            break
     tok = None
     for path, body in [("/api/v1/auth/login", {"username": USER,
                                                "password": LPASS})]:
