@@ -77,10 +77,16 @@ def seed():
         print("webdav put alt", code, str(txt)[:200], flush=True)
     return get()
 def _auth_ok(token, pw):
+    import re as _re
     c = Client(BASE)
-    # ownCloud public link password form POSTs to /s/<token>/authenticate
+    # 412 without CSRF (51340178115): GET link page first, extract token
+    code, txt = c.req("GET", f"/index.php/s/{token}")
+    print("public page", code, str(txt)[:300], flush=True)
+    m=_re.search(r"requesttoken[^A-Za-z0-9]+([A-Za-z0-9+/=._-]+)", str(txt))
+    form={"password": pw}
+    if m: form["requesttoken"]=m.group(1)
     for path in (f"/index.php/s/{token}/authenticate", f"/s/{token}/authenticate"):
-        code, txt = c.req("POST", path, {"password": pw}, form=True)
+        code, txt = c.req("POST", path, form, form=True)
         print("public auth", path, code, str(txt)[:300], flush=True)
         if FN in str(txt) or "Download" in str(txt):
             return True
