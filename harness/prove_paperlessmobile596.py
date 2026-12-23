@@ -135,10 +135,14 @@ def do_task(tag, second=False):
         time.sleep(2); dump(tag + "-type-list")
         try_tap([], ["Invoice"], tag + "-type-pick"); time.sleep(1.5)
     r=dump(tag+"-date-row"); print("DATE ROW",texts(r),flush=True)
-    hit=[n for n in nodes(r) if "Created" in ((n.get("text") or "")+(n.get("content-desc") or ""))]
-    if hit: tap_node(hit[0]); time.sleep(2)
-    r=dump(tag+"-date-picker"); print("DATE PICKER",texts(r),flush=True)
-    try_tap([], ["26"], tag+"-date-26"); time.sleep(1); dump(tag+"-date-picked")
+    segs=[n for n in nodes(r) if "EditText" in n.get("class","") and (n.get("text") or "") in ("03","20","2026")]
+    segs.sort(key=lambda n:center(n)[0]); print("segs",[(n.get("text"),n.get("bounds")) for n in segs],flush=True)
+    if len(segs)>=2:
+        tap_node(segs[1]); time.sleep(0.8)
+        adb("shell","input","keycombination","113","29"); time.sleep(0.5)
+        adb("shell","input","text","26"); time.sleep(0.8)
+        r=dump(tag+"-date-picked"); print("DATE PICKED",texts(r),flush=True)
+        hide_kb()
     dump(tag + "-before-save-date")
     try_tap([], ["OK", "Done", "Set"], tag + "-date-ok"); time.sleep(1.5)
     dump(tag + "-before-save")
