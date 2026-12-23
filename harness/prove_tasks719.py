@@ -62,10 +62,10 @@ def tasks_setup(tag):
         if exact_nodes(r, "More options"):
             try_tap([], ["More options"], tag + f"-walk{step}-more"); time.sleep(2); continue
         # drawer: swipe from left edge
-        adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(1)  # close menu
-        # 51347041229: hamburger is bottom-left (75,2260), not top-left;
-        # top-left tap exited to launcher.
-        adb("shell", "input", "tap", "75", "2260"); time.sleep(2)
+        # old UI (6.0.6): tap outside closes menu, hamburger top-left.
+        # (1407 new UI is bottom-left; do not share this change.)
+        adb("shell", "input", "tap", "300", "1400"); time.sleep(1)
+        adb("shell", "input", "tap", "75", "200"); time.sleep(2)
         r = dump(tag + "-drawer-probe")
         if not exact_nodes(r, "Settings"):
             adb("shell", "input", "swipe", "30", "1200", "800", "1200", "500"); time.sleep(2)
