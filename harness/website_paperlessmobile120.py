@@ -28,7 +28,11 @@ with sync_playwright() as p:
         dump_dom(pg, "before-save")
         if fx:
             print("file inputs", pg.locator("input[type=file]").count(), flush=True)
-            pg.set_input_files("input[type=file]", fx)
+            for _idx in range(pg.locator("input[type=file]").count()):
+                try:
+                    pg.locator("input[type=file]").nth(_idx).set_input_files(fx)
+                    print("set file input",_idx,flush=True)
+                except Exception as e: print("file input miss",_idx,str(e)[:200],flush=True)
             for _i in range(12):
                 pg.wait_for_timeout(5000); print("upload poll",_i,get(),flush=True)
                 if get().get("title"): break
