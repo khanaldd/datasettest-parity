@@ -402,15 +402,24 @@ def do_task(tag, second=False):
         print("route: adb VIEW intent", MAGNET, flush=True)
         adb("shell", "am start -a android.intent.action.VIEW -d " + shlex.quote(MAGNET))
     else:
-        # Second route: tap the magnet link on a local HTML page in browser.
-        print("route: local HTML page link tap", flush=True)
-        html = f'<html><body><a href="{MAGNET}">Parity Magnet 618</a></body></html>'
-        with open("/tmp/parity618.html", "w") as f: f.write(html)
-        adb("push", "/tmp/parity618.html", "/sdcard/Download/parity618.html")
-        adb("shell", "am start -a android.intent.action.VIEW -d "
-            "file:///sdcard/Download/parity618.html -t text/html")
-        time.sleep(4); show(tag + "-browser")
-        tap_any(["Parity Magnet 618"], tag + "-browser-link", timeout=15)
+        # Second route: in-app + add-by-URL paste (51352974433 file://
+        # intent never left Transdroid, browser link route dead).
+        print("route: in-app add by URL", flush=True)
+        adb("shell", "input", "tap", "955", "2190"); time.sleep(2)
+        r = show(tag + "-fab-menu"); print("FAB MENU", texts(r), flush=True)
+        for lab in ["Add torrent", "Add by URL", "Add URL", "URL", "Magnet link", "Add"]:
+            try:
+                tap_any([lab], tag + "-fab-" + lab.lower().replace(" ", "-")); break
+            except Exception as e:
+                print("fab label miss", lab, str(e)[:120], flush=True)
+        time.sleep(2); r = show(tag + "-add-form"); print("ADD FORM", texts(r), flush=True)
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        if edits:
+            tap_node(edits[0]); time.sleep(1)
+            adb("shell", "input", "text", MAGNET.replace(" ", "%s")); time.sleep(1.5)
+            show(tag + "-magnet-typed")
+        else:
+            raise RuntimeError(f"second-route no URL field ui={texts(r)}")
     confirm_add(tag)
 
 def arm(apk, tag, second=False):
