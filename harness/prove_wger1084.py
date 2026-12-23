@@ -210,7 +210,10 @@ def do_task(tag, second=False):
                 if exact_nodes(r, "New entry"):
                     break
     dump(tag + "-before-save")
-    tap_any([], ["Finish", "Finish workout", "Complete", "Done"], tag + "-finish")
+    for pg in range(3):
+        if try_tap([], ["Finish", "Finish workout", "Complete", "Done"], tag + "-finish"):
+            break
+        adb("shell", "input", "tap", "1010", "2280"); time.sleep(2); dump(tag + f"-finish-advance{pg}")
     time.sleep(4); dump(tag + "-after-save")
 
 def arm(apk, tag, second=False):
