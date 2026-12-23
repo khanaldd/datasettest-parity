@@ -101,6 +101,10 @@ def do_task(tag, second=False):
     dump(tag+"-home")
     tap_any(["add","fab"], ["Add Transaction", "Add transaction", "New transaction", "+"], tag+"-add"); time.sleep(3); dump(tag+"-form")
     print("default date/time in dump is the bug surface: NEVER touch it", flush=True)
+    for j in range(4):
+        r = dump(tag + f"-formscroll{j}"); print("WATERFLY FORM SCROLL", texts(r), flush=True)
+        if exact_nodes(r, "Description"): break
+        adb("shell", "input", "swipe", "540", "1800", "540", "700", "400"); time.sleep(1.5)
     set_field(["description"], ["Description"], "Parity Oslo shop", tag+"-desc")
     set_field(["amount"], ["Amount"], "42.50", tag+"-amount"); hide_kb()
     for lab, val in [("Source","Parity Checking"),("Destination","Parity Store"),("Category","Parity Food"),("Budget","Parity Monthly")]:
