@@ -42,7 +42,7 @@ def get():
     parent = next((r for r in rows if r["summary"] == "Parity parent"), None)
     subs = [r for r in rows if (r["summary"] or "").startswith("Parity sub")]
     if not parent or len(subs) < 2:
-        return {"copied_subtasks_RELATED_TO": "absent", "list2_count": len(rows)}
+        return {"copied_subtasks_RELATED_TO": "absent"}
     if all(r["related_to"] == parent["uid"] for r in subs):
         return {"copied_subtasks_RELATED_TO": "copied parent UID"}
     return {"copied_subtasks_RELATED_TO": "absent"}
