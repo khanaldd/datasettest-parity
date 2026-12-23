@@ -159,7 +159,8 @@ def do_task(tag, second=False):
     dismiss_anr(tag+"-pre-book")
     tap_any([], ["Parity Book 1", "Book 1"], tag+"-book1")
     time.sleep(3); dismiss_anr(tag+"-pre-read"); dump(tag+"-book1-open")
-    tap_any([], ["Read", "Continue reading", "Start reading"], tag+"-read")
+    if not try_tap([], ["Read", "Continue reading", "Start reading"], tag+"-read"):
+        print("koh100 already in reader (immersive)", flush=True)
     time.sleep(4); r=dump(tag+"-reader")
     print("READER UI", texts(r)[:16], flush=True)
     # Long Strip: tap centre to reveal controls, then settings/mode.
