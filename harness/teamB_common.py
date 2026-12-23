@@ -536,7 +536,7 @@ def koharia_setup(tag, app_url, email):
                 set_field(["name"], ["Name"], "Parity", tag + "-koh-name")
             except Exception as e:
                 print("koh name miss", e, flush=True)
-            hide_kb(); swipe("up", tag + "-koh-form-scroll"); time.sleep(1.5)
+            hide_kb(); time.sleep(1)
             r2 = dump(tag + "-koh-form2")
             print("KOHARIA FORM2", texts(r2)[:16], flush=True)
             for labels, val, nm in [(["Server URL", "URL", "Address",
