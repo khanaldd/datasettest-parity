@@ -100,9 +100,11 @@ def do_task(tag, second=False):
     kashcal_open_event(tag, TITLE); time.sleep(2); dump(tag + "-event-open")
     dump(tag + "-before-save-duplicate")
     if second:
-        back(); time.sleep(1)
-        long_press_text(TITLE, tag + "-longpress")
-        tap_any([], ["Duplicate", "Copy"], tag + "-duplicate")
+        swipe("up", tag + "-second-scroll"); time.sleep(1.5)
+        if not try_tap([], ["Duplicate", "Copy"], tag + "-duplicate"):
+            tap_any(["more", "menu", "overflow"], ["More options"],
+                    tag + "-menu"); time.sleep(1.5); dump(tag + "-menu-open")
+            tap_any([], ["Duplicate", "Copy"], tag + "-duplicate2")
     else:
         if not try_tap([], ["Duplicate", "Copy"], tag + "-duplicate"):
             tap_any(["more", "menu", "overflow"], ["More options"],
