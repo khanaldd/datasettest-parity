@@ -53,7 +53,7 @@ def seed():
 def get():
     c = client(); path, rows = _bookmarks(c)
     out = [{"id": r.get("id"), "title": r.get("title"), "url": r.get("url")} for r in rows if isinstance(r, dict) and URL in str(r.get("url",""))]
-    print("shiori bookmarks", out, flush=True); return {"bookmarks": out}
+    print("shiori bookmarks", out, flush=True); return {"title": out[0]["title"] if out else None}
 def resolve_firefox():
     """Download Firefox x86_64 APK in-runner from Mozilla archive listing
     (companion not pinned in case.json). Prints listing candidates."""
