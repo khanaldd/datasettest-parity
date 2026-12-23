@@ -4,6 +4,6 @@ services:
     image: gotson/komga:1.23.6
     ports: ["127.0.0.1:12603:25600"]
     environment: ["PUID=1000", "PGID=1000", "TZ=Etc/UTC"]
-    volumes: ["komga-config:/config", "komga-media:/media"]
+    volumes: ["komga-config:/config", "./media:/media"]
     restart: "no"
-volumes: {komga-config: {}, komga-media: {}}
+volumes: {komga-config: {}}
