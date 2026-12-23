@@ -1,0 +1,11 @@
+{
+  "tag": "website",
+  "before": {
+    "copy_present": false,
+    "copy_path": "Archive 4222/parity-notes-copy"
+  },
+  "after": {
+    "copy_present": true,
+    "copy_path": "Archive 4222/parity-notes-copy"
+  }
+}
