@@ -9,6 +9,7 @@ import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from api import Client, wait_health
+from teamB_common import dismiss_anr, tap_exact, flat
 
 PORT = 12605
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -20,24 +21,20 @@ def client():
     c = Client(BASE); wait_health(c, "/", want=(200, 302, 401, 403))
     return c
 
+EMAIL = f"{USER}@example.com"
 def token():
     global _token
     if _token: return _token
     c = client()
-    for path, body in [("/api/auth/register", {"username": USER, "password": PASS,
-                                               "email": f"{USER}@example.com"}),
-                       ("/api/account/register", {"username": USER, "password": PASS}),
-                       ("/api/auth/login", {"username": USER, "password": PASS}),
-                       ("/api/account/login", {"username": USER, "password": PASS})]:
+    for path, body in [("/api/auth/register", {"email": EMAIL, "password": PASS, "displayName": USER}),
+                       ("/api/auth/login", {"email": EMAIL, "password": PASS})]:
         code, out = c.json("POST", path, body)
-        print("auth attempt", path, code,
-              list(out) if isinstance(out, dict) else type(out), flush=True)
+        print("auth attempt", path, code, list(out) if isinstance(out, dict) else type(out), flush=True)
         if isinstance(out, dict):
-            _token = out.get("token") or out.get("accessToken") or out.get("jwt")
+            _token = out.get("accessToken") or out.get("token") or out.get("jwt")
             if _token: break
     if not _token:
-        print("AUTH GATE: no JWT from guessed routes; web/API discovery needed",
-              flush=True)
+        raise RuntimeError("keepit seed gate: no JWT from /api/auth/register|login (email shape)")
     return _token
 
 def auth_client():
@@ -46,13 +43,9 @@ def auth_client():
     return c
 
 def discover(c):
-    for path in ["/api/notes", "/api/lists", "/api/checklists", "/api/items",
-                 "/api/notes/all"]:
-        code, out = c.json("GET", path)
-        print("discover", path, code, str(out)[:500], flush=True)
-        if code == 200:
-            return path, out
-    return None, None
+    code, out = c.json("GET", "/api/notes")
+    print("discover /api/notes", code, str(out)[:800], flush=True)
+    return "/api/notes", out
 
 def seed():
     c = auth_client(); path, out = discover(c)
@@ -73,12 +66,12 @@ def get():
     print("checklist raw", str(found)[:1200], flush=True)
     items = None
     if isinstance(found, dict):
-        for k in ("items", "checklistItems", "entries"):
+        for k in ("checklistItems", "items", "entries"):
             if isinstance(found.get(k), list):
                 items = [i.get("text") or i.get("content") or str(i)
                          for i in found[k]]
-    return {"endpoint": path, "items": items,
-            "item_count": len(items) if items is not None else None}
+    print("keepit items", items, flush=True)
+    return {"checklist_items": len(items) if items is not None else None}
 
 def set_clipboard(tag):
     text = "\\n".join(LINES)
@@ -111,7 +104,7 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, "")
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL); time.sleep(5); dump(tag + "-ready")
+    dismiss_anr(tag); setup_server_login(tag, APP_URL, user=EMAIL); time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
