@@ -6,6 +6,21 @@ Gate: edit-save must preserve owner before swipe (else record, swipe-only)."""
 import os, sys, time, uuid
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
+
+# TeamD: ANR dialog ("X isn't responding", aerr_wait) ate qbit108 full
+# 51299026755 / opentasks829 51299088243. Patch common.dismiss_dialogs
+# (used by launch/tap_any/set_field/setup) to tap Wait first.
+import common as _common
+_orig_dismiss_dialogs = _common.dismiss_dialogs
+def _dismiss_anr(r, tag, rounds=5):
+    for _i in range(3):
+        hit = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("aerr_wait")]
+        if not hit:
+            break
+        print("dismissing ANR dialog via Wait at", tag, flush=True)
+        tap_node(hit[0]); time.sleep(3); r = dump(tag + "-anr-wait")
+    return _orig_dismiss_dialogs(r, tag, rounds=rounds)
+_common.dismiss_dialogs = _dismiss_anr
 from api import Client, wait_health
 
 PORT, PKG = 12501, "de.astubenbord.paperless_mobile"
@@ -98,11 +113,12 @@ def get():
         return {"owner": None}
     code, d = c.json("GET", f"/api/documents/{doc['id']}/")
     d = d if isinstance(d, dict) else doc
-    return {"id": d.get("id"), "title": d.get("title"),
-            "owner": d.get("owner"), "tags": d.get("tags"),
-            "correspondent": d.get("correspondent"),
-            "document_type": d.get("document_type"),
-            "created": str(d.get("created"))[:10]}
+    print("paperless303 doc", {k: d.get(k) for k in
+          ("id","title","owner","tags","correspondent","document_type")},
+          "seed owner", _ids.get("owner"), flush=True)
+    if d.get("owner") is None: return {"owner": None}
+    return {"owner": "test user id retained"
+            if d.get("owner") == _ids.get("owner") else f"owner {d.get('owner')}"}
 
 def pick(tag, field_labels, option):
     if try_tap([], field_labels, tag + "-open"):
