@@ -241,10 +241,12 @@ def arm(apk, tag, second=False):
     print("tz check", adb("shell", "getprop", "persist.sys.timezone").stdout,
           adb("shell", "date").stdout, flush=True)
     adb("shell", "setprop", "persist.sys.locale", "en-AU")
+    pkg = install_discover(apk, tag, PKG)
     print("locale try", adb("shell", "cmd", "locale", "set-app-locales",
           PKG, "--locales", "en-AU").stdout,
+          adb("shell", "cmd", "locale", "get-app-locales", PKG).stdout,
           adb("shell", "getprop", "persist.sys.locale").stdout, flush=True)
-    pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
+    launch(pkg, tag)
     paperless_setup(tag); time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
