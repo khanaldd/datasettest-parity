@@ -68,6 +68,12 @@ with sync_playwright() as p:
       if (els.length) { els[0].click(); return els[0].id; }
       return null; }""")
     print("tracker add js click", clicked, flush=True)
+    if not clicked:
+        pg.click("#inspector_trackers_list", button="right")
+        pg.wait_for_timeout(1500); dump_dom(pg, "3b-context")
+        print("context body", pg.inner_text("body")[:2000], flush=True)
+        clicked = click_any(pg, ["text=Add tracker", "text=Add Tracker", "text=Add"],
+                            ["Add tracker", "Add"], "context-add")
     if not clicked and not click_any(pg, ["button:has-text('Add')", "#tracker-add", "[id*='tracker-add']",
                           "button[title*='Add']"], ["Add", "Add tracker"], "add-tracker"):
         raise RuntimeError("Add tracker button not found (see web-3-trackers dump)")
