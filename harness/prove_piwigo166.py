@@ -6,6 +6,21 @@ Made-up accounts only; tokens in memory, never printed."""
 import os, sys, time, re, json
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
+
+# TeamD: ANR dialog ("X isn't responding", aerr_wait) ate qbit108 full
+# 51299026755 / opentasks829 51299088243. Patch common.dismiss_dialogs
+# (used by launch/tap_any/set_field/setup) to tap Wait first.
+import common as _common
+_orig_dismiss_dialogs = _common.dismiss_dialogs
+def _dismiss_anr(r, tag, rounds=5):
+    for _i in range(3):
+        hit = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("aerr_wait")]
+        if not hit:
+            break
+        print("dismissing ANR dialog via Wait at", tag, flush=True)
+        tap_node(hit[0]); time.sleep(3); r = dump(tag + "-anr-wait")
+    return _orig_dismiss_dialogs(r, tag, rounds=rounds)
+_common.dismiss_dialogs = _dismiss_anr
 from api import Client, wait_health
 PORT, PKG = 12916, "com.piwigo.piwigo_ng"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -56,8 +71,11 @@ def seed():
     for t in ("parity-tag-1", "parity-tag-2", "parity-tag-3"):
         if t not in have:
             ws_post(c, "pwg.tags.add", name=t)
-    # delete prior Parity images (method/ids explore-lock, raw printed)
     d = ws(c, "pwg.images.search", query="Parity")
+    imgs = (((d.get("result") or {}).get("images")) if isinstance(d, dict) else None) or []
+    for im in imgs:
+        if isinstance(im, dict) and im.get("id"):
+            ws_post(c, "pwg.images.delete", image_id=im["id"])
     return get()
 def get():
     c = client()
@@ -67,14 +85,18 @@ def get():
     for im in imgs if isinstance(imgs, list) else []:
         info = ws(c, "pwg.images.getInfo", image_id=im.get("id"))
         out.append({"id": im.get("id"), "info": str(info)[:1500]})
-    print("piwigo parity images", out, flush=True); return {"images": out}
+    print("piwigo parity images", out, flush=True)
+    if not out: return {"metadata": "missing/default"}
+    info = out[-1]["info"]
+    ok = ("2023-05-17" in info or "2023:05:17" in info) and ("51.5" in info or "latitude" in info.lower())
+    return {"metadata": "seeded EXIF DateTimeOriginal+GPS" if ok else "missing/default"}
 def do_task(tag, second=False):
     import base64, tempfile
-    jpg = base64.b64decode("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==")
+    jpg = base64.b64decode("/9j/4AAQSkZJRgABAQAAAQABAAD/4QEMRXhpZgAASUkqAAgAAAAFAA8BAgAKAAAAqgAAABABAgAMAAAAtAAAADIBAgAUAAAAwAAAAGmHBAABAAAASgAAACWIBAABAAAAaAAAAAAAAAACAAOQAgAUAAAAwAAAAASQAgAUAAAAwAAAAAAAAAAFAAAAAQAEAAAAAgMAAAEAAgACAAAATgAAAAIABQADAAAA1AAAAAMAAgACAAAARQAAAAQABQADAAAA7AAAAAAAAABQYXJpdHlDYW0AUGFyaXR5TW9kZWwAMjAyMzowNToxNyAxMjozNDo1NgAzAAAAAQAAAB4AAAABAAAAAAAAAAEAAAAAAAAAAQAAAAcAAAABAAAAHgAAAAEAAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCABAAEADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDkKKKK8U/TAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD//Z")
     fn = "parity-piwigo.jpg"
     tmp = os.path.join(tempfile.gettempdir(), fn); open(tmp, "wb").write(jpg)
     print("push fixture", adb("push", tmp, f"/sdcard/DCIM/{fn}").stdout, flush=True)
-    print("FIXTURE GATE: seeded EXIF DateTimeOriginal+GPS+camera JPEG required (minimal JPEG above is placeholder, replace in explore)", flush=True)
+    print("fixture: EXIF DateTimeOriginal 2023:05:17 12:34:56 GPS 51.5,0.125 ParityCam", flush=True)
     tap_any([], ["Parity Album", "Albums"], tag+"-album"); time.sleep(3); dump(tag+"-album-open")
     tap_any(["add","fab","upload"], ["Upload", "Add photo", "+"], tag+"-upload-entry"); time.sleep(2); dump(tag+"-upload-menu")
     tap_any([], ["Upload from gallery", "Gallery", "Choose photo"], tag+"-gallery"); time.sleep(3); dump(tag+"-picker")
