@@ -7,6 +7,7 @@ Each case folder: apk/before.apk + apk/after.apk, docker config, check.json, bug
 |---|---|
 | owncloud-4222 | 18 |
 | tempus-800 | 17 |
+| vicu-98 | 16 |
 | qbitcontroller-254 | 14 |
 | kashcal-363 | 12 |
 | kashcal-292 | 11 |
@@ -14,4 +15,4 @@ Each case folder: apk/before.apk + apk/after.apk, docker config, check.json, bug
 | shiori-49 | 10 |
 | capy-983 | 10 |
 
-Total: 8 proven datasets with 10+ verified steps.
+Total: 9 proven datasets with 10+ verified steps.
