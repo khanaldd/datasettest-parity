@@ -8,7 +8,7 @@ import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from api import Client, wait_health
-from teamB_common import dismiss_anr, tap_exact, flat
+from teamB_common import dismiss_anr, tap_exact, flat, koharia_onboarding
 PORT = 12703
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 PKG = 'app.koharia'
@@ -181,7 +181,7 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:800], flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
-    dismiss_anr(tag); setup_server_login(tag, APP_URL, user=EMAIL); time.sleep(5); dump(tag + "-ready")
+    koharia_onboarding(tag); setup_server_login(tag, APP_URL, user=EMAIL); time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", str(after)[:800], flush=True)
     return {"tag": tag, "before": before, "after": after}
