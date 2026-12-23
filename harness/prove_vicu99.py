@@ -212,6 +212,12 @@ def do_task(tag, second=False):
         # at-due reminder is set, before first save (report wording:
         # 'when the task's when date/time is changed').
         d2 = datetime.date.today() + datetime.timedelta(days=2)
+        # 51454047891: create-sheet When picker has only quick chips
+        # (no +2d, no Pick a date). Expand full details first; the
+        # detail due row offers Pick a date hand-typing (vicu-98).
+        if try_tap([], ["Show all details"], tag + "-show-details"):
+            time.sleep(3); r = dump(tag + "-details")
+            print("VICU99 DETAILS", texts(r), flush=True)
         pick_due(tag + "-second", 2, "10:30", d2.strftime("%b %-d, 10:30 a.m."))
         dump(tag + "-before-save")
         try_tap(["save", "done"], ["Save task", "Save", "Create", "Done", "Add"], tag + "-save")
