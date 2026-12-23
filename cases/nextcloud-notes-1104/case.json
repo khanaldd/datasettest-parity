@@ -6,13 +6,13 @@
   "compose": "cases/nextcloud-notes-1104/docker/compose.yml",
   "health": "http://127.0.0.1:12903/status.php",
   "buggy_apk": {
-    "url": null,
-    "size_bytes": null,
+    "url": "https://f-droid.org/archive/it.niedermann.owncloud.notes_3002002.apk",
+    "size_bytes": 7148488,
     "version": "3.2.2"
   },
   "fixed_apk": {
-    "url": null,
-    "size_bytes": null,
+    "url": "https://f-droid.org/archive/it.niedermann.owncloud.notes_3004001.apk",
+    "size_bytes": 7034112,
     "version": "3.4.1"
   },
   "app_script": "harness/prove_nextcloudnotes1104.py",

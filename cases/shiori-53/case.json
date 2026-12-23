@@ -6,13 +6,13 @@
   "compose": "cases/shiori-53/docker/compose.yml",
   "health": "http://127.0.0.1:12920/",
   "buggy_apk": {
-    "url": null,
-    "size_bytes": null,
+    "url": "https://github.com/DesarrolloAntonio/Shiori-Android-Client/releases/download/v1.52.03/Shiori.v1.52.03.apk",
+    "size_bytes": 3297928,
     "version": "v1.52.03"
   },
   "fixed_apk": {
-    "url": null,
-    "size_bytes": null,
+    "url": "https://github.com/DesarrolloAntonio/Shiori-Android-Client/releases/download/v1.53.01/Shiori.v1.53.01.apk",
+    "size_bytes": 4090404,
     "version": "v1.53.01"
   },
   "app_script": "harness/prove_shiori53.py",

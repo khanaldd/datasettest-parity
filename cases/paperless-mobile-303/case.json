@@ -5,13 +5,13 @@
   "compose": "cases/paperless-mobile-303/docker/compose.yml",
   "health": "http://127.0.0.1:12501/",
   "buggy_apk": {
-    "url": null,
-    "size_bytes": null,
+    "url": "https://github.com/astubenbord/paperless-mobile/releases/download/v3.1.1/app-x86_64-release.apk",
+    "size_bytes": 46538638,
     "version": "3.1.1",
     "asset": "app-x86_64-release.apk (expected)"
   },
   "fixed_apk": {
-    "url": null,
+    "url": "https://github.com/astubenbord/paperless-mobile/releases/download/v3.1.4/app-x86_64-release.apk",
     "size_bytes": 43153565,
     "version": "3.1.4",
     "asset": "app-x86_64-release.apk"

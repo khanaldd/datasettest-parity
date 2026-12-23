@@ -6,12 +6,12 @@
   "compose": "cases/nextcloud-5416/docker/compose.yml",
   "health": "http://127.0.0.1:12905/status.php",
   "buggy_apk": {
-    "url": null,
+    "url": "https://github.com/nextcloud/android/releases/download/stable-3.10.1/nextcloud-30100190.apk",
     "size_bytes": 16454013,
     "version": "3.10.1"
   },
   "fixed_apk": {
-    "url": null,
+    "url": "https://github.com/nextcloud/android/releases/download/stable-3.11.0/nextcloud-30110090.apk",
     "size_bytes": 16568045,
     "version": "3.11.0"
   },

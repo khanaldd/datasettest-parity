@@ -6,12 +6,12 @@
   "compose": "cases/paperless-mobile-120/docker/compose.yml",
   "health": "http://127.0.0.1:12908/",
   "buggy_apk": {
-    "url": null,
+    "url": "https://github.com/astubenbord/paperless-mobile/releases/download/v2.0.6/app-x86_64-release.apk",
     "size_bytes": 56704886,
     "version": "2.0.6"
   },
   "fixed_apk": {
-    "url": null,
+    "url": "https://github.com/astubenbord/paperless-mobile/releases/download/v2.0.8/app-x86_64-release.apk",
     "size_bytes": 57016859,
     "version": "2.0.8"
   },

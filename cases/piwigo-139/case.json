@@ -6,12 +6,12 @@
   "compose": "cases/piwigo-139/docker/compose.yml",
   "health": "http://127.0.0.1:12915/",
   "buggy_apk": {
-    "url": null,
+    "url": "https://github.com/Piwigo/piwigo-flutter-app/releases/download/v2.0.0-beta/app-release.apk",
     "size_bytes": 24722663,
     "version": "v2.0.0-beta"
   },
   "fixed_apk": {
-    "url": null,
+    "url": "https://github.com/Piwigo/piwigo-flutter-app/releases/download/v2.0.1-beta/app-release.apk",
     "size_bytes": 25717018,
     "version": "v2.0.1-beta"
   },

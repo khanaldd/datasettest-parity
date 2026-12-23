@@ -6,13 +6,13 @@
   "compose": "cases/lespas-40/docker/compose.yml",
   "health": "http://127.0.0.1:12901/status.php",
   "buggy_apk": {
-    "url": null,
-    "size_bytes": null,
+    "url": "https://f-droid.org/archive/site.leos.apps.lespas_45.apk",
+    "size_bytes": 33014315,
     "version": "2.4.5"
   },
   "fixed_apk": {
-    "url": null,
-    "size_bytes": null,
+    "url": "https://f-droid.org/archive/site.leos.apps.lespas_46.apk",
+    "size_bytes": 33026603,
     "version": "2.4.6"
   },
   "app_script": "harness/prove_lespas40.py",

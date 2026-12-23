@@ -5,13 +5,13 @@
   "compose": "cases/jtx-1583/docker/compose.yml",
   "health": "http://127.0.0.1:12503/status.php",
   "buggy_apk": {
-    "url": null,
-    "size_bytes": null,
+    "url": "https://f-droid.org/archive/at.techbee.jtx_209010003.apk",
+    "size_bytes": 11020308,
     "version": "2.09.01.ose (candidate)"
   },
   "fixed_apk": {
-    "url": null,
-    "size_bytes": null,
+    "url": "https://f-droid.org/archive/at.techbee.jtx_210010011.apk",
+    "size_bytes": 11543765,
     "version": "2.10.01.ose (candidate, unverified)"
   },
   "app_script": "harness/prove_jtx1583.py",

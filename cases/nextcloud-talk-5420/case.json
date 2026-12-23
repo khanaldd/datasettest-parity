@@ -6,13 +6,13 @@
   "compose": "cases/nextcloud-talk-5420/docker/compose.yml",
   "health": "http://127.0.0.1:12900/status.php",
   "buggy_apk": {
-    "url": null,
-    "size_bytes": null,
+    "url": "https://github.com/nextcloud/talk-android/releases/download/v25.0.1/nextcloud-talk-25.0.1.apk",
+    "size_bytes": 163528235,
     "version": "25.0.1"
   },
   "fixed_apk": {
-    "url": null,
-    "size_bytes": null,
+    "url": "https://github.com/nextcloud/talk-android/releases/download/25.1.0/nextcloud-talk-generic-250010090.apk",
+    "size_bytes": 158385413,
     "version": "25.1.0"
   },
   "app_script": "harness/prove_nextcloudtalk5420.py",

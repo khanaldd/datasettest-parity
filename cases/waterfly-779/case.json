@@ -6,13 +6,13 @@
   "compose": "cases/waterfly-779/docker/compose.yml",
   "health": "http://127.0.0.1:12913/",
   "buggy_apk": {
-    "url": null,
-    "size_bytes": null,
+    "url": "https://github.com/dreautall/waterfly-iii/releases/download/v1.2.0-beta.4/app-x86_64-release.apk",
+    "size_bytes": 36498558,
     "version": "1.2.0-beta.4+607"
   },
   "fixed_apk": {
-    "url": null,
-    "size_bytes": null,
+    "url": "https://github.com/dreautall/waterfly-iii/releases/download/v1.2.0/app-x86_64-release.apk",
+    "size_bytes": 37058690,
     "version": "UNKNOWN first-fixed (1.2.0/1.2.1 candidate)"
   },
   "app_script": "harness/prove_waterfly779.py",

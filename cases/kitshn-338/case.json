@@ -6,13 +6,13 @@
   "compose": "cases/kitshn-338/docker/compose.yml",
   "health": "http://127.0.0.1:12914/",
   "buggy_apk": {
-    "url": null,
-    "size_bytes": null,
+    "url": "https://github.com/kitshn-app/kitshn/releases/download/v2.0.4/android-release.apk",
+    "size_bytes": 7863071,
     "version": "2.0.4"
   },
   "fixed_apk": {
-    "url": null,
-    "size_bytes": null,
+    "url": "https://github.com/kitshn-app/kitshn/releases/download/v2.0.5/android-release.apk",
+    "size_bytes": 7903239,
     "version": "2.0.5"
   },
   "app_script": "harness/prove_kitshn338.py",
