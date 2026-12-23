@@ -257,7 +257,7 @@ def do_task(tag, second=False):
             print("view-only option miss (explore lock)", flush=True)
             dump(tag + "-perm-probe")
     def expiry_step():
-        try: toggle_near("Expiration", True, tag + "-expiry-on")
+        try: toggle_near("Set expiration date", True, tag + "-expiry-on")
         except Exception as e: print("expiry toggle miss", e, flush=True)
         time.sleep(1); dump(tag + "-expiry")
         # Date field may be editable text or a picker.
@@ -281,6 +281,7 @@ def do_task(tag, second=False):
         label_step(); expiry_step(); toggles_step()
     dump(tag + "-before-save")
     # NOTE: download-limit field deliberately untouched (bug step is save).
+    hide_kb(); time.sleep(1)
     if not try_tap([], ["Share and copy link", "Apply", "Save"], tag + "-save"):
         swipe("up", tag + "-save-scroll"); time.sleep(1.5)
         tap_any([], ["Share and copy link", "Apply", "Save"], tag + "-save2")
