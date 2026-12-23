@@ -108,13 +108,13 @@ def do_task(tag, second=False):
     swipe("down", tag + "-refresh"); time.sleep(5); dump(tag + "-refreshed")
 def readyou_setup(tag, url, user, password):
     """Welcome terms Agree (51304065653) -> account type -> generic setup."""
-    for step in range(6):
+    for step in range(10):
         r = dump(tag + f"-welcome{step}"); print("WELCOME", texts(r), flush=True)
         r = _common.dismiss_dialogs(r, tag)
         if [n for n in nodes(r) if "EditText" in n.get("class", "")]:
             break
         acted = False
-        for lab in ["Agree", "Google Reader", "Fever API", "Google Reader API",
+        for lab in ["Agree", "Settings", "Accounts", "Account", "Google Reader", "Fever API", "Google Reader API",
                     "Reader API", "Add account", "Get started", "Next",
                     "Continue", "Sign in", "Log in"]:
             hit = [n for n in nodes(r) if (n.get("text") or "") == lab
