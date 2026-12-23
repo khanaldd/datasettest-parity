@@ -100,6 +100,20 @@ def do_task(tag, second=False):
             break
         time.sleep(3)
     print("picker names visible list", names_visible, flush=True)
+    if not names_visible and exact_nodes(r, "Recent files"):
+        # DocumentsUI Recent empty (MediaStore indexed 1/5): browse
+        # Pictures folder via hamburger menu instead.
+        adb("shell", "input", "tap", "73", "190"); time.sleep(2)
+        r = dump(tag + "-picker-menu"); print("PICKER MENU", texts(r), flush=True)
+        if try_tap([], ["Pictures", "Downloads", "Images"], tag + "-picker-folder"):
+            time.sleep(3)
+            for _try in range(3):
+                r = dump(tag + f"-picker-folder-check{_try}")
+                names_visible = [n for n in order if exact_nodes(r, n)]
+                print("folder names visible", names_visible, texts(r), flush=True)
+                if names_visible:
+                    break
+                time.sleep(2)
     if names_visible:
         # 51435930227 fixed GetContent: single tap returns immediately
         # with 1 file. Long-press first to enter multi-select, then
