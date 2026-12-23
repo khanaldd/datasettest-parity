@@ -1,0 +1,11 @@
+Download URL: https://github.com/equeim/tremotesf-android/releases/download/2.4.0-fixed/app-fdroid-release.apk
+Release: https://github.com/equeim/tremotesf-android/releases/tag/2.4.0-fixed (2021-05-05, notes list the fix)
+Package: org.equeim.tremotesf
+Version: 2.4.0 (versionCode 4039)
+Size: 34877936 bytes (GitHub release asset metadata)
+x86_64: universal APK, ABI splitting disabled in 2.4.0 (changelog); verify lib/x86_64 present at download
+Cleartext: native Qt/libtremotesf RPC (see bug.md), prove-gate http connect
+Signer/SHA-256: verify same signer as before at download (not downloaded, screening only)
+Signer: UNKNOWN - verify both APKs same signer at download
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).

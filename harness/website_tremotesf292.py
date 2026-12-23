@@ -11,6 +11,7 @@ with sync_playwright() as p:
     pg.goto("http://127.0.0.1:12000/transmission/web/",wait_until="networkidle",timeout=60000)
     pg.wait_for_timeout(3000); pg.screenshot(path=f"{EVID}/web-0.png"); print(pg.content()[:4000])
     # Preferences / settings gear
+    pg.click("#toolbar-overflow",timeout=5000); pg.wait_for_timeout(1500); pg.screenshot(path=f"{EVID}/web-overflow.png"); print("OVERFLOW",pg.evaluate("() => [...document.querySelectorAll('button,a,[role=menuitem]')].map(e=>({t:e.textContent.trim(),id:e.id,cls:e.className}))"))
     for sel in ["text=Preferences","#toolbar-preferences","button[title*='Preferences']","[aria-label*='Preferences']","text=Settings"]:
         try: pg.click(sel,timeout=4000); break
         except Exception as e: print("click fail",sel,e)

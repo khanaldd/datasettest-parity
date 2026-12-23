@@ -1,0 +1,16 @@
+{
+  "endpoint": "/transmission/rpc session-get",
+  "method": "POST",
+  "field": "arguments.alt-speed-enabled/down/up",
+  "right": {
+    "alt-speed-enabled": true,
+    "alt-speed-down": 111,
+    "alt-speed-up": 222
+  },
+  "wrong": {
+    "alt-speed-enabled": true,
+    "alt-speed-down": 111,
+    "alt-speed-up": 111
+  },
+  "note": "seed alt disabled 50/50, reset between arms; NOT YET RUN"
+}
