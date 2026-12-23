@@ -142,7 +142,11 @@ def waterfly_setup(tag):
         print("waterfly edits", [v[:30] for v in vals], flush=True)
         pat_i = next((i for i, v in enumerate(vals) if i > 0 and v != f"http://10.0.2.2:{PORT}"), None)
         if pat_i is not None:
-            tap_node(edits[pat_i]); time.sleep(0.8); clear_field(); type_value(_token); hide_kb(); break
+            tap_node(edits[pat_i]); time.sleep(0.8); clear_field()
+            for i in range(0, len(_token), 40):
+                adb("shell", "input", "text", _token[i:i+40]); time.sleep(0.3)
+            print("pat typed len", len(_token), flush=True)
+            hide_kb(); break
         swipe("up", tag + f"-pat-scroll{attempt}")
         r = dump(tag + f"-pat-probe{attempt}"); print("WATERFLY PAT UI", texts(r), flush=True)
     else:
