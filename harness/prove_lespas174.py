@@ -21,6 +21,11 @@ def seed():
 def get():
     cu = nc_client(PORT)
     code, txt = dav(cu, "PROPFIND", f"/remote.php/dav/files/{USER}/{ALBUM}/", b"<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:getlastmodified/><d:getetag/></d:prop></d:propfind>", depth=1)
+    if FN not in txt:  # in-app remote album may live under Photos/
+        code2, txt2 = dav(cu, "PROPFIND", f"/remote.php/dav/files/{USER}/Photos/{ALBUM}/", b"<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:getlastmodified/><d:getetag/></d:prop></d:propfind>", depth=1)
+        print("album Photos/ probe", code2, hrefs(txt2), flush=True)
+        if FN in txt2:
+            code, txt = code2, txt2
     mods = re.findall(r"<d:getlastmodified>([^<]*)</d:getlastmodified>", txt)
     print("album", code, hrefs(txt), mods, flush=True)
     # file mod is last (album dir first); parse to minute
@@ -76,7 +81,15 @@ def do_task(tag, second=False):
             dump(tag+"-album-before-save")
             if not try_tap([], ["Create", "Confirm", "Done", "Save", "OK"],
                            tag+"-album-create"):
-                adb("shell", "input", "tap", "900", "2250")
+                # No confirm button in dialog (51364901271): IME
+                # Enter on the album-name field submits.
+                adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+                time.sleep(3); dump(tag+"-album-enter")
+                if exact_nodes(dump(tag+"-album-check"), "To New Album:"):
+                    adb("shell", "input", "tap", "540", "1410")
+                    time.sleep(1)
+                    adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+                    time.sleep(3); dump(tag+"-album-enter2")
     time.sleep(6); dump(tag+"-after-save")
     swipe("down", tag+"-refresh"); time.sleep(5); dump(tag+"-synced")
 

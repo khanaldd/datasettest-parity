@@ -13,44 +13,61 @@ import json
 from web_common import dump_dom
 
 
+def _wizard_present(pg):
+    return pg.evaluate("""() => /A collaboration platform|Introducing the new/
+      .test(document.body.innerText)""")
+
 def close_wizard(pg, tag="wizard"):
-    for i in range(4):
-        present = pg.evaluate(
-            "() => document.body.innerText.includes('A collaboration platform')")
+    # Wizard renders delayed and opens on an intro slide with no
+    # visible X (51381916550); earlier bare Close click left it up
+    # (51379802747). Wait for it, advance/close, verify gone.
+    for i in range(10):
+        if _wizard_present(pg):
+            break
+        pg.wait_for_timeout(1000)
+    for i in range(6):
+        present = _wizard_present(pg)
         print("wizard present", i, present, flush=True)
         if not present:
             return True
-        # Click the X inside the wizard modal itself (ancestor of the
-        # heading that also contains a Close button), real mouse click.
-        rect = pg.evaluate("""() => {
+        info = pg.evaluate("""() => {
+          const btns=[...document.querySelectorAll(
+            "button[aria-label='Close']")].map(b=>{
+              const r=b.getBoundingClientRect();
+              return {x:r.x+r.width/2, y:r.y+r.height/2,
+                      w:r.width, h:r.height,
+                      cls:(b.className||'').toString().slice(0,60)};});
           const h=[...document.querySelectorAll('*')].find(e=>
             e.children.length==0 &&
-            e.textContent.includes('A collaboration platform'));
-          if(!h) return null;
-          let n=h;
-          for(let d=0; d<10 && n; d++, n=n.parentElement){
-            const b=n.querySelector("button[aria-label='Close']");
-            if(b){ const r=b.getBoundingClientRect();
-              return {x:r.x+r.width/2, y:r.y+r.height/2, depth:d,
-                      cls:(n.className||'').toString().slice(0,120)}; }
-          }
-          return null; }""")
-        print("wizard close rect", rect, flush=True)
-        if rect:
-            pg.mouse.click(rect["x"], rect["y"])
+            /A collaboration platform|Introducing the new/
+              .test(e.textContent));
+          let modal=null;
+          if(h){ let n=h;
+            for(let d=0; d<12 && n; d++, n=n.parentElement){
+              if(/modal/i.test((n.className||'').toString())) modal=n;
+            } }
+          const mr=modal?modal.getBoundingClientRect():null;
+          return {btns, modal: mr?{x:mr.x+mr.width/2,y:mr.y+mr.height/2,
+            w:mr.width,h:mr.height,
+            cls:(modal.className||'').toString().slice(0,80)}:null};
+        }""")
+        print("wizard info", info, flush=True)
+        vis = [b for b in info["btns"] if b["w"] > 0 and b["h"] > 0]
+        if vis:
+            pg.mouse.click(vis[-1]["x"], vis[-1]["y"])
+        elif info["modal"]:
+            # intro slide: click modal to advance to slide with X
+            pg.mouse.click(info["modal"]["x"], info["modal"]["y"])
         else:
             pg.keyboard.press("Escape")
         pg.wait_for_timeout(1800)
         dump_dom(pg, f"{tag}-{i}")
-    present = pg.evaluate(
-        "() => document.body.innerText.includes('A collaboration platform')")
-    if present:
-        # Last resort: drop the unrelated overlay node only (no data
-        # path touched); logged loudly so evidence stays honest.
+    if _wizard_present(pg):
         removed = pg.evaluate("""() => {
           const h=[...document.querySelectorAll('*')].find(e=>
             e.children.length==0 &&
-            e.textContent.includes('A collaboration platform'));
+            /A collaboration platform|Introducing the new/
+              .test(e.textContent));
           if(!h) return 0;
           let n=h, top=null;
           for(let d=0; d<12 && n; d++, n=n.parentElement){
@@ -60,9 +77,7 @@ def close_wizard(pg, tag="wizard"):
           return 0; }""")
         print("WIZARD overlay removed fallback", removed, flush=True)
         pg.wait_for_timeout(1000)
-    return not pg.evaluate(
-        "() => document.body.innerText.includes('A collaboration platform')")
-
+    return not _wizard_present(pg)
 
 def editor_dump(pg, tag):
     info = pg.evaluate("""() => {
