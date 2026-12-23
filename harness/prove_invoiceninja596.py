@@ -29,7 +29,12 @@ def get():
     kind = "USD" if usd and str(cid) == usd else \
         "empty" if cid in (None, "", 0, "0") else f"other:{cid}"
     return {"invoice_currency_kind": kind}
+def drawer(tag):
+    adb("shell", "input", "tap", "70", "205"); time.sleep(3)
+    r = dump(tag + "-drawer"); print("INV DRAWER", texts(r), flush=True)
+
 def do_task(tag, second=False):
+    drawer(tag)
     for n, (kind, labels) in enumerate(STEPS):
         name = f"{tag}-step{n}-{kind}"
         if kind == "tap":

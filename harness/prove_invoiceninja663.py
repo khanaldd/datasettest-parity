@@ -26,7 +26,12 @@ def get():
     kind = "Cash" if cash and str(pid) == cash else \
         "empty" if pid in (None, "", 0, "0") else f"other:{pid}"
     return {"payment_type_kind": kind}
+def drawer(tag):
+    adb("shell", "input", "tap", "70", "205"); time.sleep(3)
+    r = dump(tag + "-drawer"); print("INV DRAWER", texts(r), flush=True)
+
 def do_task(tag, second=False):
+    drawer(tag)
     tap_any([], ["Expenses"], tag+"-expenses"); time.sleep(3); dump(tag+"-expenses-list")
     tap_any(["add","new"], ["New expense", "New", "+"], tag+"-new"); time.sleep(3); dump(tag+"-form")
     tap_any([], ["Vendor"], tag+"-vendor-field"); time.sleep(2); dump(tag+"-vendor-picker")
