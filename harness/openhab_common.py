@@ -115,7 +115,7 @@ def _type_into(node, value, name):
         r = dump(name + f"-cleared{attempt}")
         vals = [(n.get("text") or "") for n in _edits(r)]
         print("openhab field after clear", vals, flush=True)
-        if not any(vals):
+        if not any(v and v != "Local server URL" for v in vals):
             break
         # select-all via long press then delete
         x, y = center(node)
