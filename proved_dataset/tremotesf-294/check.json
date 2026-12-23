@@ -1,0 +1,1 @@
+{"endpoint":"/transmission/rpc torrent-get","method":"POST","field":"arguments.torrents[].status for parity-queued","right":"4 (downloading, forced past queue)","wrong":"3 (queuedDL, torrent-start sent instead of torrent-start-now)","note":"NOT YET RUN; seed download-queue-enabled=true queue-size=1, one stalled downloading torrent, parity-queued queued; reset between arms"}
