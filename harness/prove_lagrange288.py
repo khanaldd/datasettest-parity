@@ -17,6 +17,7 @@ from teamB_common import dismiss_anr, dismiss_update, tap_exact, flat
 PORT, PKG = 12306, "com.vangeaux.lagrange"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 EMAIL = "parity@example.invalid"
+LPASS = "Parity-madeup-pass-123"
 BOOT = os.environ.get("SETUP_BOOTSTRAP_TOKEN", "parity-madeup-bootstrap-123")
 _c = None
 
@@ -49,22 +50,13 @@ def client():
     c = Client(BASE); wait_health(c, "/", timeout=600, want=(200,302,401,403,404))
     # setup/login discovery: print every shape (explore-lock)
     for path, body in [
-            ("/api/v1/auth/setup", {"email": EMAIL, "username": USER, "password": PASS,
-                                 "bootstrapToken": BOOT, "token": BOOT}),
-            ("/api/v1/setup", {"email": EMAIL, "username": USER, "password": PASS,
-                                 "bootstrapToken": BOOT}),
-            ("/api/auth/setup", {"email": EMAIL, "username": USER, "password": PASS,
-                                 "bootstrapToken": BOOT, "token": BOOT}),
-            ("/api/setup", {"email": EMAIL, "password": PASS, "token": BOOT}),
-            ("/api/auth/register", {"email": EMAIL, "username": USER, "password": PASS})]:
+            ("/api/v1/auth/setup", {"username": USER, "name": "Parity",
+                                    "password": LPASS})]:
         code, d = c.json("POST", path, body)
         print("setup attempt", path, code, flush=True)
     tok = None
-    for path, body in [("/api/v1/auth/login", {"email": EMAIL, "password": PASS}),
-                       ("/api/v1/auth/login", {"username": USER, "password": PASS}),
-                       ("/api/auth/login", {"email": EMAIL, "password": PASS}),
-                       ("/api/auth/login", {"username": USER, "password": PASS}),
-                       ("/api/login", {"email": EMAIL, "password": PASS})]:
+    for path, body in [("/api/v1/auth/login", {"username": USER,
+                                               "password": LPASS})]:
         code, d = c.json("POST", path, body)
         if isinstance(d, dict):
             tok = d.get("accessToken") or d.get("token") or \
@@ -179,7 +171,7 @@ def lagrange_setup(tag):
         time.sleep(5)
     r = dump(tag + "-lag-login"); print("LAG LOGIN", texts(r)[:16], flush=True)
     if [n for n in nodes(r) if "EditText" in n.get("class", "")]:
-        setup_server_login(tag, APP_URL, user=EMAIL)
+        setup_server_login(tag, APP_URL, user=USER, password=LPASS)
     r = dump(tag + "-lag-ready"); print("LAG READY", texts(r)[:16], flush=True)
 
 def arm(apk, tag, second=False):
