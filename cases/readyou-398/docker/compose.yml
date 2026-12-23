@@ -1,29 +1,36 @@
-# Draft only — NOT run. Miniflux contemporary inferred 2.0.44; feed-fixture serves generated RSS (parity.xml at prove time, Parity A-C).
 services:
   miniflux:
     image: miniflux/miniflux:2.0.44
     environment:
-      DATABASE_URL: "postgres://miniflux:${POSTGRES_PASSWORD:-parity-madeup-pass-123}@db/miniflux?sslmode=disable"
-      RUN_MIGRATIONS: "1"
-      CREATE_ADMIN: "1"
+      DATABASE_URL: postgres://miniflux:${POSTGRES_PASSWORD:-parity-madeup-pass-123}@db/miniflux?sslmode=disable
+      RUN_MIGRATIONS: '1'
+      CREATE_ADMIN: '1'
       ADMIN_USERNAME: ${ADMIN_USERNAME:-parity}
-      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-parity-madeup-pass-123}"
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-parity-madeup-pass-123}
     ports:
-      - "127.0.0.1:12507:8080"
+    - 127.0.0.1:12507:8080
     depends_on:
-      - db
-    restart: "no"
+      db:
+        condition: service_healthy
+    restart: 'no'
   db:
     image: postgres:15.3-alpine
     environment:
       POSTGRES_USER: miniflux
-      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-parity-madeup-pass-123}"
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-parity-madeup-pass-123}
       POSTGRES_DB: miniflux
     volumes:
-      - ./db-data:/var/lib/postgresql/data
-    restart: "no"
+    - ./db-data:/var/lib/postgresql/data
+    restart: 'no'
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready
+      interval: 2s
+      timeout: 2s
+      retries: 30
   feed-fixture:
     image: nginx:1.27-alpine
     volumes:
-      - ./feed:/usr/share/nginx/html:ro
-    restart: "no"
+    - ./feed:/usr/share/nginx/html:ro
+    restart: 'no'
