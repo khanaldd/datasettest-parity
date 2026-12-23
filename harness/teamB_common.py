@@ -525,10 +525,15 @@ def koharia_setup(tag, app_url, email):
             r3 = dump(tag + "-koh-after-rows")
             print("KOHARIA AFTER ROWS", texts(r3)[:16], flush=True)
             swipe("up", tag + "-koh-rows-scroll"); time.sleep(1.5)
-            if tap_exact(["Add connection", "Add", "Save", "Connect",
-                          "Done"], tag + "-koh-connect"):
-                time.sleep(6); continue
-            back(); time.sleep(3); continue
+            r4 = dump(tag + "-koh-rows2")
+            print("KOHARIA ROWS2", texts(r4)[:16], flush=True)
+            if tap_exact(["Save", "Connect", "Done", "Add server"],
+                         tag + "-koh-connect"):
+                time.sleep(6)
+            back(); time.sleep(3)
+            r5 = dump(tag + "-koh-back")
+            print("KOHARIA BACK", texts(r5)[:16], flush=True)
+            return r5
         edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
         if edits and "Name" in t:
             # Dialog: Name field first, URL below (keyboard may cover).
@@ -537,20 +542,9 @@ def koharia_setup(tag, app_url, email):
             except Exception as e:
                 print("koh name miss", e, flush=True)
             hide_kb(); time.sleep(1)
-            r2 = dump(tag + "-koh-form2")
-            print("KOHARIA FORM2", texts(r2)[:16], flush=True)
-            for labels, val, nm in [(["Server URL", "URL", "Address",
-                                      "Server"], app_url, "url"),
-                                    (["Username", "Email"], email, "user"),
-                                    (["Password"], PASS, "pass")]:
-                try:
-                    set_field([l.lower().replace(" ", "") for l in labels],
-                              labels, val, tag + "-koh-" + nm); hide_kb()
-                except Exception as e:
-                    print("koh fill miss", nm, e, flush=True)
             if tap_exact(["Add", "Save", "Connect", "Login", "Log in"],
                          tag + "-koh-add"):
-                time.sleep(6); continue
+                time.sleep(4); continue
             break
         if edits:
             setup_server_login(tag, app_url, user=email); return
