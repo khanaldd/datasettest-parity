@@ -10,6 +10,7 @@ services:
   mailpit:
     image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     ports: ["127.0.0.1:12912:1025"]
+    environment: ["MP_SMTP_AUTH_ACCEPT_ANY=1", "MP_SMTP_AUTH_ALLOW_INSECURE=1"]
   roundcube:
     image: roundcube/roundcubemail:1.6.22-apache@sha256:aeff64387e68c7f3831c78c16837778f4071cb0b6f640e62902f8d7bba5ab21f
     ports: ["127.0.0.1:12911:80"]
