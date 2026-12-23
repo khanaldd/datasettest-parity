@@ -117,10 +117,16 @@ def arm(apk, tag, second=False):
 # setup_server_login hunted fields there. Tap URL+username first.
 _orig_nc_setup = _nc.setup_server_login
 def _davx5_setup(tag, app_url, user=None, password=None, extra_fields=()):
-    r = dump(tag + "-davx5-probe"); print("DAVX5 UI", texts(r), flush=True)
-    if any("Login with URL and user name" in (n.get("text") or "") for n in nodes(r)):
-        tap_any([], ["Login with URL and user name"], tag + "-davx5-generic")
-        time.sleep(2); dump(tag + "-davx5-form")
+    for step in range(6):
+        r = dump(tag + f"-davx5-probe{step}"); print("DAVX5 UI", texts(r), flush=True)
+        if any("Login with URL and user name" in (n.get("text") or "") for n in nodes(r)):
+            tap_any([], ["Login with URL and user name"], tag + "-davx5-generic")
+            time.sleep(2); dump(tag + "-davx5-form"); break
+        acted=False
+        for lab in ["Next","Get started","Continue","Skip","Done","Allow"]:
+            hit=[n for n in nodes(r) if (n.get("text") or "")==lab or (n.get("content-desc") or "")==lab]
+            if hit: tap_node(hit[0]); time.sleep(2); acted=True; break
+        if not acted: break
     return _orig_nc_setup(tag, app_url, user=user, password=password,
                           extra_fields=extra_fields)
 _nc.setup_server_login = _davx5_setup
