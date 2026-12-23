@@ -90,7 +90,9 @@ def do_task(tag, second=False):
         tap_node(sugg[0])
     elif not try_tap([], ["Send link via email", "Share via email",
                         "Email link"], tag + "-email-option"):
-        adb("shell","input","keyevent","KEYCODE_ENTER")
+        # dropdown popup absent from a11y tree (51459729578): tap email row
+        adb("shell", "input", "tap", "500", "940")
+        time.sleep(3); dump(tag + "-email-row-tapped")
     time.sleep(4); dump(tag + "-after-save")
     try_tap([], ["OK", "Done", "Close"], tag + "-share-done")
     time.sleep(2); dump(tag + "-settled")
