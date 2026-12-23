@@ -467,13 +467,22 @@ def create_series(pg):
                "after-create")
 
 
-def edit_occurrence(pg, nth, hhmm, scope_label, tag, want):
+def edit_occurrence(pg, nth, hhmm, scope_label, tag, want, full_editor=False):
     open_occurrence(pg, nth, tag, expect_min=nth + 1)
     # popover -> Edit (full/simple editor); may already be editor
     if not inputs_info(pg, tag + "-popover-inputs"):
         click_button(pg, ["Edit"], tag + "-edit")
         pg.wait_for_timeout(3000)
         editor_dump(pg, tag + "-editor")
+    if full_editor:
+        # popover all-future handler hangs before PUT in 5.5.24
+        # (51445780351); try full-editor save route, same scope label
+        try:
+            click_button(pg, ["More details"], tag + "-more-details")
+            pg.wait_for_timeout(3000)
+            editor_dump(pg, tag + "-full-editor")
+        except Exception as e:
+            print("more details miss", tag, e, flush=True)
     set_start_datetime(pg, MON, hhmm, tag, date=False)
     if buttons_exact(pg, scope_label):
         click_scope(pg, scope_label, tag)
@@ -567,7 +576,7 @@ def main():
                 # Mon nth=0, master-anchored all/future (critical)
                 edit_occurrence(
                     pg, 0, "16:00", "Update this and all future",
-                    "mon-series-edit", RIGHT)
+                    "mon-series-edit", RIGHT, full_editor=True)
             try:
                 b.close()
             except Exception as e:
