@@ -25,6 +25,9 @@ with sync_playwright() as p:
             pg.wait_for_timeout(3000); dump_dom(pg, "settings-direct")
             body = pg.inner_text("body")
             print("SETTINGS BODY", body[:2000], flush=True)
+            for fr in pg.frames:
+                try: print("FRAME", fr.url, fr.inner_text("body")[:1500], flush=True)
+                except Exception as e: print("frame miss", e, flush=True)
             if "Alarm" in body or "Player" in body: break
         try_click(pg, ['text=Player'], "step1")
         pg.wait_for_timeout(2000); dump_dom(pg, "player-page")
