@@ -56,7 +56,7 @@ def _items(c):
         title = it.get("title") or ""
         if title in ("Parity A", "Parity B", "Parity C"):
             cats = it.get("categories") or []
-            read = any("state/com.google/read" in str(x) for x in cats)
+            read = any(str(x).endswith("state/com.google/read") for x in cats)
             out[title[-1]] = {"id": it.get("id"), "read": read, "cats": cats}
     print("greader items", out, flush=True)
     return out
