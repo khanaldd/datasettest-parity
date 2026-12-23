@@ -8,6 +8,12 @@ Check: CalDAV GET PERCENT-COMPLETE + STATUS."""
 import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
+_dismiss_orig = dismiss_dialogs
+def dismiss_dialogs(r, tag):
+    try:
+        return _dismiss_orig(r, tag)
+    except Exception as e:
+        print("dismiss tolerant", e, flush=True); return dump(tag + "-dismiss-retry")
 from nc_common import (nc_client, enable_app, mkcalendar, all_ics,
                        delete_matching, ics_field)
 
@@ -78,7 +84,7 @@ def tasks_setup(tag):
     try:
         set_field(["server", "url", "host", "address"],
                   ["Server URL", "Server", "URL", "Host", "Address"],
-                  APP_URL + "/remote.php/dav/", tag + "-server")
+                  APP_URL + "/", tag + "-server")  # root discovery; dav path save was no-op
     except Exception as e:
         print("tasks server field miss, trying bare URL", e, flush=True)
         set_field(["server", "url"], ["Server"], APP_URL, tag + "-server2")
