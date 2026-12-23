@@ -179,23 +179,24 @@ def do_task(tag, second=False):
         _auto(tag + "-dest", 3, "Destination", "Parity Groceries Store")
         _auto(tag + "-cat", 4, "Category", "Parity Food")
     # budget field further down; buggy picker empty after source switch
-    for i in range(3):
-        adb("shell", "input", "swipe", "540", "1700", "540", "500", "700"); time.sleep(1.2)
+    hide_kb(); time.sleep(1)
+    budget_idx = None
+    for i in range(6):
+        adb("shell", "input", "swipe", "540", "1900", "540", "500", "700"); time.sleep(1.2)
         r = dump(tag + f"-budget-probe{i}"); print("BUDGET PROBE", texts(r), flush=True)
         edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
         print("budget edits", [(n.get("text"), n.get("bounds")) for n in edits], flush=True)
-        if any("budget" in ((n.get("text") or "") + (n.get("content-desc") or "")).lower() for n in nodes(r)):
+        for idx, n in enumerate(edits):
+            if not (n.get("text") or "").strip():
+                budget_idx = idx; break
+        if budget_idx is not None:
             break
-    # try each empty EditText as budget autocomplete
-    done = False
-    for idx in range(len(edits)):
-        if (edits[idx].get("text") or "") in ("Parity Food", "Parity Groceries Store", "Parity Cash Wallet"):
-            continue
+    print("budget_idx", budget_idx, flush=True)
+    if budget_idx is not None:
         try:
-            _auto(tag + f"-budget{idx}", idx, "Budget", "Parity Monthly Food"); done = True; break
+            _auto(tag + "-budget", budget_idx, "Budget", "Parity Monthly Food")
         except Exception as e:
-            print("budget try miss", idx, e, flush=True)
-    print("budget attempted", done, flush=True)
+            print("budget pick failed (buggy expected)", e, flush=True)
     dump(tag + "-before-save")
     for _ in range(3):
         adb("shell", "input", "swipe", "540", "500", "540", "1700", "700"); time.sleep(1)
