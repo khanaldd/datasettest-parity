@@ -88,11 +88,12 @@ def do_task(tag, second=False):
     except Exception as e: print("amount miss", e, flush=True)
     try:
         # Unit field is right half of amount row (51327036120).
-        adb("shell", "input", "tap", "800", "650"); time.sleep(1.5)
-        dump(tag+"-unit-picker")
-        type_value("tbsp"); time.sleep(2); dump(tag+"-unit-typed")
+        adb("shell", "input", "tap", "800", "650"); time.sleep(2)
+        r = dump(tag+"-unit-picker")
+        print("UNIT PICKER", texts(r)[:20], flush=True)
         if not try_tap([], ["tbsp"], tag+"-pick-tbsp"):
-            adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+            type_value("t"); time.sleep(2); dump(tag+"-unit-typed")
+            try_tap([], ["tbsp"], tag+"-pick-tbsp2")
         time.sleep(1.5); hide_kb()
     except Exception as e: print("unit miss", e, flush=True)
     dump(tag+"-before-save")
