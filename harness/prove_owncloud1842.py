@@ -143,6 +143,16 @@ def arm(apk, tag, second=False):
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
     setup_server_login(tag, APP_URL, user=_creds[0], password=_creds[1])
+    for i in range(6):
+        time.sleep(5); r=dump(tag + f"-ready{i}"); print("READY",texts(r),flush=True)
+        flat=" ".join((n.get("text") or "")+(n.get("content-desc") or "") for n in nodes(r))
+        if FN in flat: break
+        if "took too long" in flat or "CONNECT" in flat:
+            if not try_tap([], ["Refresh connection"], tag+f"-refresh{i}"):
+                adb("shell","input","tap","1015","550")
+            time.sleep(6); r=dump(tag+f"-refreshed{i}"); print("REFRESHED",texts(r),flush=True)
+            try_tap([], ["CONNECT","Connect"], tag+f"-connect{i}")
+        else: break
     time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
