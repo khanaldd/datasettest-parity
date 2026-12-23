@@ -152,8 +152,15 @@ def do_task(tag, second=False):
     time.sleep(2); r = dump(tag + "-move-targets"); print("MOVE TARGETS", texts(r), flush=True)
     tap_any([], ["List 2"], tag + "-move-list2"); time.sleep(3)
     dump(tag + "-after-save")
-    try_tap([], ["Sync", "Refresh"], tag + "-sync")
-    for i in range(8):
+    # Force sync: pull-refresh + drawer sync affordances (list2 was
+    # empty on server in 51381990971; copy PUT to list1 only).
+    adb("shell", "input", "swipe", "540", "600", "540", "1600", "500"); time.sleep(5)
+    try_tap([], ["Sync", "Refresh", "Synchronize"], tag + "-sync")
+    adb("shell", "input", "tap", "75", "2260"); time.sleep(2)
+    r = dump(tag + "-drawer-sync"); print("DRAWER SYNC", texts(r), flush=True)
+    try_tap([], ["Sync", "Refresh", "Synchronize now", "Sync now"], tag + "-drawer-sync-tap")
+    time.sleep(3); adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(2)
+    for i in range(20):
         time.sleep(4)
         g = get(); print("tasks1407 poll", g, flush=True)
         if g.get("copied_subtasks_RELATED_TO") not in (None, "absent"):
