@@ -110,11 +110,11 @@ def seed():
         # 51304660561 docker log: Invalid priority: normal; id ""
         # fails decode. id required non-empty, priority low/high.
         bodies = [
-            {"source": {**full, "id": "paritysrc1", "priority": "low"},
+            {"source": {**full, "id": "ParitySrc1A-ParitySrc2B-ParitySrc3C-ParitySrc4D", "priority": "low"},
              "tags": []},
-            {"source": {**full, "id": "parity-src-1", "priority": "high"},
+            {"source": {**full, "id": "ParitySrc1A-ParitySrc2B-ParitySrc3C-ParitySrc4E", "priority": "high"},
              "tags": []},
-            {"source": {**full, "id": "paritysrc1", "priority": "high",
+            {"source": {**full, "id": "ParitySrc1A-ParitySrc2B-ParitySrc3C-ParitySrc4F", "priority": "high",
                         "folder": "", "fileFilter": "", "language": ""},
              "tags": []},
             {"source": full, "tags": []},

@@ -69,6 +69,8 @@ def setup_immich(tag, app_url, email):
         t = " ".join((x[0] or "") + " " + (x[1] or "") for x in texts(r))
         if "Invalid Email" in t or "Incorrect" in t:
             raise RuntimeError(f"immich login rejected ui={texts(r)}")
+        if find(r, substr="isn't responding"):
+            r = _anr_wait(r, tag); continue
         if not exact_nodes(r, "Login"):
             return r
     raise RuntimeError(f"immich login gate: still on login ui={texts(r)}")

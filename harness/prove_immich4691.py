@@ -53,7 +53,7 @@ def seed():
                           f'name="assetData"; filename="parity4691-{i}.jpg"\r\n'
                           "Content-Type: image/jpeg\r\n\r\n").encode() + JPEG +
                          f"\r\n--{boundary}--\r\n".encode())
-            code, txt = c.req("POST", "/api/assets", b"".join(parts),
+            code, txt = c.req("POST", "/api/asset/upload", b"".join(parts),
                               {"Content-Type": f"multipart/form-data; boundary={boundary}"})
             try:
                 _assets.append(json.loads(txt).get("id"))
@@ -64,18 +64,20 @@ def seed():
         raise RuntimeError(f"seed gate: assets {_assets}")
     # reset: empty descriptions (bug only on NEW description), delete album
     for a in _assets:
-        c.json("PUT", f"/api/assets/{a}", {"description": ""})
-    code, albums = c.json("GET", "/api/albums")
+        c.json("PUT", f"/api/asset/{a}", {"description": ""})
+    code, albums = c.json("GET", "/api/album")
+    if code != 200:
+        code, albums = c.json("GET", "/api/albums")
     for alb in albums if isinstance(albums, list) else []:
         if alb.get("albumName") == "Harbour Parity4691":
             print("delete album", alb.get("id"),
-                  c.req("DELETE", f"/api/albums/{alb['id']}")[0], flush=True)
+                  c.req("DELETE", f"/api/album/{alb['id']}")[0], flush=True)
     return get()
 
 def get():
     c = client(); out = []
     for a in _assets:
-        code, asset = c.json("GET", f"/api/assets/{a}")
+        code, asset = c.json("GET", f"/api/asset/assetById/{a}")
         ex = asset.get("exifInfo", {}) if isinstance(asset, dict) else {}
         out.append({"id": a, "description": ex.get("description")})
     print("raw assets", out, flush=True)
