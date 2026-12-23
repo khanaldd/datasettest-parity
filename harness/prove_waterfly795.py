@@ -44,6 +44,29 @@ def auth_client():
         if _token:
             break
     if not _token:
+        # waterfly-779 51299170880: passport:client --personal in-container
+        # fixes "Personal access client not found" (stdout suppressed).
+        import subprocess
+        compose = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                               "..", "cases", "waterfly-795", "docker", "compose.yml")
+        for args in (["php", "artisan", "passport:keys", "--no-interaction"],
+                     ["php", "artisan", "passport:client", "--personal", "--no-interaction"]):
+            try:
+                r = subprocess.run(["docker", "compose", "-f", compose, "exec", "-T", "app"] + args,
+                                   capture_output=True, text=True, timeout=180)
+                print("passport setup", args[2], "rc", r.returncode, flush=True)
+            except Exception as e:
+                print("passport setup", args[2], "ERR", repr(e), flush=True)
+        code, html = c.req("GET", "/profile"); tok = csrf(html)
+        code, d = c.json("POST", "/oauth/personal-access-tokens",
+                         {"name": "parity", "scopes": []},
+                         {"X-CSRF-TOKEN": tok, "Accept": "application/json"})
+        print("pat retry", code, flush=True)
+        if isinstance(d, dict):
+            _t = d.get("accessToken") or d.get("token") or ""
+            if isinstance(_t, dict): _t = _t.get("accessToken") or ""
+            globals()["_token"] = _t
+    if not _token:
         raise RuntimeError("PAT creation failed (explore-lock: profile/OAuth DOM); "
                            "seed gate, do not prove via UI only")
     print("PAT obtained (value not printed)", flush=True)
