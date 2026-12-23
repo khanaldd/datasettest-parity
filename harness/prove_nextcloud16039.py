@@ -240,7 +240,8 @@ def do_task(tag, second=False):
     if overs:
         tap_node(overs[-1]); time.sleep(2)
         r = dump(tag + "-share-menu"); print("SHARE MENU UI", texts(r), flush=True)
-        if not try_tap(["edit"], ["Edit link", "Edit share", "Edit", "Customize link", "Link settings"], tag + "-edit-link"):
+        # 51449225681: share menu = Settings/Send new email/Send link/Delete
+        if not try_tap(["edit"], ["Settings", "Edit link", "Edit share", "Edit", "Customize link", "Link settings"], tag + "-edit-link"):
             back(); time.sleep(1)
             tap_any([], ["Share link (Harbour client copy)"], tag + "-link-row")
     else:
