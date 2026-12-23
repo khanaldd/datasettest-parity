@@ -29,7 +29,11 @@ with sync_playwright() as p:
             print("unread check skip", e)
             try: pg.click("text=Mark as unread", timeout=3000)
             except Exception as e2: print("unread label skip", e2)
-        pg.click("button:has-text('Save')", timeout=10000); pg.wait_for_timeout(3000); pg.screenshot(path=f"{EVID}/web-created.png"); print("created url",pg.url); print("web mid", get())
+        print("buttons", pg.evaluate("() => [...document.querySelectorAll('button,input')].map(e=>({tag:e.tagName,type:e.type,text:(e.textContent||e.value||'').trim(),name:e.name}))"), flush=True)
+        pg.evaluate("""()=>{const cb=document.querySelector('input[name=unread]'); if(cb&&!cb.checked) cb.click();
+          const b=[...document.querySelectorAll('button,input[type=submit]')].find(e=>(e.textContent||e.value||'').trim()=='Save');
+          if(b) b.click(); return !!b;}""")
+        pg.wait_for_timeout(3000); pg.screenshot(path=f"{EVID}/web-created.png"); print("created url",pg.url); print("web mid", get())
         # edit the bookmark and uncheck unread
         pg.goto(BASE + "/bookmarks", wait_until="networkidle", timeout=60000)
         if "/login" in pg.url:
@@ -45,7 +49,7 @@ with sync_playwright() as p:
         try: pg.uncheck("input[name=unread]", timeout=5000)
         except Exception:
             pg.click("text=Mark as unread", timeout=5000)
-        pg.click("button:has-text('Save')", timeout=10000); pg.wait_for_timeout(3000)
+        pg.evaluate("""()=>{const b=[...document.querySelectorAll('button,input[type=submit]')].find(e=>(e.textContent||e.value||'').trim()=='Save'); if(b) b.click(); return !!b;}"""); pg.wait_for_timeout(3000)
         pg.screenshot(path=f"{EVID}/web-after.png")
     b.close()
 after = get(); print("website after", after)
