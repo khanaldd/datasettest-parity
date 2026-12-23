@@ -94,6 +94,28 @@ def sync_davx5(tag):
         time.sleep(6)
     dump(tag + "-synced")
 
+def pick_collection(tag, target):
+    """Edit-form collection dropdown is a popup invisible to
+    uiautomator (51438950089/51438935984: More menu has no Move,
+    detail row not clickable). Screencap probe + coord taps,
+    verify form shows target."""
+    import subprocess as _sp
+    for cand_y in (760, 620, 900, 500, 1040, 1180):
+        adb("shell", "input", "tap", "855", "412"); time.sleep(2)
+        with open(os.path.join(os.environ.get("EVIDENCE_DIR", "evidence"),
+                               f"{tag}-coll-dropdown-{cand_y}.png"), "wb") as f:
+            f.write(_sp.run(["adb", "exec-out", "screencap", "-p"],
+                            capture_output=True).stdout)
+        adb("shell", "input", "tap", "400", str(cand_y)); time.sleep(2)
+        r = dump(f"{tag}-coll-after-{cand_y}")
+        t = " ".join((x[0] or "") for x in texts(r))
+        print("JTX COLL TRY", cand_y, texts(r)[:6], flush=True)
+        if target in t:
+            return True
+        if "Summary" not in t and "Parity" not in t:
+            back(); time.sleep(2)
+    return False
+
 def do_task(tag, second=False):
     # Round5 jtx-1815 51284011850: app opened on Journals with the
     # navigation drawer showing only the Local collection (DAVx5
@@ -147,48 +169,36 @@ def do_task(tag, second=False):
         adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(1)
     except Exception as e:
         print("category miss", e, flush=True)
+    if second:
+        # second route: change collection in same save as edits.
+        # Form may be scrolled; swipe to top first.
+        swipe("down", tag + "-form-top"); time.sleep(1.5)
+        dump(tag + "-before-save")
+        if not pick_collection(tag + "-second", DST):
+            raise RuntimeError("jtx1815 gate: second-route collection pick failed")
+        dump(tag + "-second-coll-picked")
     dump(tag + "-before-save-edits")
     tap_any(["save", "done"], ["Save", "Done"], tag + "-save-edits")
     time.sleep(4); dump(tag + "-after-save-edits")
     sync_davx5(tag + "-post-edit")
-    # move: menu on task detail/list
-    try_tap([], ["Parity moved task 1815"], tag + "-reopen"); time.sleep(2)
-    dump(tag + "-before-move")
-    # 51435880698: "Collection" matched the row icon, no picker.
-    # Route A (main): More menu -> move item. Route B (second):
-    # tap collection row centre. Fall back to the other if needed.
-    def via_more():
-        if not try_tap([], ["More"], tag + "-menu"):
-            return False
-        time.sleep(1.5); r = dump(tag + "-menu-open")
-        print("JTX MENU", texts(r), flush=True)
-        return try_tap([], ["Move", "Change collection", "Move to",
-                            "Collection"], tag + "-move-open")
-    def via_row():
-        adb("shell", "input", "tap", "540", "390"); time.sleep(2)
-        r = dump(tag + "-row-open")
-        print("JTX ROW OPEN", texts(r)[:16], flush=True)
-        return DST in " ".join((x[0] or "") for x in texts(r))
-    routes = [via_row, via_more] if second else [via_more, via_row]
-    opened = False
-    for fn in routes:
-        if fn():
-            time.sleep(2); r = dump(tag + "-collections")
-            if DST in " ".join((x[0] or "") for x in texts(r)):
-                opened = True; break
-            print("move route opened but no DST in ui", texts(r)[:16], flush=True)
-    if not opened:
-        r = dump(tag + "-move-gate")
-        raise RuntimeError(f"jtx1815 gate: no move picker with {DST} ui={texts(r)}")
-    dump(tag + "-before-save")
-    tap_any([], [DST, "parity-dst"], tag + "-pick-dst")  # BUG STEP
-    time.sleep(2); dump(tag + "-move-confirm-probe")
-    try_tap([], ["OK", "Move", "Confirm", "Yes"], tag + "-move-confirm")
-    time.sleep(4); dump(tag + "-after-save")
+    if not second:
+        # main route: reopen -> Edit -> collection dropdown -> Save
+        try_tap([], ["Parity moved task 1815"], tag + "-reopen"); time.sleep(2)
+        dump(tag + "-before-move")
+        tap_any(["edit"], ["Edit"], tag + "-move-edit"); time.sleep(2)
+        dump(tag + "-move-form")
+        dump(tag + "-before-save")
+        if not pick_collection(tag, DST):  # BUG STEP: pick target
+            raise RuntimeError("jtx1815 gate: move collection pick failed")
+        dump(tag + "-move-picked")
+        tap_any(["save", "done"], ["Save", "Done"], tag + "-move-save")
+        time.sleep(4); dump(tag + "-after-save")
+    else:
+        dump(tag + "-after-save")
     sync_davx5(tag + "-post-move")
     for i in range(6):
         state = get(); print("move poll", i, state, flush=True)
-        if state.get(DST):
+        if state.get("CREATED"):
             break
         time.sleep(10)
 
