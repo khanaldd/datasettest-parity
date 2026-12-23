@@ -114,7 +114,7 @@ def do_task(tag, second=False):
     # tap first photo thumbnail: centre-ish tap if no label (explore dump shows grid)
     r = dump(tag + "-grid")
     if not try_tap([], ["harbour-dusk", "Photo"], tag + "-photo"):
-        adb("shell", "input", "tap", "270", "600"); time.sleep(2)
+        adb("shell", "input", "tap", "180", "1400")  # 51452990361 album thumb below March header; time.sleep(2)
     dump(tag + "-photo-open")
     tap_any(["info", "details"], ["Info", "Details"], tag + "-info")
     time.sleep(2); dump(tag + "-info-open")
@@ -136,6 +136,13 @@ def do_task(tag, second=False):
     dump(tag + "-before-save")
     tap_any(["update", "save", "done"], ["Update", "Save", "Done"], tag + "-update")
     time.sleep(5); dump(tag + "-after-save")
+
+def _type_slow(value):
+    for ch in str(value):
+        adb("shell", "input", "text", "%s" if ch == " " else ch)
+        time.sleep(0.3)
+    time.sleep(1)
+
 
 def _dump_anr(tag, tries=4):
     """51447804975: ANR already at server Next. Tap Wait, settle,
@@ -199,9 +206,9 @@ def setup_26280(tag):
         raise RuntimeError(f"immich creds gate: no Login ui={texts(r)}")
     ly = center(login[0])[1]
     adb("shell", "input", "tap", "540", str(ly - 347)); time.sleep(1.5)
-    type_value(EMAIL); time.sleep(1)
+    _type_slow(EMAIL); time.sleep(1)
     adb("shell", "input", "keyevent", "KEYCODE_TAB"); time.sleep(1)
-    type_value(PASS); time.sleep(1)
+    _type_slow(PASS); time.sleep(1)
     hide_kb(); time.sleep(1)
     r = _dump_anr(tag + "-immich-creds-filled")
     print("IMMICH CREDS FILLED", texts(r), flush=True)
