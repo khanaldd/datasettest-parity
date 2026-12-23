@@ -122,6 +122,10 @@ def do_task(tag, second=False):
             tap_any([], ["Parity Project"], tag + "-reopen-project"); time.sleep(2)
         r = dump(tag + "-reopen-rows")
         rows = [n for n in exact_nodes(r, TITLE) if "CheckBox" not in n.get("class", "")]
+    if not rows:
+        adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(2)
+        r = dump(tag + "-reopen-retry"); print("REOPEN RETRY", texts(r), flush=True)
+        rows = [n for n in exact_nodes(r, TITLE) if "CheckBox" not in n.get("class", "")]
     if not rows: raise RuntimeError(f"vicu98 reopen row not found ui={texts(r)}")
     tap_node(rows[0]); time.sleep(2)
     r = dump(tag + "-reopened"); print("VICU98 REOPENED", texts(r), flush=True)
