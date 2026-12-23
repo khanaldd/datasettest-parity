@@ -59,23 +59,19 @@ def pick_due(tag, day_offset, hhmm_label, typed):
         # 51350306599 picker has "Pick a date…" -> calendar grid.
         if try_tap([], ["Pick a date…", "Pick a date"], tag + "-pick-date"):
             time.sleep(2); r = dump(tag + "-calendar"); print("VICU99 CALENDAR", texts(r), flush=True)
-            if not try_tap([], [str(day.day)], tag + "-cal-day"):
-                print("vicu99 cal day miss", day.day, flush=True)
-            time.sleep(1); dump(tag + "-cal-picked")
-            # Time chips at sheet bottom; Custom for 10:30 (51355476226).
-            if try_tap([], ["Custom"], tag + "-custom-time"):
-                time.sleep(2); r = dump(tag + "-time-picker"); print("TIME PICKER", texts(r), flush=True)
-                try:
-                    set_field(["time"], ["Time"], hhmm_label.replace(" AM", ""), tag + "-time-typed")
-                except Exception as e:
-                    print("custom time typed miss", e, flush=True)
-                    # clock face: tap hour then minute labels if present
-                    try_tap([], ["10"], tag + "-hour10"); time.sleep(1)
-                    dump(tag + "-minute-probe")
-                    try_tap([], ["30"], tag + "-min30"); time.sleep(1)
-                dump(tag + "-time-set")
-                try_tap([], ["OK", "Done", "Set", "Confirm"], tag + "-time-ok"); time.sleep(2)
-                dump(tag + "-after-custom")
+            # Hand-type the Date and time field (calendar+Custom route
+            # 51357673693 gave right value on buggy; bug is in typed edit).
+            edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+            print("vicu99 date edits", [(n.get("text"), n.get("bounds")) for n in edits], flush=True)
+            typed_val = day.strftime("%a, %b %-d, ") + hhmm_label + " AM"
+            if edits:
+                tap_node(edits[0]); time.sleep(1); clear_field()
+                for word in typed_val.split(" "):
+                    adb("shell", "input", "text", word); adb("shell", "input", "text", "%s"); time.sleep(0.6)
+                time.sleep(1.5); dump(tag + "-date-typed")
+            else:
+                try_tap([], [str(day.day)], tag + "-cal-day")
+            dump(tag + "-cal-picked")
             try_tap([], ["Done", "OK", "Confirm", "Set"], tag + "-cal-done")
         elif not try_tap([], [day.strftime("%a %-d"), day.strftime("%b %-d"), str(day.day)], tag + "-day-num"):
             cands = [n for n in nodes(r) if "Dec" in (n.get("text") or "") or "calendar" in (n.get("content-desc") or "").lower()]
