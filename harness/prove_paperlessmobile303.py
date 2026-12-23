@@ -192,8 +192,20 @@ def paperless_setup(tag):
         time.sleep(6); r = dump(tag + "-test-result"); print("TEST CONN", texts(r), flush=True)
     tap_any([], ["Continue", "Next", "Connect"], tag + "-continue")
     time.sleep(4); r = dump(tag + "-creds"); print("CREDS UI", texts(r), flush=True)
-    set_field(["username", "user", "email"], ["Username", "User name", "Email", "User"], USER, tag + "-user")
-    set_field(["password"], ["Password"], PASS, tag + "-pass")
+    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    labelled = any((n.get("text") or "") in ("Username", "Password")
+                   or (n.get("content-desc") or "") in ("Username", "Password")
+                   for n in nodes(r))
+    if len(edits) >= 2 and not labelled:
+        # 596 v4.0.1: unlabeled fields, label fallback overwrote user
+        edits.sort(key=lambda n: center(n)[1])
+        for node, val, nm in [(edits[0], USER, "user"), (edits[1], PASS, "pass")]:
+            tap_node(node); time.sleep(0.8); clear_field()
+            adb("shell", "input", "text", val); time.sleep(0.8)
+            dump(tag + "-" + nm + "-positional")
+    else:
+        set_field(["username", "user", "email"], ["Username", "User name", "Email", "User"], USER, tag + "-user")
+        set_field(["password"], ["Password"], PASS, tag + "-pass")
     hide_kb(); dump(tag + "-setup-filled")
     tap_any(["login", "connect", "save", "done"], ["Log in", "Login", "Sign in", "Connect", "Save", "Done", "Continue"], tag + "-submit")
     time.sleep(6); r = dump(tag + "-after-setup"); print("AFTER SETUP", texts(r), flush=True)
