@@ -12,7 +12,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:-parity-madeup-jwt-secret-123}
       SETUP_BOOTSTRAP_TOKEN: ${SETUP_BOOTSTRAP_TOKEN:-parity-madeup-bootstrap-123}
       LIBRARY_BROWSE_ROOT: /books
-    volumes: ["./books:/books:ro", "./data:/data"]
+    volumes: ["./books:/books:ro", "bookorbit-data:/data"]
     depends_on: [postgres]
     restart: "no"
   postgres:
@@ -21,5 +21,6 @@ services:
       POSTGRES_USER: bookorbit
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-parity-madeup-pass-123}
       POSTGRES_DB: bookorbit
-    volumes: ["./pgdata:/var/lib/postgresql/data"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
     restart: "no"
+volumes: {bookorbit-data: {}, pgdata: {}}
