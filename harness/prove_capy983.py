@@ -172,35 +172,19 @@ def get():
     return {"unread": unread}
 
 def do_task(tag, second=False):
-    # 51304655039 screenshot: hamburger icon at (74,212), title 'All'
-    # is not the drawer. Feed label in list = article row; article
-    # title tap opens Chrome. Drawer first for category/feed/Unread.
+    # 51307016035 drawer: Feeds / All(4) / Tags / Parity(4). No feed
+    # row, no Unread filter in drawer (NAV MISS recorded; route is
+    # drawer -> Parity category -> article A -> swipes).
     adb("shell", "input", "tap", "74", "212"); time.sleep(2)
     r = dump(tag + "-drawer-open")
     print("DRAWER", texts(r), flush=True)
-    for lab, name in [("Parity", "category"), ("Parity Feed", "feed"),
-                      ("Unread", "unread-filter")]:
-        r = dump(tag + f"-{name}-probe")
-        print("NAV PROBE", name, texts(r), flush=True)
-        if exact_nodes(r, lab):
-            tap_any([], [lab], tag + "-" + name)
-            time.sleep(2); r = dump(tag + f"-{name}-open")
-            print("NAV OPEN", name, texts(r), flush=True)
-            # reopen drawer for next level if back on list
-            if name != "unread-filter" and exact_nodes(r, "All"):
-                adb("shell", "input", "tap", "74", "212"); time.sleep(2)
-                dump(tag + f"-{name}-drawer2")
-        else:
-            print(f"NAV MISS {name}: {lab!r} not present (tier-A gate "
-                  f"record)", flush=True)
-            if exact_nodes(r, "Parity A"):
-                break  # on article list; drawer levels exhausted
+    for lab in ("Parity Feed", "Unread"):
+        if not exact_nodes(r, lab):
+            print(f"NAV MISS {lab!r} not in drawer (tier-A gate record)",
+                  flush=True)
+    tap_any([], ["Parity"], tag + "-category"); time.sleep(2)
     r = dump(tag + "-list")
     print("LIST order", texts(r), flush=True)
-    if not exact_nodes(r, "Parity A"):
-        # close drawer if still open
-        adb("shell", "input", "tap", "900", "1200"); time.sleep(2)
-        r = dump(tag + "-list2"); print("LIST2", texts(r), flush=True)
     if not exact_nodes(r, "Parity A"):
         raise RuntimeError(f"capy list gate: Parity A not in list ui={texts(r)}")
     tap_any([], ["Parity A"], tag + "-article-a")

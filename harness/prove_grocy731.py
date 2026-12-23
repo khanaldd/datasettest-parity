@@ -122,7 +122,7 @@ def ensure_api_key():
                 print("api key scraped from", path, flush=True); return k
             m = re.search(r'name="_token"[^>]*value="([^"]+)"', html or "")
             tok = {"_token": m.group(1)} if m else {}
-            for post in ("/api-keys/new", "/api-keys"):
+            for post in ("/user/api-keys/new", "/user/api-keys", "/api-keys/new", "/api-keys"):
                 code2, html2 = c.req("POST", post,
                                      {"description": "parity", **tok},
                                      form=True)
