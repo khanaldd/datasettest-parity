@@ -67,6 +67,8 @@ def dismiss_update_dialog(r, tag):
         return True
     # Talk SSO opens Chrome first-run (51297402448): Accept & continue,
     # then No thanks on sync prompt. Never sign in to Chrome.
+    if _exact_nodes(r, "Wait") and "isn't responding" in " ".join((n.get("text") or "") for n in nodes(r)):
+        return _tap_exact_label(r, ["Wait"], tag, "anr")
     if _exact_nodes(r, "Use without an account"):
         return _tap_exact_label(r, ["Use without an account"], tag, "chrome")
     if _exact_nodes(r, "Accept & continue"):
