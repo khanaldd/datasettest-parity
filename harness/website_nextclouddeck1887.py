@@ -26,8 +26,8 @@ with sync_playwright() as p:
             dump_dom(pg, "deck-after-x"); continue
         break
     if MODE != "explore":
-        click_any(pg, ["text=Parity"], "board"); pg.wait_for_timeout(3000); dump_dom(pg, "board")
-        click_any(pg, ["text=Parity colour card"], "card"); pg.wait_for_timeout(2500); dump_dom(pg, "card")
+        click_any(pg, ["a:text-is('Parity')", "text='Parity'"], "board"); pg.wait_for_timeout(3000); dump_dom(pg, "board")
+        click_any(pg, ["text='Parity colour card'"], "card"); pg.wait_for_timeout(2500); dump_dom(pg, "card")
         for pat, val in [("title", "Parity colour card updated"),
                          ("description", "Updated from Parity journey")]:
             try: fill_by_label(pg, pat, val, pat)
