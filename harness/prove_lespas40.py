@@ -114,13 +114,12 @@ def do_task(tag, second=False):
         back(); time.sleep(3); r = dump(tag+"-hidden-back"); print("HIDDEN BACK", texts(r), flush=True)
     dump(tag+"-before-save")
     # select hidden album if listed, then confirm unhide
-    titles = [n for n in nodes(r) if (n.get("resource-id") or "").endswith(":id/title")]
-    print("titles", [(n.get("text"), n.get("bounds")) for n in titles], flush=True)
-    if len(titles) >= 2:
-        tap_node(titles[-1]); time.sleep(2); dump(tag+"-hidden-selected")
-    elif titles:
-        tap_node(titles[0]); time.sleep(2); dump(tag+"-hidden-selected")
-    try_tap([], ["Unhide", "OK", "Confirm", "Yes", "Show"], tag+"-confirm"); time.sleep(5)
+    # Hidden Albums dialog: CheckedTextView row + UNHIDE button (51313164869)
+    rows = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("android:id/text1")]
+    print("hidden rows", [(n.get("text"), n.get("bounds")) for n in rows], flush=True)
+    for row in rows:
+        tap_node(row); time.sleep(1.5); dump(tag+"-hidden-selected")
+    try_tap([], ["UNHIDE", "Unhide", "OK", "Confirm", "Yes", "Show"], tag+"-confirm"); time.sleep(5)
     dump(tag+"-after-save")
     swipe("down", tag+"-refresh"); time.sleep(5); dump(tag+"-synced")
 
