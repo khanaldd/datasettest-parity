@@ -58,14 +58,16 @@ def resolve_firefox():
     """Download Firefox x86_64 APK in-runner from Mozilla archive listing
     (companion not pinned in case.json). Prints listing candidates."""
     import urllib.request, urllib.parse
-    bases = ["https://archive.mozilla.org/pub/fenix/releases/162.0.2/android/x86_64/",
-             "https://archive.mozilla.org/pub/fenix/releases/162.0.2/android/",
-             "https://ftp.mozilla.org/pub/fenix/releases/162.0.2/android/x86_64/"]
+    bases = ["https://archive.mozilla.org/pub/fenix/releases/162.0.2/",
+             "https://archive.mozilla.org/pub/fenix/releases/162.0.2/android/x86_64/en-US/",
+             "https://archive.mozilla.org/pub/fenix/releases/162.0.2/android/x86_64/",
+             "https://archive.mozilla.org/pub/fenix/releases/162.0.2/android/"]
     for base in bases:
         try:
             req = urllib.request.Request(base, headers={"User-Agent": "Mozilla/5.0"})
             html = urllib.request.urlopen(req, timeout=60).read().decode(errors="ignore")
             hrefs = re.findall(r'href="([^"]+\.apk)"', html)
+            print("firefox listing html", html[:1200].replace("\n", " "), flush=True)
             print("firefox listing", base, hrefs[:10], flush=True)
             pick = [h for h in hrefs if "x86_64" in h] or hrefs
             if pick:
