@@ -135,16 +135,32 @@ def do_task(tag, second=False):
         time.sleep(2); dump(tag + "-type-list")
         try_tap([], ["Invoice"], tag + "-type-pick"); time.sleep(1.5)
     r=dump(tag+"-date-row"); print("DATE ROW",texts(r),flush=True)
-    segs=[n for n in nodes(r) if "EditText" in n.get("class","") and (n.get("text") or "") in ("03","20","2026")]
-    segs.sort(key=lambda n:center(n)[0]); print("segs",[(n.get("text"),n.get("bounds")) for n in segs],flush=True)
-    if len(segs)>=2:
-        tap_node(segs[1]); time.sleep(0.8)
-        adb("shell","input","keycombination","113","29"); time.sleep(0.5)
-        adb("shell","input","text","26"); time.sleep(0.8)
-        r=dump(tag+"-date-picked"); print("DATE PICKED",texts(r),flush=True)
-        hide_kb()
+    if second:
+        # Alt route: typed segments. 51435880879 buggy 3/3 saved
+        # RIGHT date this way, so this is the second route check.
+        segs=[n for n in nodes(r) if "EditText" in n.get("class","") and (n.get("text") or "") in ("03","20","2026")]
+        segs.sort(key=lambda n:center(n)[0]); print("segs",[(n.get("text"),n.get("bounds")) for n in segs],flush=True)
+        if len(segs)>=2:
+            tap_node(segs[1]); time.sleep(0.8)
+            adb("shell","input","keycombination","113","29"); time.sleep(0.5)
+            adb("shell","input","text","26"); time.sleep(0.8)
+            r=dump(tag+"-date-picked"); print("DATE PICKED",texts(r),flush=True)
+            hide_kb()
+    else:
+        # Primary route: calendar picker (icon right of date field,
+        # ~965,726 in 51435880879 screenshot). Seed 2026-03-20 so
+        # picker opens March 2026; tap day 26, confirm.
+        adb("shell","input","tap","965","726"); time.sleep(3)
+        r=dump(tag+"-date-picker"); print("DATE PICKER",texts(r),flush=True)
+        if not try_tap([], ["26"], tag+"-date-26"):
+            # day cells may be desc-labelled with full date
+            hit=[n for n in nodes(r) if "26" in ((n.get("text") or "")+(n.get("content-desc") or "")) and "2026" in ((n.get("text") or "")+(n.get("content-desc") or ""))]
+            print("day26 candidates",[(n.get("text"),n.get("content-desc"),n.get("bounds")) for n in hit],flush=True)
+            if hit: tap_node(hit[0])
+        time.sleep(1.5); dump(tag+"-date-picked")
+        try_tap([], ["OK", "Done", "Set", "Confirm"], tag+"-date-ok"); time.sleep(1.5)
+        r=dump(tag+"-date-after-picker"); print("DATE AFTER PICKER",texts(r),flush=True)
     dump(tag + "-before-save-date")
-    try_tap([], ["OK", "Done", "Set"], tag + "-date-ok"); time.sleep(1.5)
     dump(tag + "-before-save")
     tap_any(["save", "done"], ["Save", "Done"], tag + "-save")
     time.sleep(5); dump(tag + "-after-save")
@@ -178,7 +194,7 @@ def paperless_setup(tag):
     if len(edits) >= 2 and not labelled:
         # 596 v4.0.1: unlabeled fields, label fallback overwrote user
         edits.sort(key=lambda n: center(n)[1])
-        for node, val, nm in [(edits[-2], USER, "user"), (edits[-1], PASS, "pass")]:
+        for node, val, nm in [(edits[0], USER, "user"), (edits[1], PASS, "pass")]:  # 51435880879 fixed v4.3.5 has 3rd API-key field
             tap_node(node); time.sleep(0.8); clear_field()
             for _ch in val:
                 adb("shell", "input", "text", _ch); time.sleep(0.25)
