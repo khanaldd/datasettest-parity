@@ -145,6 +145,8 @@ def pick(tag, field_labels, option):
         time.sleep(2); dump(tag + "-list")
         try_tap([], [option], tag + "-pick"); time.sleep(1.5)
         dump(tag + "-picked")
+        try_tap([], ["Apply", "Save", "Done", "OK"], tag + "-apply")
+        time.sleep(2); dump(tag + "-applied")
 
 def _fresh(tag):
     state = adb("get-state").stdout.strip()
