@@ -150,7 +150,13 @@ def paperless_setup(tag):
     if try_tap([], ["Test connection", "Test Connection"], tag + "-test-conn"):
         time.sleep(6); r = dump(tag + "-test-result"); print("TEST CONN", texts(r), flush=True)
     tap_any([], ["Continue", "Next", "Connect"], tag + "-continue")
-    time.sleep(4); r = dump(tag + "-creds"); print("CREDS UI", texts(r), flush=True)
+    hide_kb(); time.sleep(1)
+    r = dump(tag + "-creds"); print("CREDS UI", texts(r), flush=True)
+    for sc in range(3):
+        if len([n for n in nodes(r) if "EditText" in n.get("class","")]) >= 2:
+            break
+        swipe("up", tag + f"-creds-scroll{sc}"); time.sleep(1.5)
+        r = dump(tag + f"-creds{sc}"); print("CREDS UI scrolled", texts(r), flush=True)
     edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
     labelled = any((n.get("text") or "") in ("Username", "Password")
                    or (n.get("content-desc") or "") in ("Username", "Password")
@@ -167,7 +173,19 @@ def paperless_setup(tag):
         set_field(["password"], ["Password"], PASS, tag + "-pass")
     hide_kb(); dump(tag + "-setup-filled")
     tap_any(["login", "connect", "save", "done"], ["Log in", "Login", "Sign in", "Connect", "Save", "Done", "Continue"], tag + "-submit")
-    time.sleep(6); r = dump(tag + "-after-setup"); print("AFTER SETUP", texts(r), flush=True)
+    time.sleep(6)
+    for step in range(8):
+        r = dump(tag + f"-post-setup{step}"); print("POST SETUP", texts(r), flush=True)
+        flat=" ".join((n.get("text") or "")+" "+(n.get("content-desc") or "") for n in nodes(r))
+        if ("Page " in flat and " of " in flat) or "Changelog" in flat or "Always right at your fingertip" in flat:
+            acted=False
+            for lab in ["Skip","Next","Get started","Continue","Done","Close","OK"]:
+                hit=[n for n in nodes(r) if (n.get("text") or "")==lab or (n.get("content-desc") or "")==lab]
+                if hit: tap_node(hit[0]); time.sleep(2); acted=True; break
+            if not acted: back(); time.sleep(2)
+            continue
+        break
+    r = dump(tag + "-after-setup"); print("AFTER SETUP", texts(r), flush=True)
     _common.dismiss_dialogs(r, tag); dump(tag + "-ready")
 
 def arm(apk, tag, second=False):
