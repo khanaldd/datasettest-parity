@@ -300,7 +300,7 @@ def set_repeat_mon_fri(pg, tag):
         # else this is a genuine absent-route kill.
         has_mon = pg.evaluate("""() => [...document.querySelectorAll(
           'label,button,span,div')].some(e=>e.children.length<=2 &&
-          e.textContent.trim()==='Mon')""")
+          ['Mon','Mo'].includes(e.textContent.trim()))""")
         print("repeat no-select has_mon", tag, has_mon, flush=True)
         if not has_mon:
             raise KillCheck(f"{tag}: no Custom/Weekly repeat route "
@@ -328,7 +328,10 @@ def set_repeat_mon_fri(pg, tag):
               return {x:r.x+r.width/2, y:r.y+r.height/2, rx:r.x,
                 ry:r.y, w:r.width, h:r.height,
                 checked: box ? box.checked :
-                  e.getAttribute('aria-checked')};})
+                  e.getAttribute('aria-checked'),
+                pressed: e.getAttribute('aria-pressed'),
+                cls: (e.className||'').toString(),
+                bg: getComputedStyle(e).backgroundColor};})
             .filter(c=>c.w>0 && c.h>0 && c.rx>=320 && c.ry>120);
           return cands; }""", variants)
         print("weekday", tag, day, info, flush=True)
@@ -339,13 +342,40 @@ def set_repeat_mon_fri(pg, tag):
                                 f"in repeat UI (see editor dump)")
             continue
         c = info[-1]
-        is_checked = c["checked"] is True or c["checked"] == "true"
+        bg = c.get("bg") or ""
+        dark_bg = bg.startswith("rgb(") and sum(
+            int(x) for x in bg[4:].split(")")[0].split(",")[:3]) < 300
+        is_checked = (c["checked"] is True or c["checked"] == "true"
+                      or c.get("pressed") == "true"
+                      or bool(__import__("re").search(
+                          r"active|selected|primary", c.get("cls") or "", __import__("re").I))
+                      or dark_bg)
+        print("weekday state", tag, day, "checked", is_checked, c, flush=True)
         if is_checked != want:
             pg.mouse.click(c["x"], c["y"])
             pg.wait_for_timeout(900)
             editor_dump(pg, f"{tag}-weekday-{day}")
+    # NC repeat modal has no Done: close X applies. Try that first.
+    closed = pg.evaluate("""() => {
+      const heads=[...document.querySelectorAll('*')].filter(e=>
+        e.children.length===0 && e.textContent.trim()==='Repeat event');
+      if(!heads.length) return false;
+      let modal=heads[heads.length-1];
+      for(let k=0;k<6&&modal.parentElement;k++) modal=modal.parentElement;
+      const btns=[...modal.querySelectorAll('button')].map(b=>{
+        const r=b.getBoundingClientRect();
+        return {x:r.x+r.width/2,y:r.y+r.height/2,w:r.width,
+          aria:b.getAttribute('aria-label')||'',t:b.textContent.trim()};})
+        .filter(b=>b.w>0);
+      window.__repeatClose=btns; return btns; }""")
+    print("repeat modal buttons", tag, closed, flush=True)
+    if closed:
+        cand=[b for b in closed if b["aria"].lower().startswith("close")]
+        tgt=cand[-1] if cand else closed[-1]
+        pg.mouse.click(tgt["x"], tgt["y"]); pg.wait_for_timeout(2000)
+        editor_dump(pg, tag + "-repeat-closed")
     # confirm repeat modal if present (Done/Confirm/OK, not editor Save)
-    for lab in ("Done", "Confirm", "OK", "Save"):
+    for lab in ("Done", "Confirm", "OK"):
         if buttons_exact(pg, lab):
             try:
                 click_button(pg, [lab], tag + "-repeat-confirm")
