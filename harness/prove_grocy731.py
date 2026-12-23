@@ -252,10 +252,33 @@ def setup_grocy(tag):
           texts(r), flush=True)
 
 
+def dump_fresh(name):
+    """51440776701: uiautomator dump returned the STALE list-page
+    hierarchy for 15s while the New entry form (keyboard open) was
+    on screen (png proof). Delete w.xml first, hide keyboard, and
+    retry so a failed dump cannot masquerade as the old window."""
+    import xml.etree.ElementTree as ET
+    hide_kb(); time.sleep(1)
+    for i in range(6):
+        adb("shell", "rm", "-f", "/sdcard/w.xml")
+        out = adb("shell", "uiautomator", "dump", "/sdcard/w.xml")
+        xml = adb("shell", "cat", "/sdcard/w.xml").stdout
+        print("dump_fresh", name, i, (out.stdout or out.stderr)[:120],
+              len(xml), flush=True)
+        if len(xml) > 500:
+            evid = os.environ.get("EVIDENCE_DIR", "evidence")
+            open(f"{evid}/{name}.xml", "w").write(xml)
+            try:
+                return ET.fromstring(xml)
+            except Exception:
+                pass
+        time.sleep(2)
+    return dump(name)
+
 def pick(tag, labels, value):
     # Tap the LOWEST exact-label node: entry form shows label+value
     # ('Shopping list' / 'Shopping list'); toolbar title must not win.
-    r = dump(tag + "-open-probe"); print("PICK OPEN", labels, texts(r), flush=True)
+    r = dump_fresh(tag + "-open-probe"); print("PICK OPEN", labels, texts(r), flush=True)
     cands = []
     for lab in labels:
         cands += exact_nodes(r, lab)
@@ -286,7 +309,7 @@ def do_task(tag, second=False):
     # on the list page; the list pick then tapped the toolbar title.
     # Poll until the New entry form is really in the dump.
     for i in range(10):
-        time.sleep(1.5); r = dump(tag + "-entry-form")
+        time.sleep(1.5); r = dump_fresh(tag + "-entry-form")
         print("ENTRY FORM", texts(r), flush=True)
         if exact_nodes(r, "New entry") or exact_nodes(r, "Product"):
             break
