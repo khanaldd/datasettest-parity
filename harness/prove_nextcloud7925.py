@@ -17,7 +17,7 @@ def seed():
     print("set email", c.json(
         "PUT", "/ocs/v1.php/cloud/users/parity2?format=json",
         {"key": "email", "value": EMAIL}, form=True)[0], flush=True)
-    for s in get()["shares"]:
+    for s in get_raw():
         if s.get("id"):
             print("delete share", s["id"], c.req(
                 "DELETE", "/ocs/v2.php/apps/files_sharing/api/v1/shares/"
@@ -39,7 +39,14 @@ def get():
                            "share_type": s.get("share_type")})
     except Exception as e:
         print("shares parse gate", code, e, str(out)[:400], flush=True)
-    return {"shares": shares}
+    print("shares raw", shares, flush=True)
+    cand = [s for s in shares if s.get("path") and "Parity" in str(s["path"])]
+    return {"share.path": cand[0]["path"] if cand else None}
+def get_raw():
+    c = nc_client(PORT)
+    code, out = c.json("GET", "/ocs/v2.php/apps/files_sharing/api/v1/shares?format=json")
+    try: return out["ocs"]["data"]
+    except Exception: return []
 
 def new_folder(tag, name):
     tap_any(["add", "fab", "create"], ["+", "New", "Add"], tag + "-plus")
