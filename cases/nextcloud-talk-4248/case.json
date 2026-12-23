@@ -17,10 +17,12 @@
   "app_script": "harness/prove_nextcloudtalk4248.py",
   "web_script": "harness/website_nextcloudtalk4248.py",
   "wrong": {
-    "reminder": "same-weekday-as-run-date in target week 16:48"
+    "reminder_is_target": false,
+    "reminder_is_wrong_weekday": true
   },
   "right": {
-    "reminder": "run-date+10d 16:48"
+    "reminder_is_target": true,
+    "reminder_is_wrong_weekday": false
   },
   "status": "LOCAL PREP ONLY NOT PROVEN"
 }
