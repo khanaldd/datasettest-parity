@@ -72,28 +72,37 @@ def get():
 def pick_date(tag, labels, day):
     tap_any([], labels, tag + "-open"); time.sleep(2)
     r = dump(tag + "-picker")
-    print("picker ui", texts(r), flush=True)
-    # 51435893035: unset date shows Select date / Not set / OK with no
-    # calendar grid; coord tap on Not set did not reveal days.
-    # Tap Date icon / Not set row until day numbers appear.
+    print("picker ui", texts(r)[:8], flush=True)
     for i in range(4):
         t = " ".join((x[0] or "") for x in texts(r))
-        if day in t.split():
+        if re.search(rf", [A-Z][a-z]+ {day}, \d{{4}}", t):
             break
-        # 51435893035 screenshot: Select-date dialog, checkbox left of
-        # calendar icon (~180,1085) enables the date; grid then shows.
-        adb("shell", "input", "tap", "180", "1085"); time.sleep(2)
+        if "Not set" in t:
+            # checkbox left of calendar icon enables date (51452949792:
+            # dialog at y~1085 when unset, grid shifts up once enabled)
+            adb("shell", "input", "tap", "180", "1085"); time.sleep(2)
         r = dump(tag + f"-calendar{i}")
-        print("calendar ui", i, texts(r)[:20], flush=True)
-    if not try_tap([], [day], tag + "-day"):
-        raise RuntimeError(f"jtx1366 gate: day {day} not in picker ui={texts(r)}")
+        print("calendar ui", i, texts(r)[:6], flush=True)
+    hit = [n for n in nodes(r)
+           if re.search(rf", [A-Z][a-z]+ {day}, \d{{4}}$",
+                        n.get("text") or "")]
+    if not hit:
+        raise RuntimeError(f"jtx1366 gate: day {day} not in picker")
+    tap_node(hit[0]); time.sleep(1.5)
     dump(tag + "-before-save-date")
     tap_any([], ["OK", "Done", "Set"], tag + "-ok"); time.sleep(1.5)
     dump(tag + "-after-save-date")
 
 def sync(tag):
-    if try_tap([], ["Sync", "Refresh"], tag + "-sync"):
-        time.sleep(6)
+    # DAVx5 owns sync; jtx swipe does not push (51452949792 created
+    # poll stayed None). Launch DAVx5, Synchronize now, back to jtx.
+    launch("at.bitfire.davdroid", tag + "-davx5"); time.sleep(4)
+    r = dump(tag + "-davx5-sync-probe")
+    if exact_nodes(r, "Parity DAV"):
+        try_tap([], ["Parity DAV"], tag + "-davx5-acct"); time.sleep(3)
+    try_tap([], ["Synchronize now", "Sync"], tag + "-davx5-sync")
+    time.sleep(10); dump(tag + "-davx5-synced")
+    launch(PKG, tag + "-back-jtx"); time.sleep(4)
     dump(tag + "-synced")
 
 def set_coord(label, val, name):
