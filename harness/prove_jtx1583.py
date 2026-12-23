@@ -127,7 +127,17 @@ def create_task(tag, title, desc, day, parent=None):
         adb("shell", "input", "tap", str(x), str(y)); time.sleep(1)
     else:
         adb("shell", "input", "tap", "540", "770"); time.sleep(1)
-    clear_field(); type_value(title); hide_kb()
+    for attempt in range(3):
+        clear_field(); type_value(title); hide_kb()
+        r = dump(tag + f"-title-typed{attempt}")
+        if exact_nodes(r, title):
+            break
+        print("title retry", attempt, texts(r)[:10], flush=True)
+        hit = exact_nodes(r, "Summary")
+        if hit:
+            x, y = center(hit[0])
+            adb("shell", "input", "tap", str(x), str(y + 40))
+            time.sleep(1)
     r = dump(tag + "-title-typed")
     print("JTX TITLE", title, texts(r)[:12], flush=True)
     try:
@@ -207,6 +217,10 @@ def open_task(tag, title, nth=0):
                 hits = _hits(r, title)
                 if len(hits) > nth:
                     break
+                # subtask row may show description only
+                sub = exact_nodes(r, "Child description")
+                if sub:
+                    hits = sub; break
                 swipe("up", f"{tag}-pd-swipe{i}"); time.sleep(1.5)
     if len(hits) <= nth:
         raise RuntimeError(f"jtx open gate {title} hits={len(hits)} ui={texts(r)}")
@@ -234,12 +248,9 @@ def do_task(tag, second=False):
         print("JTX LP MENU", texts(r), flush=True)
         tap_any([], ["Duplicate", "Copy"], tag + "-duplicate")
     else:
-        if not try_tap([], ["Duplicate", "Copy"], tag + "-duplicate"):
-            # detail overflow top-right
-            adb("shell", "input", "tap", "975", "212"); time.sleep(2)
-            r = dump(tag + "-menu-open")
-            print("JTX MENU", texts(r), flush=True)
-            tap_any([], ["Duplicate", "Copy"], tag + "-duplicate2")
+        # detail bottom bar: Create copy icon (74,2238) 51412147555
+        if not try_tap([], ["Create copy"], tag + "-duplicate"):
+            adb("shell", "input", "tap", "74", "2238"); time.sleep(2)
     time.sleep(3); r = dump(tag + "-after-save-duplicate")
     print("JTX AFTER DUP", texts(r), flush=True)
     # copy may open directly in editor/detail, or return to list
