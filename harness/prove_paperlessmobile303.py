@@ -174,11 +174,22 @@ def do_task(tag, second=False):
     time.sleep(3)
     r = dump(tag + "-documents-open"); print("DOCS", texts(r), flush=True)
     hit = [n for n in nodes(r) if TITLE in ((n.get("text") or "") + (n.get("content-desc") or "")) and "EditText" not in n.get("class", "")]
+    # Opening doc kills emulator (api33+34). Long-press row for
+    # selection/edit menu without viewer first.
     if hit:
-        tap_node(hit[0])
+        _x, _y = center(hit[0])
+        adb("shell", "input", "swipe", str(_x), str(_y), str(_x), str(_y), "900")
     else:
-        tap_any([], [TITLE], tag + "-doc")
-    time.sleep(4)
+        adb("shell", "input", "swipe", "540", "716", "540", "716", "900")
+    time.sleep(3)
+    r = _fresh(tag + "-doc-longpress"); print("DOC LONGPRESS", texts(r), flush=True)
+    if not try_tap(["edit"], ["Edit"], tag + "-edit-menu"):
+        # fall back to opening doc (may kill emulator; recorded)
+        if hit:
+            tap_node(hit[0])
+        else:
+            tap_any([], [TITLE], tag + "-doc")
+        time.sleep(4)
     r = _fresh(tag + "-doc-open"); print("DOC OPEN", texts(r), flush=True)
     if not try_tap(["edit"], ["Edit"], tag + "-edit"):
         for _px, _py in [(912, 190), (864, 190), (960, 190), (1000, 190), (912, 260)]:
