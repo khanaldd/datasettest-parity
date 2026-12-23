@@ -17,7 +17,9 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
     dump_dom(pg, "home")
     if MODE != "explore":
-        click_any(pg, ["text=Parity Files 4222"], "folder")
+        pg.goto(BASE + "/apps/files/?dir=/Parity%20Files%204222",
+                wait_until="networkidle", timeout=90000)
+        pg.wait_for_timeout(3000)
         pg.wait_for_timeout(2500); dump_dom(pg, "in-folder")
         row = pg.locator("tr:has-text('parity-notes'), [data-file='parity-notes']").first
         try:
