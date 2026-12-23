@@ -1,0 +1,65 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "alarm_time_s": null
+    },
+    "after": {
+      "alarm_time_s": 540
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "alarm_time_s": null
+    },
+    "after": {
+      "alarm_time_s": 540
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "alarm_time_s": null
+    },
+    "after": {
+      "alarm_time_s": 540
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "alarm_time_s": null
+    },
+    "after": {
+      "alarm_time_s": 32400
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "alarm_time_s": null
+    },
+    "after": {
+      "alarm_time_s": 32400
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "alarm_time_s": null
+    },
+    "after": {
+      "alarm_time_s": 32400
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "alarm_time_s": null
+    },
+    "after": {
+      "alarm_time_s": 540
+    }
+  }
+]

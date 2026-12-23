@@ -1,0 +1,11 @@
+Title: Failed setting up new Alarm Clock/ Possible Bug
+Link: https://github.com/kaaholst/android-squeezer/issues/694
+Opened: 2021-04-24 by Legitwarrior
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+Hi there,
+thanks for the great app. 
+Since last update on android 2.2.4, when I add a new alarm to Squeezebox Touch or Radio, I can't enter the time correctly. For example, when I enter 9:00 it sets a time of 00:09. So it seems that I can't add the correct hour. I tried it on two different android devices and two squeezeboxes. 
+----------------------------------------------------------------
+Maintainer confirmation (comments, captured in staging evidence): kaaholst 2021-04-24 "If the alarm clock is set via Settings/Alarm Clock, then it will be wrong. This is fixed in the next release"; 2021-05-31 "This is fixed in Squeezer version 2.2.5, so closing this."

@@ -1,0 +1,58 @@
+Title: Slider rounding issue with values below 1
+Link: https://github.com/openhab/openhab-android/issues/3530
+Opened: 2023-11-26
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+### Actual behaviour
+
+Some sitemap slider step values are shown as e.g. `0.9000004` and max/min values are missing.
+
+### Expected behaviour
+
+Slider step values should be shown without rounding issues as e.g. `0.9` and all bounds should be included
+
+### Steps to reproduce
+
+Define a item:
+
+```
+Number Test_Item
+
+```
+
+Use it in sitemap with a slider as such:
+
+```
+Slider item=Test_Item minValue=0 maxValue=1 step=0.1
+
+```
+
+The value 1.0 is not selectable with the slider and 0.9 will be shown as `0.90000004` (same for 0.7)
+
+See screenshot
+
+If choosing minValue as 1 and maxValue as 10 and step as 1 it works as expected, no rounding issues and 1 and 10 can be selected with the slider.
+
+### Environment data
+
+#### Client
+
+- Android version: 13
+
+- Device model:
+
+- App version: 3.7.0
+
+- Build flavor: Full
+
+- Device language:
+
+#### Server
+
+- Server version: 4.1.0
+
+- Reverse Proxy:
+
+- Authentication method :
+----------------------------------------------------------------

@@ -1,0 +1,200 @@
+{
+  "case": "tempus-800",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "name": "Parity Edit 800",
+        "tracks": [
+          "Parity Track 1",
+          "Parity Track 2",
+          "Parity Track 3",
+          "Parity Track 4"
+        ]
+      },
+      "after": {
+        "name": "Parity Edit 800 Renamed",
+        "tracks": [
+          "Parity Track 1",
+          "Parity Track 2",
+          "Parity Track 3",
+          "Parity Track 4",
+          "Parity Track 1",
+          "Parity Track 3",
+          "Parity Track 2"
+        ]
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "name": "Parity Edit 800",
+        "tracks": [
+          "Parity Track 1",
+          "Parity Track 2",
+          "Parity Track 3",
+          "Parity Track 4"
+        ]
+      },
+      "after": {
+        "name": "Parity Edit 800 Renamed",
+        "tracks": [
+          "Parity Track 1",
+          "Parity Track 2",
+          "Parity Track 3",
+          "Parity Track 4",
+          "Parity Track 1",
+          "Parity Track 3",
+          "Parity Track 2"
+        ]
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "name": "Parity Edit 800",
+        "tracks": [
+          "Parity Track 1",
+          "Parity Track 2",
+          "Parity Track 3",
+          "Parity Track 4"
+        ]
+      },
+      "after": {
+        "name": "Parity Edit 800 Renamed",
+        "tracks": [
+          "Parity Track 1",
+          "Parity Track 2",
+          "Parity Track 3",
+          "Parity Track 4",
+          "Parity Track 1",
+          "Parity Track 3",
+          "Parity Track 2"
+        ]
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "name": "Parity Edit 800",
+        "tracks": [
+          "Parity Track 1",
+          "Parity Track 2",
+          "Parity Track 3",
+          "Parity Track 4"
+        ]
+      },
+      "after": {
+        "name": "Parity Edit 800 Renamed",
+        "tracks": [
+          "Parity Track 1",
+          "Parity Track 3",
+          "Parity Track 2"
+        ]
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "name": "Parity Edit 800",
+        "tracks": [
+          "Parity Track 1",
+          "Parity Track 2",
+          "Parity Track 3",
+          "Parity Track 4"
+        ]
+      },
+      "after": {
+        "name": "Parity Edit 800 Renamed",
+        "tracks": [
+          "Parity Track 1",
+          "Parity Track 3",
+          "Parity Track 2"
+        ]
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "name": "Parity Edit 800",
+        "tracks": [
+          "Parity Track 1",
+          "Parity Track 2",
+          "Parity Track 3",
+          "Parity Track 4"
+        ]
+      },
+      "after": {
+        "name": "Parity Edit 800 Renamed",
+        "tracks": [
+          "Parity Track 1",
+          "Parity Track 3",
+          "Parity Track 2"
+        ]
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "name": "Parity Edit 800",
+        "tracks": [
+          "Parity Track 1",
+          "Parity Track 2",
+          "Parity Track 3",
+          "Parity Track 4"
+        ]
+      },
+      "after": {
+        "name": "Parity Edit 800 Renamed",
+        "tracks": [
+          "Parity Track 1",
+          "Parity Track 2",
+          "Parity Track 3",
+          "Parity Track 4",
+          "Parity Track 1",
+          "Parity Track 3",
+          "Parity Track 2"
+        ]
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "name": "Parity Edit 800",
+        "tracks": [
+          "Parity Track 1",
+          "Parity Track 2",
+          "Parity Track 3",
+          "Parity Track 4"
+        ]
+      },
+      "after": {
+        "name": "Parity Edit 800 Renamed",
+        "tracks": [
+          "Parity Track 1",
+          "Parity Track 3",
+          "Parity Track 2"
+        ]
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "name": "Parity Edit 800 Renamed",
+      "tracks": [
+        "Parity Track 1",
+        "Parity Track 2",
+        "Parity Track 3",
+        "Parity Track 4",
+        "Parity Track 1",
+        "Parity Track 3",
+        "Parity Track 2"
+      ]
+    }
+  }
+}

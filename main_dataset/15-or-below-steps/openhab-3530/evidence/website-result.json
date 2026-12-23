@@ -1,0 +1,12 @@
+{
+  "tag": "website",
+  "method": "basicui-range-keyboard",
+  "before": {
+    "state": 0.0
+  },
+  "before_raw": "0",
+  "after": {
+    "state": 1.0
+  },
+  "after_raw": "1"
+}

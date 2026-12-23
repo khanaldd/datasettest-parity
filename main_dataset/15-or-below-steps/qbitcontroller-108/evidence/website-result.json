@@ -1,0 +1,11 @@
+{
+  "tag": "website",
+  "before": {
+    "auto_tmm": null,
+    "save_path": null
+  },
+  "after": {
+    "auto_tmm": true,
+    "save_path": "/downloads/parity-cat"
+  }
+}

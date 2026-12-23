@@ -1,0 +1,13 @@
+{
+  "status": "READY-B-not-proven",
+  "api_base": "http://127.0.0.1:9431/api/v1",
+  "endpoint": "GET /attachments (and memo attachments) with seeded token out of files; confirm exact 0.30.0 endpoint at seed",
+  "field": "count of attachments with filename parity-image.png / unlinked count",
+  "right_value": "1 total, 0 unlinked",
+  "wrong_value": "2 total, 1 unlinked",
+  "verdict": "READY-B",
+  "tier": "B",
+  "honest_actions": 7,
+  "report_words": 356,
+  "note": "READY-B screening only NOT PROVEN; direct Memos 0.30.0 combo (2.0.5 supports 0.27-0.30, 2.0.6 supports 0.27-0.31), no Mortis needed; reported Mortis0.31+Memos0.31 combo is alternative, GHCR image unverified O2 (check timed out, not retried)"
+}

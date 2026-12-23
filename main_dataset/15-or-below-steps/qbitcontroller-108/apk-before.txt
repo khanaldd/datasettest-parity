@@ -1,0 +1,11 @@
+Download URL: https://github.com/Bartuzen/qBitController/releases/download/v0.8.2/qbitcontroller-0.8.2.apk
+Release tag: v0.8.2 (2023-09-18)
+Asset: qbitcontroller-0.8.2.apk
+Package: dev.bartuzen.qbitcontroller (verify at download)
+Version name: 0.8.2
+Size: 4944660 bytes (GitHub release asset metadata at screening)
+Signer: unknown - verify both APKs same signer at download
+SHA-256: pending-download (no digest in release metadata captured)
+x86_64: single universal APK, no abiFilters seen at tag - verify native libs at download
+Cleartext: network_security_config base-config cleartextTrafficPermitted=true at exact tag v0.8.2 (manifest networkSecurityConfig)
+NOT downloaded (screening only).

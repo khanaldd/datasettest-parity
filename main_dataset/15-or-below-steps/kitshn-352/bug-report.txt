@@ -1,0 +1,23 @@
+Source: https://github.com/kitshn-app/kitshn/issues/352
+Title: Ignored ingredients for shopping list are preselected instead of disabled
+Opened: 2026-03-16T16:12:43Z Closed: 2026-04-03T12:58:09Z
+Words: 107 (SHORT-CLEAR flagged, <150 preferred)
+
+Ingredients that are marked as “ignore for shopping” are currently preselected in the shopping list. This behavior is inconsistent with the desktop version, where such ingredients are greyed out and not selected by default.
+
+Because they appear preselected, users have to manually unselect them every time before adding items to the shopping list, which defeats the purpose of the ignore for shopping setting.
+
+Expected behavior:
+Ingredients marked as ignore for shopping should:
+	•	Be greyed out
+	•	Not be preselected
+	•	Behave the same way as in the desktop version
+
+Actual behavior:
+	•	Ingredients marked as ignore for shopping appear preselected
+	•	Users must manually deselect them
+
+
+--- Fix evidence (v2.0.9 release notes, 2026-04-03) ---
+Fixed `ignore_shopping` value not being respected (#352).
+fix(shopping): respect ignore_shopping value of foods in RecipeAddToShoppingDialog.kt (resolved #352)

@@ -1,0 +1,11 @@
+{
+  "api": "GET /api/shopping-list-entry/",
+  "field": "results[].food.name set for seeded shopping list",
+  "note": "Token from env only, never in files. NOT-YET-RUN. HOLD-B: cap ruling, short report, x86_64/signer, server pin.",
+  "port": 12705,
+  "right": "excludes ignore_shopping foods (salt, water); includes all other seeded ingredients",
+  "verdict": "HOLD-B",
+  "wrong": "includes salt and water entries",
+  "port_loopback": 10020,
+  "status": "READY-B ready-to-prove NOT PROVEN - batch7 prep"
+}

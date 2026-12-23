@@ -1,0 +1,11 @@
+{
+  "tag": "website",
+  "before": {
+    "hasArchive": null,
+    "present": false
+  },
+  "after": {
+    "hasArchive": true,
+    "present": true
+  }
+}

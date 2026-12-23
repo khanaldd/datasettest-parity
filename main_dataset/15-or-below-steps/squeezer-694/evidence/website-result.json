@@ -1,0 +1,9 @@
+{
+  "tag": "website",
+  "before": {
+    "alarm_time_s": null
+  },
+  "after": {
+    "alarm_time_s": 32400
+  }
+}

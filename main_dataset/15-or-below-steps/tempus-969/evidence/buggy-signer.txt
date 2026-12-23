@@ -1,0 +1,4 @@
+V3.0 Signer: certificate DN: CN=eddy izm, OU=tempo fork, O=tempus
+V3.0 Signer: certificate SHA-256 digest: b78501b934d04e0aca8d94afd6726a4d1dce65797f1d41710f643c2900eb1d1d
+V3.0 Signer: certificate SHA-1 digest: a71fbbc6ab03753ef2e14306822a8585d0635f0f
+V3.0 Signer: certificate MD5 digest: ffc5b9f6926f208805fdda71c43b9d85

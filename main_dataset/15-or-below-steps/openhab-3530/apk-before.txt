@@ -1,0 +1,9 @@
+Source: F-Droid archive (official) https://f-droid.org/archive/ package org.openhab.habdroid
+Version: 3.8.0 versionCode 504 (tag 3.8.0-release-fdroid, last buggy stable)
+APK file: org.openhab.habdroid_504.apk (archive naming; size/SHA-256/signer capture at download-OK, NOT downloaded)
+x86_64: universal expected; verify native libs at prove
+Cleartext: network_security_config base-config cleartextTrafficPermitted="true" at exact fdroid tag (clone-verified)
+Size: UNKNOWN
+Signer: UNKNOWN - verify both APKs same signer at download
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).

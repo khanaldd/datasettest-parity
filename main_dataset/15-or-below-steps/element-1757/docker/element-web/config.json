@@ -1,0 +1,21 @@
+{
+  "default_server_config": {
+    "m.homeserver": {
+      "base_url": "http://127.0.0.1:12809",
+      "server_name": "parity.local"
+    }
+  },
+  "disable_guests": true,
+  "disable_login_language_selector": true,
+  "disable_3pid_login": true,
+  "brand": "Element",
+  "default_country_code": "US",
+  "show_labs_settings": false,
+  "features": {},
+  "default_theme": "light",
+  "room_directory": {
+    "servers": [
+      "parity.local"
+    ]
+  }
+}

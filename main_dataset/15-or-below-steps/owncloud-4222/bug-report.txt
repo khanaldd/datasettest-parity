@@ -1,0 +1,24 @@
+Title: [BUG] Conflict in copy: File without extension
+Link: https://github.com/owncloud/android/issues/4222
+Opened: 2023-11-20T13:33:52Z
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+Check the following steps out:
+ 
+### Steps to reproduce
+
+1. In a folder (non-root), create or upload a file that lacks of extension in the filename
+2. Select the file to copy
+3. Select as destination the same folder (conflict)
+4. Fix the conflict with `keep both`
+
+Current: error `it's not posible to copy a folder into a descendant`
+Expected: file copied with `(1)` after the name
+
+https://github.com/owncloud/android/assets/14894746/68f63d2a-324c-426e-89eb-c085c029ffe4
+
+Pixel 2, Android 11
+Reproducible in 4.1.1
+Reproducible in oC10 & oCIS
+----------------------------------------------------------------

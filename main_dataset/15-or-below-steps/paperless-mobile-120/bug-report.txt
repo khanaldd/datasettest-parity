@@ -1,0 +1,30 @@
+Title: Filename truncated when PDF with "." in name is shared to Paperless mobile
+Link: https://github.com/astubenbord/paperless-mobile/issues/120
+Opened: 2023-02-23
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+**Describe the bug**
+I often share PDF documents received via E-Mail on my smartphone from my mail client via the internal Android share feature to Paperless Mobile. 
+
+I discovered this issue when trying to share a file called something like `Kassenbon_2023-02-23_05.29.pdf` that this file would get the title **29** and file name `29.pdf` prefilled within the app. I assume, somehow the "." prepending the "29" is the issue here.
+
+While it is not a huge deal to change that afterwards, it would still be good if the original filename would be adopted despite having a "." in the name.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Go to any Android app that allows sharing files with Paperless Mobile
+2. Share file with "." anywhere in the name before the ".pdf" to Paperless Mobile
+3. Check suggested title and file name in Paperless Mobile
+
+**Expected behavior**
+Have the complete original file name suggested .
+
+**Device Information:**
+ - Device: Samsung Galaxy S23
+ - OS: Android 13
+ - Paperless Mobile version 2.0.6+23
+ - Paperless Server version 1.12.2
+
+----------------------------------------------------------------
+----------------------------------------------------------------

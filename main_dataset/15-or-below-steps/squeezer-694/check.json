@@ -1,0 +1,15 @@
+{
+  "endpoint": "/jsonrpc.js slim.request [playerid, [\"alarms\",\"0\",\"10\",\"filter:all\"]]",
+  "field": "result.alarms_loop[].time (seconds after midnight)",
+  "method": "POST",
+  "note": "NOT YET RUN; seeded squeezelite player, clear alarms before each arm, Settings/Alarm Clock route only",
+  "right": "32400 (9:00)",
+  "wrong": "540 (00:09)",
+  "case": "squeezer-694",
+  "tier": "B",
+  "port": 12805,
+  "extra_ports": [
+    12806
+  ],
+  "status": "READY-B ready-to-prove NOT PROVEN - batch8 local prep"
+}

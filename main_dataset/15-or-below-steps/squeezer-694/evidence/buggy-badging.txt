@@ -1,0 +1,5 @@
+package: name='uk.org.ngo.squeezer' versionCode='97' versionName='2.2.4' platformBuildVersionName='11' platformBuildVersionCode='30' compileSdkVersion='30' compileSdkVersionCodename='11'
+sdkVersion:'19'
+targetSdkVersion:'30'
+uses-permission: name='android.permission.ACCESS_WIFI_STATE'
+uses-permission: name='android.permission.CHANGE_WIFI_STATE'

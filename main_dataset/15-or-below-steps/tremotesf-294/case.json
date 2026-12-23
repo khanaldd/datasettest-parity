@@ -1,0 +1,41 @@
+{
+  "case": "tremotesf-294",
+  "tier": "B",
+  "port": 12111,
+  "compose": "cases/tremotesf-294/docker/compose.yml",
+  "health": "http://127.0.0.1:12111/transmission/web/",
+  "app_script": "harness/prove_tremotesf294.py",
+  "web_script": "harness/website_tremotesf294.py",
+  "buggy_apk": {
+    "url": "https://github.com/equeim/tremotesf-android/releases/download/2.10.2/app-fdroid-release.apk",
+    "size_bytes": 3772724,
+    "version": "2.10.2"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/equeim/tremotesf-android/releases/download/2.11.0/app-fdroid-release.apk",
+    "size_bytes": 3585155,
+    "version": "2.11.0"
+  },
+  "docker_image": "linuxserver/transmission:4.0.5-r3-ls240@sha256:f722d66f77ea2b73c4bbb34eb7957e603dd590311efce99c28d465a33f7e7d7a",
+  "check_field": "torrent-get arguments.torrents[].status for parity-queued",
+  "seed": {
+    "download-queue-enabled": true,
+    "download-queue-size": 1,
+    "parity-active_status": 4,
+    "parity-queued_status": 3
+  },
+  "task": "long-press queued torrent parity-queued > Start Now (queue full)",
+  "wrong": {
+    "status": 3
+  },
+  "right": {
+    "status": 4
+  },
+  "gates": [
+    "HARD queue-seed gate: stalled magnets hold active=4 / queued=3 before every arm, else NOT PROVEN/reject",
+    "84w short-clear report (AUDIT-AY promoted HOLD-B->READY-B); distinct cause vs tremotesf-292, same APK pair, cap 3/3",
+    "website 4.0.5 context-menu wording Resume now unverified in source; harness dumps menu, Start now/Resume fallbacks",
+    "verify signer/x86_64 at download (same assets as proven tremotesf-292 pair)"
+  ],
+  "status": "READY-B ready-to-prove, NOT PROVEN, local prep only (not pushed/dispatched/run)"
+}

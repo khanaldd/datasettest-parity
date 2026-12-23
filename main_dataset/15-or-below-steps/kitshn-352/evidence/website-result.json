@@ -1,0 +1,12 @@
+{
+  "tag": "website",
+  "before": {
+    "shopping_entries": []
+  },
+  "after": {
+    "shopping_entries_exclude": [
+      "salt",
+      "water"
+    ]
+  }
+}

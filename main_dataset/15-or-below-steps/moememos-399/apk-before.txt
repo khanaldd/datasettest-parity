@@ -1,0 +1,10 @@
+App: Moe Memos
+Package: me.mudkip.moememos
+Version name: 2.0.5
+Version code: UNKNOWN - verify at approved download
+APK URL: https://github.com/mudkipme/MoeMemosAndroid/releases/download/2.0.5/moememos-v2.0.5.apk
+Size: 4229589 bytes (GitHub release asset metadata)
+SHA-256: PENDING (no download performed)
+Signer: UNKNOWN - verify at approved download
+x86_64 evidence: single APK asset, Kotlin/Compose; inspect native libs before run
+Cleartext http://10.0.2.2 evidence: app/src/main/res/xml/network_security_config.xml base-config cleartextTrafficPermitted="true" at 2.0.5 (source read 2026-12-22); recheck at 2.0.6

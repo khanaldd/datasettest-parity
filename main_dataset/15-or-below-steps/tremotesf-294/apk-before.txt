@@ -1,0 +1,3 @@
+2.10.2 app-fdroid-release.apk 3772724B official GitHub release (size via merged tremotesf-292 pack, same asset)
+NOT downloaded; verify signer/x86_64/native libs at approved download.
+Download URL (added at batch prep, same asset as tremotesf-292 pack): https://github.com/equeim/tremotesf-android/releases/download/2.10.2/app-fdroid-release.apk

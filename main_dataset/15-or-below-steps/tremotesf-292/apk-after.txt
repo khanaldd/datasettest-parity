@@ -1,0 +1,8 @@
+Source: official GitHub release https://github.com/equeim/tremotesf-android/releases/tag/2.11.0
+Version: 2.11.0 (release 2024-05-08, first stable containing fix 172c1c11, ancestor-verified)
+APK file: app-fdroid-release.apk size 3585155 bytes (release asset metadata)
+x86_64: no ABI splits in app/build.gradle.kts at tag (fdroid/google flavours only); universal expected, verify lib/x86_64 or no-native at download
+Cleartext: usesCleartextTraffic=true exact tag 2.11.0 app/src/main/AndroidManifest.xml (clone-verified)
+Signer: UNKNOWN - verify both APKs same signer at download
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).

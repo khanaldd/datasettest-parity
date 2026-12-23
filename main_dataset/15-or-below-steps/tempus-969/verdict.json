@@ -1,0 +1,156 @@
+{
+  "case": "tempus-969",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "public": true,
+        "tracks": [
+          "Parity Track 1"
+        ]
+      },
+      "after": {
+        "public": false,
+        "tracks": [
+          "Parity Track 1",
+          "Parity Track 2",
+          "Parity Track 3"
+        ]
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "public": true,
+        "tracks": [
+          "Parity Track 1"
+        ]
+      },
+      "after": {
+        "public": false,
+        "tracks": [
+          "Parity Track 1",
+          "Parity Track 2",
+          "Parity Track 3"
+        ]
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "public": true,
+        "tracks": [
+          "Parity Track 1"
+        ]
+      },
+      "after": {
+        "public": false,
+        "tracks": [
+          "Parity Track 1",
+          "Parity Track 2",
+          "Parity Track 3"
+        ]
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "public": true,
+        "tracks": [
+          "Parity Track 1"
+        ]
+      },
+      "after": {
+        "public": true,
+        "tracks": [
+          "Parity Track 1",
+          "Parity Track 2",
+          "Parity Track 3"
+        ]
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "public": true,
+        "tracks": [
+          "Parity Track 1"
+        ]
+      },
+      "after": {
+        "public": true,
+        "tracks": [
+          "Parity Track 1",
+          "Parity Track 2",
+          "Parity Track 3"
+        ]
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "public": true,
+        "tracks": [
+          "Parity Track 1"
+        ]
+      },
+      "after": {
+        "public": true,
+        "tracks": [
+          "Parity Track 1",
+          "Parity Track 2",
+          "Parity Track 3"
+        ]
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "public": true,
+        "tracks": [
+          "Parity Track 1"
+        ]
+      },
+      "after": {
+        "public": false,
+        "tracks": [
+          "Parity Track 1",
+          "Parity Track 2",
+          "Parity Track 3"
+        ]
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "public": true,
+        "tracks": [
+          "Parity Track 1"
+        ]
+      },
+      "after": {
+        "public": true,
+        "tracks": [
+          "Parity Track 1",
+          "Parity Track 2",
+          "Parity Track 3"
+        ]
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "public": false,
+      "tracks": [
+        "Parity Track 1",
+        "Parity Track 2",
+        "Parity Track 3"
+      ]
+    }
+  }
+}

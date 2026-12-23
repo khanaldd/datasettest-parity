@@ -1,0 +1,4 @@
+V3.0 Signer: certificate DN: CN=KashCal, OU=OneKash, O=OneKash, L=Unknown, ST=Unknown, C=US
+V3.0 Signer: certificate SHA-256 digest: b0476c128828be047b64fe43f79b1d5f2c3460b0726fb39933b11620d8954622
+V3.0 Signer: certificate SHA-1 digest: 492dc7d2b76916627c48af64625a30e625f08473
+V3.0 Signer: certificate MD5 digest: e05d50b01ea26f9fec4a4ba07b9a106f

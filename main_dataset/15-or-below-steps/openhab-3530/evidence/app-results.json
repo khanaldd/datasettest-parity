@@ -1,0 +1,86 @@
+[
+  {
+    "tag": "buggy-1",
+    "method": "dpad-right+drag-fallback",
+    "before": {
+      "state": 0.0
+    },
+    "before_raw": "0",
+    "after": {
+      "state": 0.90000004
+    },
+    "after_raw": "0.90000004"
+  },
+  {
+    "tag": "buggy-2",
+    "method": "dpad-right+drag-fallback",
+    "before": {
+      "state": 0.0
+    },
+    "before_raw": "0",
+    "after": {
+      "state": 0.90000004
+    },
+    "after_raw": "0.90000004"
+  },
+  {
+    "tag": "buggy-3",
+    "method": "dpad-right+drag-fallback",
+    "before": {
+      "state": 0.0
+    },
+    "before_raw": "0",
+    "after": {
+      "state": 0.90000004
+    },
+    "after_raw": "0.90000004"
+  },
+  {
+    "tag": "fixed-1",
+    "method": "dpad-right+drag-fallback",
+    "before": {
+      "state": 0.0
+    },
+    "before_raw": "0",
+    "after": {
+      "state": 1.0
+    },
+    "after_raw": "1.0"
+  },
+  {
+    "tag": "fixed-2",
+    "method": "dpad-right+drag-fallback",
+    "before": {
+      "state": 0.0
+    },
+    "before_raw": "0",
+    "after": {
+      "state": 1.0
+    },
+    "after_raw": "1.0"
+  },
+  {
+    "tag": "fixed-3",
+    "method": "dpad-right+drag-fallback",
+    "before": {
+      "state": 0.0
+    },
+    "before_raw": "0",
+    "after": {
+      "state": 1.0
+    },
+    "after_raw": "1.0"
+  },
+  {
+    "tag": "second-route",
+    "method": "drag-to-end(second-route)",
+    "before": {
+      "state": 0.0
+    },
+    "before_raw": "0",
+    "after": {
+      "state": 0.90000004
+    },
+    "after_raw": "0.90000004"
+  }
+]

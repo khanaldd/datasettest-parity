@@ -1,0 +1,43 @@
+Title: [Bug]: "Mark as read on open" and "Edit bookmark" options on Linkding 1.36.0 are broken
+Link: https://github.com/fibelatti/pinboard-kotlin/issues/335
+Opened: 2024-10-04
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+### Describe the problem
+
+Mark as read on open option don't work anymore on latest version of Linkding (1.36.0). The Edit bookmark option seem to be broken too.
+
+There is some changes on API, some maybe its the source of the problem :
+> Do not clear fields in POST requests (API behavior change) by @sissbruecker in https://github.com/sissbruecker/linkding/pull/852
+
+### Device model
+
+Google Pixel 7
+
+### Android version
+
+Android 14 (GrapheneOS)
+
+### App version
+
+3.1.1
+
+### Additional information
+
+_No response_
+------------------------------------------------------------------------------------------------
+REPORTER'S CLARIFICATION COMMENT (same reporter, word for word)
+------------------------------------------------------------------------------------------------
+Thanks a lot for your replies. Great softwares by the way, they really fit well in my reading workflow !
+
+Well, I tried again and no, bugs are still here.  I'm using linkding:latest-plus image, which deploy 1.36.0 release. I tried linkding:1.35.0-plus, no problem with this release.
+
+I was wrong about the Edit option. Its only the Read Later statut that dont work.
+
+So to make things clear:
+- When "Mark as read" is enabled in the app option, expected behaviour is when you press on a link, it remove the read later statut. On 1.36.0, it move the bookmarks to the top of the list, open the link, but dont remove the read later statut
+- When you long press a link and select "Remove from Read Later", expected behaviour is, well, remove the read later statut. On 1.36.0, it move the bookmarks to the top of the list, open the link, but dont remove the read later statut (yes, the same thing as previous)
+-  When you long press a link and select "Edit bookmark", it open the Save bookmark page. You can disable Read later then press the save icon on bottom right. And again, you guessed it : it move the bookmarks to the top of the list, open the link, but dont remove the read later statut.
+------------------------------------------------------------------------------------------------
+----------------------------------------------------------------

@@ -1,0 +1,1 @@
+{"auth":"Authorization: Token <seed account API token>","endpoint":"/api/bookmarks/","field":"unread","method":"GET","note":"filter to url https://example.com/parity-pinkt-335 / title Parity Pinkt 335; also assert title/description/tag_names unchanged; NOT YET RUN","right":false,"wrong":true}

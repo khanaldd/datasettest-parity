@@ -1,0 +1,27 @@
+{
+  "case": "qbitcontroller-254",
+  "tier": "A",
+  "port": 12200,
+  "compose": "cases/qbitcontroller-254/docker/compose.yml",
+  "health": "http://127.0.0.1:12200/",
+  "buggy_apk": {
+    "url": "https://github.com/Bartuzen/qBitController/releases/download/v2.1.0/qbitcontroller-2.1.0-android.apk",
+    "size_bytes": 5968653,
+    "version": "2.1.0"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/Bartuzen/qBitController/releases/download/v2.2.0/qbitcontroller-2.2.0-android.apk",
+    "size_bytes": 6257343,
+    "version": "2.2.0"
+  },
+  "app_script": "harness/prove_qbitcontroller254.py",
+  "web_script": "harness/website_qbitcontroller254.py",
+  "wrong": {
+    "layout": null,
+    "present": true
+  },
+  "right": {
+    "layout": "NoSubfolder",
+    "present": true
+  }
+}

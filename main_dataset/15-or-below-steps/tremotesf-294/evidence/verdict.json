@@ -1,0 +1,179 @@
+{
+  "case": "tremotesf-294",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "parity-active_status": 4,
+        "parity-queued_status": 0
+      },
+      "after": {
+        "status": 3
+      },
+      "samples": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "route": "list-long-press-start-now"
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "parity-active_status": 4,
+        "parity-queued_status": 0
+      },
+      "after": {
+        "status": 3
+      },
+      "samples": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "route": "list-long-press-start-now"
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "parity-active_status": 4,
+        "parity-queued_status": 0
+      },
+      "after": {
+        "status": 3
+      },
+      "samples": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "route": "list-long-press-start-now"
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "parity-active_status": 4,
+        "parity-queued_status": 0
+      },
+      "after": {
+        "status": 4
+      },
+      "samples": [
+        4,
+        4,
+        4
+      ],
+      "route": "list-long-press-start-now"
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "parity-active_status": 4,
+        "parity-queued_status": 0
+      },
+      "after": {
+        "status": 4
+      },
+      "samples": [
+        4,
+        4,
+        4
+      ],
+      "route": "list-long-press-start-now"
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "parity-active_status": 4,
+        "parity-queued_status": 0
+      },
+      "after": {
+        "status": 4
+      },
+      "samples": [
+        4,
+        4,
+        4
+      ],
+      "route": "list-long-press-start-now"
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "parity-active_status": 4,
+        "parity-queued_status": 0
+      },
+      "after": {
+        "status": 3
+      },
+      "samples": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "route": "properties-start-now"
+    },
+    {
+      "tag": "website",
+      "before": {
+        "parity-active_status": 4,
+        "parity-queued_status": 0
+      },
+      "after": {
+        "status": 4
+      },
+      "samples": [
+        4,
+        4,
+        4
+      ],
+      "menu_item_clicked": "Resume now"
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "status": 3
+    }
+  }
+}

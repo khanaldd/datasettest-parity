@@ -1,0 +1,17 @@
+{
+  "tag": "website",
+  "before": {
+    "public": true,
+    "tracks": [
+      "Parity Track 1"
+    ]
+  },
+  "after": {
+    "public": true,
+    "tracks": [
+      "Parity Track 1",
+      "Parity Track 2",
+      "Parity Track 3"
+    ]
+  }
+}

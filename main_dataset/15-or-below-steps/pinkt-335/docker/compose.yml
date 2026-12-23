@@ -1,0 +1,15 @@
+# Local prep only - NOT run. Single service, digest-pinned (Docker Hub index
+# digest verified 2026-12-23). Made-up superuser only; password via env with
+# made-up default matching harness/common.py, never a real credential.
+services:
+  linkding:
+    image: sissbruecker/linkding:1.36.0@sha256:6e2cfd1c32dae78ff6d0fd3000562556f123502d4b79f4e3e53b4b0592022edd
+    container_name: parity-pinkt335
+    environment:
+      LD_SUPERUSER_NAME: parity
+      LD_SUPERUSER_PASSWORD: ${PARITY_PASS:-parity-madeup-pass-123}
+      LD_DISABLE_URL_VALIDATION: "True"
+    ports: ["127.0.0.1:12130:9090"]
+    volumes: ["linkding-data:/etc/linkding/data"]
+    restart: "no"
+volumes: {linkding-data: {}}

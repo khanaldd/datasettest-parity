@@ -1,0 +1,11 @@
+Download URL: https://github.com/equeim/tremotesf-android/releases/download/2.3.2/app-fdroid-x86_64-release.apk
+Release: https://github.com/equeim/tremotesf-android/releases/tag/2.3.2 (2021-02-06)
+Package: org.equeim.tremotesf
+Version: 2.3.2 (versionCode 38 base, x86_64 split override 4038 per build.gradle.kts abiVersionCodes x86_64=4)
+Size: 12450652 bytes (GitHub release asset metadata)
+x86_64: explicit x86_64 split asset
+Cleartext: native Qt/libtremotesf RPC (see bug.md), prove-gate http connect
+Signer/SHA-256: verify at download (not downloaded, screening only)
+Signer: UNKNOWN - verify both APKs same signer at download
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).

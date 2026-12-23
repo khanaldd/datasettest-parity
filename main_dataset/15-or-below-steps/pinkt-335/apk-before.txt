@@ -1,0 +1,10 @@
+Download URL: https://github.com/fibelatti/pinboard-kotlin/releases/download/v3.1.1/com.fibelatti.pinboard-v3.1.1-3010100-pinboardapi-release.apk
+Release page: https://github.com/fibelatti/pinboard-kotlin/releases/tag/v3.1.1
+Package: com.fibelatti.pinboard
+Version name: 3.1.1
+Version code: 3010100 (from asset filename)
+Size: 4490837 bytes (GitHub release asset metadata)
+Signer: unknown (verify at download; README AppVerifier SHA-256 digest for current builds, do not assume same for 3.1.1)
+SHA-256: pending-download
+ABI: single universal asset, no ABI splits in source; verify x86_64/native libs at download
+Cleartext: verified from source at v3.1.1 (usesCleartextTraffic=true, base-config cleartextTrafficPermitted=true)

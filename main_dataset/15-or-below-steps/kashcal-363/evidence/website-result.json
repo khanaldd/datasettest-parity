@@ -1,0 +1,9 @@
+{
+  "tag": "website",
+  "before": {
+    "CATEGORIES": null
+  },
+  "after": {
+    "CATEGORIES": "original tag on duplicate"
+  }
+}

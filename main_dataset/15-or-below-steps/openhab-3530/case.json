@@ -1,0 +1,43 @@
+{
+  "case": "openhab-3530",
+  "tier": "B",
+  "port": 12120,
+  "status": "READY-B ready-to-prove, NOT PROVEN, local prep only (not pushed/dispatched/run)",
+  "compose": "cases/openhab-3530/docker/compose.yml",
+  "health": "http://127.0.0.1:12120/rest/items/Test_Item",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/org.openhab.habdroid_504.apk",
+    "size_bytes": 8027300,
+    "version": "3.8.0",
+    "version_code": 504
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/org.openhab.habdroid_511.apk",
+    "size_bytes": 8052962,
+    "version": "3.9.0",
+    "version_code": 511
+  },
+  "app_script": "harness/prove_openhab3530.py",
+  "web_script": "harness/website_openhab3530.py",
+  "docker_image": "openhab/openhab:4.1.0@sha256:d40567ac1a36914b470e97831ec4537d94215367fccb28fb93fe205e60a84c27",
+  "item": "Test_Item",
+  "task": "drag/key slider (min0 max1 step0.1) to far right/max, release",
+  "check_field": "GET /rest/items/Test_Item field state (float, rounded 8dp)",
+  "seed_state": "0",
+  "seed": {
+    "state": 0.0
+  },
+  "wrong": {
+    "state": 0.90000004
+  },
+  "right": {
+    "state": 1.0
+  },
+  "gates": [
+    "OH4.1 first boot: no admin created; implicitUserRole=true seeded via conf/services/runtime.cfg (default-on per docs) so app/BasicUI/PUT-state work unauthenticated; item creation via API is admin-only in OH4, so item+sitemap are conf-file seeded and API create attempt may 401 (logged, not fatal if GET item ok)",
+    "BasicUI is an add-on in OH4: conf/services/addons.cfg ui=basic must install on first boot (network/kar); website arm fails explore if /basicui/app 404s - wait_server polls sitemap REST, website script dumps status",
+    "Material slider node class/rid unverified (3.8/3.9 UI): harness finds SeekBar/slider-rid/widest clickable row node, keys-to-max first, drag-to-end fallback; explore run first",
+    "wrong float string approx: normalized round(state,8)=0.90000004 expected; if server stores 0.9000004/0.9, verdict exact-match fails and pack value must be corrected from evidence, not assumed",
+    "signer continuity + x86_64 native libs of F-Droid archive pair unverified until download in runner (workflow records signer/badging/libs)"
+  ]
+}

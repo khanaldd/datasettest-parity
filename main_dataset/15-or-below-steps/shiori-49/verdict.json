@@ -1,0 +1,104 @@
+{
+  "case": "shiori-49",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "hasArchive": null,
+        "present": false
+      },
+      "after": {
+        "hasArchive": false,
+        "present": true
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "hasArchive": null,
+        "present": false
+      },
+      "after": {
+        "hasArchive": false,
+        "present": true
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "hasArchive": null,
+        "present": false
+      },
+      "after": {
+        "hasArchive": false,
+        "present": true
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "hasArchive": null,
+        "present": false
+      },
+      "after": {
+        "hasArchive": true,
+        "present": true
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "hasArchive": null,
+        "present": false
+      },
+      "after": {
+        "hasArchive": true,
+        "present": true
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "hasArchive": null,
+        "present": false
+      },
+      "after": {
+        "hasArchive": true,
+        "present": true
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "hasArchive": null,
+        "present": false
+      },
+      "after": {
+        "hasArchive": false,
+        "present": true
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "hasArchive": null,
+        "present": false
+      },
+      "after": {
+        "hasArchive": true,
+        "present": true
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "hasArchive": false,
+      "present": true
+    }
+  }
+}
