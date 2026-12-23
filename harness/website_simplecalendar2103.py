@@ -268,10 +268,20 @@ def set_repeat_mon_fri(pg, tag):
                 break
     if not chosen:
         # repeat editor may be button/menu based: click Custom/Weekly
-        for lab in ("Custom", "Custom...", "Weekly", "Every week"):
-            if buttons_exact(pg, lab):
-                print("repeat button route", tag, lab, flush=True)
-                click_button(pg, [lab], tag + "-repeat-btn")
+        for lab in ("week", "Custom", "Custom...", "Weekly", "Every week"):
+            pt = pg.evaluate("""(lab) => {
+              const els=[...document.querySelectorAll(
+                'button,[role=button],[role=menuitem],[role=option],li,span,div')]
+                .filter(e=>e.children.length<=2 &&
+                  e.textContent.trim()===lab)
+                .map(e=>{const r=e.getBoundingClientRect();
+                  return {x:r.x+r.width/2,y:r.y+r.height/2,
+                    w:r.width,h:r.height,ry:r.y};})
+                .filter(c=>c.w>0&&c.h>0&&c.ry>150);
+              return els.length?els[els.length-1]:null; }""", lab)
+            print("repeat text cand", tag, lab, pt, flush=True)
+            if pt:
+                pg.mouse.click(pt["x"], pt["y"])
                 pg.wait_for_timeout(2500)
                 editor_dump(pg, tag + "-repeat-btn-open")
                 break
@@ -303,6 +313,10 @@ def set_repeat_mon_fri(pg, tag):
     # weekday checkboxes (modal or inline): click labels Mon-Fri if
     # their checkbox is unchecked; Sat/Sun must stay unchecked.
     for day in ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"):
+        variants = {"Mon": ["Mon","Monday","Mo"], "Tue": ["Tue","Tuesday","Tu"],
+          "Wed": ["Wed","Wednesday","We"], "Thu": ["Thu","Thursday","Th"],
+          "Fri": ["Fri","Friday","Fr"], "Sat": ["Sat","Saturday","Sa"],
+          "Sun": ["Sun","Sunday","Su"]}[day]
         info = pg.evaluate("""(day) => {
           const els=[...document.querySelectorAll(
             'label,button,[role=checkbox],[role=option],li,span,div')];
@@ -316,7 +330,7 @@ def set_repeat_mon_fri(pg, tag):
                 checked: box ? box.checked :
                   e.getAttribute('aria-checked')};})
             .filter(c=>c.w>0 && c.h>0 && c.rx>=320 && c.ry>120);
-          return cands; }""", day)
+          return cands; }""", variants)
         print("weekday", tag, day, info, flush=True)
         want = day not in ("Sat", "Sun")
         if not info:
@@ -331,7 +345,7 @@ def set_repeat_mon_fri(pg, tag):
             pg.wait_for_timeout(900)
             editor_dump(pg, f"{tag}-weekday-{day}")
     # confirm repeat modal if present (Done/Confirm/OK, not editor Save)
-    for lab in ("Done", "Confirm", "OK"):
+    for lab in ("Done", "Confirm", "OK", "Save"):
         if buttons_exact(pg, lab):
             try:
                 click_button(pg, [lab], tag + "-repeat-confirm")
