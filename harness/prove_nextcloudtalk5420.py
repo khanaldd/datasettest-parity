@@ -13,7 +13,7 @@ BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 ROOM = "Mention Parity5420"
 def seed():
     c = nc_client(PORT, "parityadmin"); ensure_user(c, USER); ensure_user(c, "bob")
-    if not enable_app(c, "spreed"):
+    if not enable_app(nc_client(PORT, "parityadmin"), "spreed"):
         raise RuntimeError("seed gate: spreed server app not installed (occ install, record version)")
     cu = nc_client(PORT)
     code, rooms = cu.json("GET", "/ocs/v2.php/apps/spreed/api/v4/room?format=json")
