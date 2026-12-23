@@ -20,6 +20,12 @@ with sync_playwright() as p:
         pg.goto(BASE + "/transactions/create/withdrawal",
                 wait_until="networkidle", timeout=90000)
         pg.wait_for_timeout(3000); dump_dom(pg, "create")
+        for i in range(6):
+            try:
+                pg.click("button:has-text('Next')", timeout=2000); pg.wait_for_timeout(1000)
+            except Exception:
+                break
+        dump_dom(pg, "tour-done")
         for pat, val in [("description", "Parity D795 weekly shop"),
                          ("amount", "42.50"), ("notes|note", "family d screening")]:
             try: fill_by_label(pg, pat, val, pat)
@@ -29,8 +35,17 @@ with sync_playwright() as p:
             sel = select_by_option(pg, pat, "select-" + pat)
             print("select", pat, sel, flush=True)
             dump_dom(pg, "after-select")
+        for ph, val in [("Source account", "Parity Cash Wallet"),
+                        ("Destination account", "Parity Groceries Store"),
+                        ("Category", "Parity Food")]:
+            try:
+                pg.fill(f"input[placeholder='{ph}']", val, timeout=5000)
+                pg.wait_for_timeout(2000); dump_dom(pg, "ac-" + ph)
+                pg.click(f"text={val}", timeout=5000); pg.wait_for_timeout(1000)
+            except Exception as e:
+                print("autocomplete miss", ph, e, flush=True)
         dump_dom(pg, "before-save")
-        click_any(pg, ["button:has-text('Store')", "button:has-text('Save')",
+        click_any(pg, ["button:has-text('Submit')", "button:has-text('Store')",
                        "button[type=submit]"], "save")
         pg.wait_for_timeout(4000); dump_dom(pg, "after-save")
     b.close()
