@@ -570,8 +570,10 @@ def koharia_setup(tag, app_url, email):
         t = flat(r)
         if exact_nodes(r, "Connection type"):
             tap_exact(["Komga"], tag + "-koh-komga"); time.sleep(3); continue
-        if exact_nodes(r, "Add server") and not \
+        if exact_nodes(r, "Add server") and not exact_nodes(r, "Server address") and not \
                 [n for n in nodes(r) if "EditText" in n.get("class", "")]:
+            # Older Koharia form title is "Add Server" and also matches;
+            # only tap when the form rows are absent (51383047045).
             tap_exact(["Add server"], tag + "-koh-add-server")
             time.sleep(3); continue
         if exact_nodes(r, "Server address"):
@@ -597,6 +599,11 @@ def koharia_setup(tag, app_url, email):
             if tap_exact(["Save", "Connect", "Done", "Add server"],
                          tag + "-koh-connect"):
                 time.sleep(6)
+            r6 = dump(tag + "-koh-save-probe")
+            if exact_nodes(r6, "Server address"):
+                # Save is a top-right floppy icon in old Koharia.
+                adb("shell", "input", "tap", "1000", "215")
+                time.sleep(6); dump(tag + "-koh-saved")
             back(); time.sleep(3)
             r5 = dump(tag + "-koh-back")
             print("KOHARIA BACK", texts(r5)[:16], flush=True)

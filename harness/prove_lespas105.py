@@ -95,8 +95,15 @@ def do_task(tag, second=False):
     set_field(["name", "title"], ["Album name", "Name", "To New Album"],
               "Parity LesPas 105", tag + "-album-name")
     try_tap([], ["Remote album"], tag + "-remote-check"); time.sleep(1.5)
-    hide_kb(); time.sleep(1.5); swipe("up", tag + "-album-scroll")
-    time.sleep(1.5); dump(tag + "-before-save")
+    dump(tag + "-before-save")
+    # Copy dialog has no confirm button (51383071104, cf lespas-174):
+    # submit with IME Enter on the album-name field.
+    try_tap([], ["Parity LesPas 105"], tag + "-album-name-focus")
+    time.sleep(1)
+    adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(4)
+    dump(tag + "-album-enter")
+    if exact_nodes(dump(tag + "-album-enter-check"), "To New Album:"):
+        adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(4)
     if not try_tap([], ["Create", "Confirm", "Done", "Save", "OK"],
                    tag + "-create"):
         # Sheet buttons below fold: drag sheet up, then bottom-right.

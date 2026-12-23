@@ -175,6 +175,10 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     comp = os.environ.get("COMPANION_APK", "")
     if comp and not os.path.exists(comp): comp = ""
+    # jtx first: DAVx5 tasks sync needs the tasks provider present
+    # when collections are enabled (51382964099: enabled+sync, no
+    # REPORT, task never reached jtx).
+    pkg = install_discover(apk, tag, PKG)
     if comp:
         install_discover(comp, tag + "-davx5", "at.bitfire.davdroid")
         launch("at.bitfire.davdroid", tag + "-davx5")
@@ -182,7 +186,6 @@ def arm(apk, tag, second=False):
                     collections=(SRC, DST))
     else:
         print("COMPANION GATE: COMPANION_APK (DAVx5) not set", flush=True)
-    pkg = install_discover(apk, tag, PKG)
     for perm in ("READ_CALENDAR", "WRITE_CALENDAR", "READ_CONTACTS",
                  "WRITE_CONTACTS", "POST_NOTIFICATIONS", "GET_ACCOUNTS",
                  "READ_EXTERNAL_STORAGE"):

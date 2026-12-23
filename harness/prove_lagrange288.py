@@ -81,7 +81,9 @@ def client():
 def discover(c):
     """Candidate library/book/progress endpoints; return merged JSON text."""
     texts = []
-    for path in ["/api/v1/libraries", "/api/v1/books", "/api/v1/audiobooks",
+    for path in ["/api/v1/libraries", "/api/v1/books/1",
+                 "/api/v1/books/1/sessions", "/api/v1/libraries/1/books",
+                 "/api/v1/books", "/api/v1/audiobooks",
                  "/api/libraries", "/api/books", "/api/audiobooks",
                  "/api/library/books", "/api/users/me/progress",
                  "/api/progress", "/api/me/progress", "/api/docs",
