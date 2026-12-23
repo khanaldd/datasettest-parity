@@ -104,7 +104,9 @@ def _contains(root, *subs):
     return out
 
 def _edits(root):
-    return [n for n in nodes(root) if "EditText" in n.get("class", "")]
+    # 51299106414: Local server URL dialog field is AutoCompleteTextView
+    return [n for n in nodes(root) if "EditText" in n.get("class", "")
+            or "AutoCompleteTextView" in n.get("class", "")]
 
 def _type_into(node, value, name):
     tap_node(node); time.sleep(0.8)
