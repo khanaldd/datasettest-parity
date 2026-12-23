@@ -145,9 +145,9 @@ def get():
             if r.get("libraryItemId") == _state["item"]]
     latest_prog = next((r for r in mine
                         if r.get("episodeId") == latest.get("id")), None)
+    print("latest progress", latest_prog, flush=True)
     return {"latest_episode_isFinished":
-            bool(latest_prog and latest_prog.get("isFinished")),
-            "progress": mine}
+            bool(latest_prog and latest_prog.get("isFinished"))}
 
 def setup_account(tag):
     r = dump(tag + "-setup0"); print("SETUP UI", texts(r), flush=True)
@@ -195,7 +195,13 @@ def do_task(tag, second=False):
     # title "Parity Podcasts" and opened the library picker sheet;
     # step1 then matched the sheet row. Start from the exact item.
     tap_any([], ["Parity Podcast"], tag + "-open-podcast")
-    time.sleep(3); r = dump(tag + "-episodes")
+    time.sleep(3); r = dump(tag + "-player")
+    # 51297533070: opening podcast lands in player (Episode 1, queue);
+    # long-press queue row just switches episode. Bottom "Episodes" tab
+    # is the episode list where mark-finished should live.
+    if exact_nodes(r, "Episodes"):
+        try_tap([], ["Episodes"], tag + "-episodes-tab"); time.sleep(3)
+    r = dump(tag + "-episodes")
     print("EPISODES UI", texts(r), flush=True)
     for i in (4, 3, 2, 1):  # four newest episodes finished
         _mark_finished(tag, f"Parity Episode {i}")
