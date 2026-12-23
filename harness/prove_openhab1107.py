@@ -25,7 +25,9 @@ def _open_dialog(tag):
     r = dump(tag + "-setpoint0"); print("SETPOINT UI", texts(r), flush=True)
     rows = _contains(r, LABEL)
     if not rows: raise RuntimeError(f"setpoint row not found ui={texts(r)}")
-    tap_node(rows[-1]); time.sleep(2)
+    arrow = [n for n in nodes(r) if "number picker" in (n.get("content-desc") or "").lower()
+             or (n.get("resource-id") or "").endswith("down_arrow")]
+    tap_node(arrow[0] if arrow else rows[-1]); time.sleep(2)
     r = dump(tag + "-dialog"); print("DIALOG", texts(r), flush=True)
     return r
 
