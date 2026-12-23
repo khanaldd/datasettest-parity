@@ -1,0 +1,5 @@
+package: name='com.desarrollodroide.pagekeeper' versionCode='48' versionName='1.50.10' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'
+sdkVersion:'26'
+targetSdkVersion:'34'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.WAKE_LOCK'
