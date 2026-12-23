@@ -199,7 +199,11 @@ def do_task(tag, second=False):
         adb("shell", "input", "swipe", "540", "500", "540", "1700", "700"); time.sleep(1)
     r = dump(tag + "-save-probe"); print("SAVE PROBE", texts(r), flush=True)
     for i in range(3):
-        adb("shell", "input", "tap", "934", "200"); time.sleep(3)
+        r = dump(tag + f"-save-node{i}")
+        sv = [n for n in nodes(r) if (n.get("content-desc") or "") == "Save"]
+        if sv: tap_node(sv[0])
+        else: adb("shell", "input", "tap", "934", "200")
+        time.sleep(3)
         r = dump(tag + f"-save-try{i}"); print("SAVE TRY", texts(r)[:15], flush=True)
         if not exact_nodes(r, "Add Transaction"):
             break
