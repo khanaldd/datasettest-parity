@@ -7,6 +7,7 @@ import os, sys, time, re
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from nc_common import nc_client, enable_app, dav, hrefs
+from teamB_common import kashcal_setup
 
 PORT, PKG = 12505, "org.onekash.kashcal"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -50,7 +51,12 @@ def get():
                     e[f] = m.group(1).strip() if m else None
                 events.append(e)
         out[name] = events
-    return out
+    print("kashcal292 raw", out, flush=True)
+    cal2 = out.get(CALS[1]) or []
+    if not cal2:
+        return {"SUMMARY": None}
+    summ = cal2[0].get("SUMMARY")
+    return {"SUMMARY": f"{summ} (in cal2)"}
 
 def choose_calendar(tag, name):
     if try_tap([], ["Calendar"], tag + "-cal-open"):
@@ -103,7 +109,7 @@ def do_task(tag, second=False):
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
-    setup_server_login(tag, APP_URL + "/remote.php/dav")
+    kashcal_setup(tag, APP_URL + "/remote.php/dav")
     time.sleep(6); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
