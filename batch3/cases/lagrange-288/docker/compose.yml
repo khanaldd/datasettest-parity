@@ -1,0 +1,25 @@
+# batch3 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
+services:
+  bookorbit:
+    image: ghcr.io/bookorbit/bookorbit:3.3.0
+    ports: ["127.0.0.1:12306:3000"]
+    environment:
+      APP_URL: http://10.0.2.2:12306
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: bookorbit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-parity-madeup-pass-123}
+      POSTGRES_DB: bookorbit
+      JWT_SECRET: ${JWT_SECRET:-parity-madeup-jwt-secret-123}
+      SETUP_BOOTSTRAP_TOKEN: ${SETUP_BOOTSTRAP_TOKEN:-parity-madeup-bootstrap-123}
+      LIBRARY_BROWSE_ROOT: /books
+    volumes: ["./books:/books:ro", "./data:/data"]
+    depends_on: [postgres]
+    restart: "no"
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg18
+    environment:
+      POSTGRES_USER: bookorbit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-parity-madeup-pass-123}
+      POSTGRES_DB: bookorbit
+    volumes: ["./pgdata:/var/lib/postgresql/data"]
+    restart: "no"

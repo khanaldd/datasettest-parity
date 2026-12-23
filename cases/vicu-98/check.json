@@ -1,0 +1,9 @@
+{
+  "endpoint": "GET /api/v1/tasks/{id} (UNVERIFIED exact shape)",
+  "field": "due_date",
+  "right": "tomorrow 13:05 local time",
+  "wrong": "due_date null/midnight/date-only (time cleared)",
+  "status": "NOT YET RUN",
+  "verdict": "READY-TO-PROVE",
+  "port": 9406
+}

@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""lagrange-288 prove (LOCAL PREP ONLY, not run, NOT PROVEN). Tier A, 12-14 actions.
+Bug: multipart audiobook progress capped at track-1 share, audioAssetId stays
+track 1. Right: progress >50%, asset track 4 after listening track3->4.
+GATES (pack): BookOrbit API route TBD, multipart grouping, sync timing.
+Seed: generate 4 equal silent MP3 tracks into case docker/books/Parity Test
+Book/, setup/login API discovery (bootstrap token), library scan attempts,
+progress discovery over candidate endpoints (raw JSON printed). If no
+progress field found, get() returns bucket 'unknown' -> verdict NOT_PROVEN,
+never UI-only proof."""
+import os, sys, time, re, json, subprocess
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from api import Client, wait_health
+
+PORT, PKG = 12306, "com.vangeaux.lagrange"
+BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+EMAIL = "parity@example.invalid"
+BOOT = os.environ.get("SETUP_BOOTSTRAP_TOKEN", "parity-madeup-bootstrap-123")
+_c = None
+
+def fixture():
+    here = os.path.dirname(os.path.abspath(__file__))
+    book = os.path.join(here, "..", "cases", "lagrange-288", "docker",
+                        "books", "Parity Test Book")
+    os.makedirs(book, exist_ok=True)
+    for i in range(1, 5):
+        path = os.path.join(book, f"track0{i}.mp3")
+        if os.path.exists(path) and os.path.getsize(path) > 10000:
+            continue
+        # 60s silent MP3 via ffmpeg if present, else minimal repeated frames
+        r = subprocess.run(["ffmpeg", "-y", "-f", "lavfi",
+                            "-i", "anullsrc=r=44100:cl=mono", "-t", "60",
+                            "-metadata", f"title=Track {i}",
+                            "-metadata", "album=Parity Test Book", path],
+                           capture_output=True, text=True)
+        print("ffmpeg track", i, r.returncode, r.stderr[-300:], flush=True)
+        if r.returncode != 0:
+            frame = bytes.fromhex("fffb9064") + b"\x00" * 413  # silent-ish frame
+            open(path, "wb").write(frame * 3000)
+    print("fixture", book, os.listdir(book), flush=True)
+
+def client():
+    global _c
+    if _c:
+        return _c
+    fixture()
+    c = Client(BASE); wait_health(c, "/")
+    # setup/login discovery: print every shape (explore-lock)
+    for path, body in [
+            ("/api/auth/setup", {"email": EMAIL, "username": USER, "password": PASS,
+                                 "bootstrapToken": BOOT, "token": BOOT}),
+            ("/api/setup", {"email": EMAIL, "password": PASS, "token": BOOT}),
+            ("/api/auth/register", {"email": EMAIL, "username": USER, "password": PASS})]:
+        code, d = c.json("POST", path, body)
+        print("setup attempt", path, code, flush=True)
+    tok = None
+    for path, body in [("/api/auth/login", {"email": EMAIL, "password": PASS}),
+                       ("/api/auth/login", {"username": USER, "password": PASS}),
+                       ("/api/login", {"email": EMAIL, "password": PASS})]:
+        code, d = c.json("POST", path, body)
+        if isinstance(d, dict):
+            tok = d.get("accessToken") or d.get("token") or \
+                (d.get("data") or {}).get("accessToken")
+        if tok:
+            break
+    if tok:
+        c.headers["Authorization"] = "Bearer " + tok
+        print("bookorbit token obtained (not printed)", flush=True)
+    else:
+        print("WARNING no token; API discovery continues unauthenticated "
+              "(explore gate)", flush=True)
+    _c = c
+    return c
+
+def discover(c):
+    """Candidate library/book/progress endpoints; return merged JSON text."""
+    texts = []
+    for path in ["/api/libraries", "/api/books", "/api/audiobooks",
+                 "/api/library/books", "/api/users/me/progress",
+                 "/api/progress", "/api/me/progress", "/api/docs"]:
+        code, txt = c.req("GET", path)
+        if code == 200:
+            texts.append((path, txt))
+    for path in ["/api/libraries/scan", "/api/library/scan", "/api/scan"]:
+        c.json("POST", path, {})
+    return texts
+
+def seed():
+    c = client()
+    # reset progress attempts (best-effort, printed)
+    for path in ["/api/progress/reset", "/api/users/me/progress"]:
+        c.json("DELETE", path)
+    time.sleep(2)
+    found = discover(c)
+    print("discover endpoints ok", [p for p, _ in found], flush=True)
+    return get()
+
+def get():
+    c = client()
+    best = {"progress_bucket": "unknown", "asset_track": None}
+    for path, txt in discover(c):
+        if "Parity Test Book" not in txt and "progress" not in txt.lower():
+            continue
+        print("progress candidate", path, txt[:2500], flush=True)
+        pcts = [float(x) for x in re.findall(
+            r'"(?:progressPercent|progress_percent|percent|progress)"\s*:\s*([0-9.]+)', txt)]
+        tracks = [int(x) for x in re.findall(
+            r'"(?:audioAssetId|assetId|trackIndex|track)"\s*:\s*"?(\d+)', txt)]
+        if pcts:
+            pct = max(pcts)
+            if pct <= 1.0:
+                pct *= 100
+            best["progress_bucket"] = "<=30" if pct <= 30 else ">50" if pct > 50 else "30-50"
+            print("progress pct", pct, "tracks", tracks, flush=True)
+        if tracks:
+            best["asset_track"] = max(tracks)
+    return best
+
+def do_task(tag, second=False):
+    tap_any([], ["Library", "Books", "Audiobooks"], tag + "-library")
+    time.sleep(3); r = dump(tag + "-library-open"); print("LIBRARY", texts(r), flush=True)
+    tap_any([], ["Parity Test Book"], tag + "-book")
+    time.sleep(3); dump(tag + "-book-open")
+    tap_any(["play"], ["Play"], tag + "-play")
+    time.sleep(3); dump(tag + "-playing")
+    for track in ["3", "4"]:
+        tap_any([], ["Tracks", "Chapters", "Track list", "Contents"],
+                tag + f"-tracks-{track}")
+        time.sleep(2); r = dump(tag + f"-track-list-{track}")
+        print("TRACKS", texts(r), flush=True)
+        tap_any([], [f"Track {track}", f"track0{track}", track], tag + f"-track{track}")
+        time.sleep(2); dump(tag + f"-track{track}-open")
+        try_tap(["play"], ["Play"], tag + f"-play{track}")
+        time.sleep(3)
+        for i in range(2 if track == "3" else 1):
+            if not try_tap(["forward", "seek"], ["+30", "30s", "Forward", "Seek forward"],
+                           tag + f"-seek{track}-{i}"):
+                print("seek control miss (explore)", flush=True)
+            time.sleep(2); dump(tag + f"-seeked{track}-{i}")
+    dump(tag + "-before-save")  # before pause (progress sync point)
+    tap_any(["pause"], ["Pause"], tag + "-pause")
+    time.sleep(6); dump(tag + "-after-save")  # sync wait
+    back(); time.sleep(2); dump(tag + "-book-after")
+
+def arm(apk, tag, second=False):
+    before = seed(); print(tag, "before", before, flush=True)
+    pkg = install_discover(apk, tag, PKG)
+    launch(pkg, tag)
+    setup_server_login(tag, APP_URL, user=EMAIL)
+    do_task(tag, second=second); time.sleep(5)
+    after = get(); print(tag, "after", after, flush=True)
+    return {"tag": tag, "before": before, "after": after}
+
+if __name__ == "__main__":
+    run_main(arm)

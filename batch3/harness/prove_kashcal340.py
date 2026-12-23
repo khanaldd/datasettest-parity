@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""kashcal-340 prove (LOCAL PREP ONLY, not run, NOT PROVEN). Tier A, 14 actions.
+Bug: email-shaped login -> ORGANIZER written as principal path, invitations
+never emailed. Right: ORGANIZER:mailto:organizer@example.com.
+Seed: NC admin creates user organizer@example.com (+email set), enable
+calendar app attempts, MKCALENDAR parity340, delete prior same-title events.
+Check: CalDAV REPORT/PROPFIND+GET .ics, parse ORGANIZER (normalized)."""
+import os, sys, time, re, base64, urllib.parse, datetime
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from api import Client, wait_health
+
+PORT, PKG = 12307, "org.onekash.kashcal"
+BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+ORG, TITLE = "organizer@example.com", "Parity KashCal 340"
+ATTENDEE = "attendee@example.com"
+_admin = None
+
+def admin():
+    global _admin
+    if _admin:
+        return _admin
+    c = Client(BASE)
+    wait_health(c, "/status.php", want=(200,))
+    c.headers["Authorization"] = "Basic " + base64.b64encode(
+        f"{USER}:{PASS}".encode()).decode()
+    c.headers["OCS-APIRequest"] = "true"
+    _admin = c
+    return c
+
+def user_client():
+    c = Client(BASE)
+    c.headers["Authorization"] = "Basic " + base64.b64encode(
+        f"{ORG}:{PASS}".encode()).decode()
+    return c
+
+def seed():
+    c = admin()
+    # create email-shaped-login user (400 if exists), set email
+    c.json("POST", "/ocs/v1.php/cloud/users?format=json",
+           {"userid": ORG, "password": PASS, "email": ORG}, form=True)
+    c.json("PUT", f"/ocs/v1.php/cloud/users/{urllib.parse.quote(ORG)}?format=json",
+           {"key": "email", "value": ORG}, form=True)
+    # calendar app enable attempts (web arm needs it; CalDAV may work without)
+    for path in ["/ocs/v2.php/apps/appstore/api/v1/apps/calendar?format=json",
+                 "/ocs/v1.php/cloud/apps/calendar?format=json"]:
+        print("enable calendar", c.json("POST", path, {}, form=True)[0], flush=True)
+    u = user_client()
+    cal = f"/remote.php/dav/calendars/{urllib.parse.quote(ORG)}/parity340/"
+    print("mkcalendar", u.req("MKCALENDAR", cal,
+          b'<?xml version="1.0"?><c:mkcalendar xmlns:d="DAV:" '
+          b'xmlns:c="urn:ietf:params:xml:ns:caldav"><d:set><d:prop>'
+          b"<d:displayname>Parity340</d:displayname></d:prop></d:set>"
+          b"</c:mkcalendar>", {"Content-Type": "application/xml"})[0], flush=True)
+    # delete prior events with title
+    for href in event_hrefs(u):
+        code, txt = u.req("GET", href)
+        if TITLE in txt:
+            print("delete prior", href, u.req("DELETE", href)[0], flush=True)
+    return get()
+
+def event_hrefs(u):
+    cal = f"/remote.php/dav/calendars/{urllib.parse.quote(ORG)}/"
+    code, txt = u.req("PROPFIND", cal, headers={"Depth": "1",
+                      "Content-Type": "application/xml"},
+                      body=b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:">'
+                           b"<d:prop><d:displayname/></d:prop></d:propfind>")
+    hrefs = re.findall(r"<d:href>([^<]+\.ics)</d:href>", txt)
+    # also probe parity340 + personal calendars directly
+    for name in ["parity340", "personal"]:
+        code, txt = u.req("PROPFIND", cal + name + "/",
+                          headers={"Depth": "1", "Content-Type": "application/xml"},
+                          body=b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:">'
+                               b"<d:prop><d:getetag/></d:prop></d:propfind>")
+        hrefs += re.findall(r"<d:href>([^<]+\.ics)</d:href>", txt)
+    print("event hrefs", hrefs, flush=True)
+    return sorted(set(hrefs))
+
+def get():
+    u = user_client()
+    for href in event_hrefs(u):
+        code, txt = u.req("GET", href)
+        if TITLE not in txt:
+            continue
+        m = re.search(r"^ORGANIZER[^:]*:(.+)$", txt, re.M)
+        org = m.group(1).strip() if m else None
+        print("ics organizer raw", org, flush=True)
+        if org and "principals/users" in org:
+            org = "mailto:/remote.php/dav/principals/users/organizer@example.com/"
+        return {"organizer": org}
+    return {"organizer": None}
+
+def pick_time(tag, label, typed):
+    tap_any([], [label], tag + "-open"); time.sleep(2)
+    r = dump(tag + "-picker"); print("PICKER", label, texts(r), flush=True)
+    try:
+        set_field(["time"], ["Time"], typed, tag + "-typed")
+    except Exception as e:
+        print("time field miss", e, flush=True)
+        for lab in typed.split(":")[0], typed.split(":")[1][:2]:
+            try_tap([], [lab], tag + "-part")
+    dump(tag + "-before-picker-done")
+    tap_any([], ["Done", "OK", "Set"], tag + "-done")
+    time.sleep(1.5); dump(tag + "-picked")
+
+def do_task(tag, second=False):
+    tap_any(["fab", "add", "create"], ["New event", "Add event", "Create", "+"],
+            tag + "-new-event")
+    time.sleep(2); dump(tag + "-form")
+    set_field(["title", "name"], ["Title", "Event title", "Name"], TITLE, tag + "-title")
+    try: set_field(["location"], ["Location"], "Parity Room", tag + "-location")
+    except Exception as e: print("location miss", e, flush=True)
+    try: set_field(["note", "description"], ["Notes", "Note", "Description"],
+                   "parity note 340", tag + "-note")
+    except Exception as e: print("note miss", e, flush=True)
+    # calendar selector -> Parity340 if present
+    if try_tap([], ["Calendar"], tag + "-calendar-open"):
+        time.sleep(1.5); dump(tag + "-calendars")
+        try_tap([], ["Parity340", "Personal"], tag + "-calendar-pick")
+    tomorrow = datetime.date.today() + datetime.timedelta(days=1)
+    pick_time(tag + "-start", "Start", "10:00")
+    pick_time(tag + "-end", "End", "11:00")
+    print("event date target tomorrow", tomorrow, "(picker date explore-lock)",
+          flush=True)
+    # attendees
+    tap_any([], ["Attendees", "Add attendees", "Invite"], tag + "-attendees")
+    time.sleep(2); dump(tag + "-attendee-form")
+    set_field(["attendee", "email", "search"], ["Attendee", "Email", "Search"],
+              ATTENDEE, tag + "-attendee-email")
+    time.sleep(2); dump(tag + "-attendee-suggest")
+    if not try_tap([], [ATTENDEE, "Add"], tag + "-attendee-add"):
+        adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(1.5)
+        dump(tag + "-attendee-entered")
+    hide_kb(); dump(tag + "-before-save")
+    tap_any(["save", "done"], ["Save", "Done", "Create"], tag + "-save")
+    time.sleep(5); dump(tag + "-after-save")
+    # sync trigger if present
+    try_tap([], ["Sync", "Refresh"], tag + "-sync"); time.sleep(4)
+    dump(tag + "-synced")
+
+def arm(apk, tag, second=False):
+    before = seed(); print(tag, "before", before, flush=True)
+    pkg = install_discover(apk, tag, PKG)
+    launch(pkg, tag)
+    setup_server_login(tag, APP_URL, user=ORG)
+    time.sleep(4); dump(tag + "-synced-setup")
+    do_task(tag, second=second); time.sleep(4)
+    after = get(); print(tag, "after", after, flush=True)
+    return {"tag": tag, "before": before, "after": after}
+
+if __name__ == "__main__":
+    run_main(arm)

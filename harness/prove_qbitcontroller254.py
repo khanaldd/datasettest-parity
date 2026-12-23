@@ -7,11 +7,16 @@ torrentParams.content_layout mirror, both printed at seed).
   wrong {"layout": null, "present": true}  right {"layout": "NoSubfolder", ...}
 Seed via API: RSS processing+auto-download on, category parity-cat, feed
 ParityFeed (unroutable local fixture URL; rule save needs no fetch), delete
-prior parity-rule. qBittorrent 4.6.7 auth: env QBIT_USER/QBIT_PASS, else
-admin/adminadmin, else temp password from `docker logs parity-qbit254`,
-then setPreferences to made-up parity pass so app login is deterministic.
+prior parity-rule. qBittorrent 4.6.7 auth (4.6.1+ dropped admin/adminadmin):
+compose bind-mounts docker/config/qBittorrent.conf seeding admin/<made-up
+default> PBKDF2 hash; fallback parses the random temporary password from
+`docker logs parity-qbit254` ("...temporary password is provided for this
+session: <pw>"), then setPreferences normalizes to QBIT_USER/QBIT_PASS.
+Failed-login ban (default 5) => each candidate tried at most once, temp
+password first; never loop-hammer (explore-51275926036 burned 90 tries
+because the old regex captured the word "is").
 Explore-first: every screen dumped; label/rid/desc fallbacks per step."""
-import os, sys, json, time, re, subprocess, urllib.request, urllib.parse, http.cookiejar
+import os, sys, json, time, re, subprocess, urllib.request, urllib.parse, urllib.error, http.cookiejar
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403  (install/launch/tap_any/set_field/USER/PASS)
 
@@ -21,6 +26,7 @@ PKG = "dev.bartuzen.qbitcontroller"
 CONTAINER = "parity-qbit254"
 QUSER = os.environ.get("QBIT_USER", "admin")
 QPASS = os.environ.get("QBIT_PASS", PASS)  # made-up; set on server at seed
+CONFIG_PASS = "parity-madeup-pass-123"  # made-up; hash seeded in docker/config/qBittorrent.conf (= common.py default)
 _cj = http.cookiejar.CookieJar()
 _op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(_cj))
 
@@ -33,42 +39,73 @@ def api(path, data=None):
     try: return json.loads(body)
     except Exception: return body
 
-def _try_login(user, pw):
+def _try_login(user, pw, label):
+    """True=ok, False=definitive auth failure, None=server not reachable yet.
+    Password itself is never printed."""
     try:
         r = api("/api/v2/auth/login", {"username": user, "password": pw})
-        print("login try", user, r, flush=True)
+        print("login try", label, user, r, flush=True)
         return "Ok" in str(r)
+    except urllib.error.HTTPError as e:
+        print("login try fail", label, user, e, flush=True); return False
     except Exception as e:
-        print("login try fail", user, e, flush=True); return False
+        print("login try conn-fail", label, user, e, flush=True); return None
+
+def _temp_passwords():
+    """Random temp passwords from container log, newest last. Exact 4.6.7
+    line: 'A temporary password is provided for this session: <pw>'.
+    (Old regex r"temporary password[^\\w]*(\\w+)" captured 'is'.)"""
+    try:
+        logs = subprocess.run(["docker", "logs", CONTAINER],
+                              capture_output=True, text=True, timeout=15)
+        text = logs.stdout + logs.stderr
+    except Exception as e:
+        print("docker logs fail", e, flush=True); return []
+    m = re.findall(r"temporary password is provided for this session:\s*(\S+)", text)
+    if not m:
+        m = re.findall(r"temporary password[^:\n]*:\s*(\S+)", text, re.I)
+    print("temp-password candidates in log:", len(m), flush=True)
+    return m
+
+def _normalize():
+    """Set made-up QUSER/QPASS + relax CSRF/host checks, then verify."""
+    api("/api/v2/app/setPreferences", {"json": json.dumps({
+        "web_ui_username": QUSER, "web_ui_password": QPASS,
+        "web_ui_csrf_protection_enabled": False,
+        "web_ui_host_header_validation_enabled": False})})
+    if _try_login(QUSER, QPASS, "verify-normalized") is not True:
+        raise RuntimeError("qBittorrent login worked but setPreferences "
+                           "normalization to made-up QBIT_USER/QBIT_PASS "
+                           "did not verify (see login tries)")
 
 def login():
-    for i in range(30):
-        if _try_login(QUSER, QPASS) or _try_login("admin", "adminadmin"):
-            # Normalize to made-up credentials for the app arm.
-            try:
-                api("/api/v2/app/setPreferences", {"json": json.dumps({
-                    "web_ui_username": QUSER, "web_ui_password": QPASS,
-                    "web_ui_csrf_protection_enabled": False,
-                    "web_ui_host_header_validation_enabled": False})})
-            except Exception as e:
-                print("setPreferences creds fail (explore: check key)", e, flush=True)
-            return
-        # 4.6.1+ temp password is printed in container log.
-        try:
-            logs = subprocess.run(["docker", "logs", CONTAINER],
-                                  capture_output=True, text=True, timeout=15)
-            m = re.findall(r"temporary password[^\w]*(\w+)", logs.stdout + logs.stderr, re.I)
-            print("temp-password candidates in log:", len(m), flush=True)
-            if m and _try_login("admin", m[-1]):
-                api("/api/v2/app/setPreferences", {"json": json.dumps({
-                    "web_ui_username": QUSER, "web_ui_password": QPASS,
-                    "web_ui_csrf_protection_enabled": False,
-                    "web_ui_host_header_validation_enabled": False})})
-                return
-        except Exception as e:
-            print("docker logs fail", e, flush=True)
+    tried = set()  # definitive failures; do not retry (auth-fail ban)
+    for _round in range(30):  # wait for server/log, not for auth retries
+        temps = _temp_passwords()
+        cands = [("admin", pw, "temp-password") for pw in temps[-1:]]
+        cands += [("admin", CONFIG_PASS, "config-seeded"),
+                  (QUSER, QPASS, "env-or-normalized"),
+                  ("admin", QPASS, "admin-env-pass"),
+                  ("admin", "adminadmin", "pre-4.6.1-default")]
+        seen, pending = set(), False
+        for user, pw, label in cands:
+            if (user, pw) in seen or (user, pw) in tried:
+                continue
+            seen.add((user, pw))
+            r = _try_login(user, pw, label)
+            if r is True:
+                _normalize(); return
+            if r is False:
+                tried.add((user, pw))
+            else:
+                pending = True  # conn fail: retry next round
+        if not pending and temps:
+            break  # temp pw existed and every candidate definitively failed
+        if not pending and _round >= 2:
+            break  # server up, no temp pw (config seeded), all failed
         time.sleep(2)
-    raise RuntimeError("qBittorrent login failed (env/default/temp-password all failed)")
+    raise RuntimeError("qBittorrent login failed (config-seeded/temp-password/"
+                       "env/default all failed; see login tries)")
 
 def seed():
     login()

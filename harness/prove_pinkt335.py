@@ -107,16 +107,45 @@ def setup_account(tag):
     r = dump(tag + "-after-setup"); print("AFTER SETUP", texts(r), flush=True)
 
 
+def bounds_of(n):
+    m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds", "") or "")
+    return tuple(map(int, m.groups())) if m else None
+
+
+def print_clickables(name):
+    """Dump + print a CLICKABLES inventory; return (root, clickables).
+    Explore 51275873157 died here with NameError: this helper (and
+    bounds_of) was called but never defined -- setup/login had already
+    succeeded. Inventory includes unlabelled small View/Image nodes,
+    since the add control has no text/desc/rid on the main screen."""
+    r = dump(name)
+    cs = [n for n in nodes(r) if n.get("clickable") == "true"]
+    inv = [(n.get("text"), n.get("content-desc"), n.get("resource-id"),
+            n.get("class"), n.get("bounds"), n.get("clickable"))
+           for n in nodes(r)
+           if n.get("clickable") == "true" or n.get("text")
+           or n.get("content-desc")
+           or any(c in n.get("class", "") for c in ("View", "Image"))]
+    print("CLICKABLES", name, inv, flush=True)
+    return r, cs
+
+
 def _add_form_open(r):
-    """True if dump looks like the add-bookmark form, not Search: an
-    EditText plus a form label (URL/Title/Save/...), or 2+ EditTexts."""
+    """True if dump looks like the add-bookmark form, not Search/login:
+    2+ EditTexts with a form label, or 1 EditText plus Save/Add-bookmark.
+    (Login also has 2 EditTexts, so a bare count is not enough; a
+    search box hint mentioning title/url must not count either.)"""
     es = [n for n in nodes(r) if "EditText" in n.get("class", "")]
     if not es:
         return False
     t = " ".join(((n.get("text") or "") + " " + (n.get("content-desc") or ""))
                  for n in nodes(r)).lower()
-    return len(es) >= 2 or any(k in t for k in
-                               ["url", "title", "description", "tags", "save", "add bookmark"])
+    if "login" in t or "switch to" in t:
+        return False
+    if len(es) >= 2:
+        return any(k in t for k in ["url", "title", "description", "tags",
+                                    "read later", "save", "add bookmark"])
+    return any(k in t for k in ["save", "add bookmark"])
 
 
 def tap_add_bookmark(tag):
@@ -145,14 +174,35 @@ def tap_add_bookmark(tag):
     height = max((bounds_of(n)[3] for n in nodes(r) if bounds_of(n)), default=2400)
     known = {"Search", "Sorting", "Sync bookmarks"}
 
-    def try_tap(node, what):
-        print("tap add", what, node.get("bounds") if node is not None else "", flush=True)
-        tap_node(node); time.sleep(1.5)
+    main_sig = tuple(texts(r))
+
+    def try_tap(node, what, coord=None):
+        # Verified tap: success only if the add form actually opens.
+        # A no-op tap (screen unchanged) must NOT be followed by back()
+        # -- that would leave the main screen (login also has 2
+        # EditTexts and could then false-positive as the add form).
+        if coord is not None:
+            print("tap add", what, coord, flush=True)
+            adb("shell", "input", "tap", str(coord[0]), str(coord[1]))
+        else:
+            print("tap add", what, node.get("bounds") if node is not None else "",
+                  flush=True)
+            tap_node(node)
+        time.sleep(1.5)
         r2 = dump(tag + "-add-candidate")
         print("UI", tag + "-add-candidate", texts(r2), flush=True)
         if _add_form_open(r2):
             return True
+        if tuple(texts(r2)) == main_sig:
+            print("tap add no-op, staying on main screen", what, flush=True)
+            return False
         back(); time.sleep(1)
+        r3 = dump(tag + "-add-back")
+        print("UI", tag + "-add-back", texts(r3), flush=True)
+        if "All Bookmarks" not in " ".join((x[0] or "") for x in texts(r3)):
+            print("WARN not back on main screen, relaunching", flush=True)
+            launch(PKG, tag + "-relaunch"); time.sleep(2)
+            dump(tag + "-add-relaunched")
         return False
 
     def menu_add(r_menu, what):
@@ -164,17 +214,18 @@ def tap_add_bookmark(tag):
                 return True
         return False
 
-    # 1. labelled / rid
+    # 1. labelled / rid (exact label only, verified by the form opening;
+    # substring "Add"/"New" could match unrelated text)
     for lab in ["Add bookmark", "New bookmark", "Create bookmark", "Add", "Create", "New"]:
-        f = find(r, substr=lab)
-        exact = [n for n in f if (n.get("text") or "").strip().lower() == lab.lower()
+        exact = [n for n in nodes(r)
+                 if (n.get("text") or "").strip().lower() == lab.lower()
                  or (n.get("content-desc") or "").strip().lower() == lab.lower()]
-        if exact or f:
-            print("tap add label", lab, flush=True); tap_node((exact or f)[0]); return
+        if exact and try_tap(exact[0], "label " + lab):
+            return
     for rid in ["add", "fab", "create", "new_bookmark"]:
         f = [n for n in cs if rid in (n.get("resource-id") or "").lower()]
-        if f:
-            print("tap add rid", rid, flush=True); tap_node(f[0]); return
+        if f and try_tap(f[0], "rid " + rid):
+            return
 
     def icon_candidates(root, clickables, ymin, ymax):
         """Small unlabelled nodes in a horizontal band, right half only.
@@ -205,9 +256,10 @@ def tap_add_bookmark(tag):
 
     # 2. FAB / bottom-bar unlabelled candidates, FAB (above bar) first
     cands = icon_candidates(r, cs, height * 0.62, height)
+    # FAB band first, larger (FAB-sized) before small icons within a band
     cands.sort(key=lambda n: (0 if bounds_of(n)[3] < height * 0.89 else 1,
-                              (bounds_of(n)[2] - bounds_of(n)[0])
-                              * (bounds_of(n)[3] - bounds_of(n)[1])))
+                              -((bounds_of(n)[2] - bounds_of(n)[0])
+                                * (bounds_of(n)[3] - bounds_of(n)[1]))))
     print("add candidates", [(n.get("content-desc"), n.get("resource-id"),
                               n.get("class"), n.get("bounds")) for n in cands], flush=True)
     for n in cands[:4]:
@@ -225,7 +277,8 @@ def tap_add_bookmark(tag):
         print("UI", tag + "-add-overflow-menu", texts(r2), flush=True)
         if menu_add(r2, "overflow"):
             return
-        back(); time.sleep(1)
+        if tuple(texts(r2)) != main_sig:
+            back(); time.sleep(1)
 
     # 4. unlabelled top-bar icons
     r, cs = print_clickables(tag + "-add-topbar-probe")
@@ -247,20 +300,17 @@ def tap_add_bookmark(tag):
         print("UI", tag + "-add-longpress-menu", texts(r2), flush=True)
         if menu_add(r2, "longpress"):
             return
-        back(); time.sleep(1)
+        if tuple(texts(r2)) != main_sig:
+            back(); time.sleep(1)
         break
 
     # 6. coordinate guesses: FAB, then bottom-bar slots right of Sync
+    # (verified/no-op-safe via try_tap, same as node candidates)
     for fx, fy in [(0.88, 0.84), (0.88, 0.90), (0.55, 0.92),
                    (0.67, 0.92), (0.79, 0.92), (0.91, 0.92)]:
         x, y = int(width * fx), int(height * fy)
-        print("tap add coordinate guess", x, y, flush=True)
-        adb("shell", "input", "tap", str(x), str(y)); time.sleep(1.5)
-        r2 = dump(tag + "-add-coord")
-        print("UI", tag + "-add-coord", texts(r2), flush=True)
-        if _add_form_open(r2):
+        if try_tap(None, "coordinate guess", coord=(x, y)):
             return
-        back(); time.sleep(1)
     raise RuntimeError("no add-bookmark control found; see CLICKABLES dump above ui=" + str(texts(r)))
 
 

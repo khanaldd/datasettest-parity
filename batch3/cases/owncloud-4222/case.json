@@ -1,0 +1,27 @@
+{
+  "case": "owncloud-4222",
+  "tier": "A",
+  "port": 12304,
+  "compose": "batch3/cases/owncloud-4222/docker/compose.yml",
+  "health": "http://127.0.0.1:12304/",
+  "buggy_apk": {
+    "url": "https://github.com/owncloud/android/releases/download/v4.1.1/owncloud_4.1.1-original-release.apk",
+    "size_bytes": 14105451,
+    "version": "4.1.1"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/owncloud/android/releases/download/v4.2.0/owncloud_4.2.0-original-release.apk",
+    "size_bytes": 14002612,
+    "version": "4.2.0"
+  },
+  "app_script": "batch3/harness/prove_owncloud4222.py",
+  "web_script": "batch3/harness/website_owncloud4222.py",
+  "wrong": {
+    "copy_present": false,
+    "copy_path": "Archive 4222/parity-notes-copy"
+  },
+  "right": {
+    "copy_present": true,
+    "copy_path": "Archive 4222/parity-notes-copy"
+  }
+}

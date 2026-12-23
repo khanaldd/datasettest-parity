@@ -11,6 +11,11 @@ fallbacks. Full mode: buggy x3, fixed x3, second-route x1 (buggy via
 long-press torrent menu instead of opening the torrent first).
 Seed/check per pack: synthetic paused torrent "Parity Tracker 78", no trackers;
 check torrent-get trackers[].announce. Made-up data only, no auth.
+Explore 51275853650 verified: setup/list/detail reached; details is a
+PagerTabStrip (Info centred, Files next at right edge). Tab advance is
+state-checked (tap next title, else content swipe; recover from
+list/launcher by reopening; never blind back() -- back from the list
+exits to the launcher). Add-tracker dialog still unverified.
 """
 import os, sys, json, time, base64, urllib.request, urllib.error
 sys.path.insert(0, os.path.dirname(__file__))
@@ -267,6 +272,47 @@ def setup_server(tag):
     r = ensure_torrent_list(tag + "-after-setup")
     print("AFTER SETUP texts:", " ".join((x[0] or "") for x in texts(r)), flush=True)
 
+def screen_state(r):
+    """Classify a dump: details / list / launcher / menu / other.
+
+    Explore 51275853650: details0 was 'Torrent details' with a
+    PagerTabStrip (current tab 'Info' centred [504,286][577,343], next
+    tab 'Files' clipped at the right edge). The old loop then swiped at
+    y=400 (tab strip) plus a vertical page scroll, landed back on the
+    torrent LIST (details1), opened the list overflow (only 'Open
+    torrent'), and its blind back() to close that menu exited the app
+    to the launcher (details2); the remaining iterations swiped on the
+    launcher/app drawer. So: classify every dump, act only in the
+    state the action belongs to, never back() blindly, and recover
+    from list/launcher by reopening the torrent instead of swiping on.
+    """
+    labels = {(n.get("text") or "").strip() for n in nodes(r)}
+    rids = " ".join(n.get("resource-id", "") for n in nodes(r))
+    if "nexuslauncher" in rids:
+        return "launcher"
+    if "Torrent details" in labels:
+        return "details"
+    if "server_name" in rids and "Parity Tracker 78" in labels:
+        return "list"
+    if labels and labels <= {"Open torrent"}:
+        return "menu"
+    return "other"
+
+def reopen_torrent(tag, why):
+    """Recover to the details screen from list/launcher/other."""
+    print(f"open_trackers: recovering from {why}", flush=True)
+    r = dump_all(tag + "-recover-probe")
+    if screen_state(r) == "launcher":
+        adb("shell", "monkey", "-p", PKG, "-c",
+            "android.intent.category.LAUNCHER", "1"); time.sleep(4)
+    r = ensure_torrent_list(tag + "-recover")
+    torrent = find(r, substr="Parity Tracker 78") or find(r, substr="Parity Tracker")
+    tap_node(torrent[0]); time.sleep(2)
+    r = dump_all(tag + "-recover-details")
+    if screen_state(r) != "details":
+        raise RuntimeError(f"reopen torrent landed on {screen_state(r)} ui={texts(r)}")
+    return r
+
 def open_trackers(tag, second=False):
     r = ensure_torrent_list(tag)
     torrent = find(r, substr="Parity Tracker 78") or find(r, substr="Parity Tracker")
@@ -277,29 +323,65 @@ def open_trackers(tag, second=False):
             tap_any(["tracker"], ["Trackers", "Edit trackers", "Properties", "Details"], tag + "-menu-trackers")
         except Exception as e:
             print("second-route menu has no trackers entry, opening torrent instead:", e, flush=True)
-            back(); tap_node(torrent[0]); time.sleep(2)
+            # Close the menu only if it is still up, then re-find the
+            # torrent on a fresh list dump (old node may be stale, and
+            # back() on the list itself exits the app).
+            r = dump_all(tag + "-longpress-close-probe")
+            if screen_state(r) in ("menu", "other"):
+                back(); time.sleep(1)
+            r = reopen_torrent(tag, "second-route menu")
     else:
         tap_node(torrent[0]); time.sleep(2)
-    # Torrent details: find Trackers tab/section (swipe tabs, scroll, overflow)
-    for i in range(5):
+    # Torrent details tabs (Info -> Files -> ... -> Trackers): advance
+    # ONE tab per iteration and re-classify. First try tapping the
+    # next-tab title at the right edge of the PagerTabStrip (Files in
+    # details0); if that does not move, swipe the pager content well
+    # below the tab strip. No vertical scroll, no overflow, no back().
+    seen_tabs = []
+    recoveries = 0
+    last_tabs, last_action, swipe_bad = None, None, False
+    for i in range(12):
         r = dump_all(tag + f"-details{i}")
-        hit = [n for n in find(r, substr="Trackers") if n.get("text", "").strip().lower() == "trackers"] \
-            or find(r, rid="tracker")
-        # rid hit may be the add button already; prefer a visible Trackers label
-        label_hit = [n for n in find(r, substr="Trackers") if "tracker" in n.get("text", "").lower()]
-        if label_hit:
+        state = screen_state(r)
+        label_hit = [n for n in find(r, substr="Trackers")
+                     if "tracker" in n.get("text", "").lower()]
+        if state == "details" and label_hit:
             tap_node(label_hit[0]); time.sleep(2); dump_all(tag + "-trackers-tab"); return
-        if i == 1:  # overflow menu may hold Trackers/Properties
-            try:
-                tap_desc("More options", tag + "-overflow", timeout=5); time.sleep(1)
-                r = dump_all(tag + "-overflow-menu")
-                tap_any(["tracker"], ["Trackers", "Properties", "Details"], tag + "-overflow-trackers")
-                time.sleep(2); dump_all(tag + "-trackers-tab"); return
-            except Exception as e:
-                print("overflow fallback skipped:", e, flush=True); back()
-        adb("shell", "input", "swipe", "900", "400", "200", "400", "300"); time.sleep(1)  # tab strip
-        adb("shell", "input", "swipe", "540", "1500", "540", "700", "300"); time.sleep(1)  # page scroll
-    raise RuntimeError(f"Trackers tab not found ui={texts(r)}")
+        if state != "details":
+            if last_action == "swipe":
+                swipe_bad = True  # swipe left details; tap titles only now
+            recoveries += 1
+            if recoveries > 2:
+                raise RuntimeError(f"kept leaving details (state={state}, "
+                                   f"tabs seen={seen_tabs}) ui={texts(r)}")
+            r = reopen_torrent(tag, f"state={state} at details{i}")
+            last_tabs, last_action = None, None
+            continue
+        tabs = tuple((n.get("text") or "").strip() for n in nodes(r)
+                     if (n.get("text") or "").strip() in
+                     ("Info", "Files", "Peers", "Trackers", "General", "Options"))
+        print(f"open_trackers details{i} tabs visible={tabs}", flush=True)
+        seen_tabs += [t for t in tabs if t not in seen_tabs]
+        # Next-tab title sits at the right edge (centre x > 900 in
+        # details0); the centred title is the current tab, do not tap it.
+        # Prefer tapping it; swipe only if a tap left the titles
+        # unchanged (title not clickable) and a swipe has not already
+        # thrown us out of details once.
+        nxt = [n for n in nodes(r) if (n.get("text") or "").strip() in tabs
+               and center(n)[0] > 900]
+        if nxt and not (tabs == last_tabs and last_action == "tap" and not swipe_bad):
+            print("open_trackers: tapping next-tab title",
+                  (nxt[0].get("text") or "").strip(), nxt[0].get("bounds"), flush=True)
+            tap_node(nxt[0]); time.sleep(2); last_action = "tap"
+        elif not swipe_bad:
+            print("open_trackers: swiping pager left (content area)", flush=True)
+            adb("shell", "input", "swipe", "850", "1200", "250", "1200", "300")
+            time.sleep(2); last_action = "swipe"
+        else:
+            raise RuntimeError(f"cannot advance tabs {tabs} (tap stuck, "
+                               f"swipe leaves details) ui={texts(r)}")
+        last_tabs = tabs
+    raise RuntimeError(f"Trackers tab not found (tabs seen={seen_tabs}) ui={texts(r)}")
 
 def do_task(tag, second=False):
     open_trackers(tag, second=second)
@@ -320,8 +402,15 @@ def do_task(tag, second=False):
     type_into(es[0], TRACKER, tag + "-tracker-url")  # dump shows any auto-prepend
     dump_all(tag + "-before-add")
     tap_any(["ok", "add", "save", "done"], ["Add", "OK", "Save", "Done"], tag + "-confirm-add")
-    time.sleep(3); dump_all(tag + "-after-add")
-    back(); time.sleep(1); back(); time.sleep(1); dump_all(tag + "-back-list")
+    time.sleep(3); r = dump_all(tag + "-after-add")
+    # Back towards the list, but never from the list itself: back()
+    # there exits to the launcher (explore 51275853650). At most two
+    # backs (trackers tab -> details -> list), each state-checked.
+    for _ in range(2):
+        if screen_state(r) == "list":
+            break
+        back(); time.sleep(1); r = dump_all(tag + "-back-list")
+    print("do_task end state:", screen_state(r), flush=True)
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)

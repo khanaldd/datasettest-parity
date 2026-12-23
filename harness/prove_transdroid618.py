@@ -182,7 +182,37 @@ def type_into(labels, value, tag, rids=()):
                 print("field label", lab, "->", target.get("resource-id"),
                       target.get("bounds"), flush=True); break
     if target is None:
-        raise RuntimeError(f"no field {tag} labels={labels} rids={rids} ui={texts(r)}")
+        # Preference-row style settings: no EditText until the labelled
+        # row is tapped and a dialog opens. Tap the row, then type into
+        # the dialog's EditText and confirm with OK if present.
+        row = None
+        for lab in labels:
+            hit = [n for n in nodes(r)
+                   if (n.get("text") or "").strip().lower() == lab.lower()]
+            if hit:
+                row = hit[0]; print("field pref-row", lab, flush=True); break
+        if row is None:
+            raise RuntimeError(f"no field {tag} labels={labels} rids={rids} ui={texts(r)}")
+        tap_node(row); time.sleep(1.5)
+        r = show(tag + "-dialog")
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        if not edits:
+            raise RuntimeError(f"no EditText in dialog {tag} ui={texts(r)}")
+        target = edits[0]
+        tap_node(target); time.sleep(0.8)
+        adb("shell", "input", "keyevent", "KEYCODE_CTRL_A"); time.sleep(0.3)
+        for _ in range(20): adb("shell", "input", "keyevent", "KEYCODE_DEL")
+        adb("shell", f"input text {shlex.quote(str(value))}"); time.sleep(0.8)
+        show(tag + "-dialog-filled")
+        back()  # hide keyboard so the dialog buttons are reachable
+        time.sleep(0.8)
+        r = show(tag + "-dialog-buttons")
+        ok = [n for n in nodes(r)
+              if (n.get("text") or "").strip() in ("OK", "Ok", "Save", "Add", "Done")]
+        if ok:
+            tap_node(ok[0]); time.sleep(1.2)
+        show(tag + "-after")
+        return
     tap_node(target); time.sleep(0.8)
     adb("shell", "input", "keyevent", "KEYCODE_CTRL_A"); time.sleep(0.3)
     for _ in range(20): adb("shell", "input", "keyevent", "KEYCODE_DEL")
@@ -201,24 +231,80 @@ def launch(tag):
     if find(r, rid="permission_deny_button"):
         tap_rid("permission_deny_button", tag + "-deny-notif"); time.sleep(2); show(tag + "-after-deny")
 
+def _tap_exact(r, labels, rids=(), descs=()):
+    """Tap only an exact text/content-desc (or rid) match on this dump.
+    Returns True if tapped. Exact-only avoids substring traps such as
+    "Add" matching a title or descriptive sentence."""
+    for rid in rids:
+        f = find(r, rid=rid)
+        if f:
+            print("tap_exact rid", rid, f[0].get("bounds"), flush=True)
+            tap_node(f[0]); return True
+    for lab in labels:
+        hit = [n for n in nodes(r)
+               if (n.get("text") or "").strip().lower() == lab.lower()
+               or (n.get("content-desc") or "").strip().lower() == lab.lower()]
+        if hit:
+            print("tap_exact", lab, hit[0].get("bounds"), flush=True)
+            tap_node(hit[0]); return True
+    for d in descs:
+        hit = [n for n in nodes(r)
+               if (n.get("content-desc") or "").strip().lower() == d.lower()]
+        if hit:
+            print("tap_exact desc", d, hit[0].get("bounds"), flush=True)
+            tap_node(hit[0]); return True
+    return False
+
+
 def setup_server(tag):
     r = show(tag + "-setup0")
-    if not [n for n in nodes(r) if "EditText" in n.get("class", "")]:
-        # Welcome / empty server list: look for add-server entry points,
-        # else overflow menu -> Settings -> Servers -> Add.
-        try:
-            tap_any(["Add server", "Add a server", "Add", "+"], tag + "-add-server",
-                    rids=["fab", "add_server", "add"], descs=["Add server", "Add", "More options"])
-        except RuntimeError:
-            tap_any([], tag + "-overflow", descs=["More options"])
-            time.sleep(1.5); show(tag + "-menu")
-            tap_any(["Settings"], tag + "-settings")
-            time.sleep(2); show(tag + "-settings-screen")
-            tap_any(["Servers", "Server"], tag + "-servers")
-            time.sleep(2); show(tag + "-servers-screen")
-            tap_any(["Add server", "Add", "+"], tag + "-add-server2",
-                    rids=["fab", "add"], descs=["Add server", "Add"])
-        time.sleep(2); r = show(tag + "-setup1")
+    # Explore 51275845186: first launch shows ONLY HELP / SETTINGS
+    # action-bar buttons + the nosettings_text blurb -- there is no
+    # Add-server button and no "More options" overflow on this screen,
+    # so the old add/overflow taps could never work. Entry point is
+    # SETTINGS (rid action_settings). Walk screen by screen from
+    # there (each dumped) until a form / preference rows appear:
+    # Add server wherever it shows up, else Servers, else Settings.
+    # Categories in priority order; a category that leaves the screen
+    # unchanged (e.g. tapping a "Settings" title) is not retried on
+    # that same screen, so the walk cannot loop on a dead label.
+    # Servers before Settings: on the settings screen itself the
+    # "Settings" title would otherwise be tapped before the Servers row.
+    categories = [
+        ("add", ["Add server", "Add a server", "Add", "+"],
+         ["add_server", "fab"], ["Add server", "Add"]),
+        ("servers", ["Servers", "Server settings", "Manage servers",
+                     "Server"], [], ["Servers"]),
+        ("settings", ["SETTINGS", "Settings"], ["action_settings"], []),
+        ("overflow", [], [], ["More options"]),
+    ]
+    tried = {}
+    for step in range(8):
+        if [n for n in nodes(r) if "EditText" in n.get("class", "")]:
+            break
+        # Preference-row form (Name/Host/Port rows, no EditText yet):
+        # type_into() opens each row's dialog, so stop walking here.
+        t = " ".join([(x[0] or "") for x in texts(r)])
+        if all(s in t for s in ("Name", "Host", "Port")):
+            print("setup: preference-row form detected", flush=True)
+            break
+        sig = tuple(texts(r))
+        done = tried.setdefault(sig, set())
+        moved = False
+        for name, labels, rids, descs in categories:
+            if name in done:
+                continue
+            if _tap_exact(r, labels, rids=rids, descs=descs):
+                done.add(name); moved = True
+                print(f"setup step {step}: tapped {name}", flush=True)
+                time.sleep(2); r = show(f"{tag}-setup-step{step}-{name}")
+                break
+        if not moved:
+            raise RuntimeError(f"setup: no route to add-server form at step "
+                               f"{step} ui={texts(r)}")
+    else:
+        raise RuntimeError(f"setup: add-server form never appeared ui={texts(r)}")
+    r = show(tag + "-setup1")
     # Server-type selector if present (spinner row showing a client name).
     t = " ".join([(x[0] or "") for x in texts(r)])
     if "qBittorrent" not in t and any(s in t for s in ("Transmission", "Deluge", "rTorrent", "Server type", "Type")):
@@ -232,9 +318,15 @@ def setup_server(tag):
     type_into(["Port"], str(PORT), tag + "-port", rids=["port"])
     type_into(["Username", "User"], USER, tag + "-user", rids=["username", "user"])
     type_into(["Password"], PASS, tag + "-pass", rids=["password"])
-    back(); show(tag + "-setup-filled")
-    tap_any(["Save", "Add", "Done", "OK"], tag + "-save-server",
-            rids=["save", "done", "fab"], descs=["Save", "Done"])
+    back(); r = show(tag + "-setup-filled")
+    # Exact save tap only ("Add" substring would hit an "Add server"
+    # title). Preference-row forms save per-field and may have no
+    # save button at all: then back out to the server list instead.
+    if not _tap_exact(r, ["Save", "Add", "Done", "OK"],
+                      rids=["save", "done"], descs=["Save", "Done"]):
+        print("setup: no save button (preference form?), backing out",
+              flush=True)
+        back()
     time.sleep(5); r = show(tag + "-after-setup")
     t = " ".join([(x[0] or "") for x in texts(r)])
     if any(s in t for s in ("Connection error", "Failed to connect", "Unable to connect", "Error connecting")):

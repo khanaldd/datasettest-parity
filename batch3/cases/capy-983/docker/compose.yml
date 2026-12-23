@@ -1,0 +1,25 @@
+# batch3 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
+services:
+  miniflux:
+    image: miniflux/miniflux:2.2.6
+    environment:
+      DATABASE_URL: "postgres://miniflux:${POSTGRES_PASSWORD:-parity-madeup-pass-123}@db/miniflux?sslmode=disable"
+      RUN_MIGRATIONS: "1"
+      CREATE_ADMIN: "1"
+      ADMIN_USERNAME: parity
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-parity-madeup-pass-123}
+    ports: ["127.0.0.1:12305:8080"]
+    depends_on: [db]
+    restart: "no"
+  db:
+    image: postgres:16.4-alpine
+    environment:
+      POSTGRES_USER: miniflux
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-parity-madeup-pass-123}
+      POSTGRES_DB: miniflux
+    volumes: ["./db-data:/var/lib/postgresql/data"]
+    restart: "no"
+  feed-fixture:
+    image: nginx:1.27.3-alpine
+    volumes: ["./feed:/usr/share/nginx/html:ro"]
+    restart: "no"

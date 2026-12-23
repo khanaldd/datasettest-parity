@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""waterfly-795 prove (LOCAL PREP ONLY, not run, NOT PROVEN). Tier A, 18 actions.
+Bug: switching source to non-default asset empties budget picker; saved
+budget_name=null. Fixed 1.3.0 + web save budget 'Parity Monthly Food'.
+Anti-workaround: never select budget before switching source, never switch back.
+Seed: register first user (CSRF form), PAT via Passport endpoint variants
+(explore-lock), API seed accounts/category/budget+limit/tag, delete prior
+'Parity D795 weekly shop' transactions each arm. Token kept in memory only."""
+import os, sys, time, re, datetime
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from api import Client, wait_health
+
+PORT, PKG = 12300, "com.dreautall.waterflyiii"
+BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+EMAIL = "parity@example.invalid"
+_c, _token = None, None
+
+def csrf(html):
+    m = re.search(r'name="_token"[^>]*value="([^"]+)"', html) or \
+        re.search(r'csrf-token" content="([^"]+)"', html)
+    return m.group(1) if m else ""
+
+def auth_client():
+    global _c, _token
+    if _token:
+        return _c
+    c = Client(BASE); wait_health(c, "/")
+    code, html = c.req("GET", "/register")
+    if code == 200 and "_token" in html:
+        c.req("POST", "/register", {"_token": csrf(html), "name": USER,
+              "email": EMAIL, "password": PASS, "password_confirmation": PASS}, form=True)
+    code, html = c.req("GET", "/login")
+    c.req("POST", "/login", {"_token": csrf(html), "email": EMAIL, "password": PASS},
+          form=True)
+    code, html = c.req("GET", "/profile")
+    tok = csrf(html)
+    for path, body in [("/oauth/personal-access-tokens", {"name": "parity", "scopes": []}),
+                       ("/api/v1/oauth/personal-access-tokens", {"name": "parity"})]:
+        code, d = c.json("POST", path, body,
+                         {"X-CSRF-TOKEN": tok, "Accept": "application/json"})
+        if isinstance(d, dict):
+            _token = d.get("accessToken") or d.get("access_token") or d.get("token")
+        if _token:
+            break
+    if not _token:
+        raise RuntimeError("PAT creation failed (explore-lock: profile/OAuth DOM); "
+                           "seed gate, do not prove via UI only")
+    print("PAT obtained (value not printed)", flush=True)
+    _c = Client(BASE); _c.headers["Authorization"] = "Bearer " + _token
+    _c.headers["Accept"] = "application/json"
+    return _c
+
+def ensure(c, path, key, payload, list_key="name"):
+    code, d = c.json("GET", path)
+    rows = (d.get("data") or []) if isinstance(d, dict) else []
+    for r in rows:
+        if (r.get("attributes") or {}).get(list_key) == payload[list_key]:
+            return r["id"]
+    code, d = c.json("POST", path, payload)
+    print("ensure", path, payload[list_key], code, flush=True)
+    return ((d.get("data") or {}).get("id")) if isinstance(d, dict) else None
+
+def seed():
+    c = auth_client()
+    first = datetime.date.today().replace(day=1).isoformat()
+    last = (datetime.date.today().replace(day=28) + datetime.timedelta(days=4)) \
+        .replace(day=1) - datetime.timedelta(days=1)
+    ensure(c, "/api/v1/accounts", "name",
+           {"name": "Parity Default Checking", "type": "asset",
+            "account_role": "defaultAsset", "currency_code": "USD",
+            "opening_balance": "1000", "opening_balance_date": first})
+    ensure(c, "/api/v1/accounts", "name",
+           {"name": "Parity Cash Wallet", "type": "asset",
+            "account_role": "cashWalletAsset", "currency_code": "USD",
+            "opening_balance": "500", "opening_balance_date": first})
+    ensure(c, "/api/v1/accounts", "name",
+           {"name": "Parity Groceries Store", "type": "expense"})
+    ensure(c, "/api/v1/categories", "name", {"name": "Parity Food"})
+    bid = ensure(c, "/api/v1/budgets", "name", {"name": "Parity Monthly Food"})
+    if bid:
+        c.json("POST", f"/api/v1/budgets/{bid}/limits",
+               {"start": first, "end": last.isoformat(), "amount": "400",
+                "currency_code": "USD"})
+    ensure(c, "/api/v1/tags", "tag", {"tag": "parity-d-795"}, list_key="tag")
+    # reset: delete matching transactions
+    code, d = c.json("GET", "/api/v1/transactions?limit=100")
+    for r in (d.get("data") or []) if isinstance(d, dict) else []:
+        splits = (r.get("attributes") or {}).get("transactions") or []
+        if any(s.get("description") == "Parity D795 weekly shop" for s in splits):
+            c.json("DELETE", f"/api/v1/transactions/{r['id']}")
+    return get()
+
+def get():
+    c = auth_client()
+    code, d = c.json("GET", "/api/v1/transactions?limit=100")
+    for r in (d.get("data") or []) if isinstance(d, dict) else []:
+        for s in (r.get("attributes") or {}).get("transactions") or []:
+            if s.get("description") == "Parity D795 weekly shop":
+                print("split raw", {k: s.get(k) for k in
+                      ("amount", "source_name", "destination_name", "category_name",
+                       "budget_id", "budget_name", "tags", "type")}, flush=True)
+                return {"budget_name": s.get("budget_name"),
+                        "amount": f"{float(s.get('amount') or 0):.2f}",
+                        "source_name": s.get("source_name"),
+                        "destination_name": s.get("destination_name"),
+                        "category_name": s.get("category_name")}
+    return {"budget_name": None, "amount": None, "source_name": None,
+            "destination_name": None, "category_name": None}
+
+def pick(tag, field_labels, value):
+    tap_any([], field_labels, tag + "-open"); time.sleep(2)
+    r = dump(tag + "-picker"); print("PICKER", field_labels, texts(r), flush=True)
+    tap_any([], [value], tag + "-value"); time.sleep(1.5); dump(tag + "-picked")
+
+def do_task(tag, second=False):
+    tap_any(["fab", "add"], ["Add transaction", "New transaction", "Add", "+"],
+            tag + "-add")
+    time.sleep(2); dump(tag + "-form")
+    set_field(["description", "name"], ["Description", "Name"],
+              "Parity D795 weekly shop", tag + "-desc")
+    set_field(["amount"], ["Amount"], "42.50", tag + "-amount")
+    # source switch FIRST (bug trigger), budget after
+    if second:  # alt route: destination/category before source switch
+        pick(tag + "-dest", ["Destination", "To", "Expense account"],
+             "Parity Groceries Store")
+        pick(tag + "-cat", ["Category"], "Parity Food")
+    pick(tag + "-source", ["Source", "From", "Source account"], "Parity Cash Wallet")
+    if not second:
+        pick(tag + "-dest", ["Destination", "To", "Expense account"],
+             "Parity Groceries Store")
+        pick(tag + "-cat", ["Category"], "Parity Food")
+    # budget picker: buggy = empty/missing (record, leave unset, still save)
+    r = dump(tag + "-budget-probe"); print("BUDGET PROBE", texts(r), flush=True)
+    if find(r, substr="Budget"):
+        try:
+            pick(tag + "-budget", ["Budget"], "Parity Monthly Food")
+        except Exception as e:
+            print("budget pick failed (buggy expected)", e, flush=True)
+            back(); dump(tag + "-budget-empty")
+    else:
+        print("budget field absent (buggy expected)", flush=True)
+    for rids, labels, val, name in [(["tag"], ["Tags", "Tag"], "parity-d-795", "tag"),
+                                    (["note"], ["Notes", "Note"], "family d screening", "note")]:
+        try: set_field(rids, labels, val, tag + "-" + name)
+        except Exception as e: print(name, "miss", e, flush=True)
+    hide_kb(); dump(tag + "-before-save")
+    tap_any(["save", "done"], ["Save", "Submit", "Done"], tag + "-save")
+    time.sleep(4); dump(tag + "-after-save")
+
+def arm(apk, tag, second=False):
+    before = seed(); print(tag, "before", before, flush=True)
+    pkg = install_discover(apk, tag, PKG)
+    launch(pkg, tag)
+    setup_server_login(tag, APP_URL, user=EMAIL,
+                       extra_fields=[(["token", "pat"], ["Personal access token", "Token"],
+                                      _token or "", "pat")])
+    do_task(tag, second=second); time.sleep(3)
+    after = get(); print(tag, "after", after, flush=True)
+    return {"tag": tag, "before": before, "after": after}
+
+if __name__ == "__main__":
+    run_main(arm)

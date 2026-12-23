@@ -1,0 +1,29 @@
+{
+  "case": "grocy-731",
+  "tier": "A",
+  "port": 12303,
+  "compose": "batch3/cases/grocy-731/docker/compose.yml",
+  "health": "http://127.0.0.1:12303/",
+  "buggy_apk": {
+    "url": "https://github.com/patzly/grocy-android/releases/download/v3.2.1/Grocy-Android-v3.2.1.apk",
+    "size_bytes": 19042706,
+    "version": "3.2.1"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/patzly/grocy-android/releases/download/v3.3.0/Grocy-Android-v3.3.0.apk",
+    "size_bytes": 19315553,
+    "version": "3.3.0"
+  },
+  "app_script": "batch3/harness/prove_grocy731.py",
+  "web_script": "batch3/harness/website_grocy731.py",
+  "wrong": {
+    "product": "Parity Oats 731",
+    "amount": 2,
+    "shopping_list": "Default"
+  },
+  "right": {
+    "product": "Parity Oats 731",
+    "amount": 2,
+    "shopping_list": "Weekend"
+  }
+}

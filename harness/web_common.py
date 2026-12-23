@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shared website-arm helpers for batch2 (LOCAL PREP ONLY, not run).
+"""Shared website-arm helpers for batch3 (LOCAL PREP ONLY, not run).
 Explore-first: DOM controls + screenshot dumped at every step so actual
 labels/ids are visible before a full run is trusted. Made-up accounts only."""
 import json, os

@@ -1,0 +1,1 @@
+KashCal-2026.08.17-release.apk 11949352B https://github.com/KashCal/KashCal/releases/download/v2026.08.17/KashCal-2026.08.17-release.apk (official GitHub release v2026.08.17, published 2026-08-17; NOT downloaded; prove gate verify x86_64 native libs/universal + signer SHA-256 continuity)

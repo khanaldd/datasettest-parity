@@ -1,0 +1,11 @@
+Download URL: https://github.com/jocmp/capyreader/releases/download/2025.03.1117/app-free-release.apk
+Release page: https://github.com/jocmp/capyreader/releases/tag/2025.03.1117
+Package: com.capyreader.app (verify at download)
+Version name: 2025.03.1117
+Size: 8864928 bytes (GitHub release asset metadata)
+Signer: unknown; verify at download, fresh install only
+SHA-256: pending-download
+ABI: single universal asset; verify x86_64/native libs at download
+Cleartext: verified source network_security_config cleartextTrafficPermitted=true
+
+Resolution 2026-12-22: universal APK (no ABI splits), x86_64 expected, verify ABI+signer+versionCode at download; cleartext pack-verified, re-confirm in APK. NOT downloaded.

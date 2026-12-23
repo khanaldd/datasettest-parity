@@ -1,0 +1,16 @@
+# batch3 local prep only - NOT run, NOT PROVEN. Port remapped; made-up env defaults.
+# Draft only — NOT run. Audit: linuxserver tags are normally v<version>-lsNNN (existing dataset: v4.0.2-ls209);
+# plain :3.3.2 existence unverified and image deprecated 2026-12 — verify exact pinned tag before pull, do not float.
+services:
+  grocy:
+    image: lscr.io/linuxserver/grocy:v4.0.0-ls205  # resolution 2026-12-22 exact pin, see ../bug.md; NOT run
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+    ports:
+      - "127.0.0.1:12303:80"
+    volumes:
+      - ./config:/config
+    restart: "no"
+# Made-up account (create in web UI / seed): user parity, parity@example.invalid, password from env GROCY_PASSWORD (never commit a real one).

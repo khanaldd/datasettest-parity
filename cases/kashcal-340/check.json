@@ -1,0 +1,1 @@
+{"endpoint": "CalDAV GET event .ics from calendar collection", "field": "ORGANIZER", "right": "ORGANIZER:mailto:organizer@example.com", "wrong": "ORGANIZER with principal path (/remote.php/dav/principals/users/organizer@example.com/) as mailto", "status": "NOT YET RUN", "verdict": "READY-A", "port": 9860}

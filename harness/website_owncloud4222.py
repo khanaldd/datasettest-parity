@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""owncloud-4222 website arm (LOCAL PREP ONLY): ownCloud web Files, copy
+parity-notes same folder (keep both), rename, move to Archive 4222.
+Explore: seed+login+DOM only."""
+import os, sys
+sys.path.insert(0, os.path.dirname(__file__))
+from prove_owncloud4222 import seed, get, BASE
+from common import USER, PASS
+from web_common import *  # noqa: F401,F403
+from playwright.sync_api import sync_playwright
+
+before = seed(); print("website before", before, flush=True)
+with sync_playwright() as p:
+    b = p.chromium.launch(headless=True)
+    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    pg.goto(BASE + "/", wait_until="networkidle", timeout=90000)
+    pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
+    dump_dom(pg, "home")
+    if MODE != "explore":
+        click_any(pg, ["text=Parity Files 4222"], "folder")
+        pg.wait_for_timeout(2500); dump_dom(pg, "in-folder")
+        row = pg.locator("tr:has-text('parity-notes'), [data-file='parity-notes']").first
+        try:
+            row.click(button="right", timeout=4000)
+        except Exception as e:
+            print("row right-click miss", str(e)[:200], flush=True)
+            click_any(pg, ["text=parity-notes"], "file")
+        pg.wait_for_timeout(1500); dump_dom(pg, "file-menu")
+        click_any(pg, ["text=Copy", "button:has-text('Copy')"], "copy")
+        pg.wait_for_timeout(2000); dump_dom(pg, "copy-dest")
+        dump_dom(pg, "before-save")
+        click_any(pg, ["button:has-text('Copy')", "button:has-text('Paste')",
+                       "button:has-text('Keep both')", "button[type=submit]"], "copy-confirm")
+        pg.wait_for_timeout(3000); dump_dom(pg, "after-save")
+        # rename copy then move (labels explore-locked)
+        for action, val in [("Rename", "parity-notes-copy"), ("Move", None)]:
+            row = pg.locator("tr:has-text('parity-notes (1)'), "
+                             "tr:has-text('parity-notes-copy')").first
+            try: row.click(button="right", timeout=4000)
+            except Exception as e: print(action, "row miss", str(e)[:160], flush=True)
+            pg.wait_for_timeout(1200); dump_dom(pg, action.lower() + "-menu")
+            click_any(pg, [f"text={action}"], action.lower())
+            pg.wait_for_timeout(1500); dump_dom(pg, action.lower() + "-form")
+            if val:
+                fill_by_label(pg, "name", val, "new-name")
+            else:
+                try_click(pg, ["text=Archive 4222"], "dest-archive")
+            dump_dom(pg, "before-save-" + action.lower())
+            click_any(pg, ["button:has-text('OK')", f"button:has-text('{action}')",
+                           "button[type=submit]"], action.lower() + "-confirm")
+            pg.wait_for_timeout(3000); dump_dom(pg, "after-save-" + action.lower())
+    b.close()
+after = get(); write_result(before, after)

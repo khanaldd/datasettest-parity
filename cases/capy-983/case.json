@@ -1,0 +1,28 @@
+{
+  "case": "capy-983",
+  "tier": "A",
+  "port": 12305,
+  "compose": "cases/capy-983/docker/compose.yml",
+  "health": "http://127.0.0.1:12305/",
+  "buggy_apk": {
+    "url": "https://github.com/jocmp/capyreader/releases/download/2025.03.1117/app-free-release.apk",
+    "size_bytes": 8864928,
+    "version": "2025.03.1117"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/jocmp/capyreader/releases/download/2025.03.1118/app-free-release.apk",
+    "size_bytes": 8867508,
+    "version": "2025.03.1118"
+  },
+  "app_script": "harness/prove_capy983.py",
+  "web_script": "harness/website_capy983.py",
+  "wrong": {
+    "unread": [
+      "Parity B",
+      "Parity C"
+    ]
+  },
+  "right": {
+    "unread": []
+  }
+}

@@ -1,0 +1,18 @@
+# batch3 local prep only - NOT run, NOT PROVEN. Port remapped; made-up env defaults.
+# HOLD: pin exact verified Vikunja tag contemporary with Vicu 2.8.0 (>=2.4.0) before run; never latest.
+# Seed: register made-up test account via web UI, create one project. No real credentials in files.
+services:
+  vikunja:
+    image: vikunja/vikunja:2.8.0 # K3 pin, matches vicu-98
+    ports:
+      - "127.0.0.1:12302:3456"
+    environment:
+      VIKUNJA_SERVICE_PUBLICURL: "http://127.0.0.1:12302/"
+      VIKUNJA_DATABASE_TYPE: sqlite
+      VIKUNJA_DATABASE_PATH: /db/vikunja.db
+    volumes:
+      - vikunja-db:/db
+      - vikunja-files:/app/vikunja/files
+volumes:
+  vikunja-db:
+  vikunja-files:

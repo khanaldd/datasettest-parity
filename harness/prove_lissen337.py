@@ -3,7 +3,8 @@
 Bug: Lissen 1.9.4 finishing last chapter wraps to first and syncs
 currentTime~=0, isFinished=false. Fixed 1.9.5 + ABS web: finished=true.
 Normalized check {"finished": bool, "at_start": currentTime<5s} avoids
-exact-duration equality. Seed: ABS root init (made-up), library over
+exact-duration equality. Seed: ABS root init (made-up; POST /init returns
+plain-text "OK", not JSON - explore-51275908706 JSONDecodeError), library over
 ./audiobooks bind mount, 12 short fixture tracks (ffmpeg MP3 / WAV
 fallback), scan, progress reset before each arm."""
 import os, sys, json, time, subprocess, urllib.request, urllib.error
@@ -16,36 +17,65 @@ APP_URL = f"http://10.0.2.2:{PORT}"
 _token = None
 _item_id = None
 
-def req(method, path, body=None, auth=True):
+def _parse(raw):
+    """ABS mixes JSON and plain text (POST /init -> 'OK', scan -> text).
+    Never json.loads() blindly; return text snippet for non-JSON."""
+    if not raw:
+        return {}
+    try:
+        return json.loads(raw)
+    except Exception:
+        return raw[:500]
+
+def req(method, path, body=None, auth=True, headers=None):
     r = urllib.request.Request(BASE + path, method=method,
         data=json.dumps(body).encode() if body is not None else None,
-        headers={"Content-Type": "application/json",
+        headers={"Content-Type": "application/json", **(headers or {}),
                  **({"Authorization": "Bearer " + _token} if auth and _token else {})})
     try:
         with urllib.request.urlopen(r, timeout=30) as resp:
-            raw = resp.read().decode("utf-8", "ignore")
-            return resp.status, json.loads(raw) if raw else {}
+            return resp.status, _parse(resp.read().decode("utf-8", "ignore"))
     except urllib.error.HTTPError as e:
-        raw = e.read().decode("utf-8", "ignore")
-        try: return e.code, json.loads(raw)
-        except Exception: return e.code, raw[:500]
+        return e.code, _parse(e.read().decode("utf-8", "ignore"))
+    except Exception as e:  # server not up yet: caller retries
+        return 0, str(e)[:500]
+
+def _login():
+    """POST /login; 2.33.1 returns user.token, newer user.accessToken
+    (x-return-tokens). Accept both; token never printed."""
+    global _token
+    code, d = req("POST", "/login", {"username": USER, "password": PASS},
+                  auth=False, headers={"x-return-tokens": "true"})
+    print("abs login try", code, list(d) if isinstance(d, dict) else str(d)[:200],
+          flush=True)
+    if code == 200 and isinstance(d, dict):
+        user = d.get("user") or {}
+        _token = (user.get("accessToken") or user.get("token")
+                  or d.get("accessToken") or d.get("token"))
+        if _token:
+            return True
+    return False
 
 def ensure_root():
-    global _token
     for i in range(30):
-        code, d = req("POST", "/login", {"username": USER, "password": PASS}, auth=False)
-        print("abs login try", code, list(d) if isinstance(d, dict) else str(d)[:200],
-              flush=True)
-        if code == 200 and isinstance(d, dict):
-            user = d.get("user") or {}
-            _token = user.get("token") or d.get("token")
-            if _token:
+        if _login():
+            return
+        code, d = req("GET", "/status", auth=False)
+        is_init = d.get("isInit") if isinstance(d, dict) else None
+        print("abs status", code, "isInit", is_init,
+              list(d) if isinstance(d, dict) else str(d)[:200], flush=True)
+        if is_init is False:
+            # Fresh server: create made-up root. Success body is plain
+            # text "OK" (200); already-initialized is 500 text. Both are
+            # handled by _parse; next loop iteration logs in.
+            code, d = req("POST", "/init",
+                          {"newRoot": {"username": USER, "password": PASS}},
+                          auth=False)
+            print("abs init try", code, str(d)[:300], flush=True)
+            if _login():
                 return
-        code, d = req("POST", "/init",
-                      {"newRoot": {"username": USER, "password": PASS}}, auth=False)
-        print("abs init try", code, str(d)[:300], flush=True)
         time.sleep(2)
-    raise RuntimeError("audiobookshelf root seed failed (see init/login tries)")
+    raise RuntimeError("audiobookshelf root seed failed (see status/init/login tries)")
 
 def generate_tracks():
     here = os.path.dirname(os.path.abspath(__file__))

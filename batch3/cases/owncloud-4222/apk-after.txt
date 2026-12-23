@@ -1,0 +1,11 @@
+APK AFTER — owncloud-4222 (G6 updated)
+App: ownCloud Android, package com.owncloud.android
+Version: 4.2.0 first fixed (CHANGELOG at v4.2.0 lists #4222; PR #4294 merged 2024-01-26)
+URL: https://github.com/owncloud/android/releases/download/v4.2.0/owncloud_4.2.0-original-release.apk
+Size: 14002612 bytes (GitHub release asset metadata 2026-12-22; not downloaded)
+x86_64: inspect native libs at download. Cleartext: VERIFIED source v4.2.0 cleartextTrafficPermitted=true.
+SHA-256/signer: pending-download (must match before channel or fresh-install).
+Package: UNKNOWN - verify at download
+Signer: UNKNOWN - verify both APKs same signer at download
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).

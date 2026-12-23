@@ -191,15 +191,44 @@ def setup_server(tag):
     if "parity-queued" not in t:
         print("WARN parity-queued not visible after setup, texts:", t, flush=True)
 
-def tap_start_now(tag):
-    r = dump_all(tag + "-menu")
-    # Exact "Start Now" first; never tap plain Start/Resume (that is the other,
-    # also-reversed action and would invalidate the arm).
+def _start_now_node(r):
     for lab in ["Start Now", "Start now"]:
         hit = [n for n in find(r, substr=lab) if n.get("text", "").strip() == lab]
         if hit:
-            tap_node(hit[0]); time.sleep(2); dump_all(tag + "-after-start-now"); return
-    raise RuntimeError(f"'Start Now' not in menu ui={texts(r)}")
+            return hit[0]
+    return None
+
+def tap_start_now(tag, allow_overflow=True):
+    r = dump_all(tag + "-menu")
+    # Exact "Start Now" first; never tap plain Start/Resume (that is the other,
+    # also-reversed action and would invalidate the arm).
+    hit = _start_now_node(r)
+    if hit is not None:
+        tap_node(hit); time.sleep(2); dump_all(tag + "-after-start-now"); return
+    if not allow_overflow:
+        raise RuntimeError(f"'Start Now' not in menu ui={texts(r)}")
+    # Explore 51275863481: long-press opens a contextual action bar
+    # (Done / "1 torrent selected" / Start / Pause / More options) with
+    # the queued torrent selected; "Start Now" is not on the bar, so it
+    # must be in the action bar's "More options" overflow. Two
+    # "More options" nodes exist (underlying toolbar + action bar);
+    # the action bar's is the upper one (smaller centre-y).
+    over = [n for n in nodes(r)
+            if (n.get("content-desc") or "").strip() == "More options"]
+    if not over:
+        raise RuntimeError(f"'Start Now' not in menu and no More options ui={texts(r)}")
+    over.sort(key=lambda n: (center(n)[1], -center(n)[0]))
+    print("tap action-bar More options", over[0].get("bounds"),
+          "candidates", [n.get("bounds") for n in over], flush=True)
+    tap_node(over[0])
+    for i in range(6):
+        time.sleep(1.2)
+        r = dump_all(f"{tag}-overflow-menu-{i}")
+        hit = _start_now_node(r)
+        if hit is not None:
+            print("tap Start Now from overflow", hit.get("bounds"), flush=True)
+            tap_node(hit); time.sleep(2); dump_all(tag + "-after-start-now"); return
+    raise RuntimeError(f"'Start Now' not in overflow menu ui={texts(r)}")
 
 def do_task(tag, second=False):
     r = dump_all(tag + "-list")
@@ -214,7 +243,9 @@ def do_task(tag, second=False):
         tap_node(queued[0]); time.sleep(2); dump_all(tag + "-details")
         try:
             tap_desc("More options", tag + "-details-overflow", timeout=8); time.sleep(1)
-            tap_start_now(tag + "-details")
+            # Overflow already open here; don't tap More options again
+            # (that would just close it) -- fail to the list fallback.
+            tap_start_now(tag + "-details", allow_overflow=False)
         except Exception as e:
             print("second-route details menu failed, falling back to list long-press:", e, flush=True)
             back(); time.sleep(1)

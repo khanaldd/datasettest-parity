@@ -1,4 +1,4 @@
-"""Shared helpers for batch2 prove harnesses (LOCAL PREP ONLY, not run).
+"""Shared helpers for batch3 prove harnesses (LOCAL PREP ONLY, not run).
 Pattern: ../harness/prove_tremotesf53.py. Explore-first: every screen is
 dumped (png+xml) to EVIDENCE_DIR and UI texts printed, so an explore run
 reveals actual labels/resource-ids before a full run is attempted.
@@ -134,3 +134,58 @@ def run_main(arm):
     json.dump(results, open(os.path.join(os.environ.get("EVIDENCE_DIR", "evidence"),
               "app-results.json"), "w"), indent=2)
     print(json.dumps(results, indent=2))
+
+
+def install_discover(apk, tag, known_pkg=""):
+    """Install fresh; discover package by pm-list diff if not known (vicu)."""
+    before=set(adb("shell","pm","list","packages").stdout.split())
+    if known_pkg: adb("uninstall", known_pkg)
+    r=adb("install","-r",apk); print("install",apk,r.stdout,r.stderr,flush=True)
+    if "Success" not in r.stdout: raise RuntimeError("install failed "+r.stdout+r.stderr)
+    after=set(adb("shell","pm","list","packages").stdout.split())
+    new=sorted(x[8:] for x in after-before)
+    pkg=os.environ.get("APP_PKG") or known_pkg or (new[0] if new else "")
+    print(tag,"package",pkg,"new",new,flush=True)
+    if not pkg: raise RuntimeError("package discovery failed; set APP_PKG from aapt badging")
+    adb("shell","pm","clear",pkg)
+    return pkg
+
+def swipe(direction, name):
+    coords={"left":(900,1200,200,1200),"right":(200,1200,900,1200),
+            "up":(540,1800,540,700),"down":(540,700,540,1800)}[direction]
+    adb("shell","input","swipe",*[str(c) for c in coords],"300"); time.sleep(1.5)
+    r=dump(name); print("SWIPE",direction,name,texts(r),flush=True); return r
+
+def type_text(val, name):
+    adb("shell","input","text",str(val).replace(" ","%s")); time.sleep(0.8); dump(name+"-typed")
+
+def setup_server_login(tag, app_url, user=None, password=None, extra_fields=()):
+    """Generic server+user+pass setup with label/rid fallbacks, dumps each step.
+    extra_fields: [(rids,labels,value,name)] filled before submit (e.g. PAT)."""
+    user=user or USER; password=password or PASS
+    r=dump(tag+"-setup0"); print("SETUP UI",texts(r),flush=True)
+    for lab in ["Add account","Add server","Get started","Log in","Login","Sign in","Connect","Continue"]:
+        if find(r,substr=lab):
+            try_tap([],[lab],tag+"-entry"); time.sleep(2); break
+    dump(tag+"-setup1")
+    # account-type pickers (Reader API / CalDAV / self-hosted) if present
+    for lab in ["Reader API","Google Reader","CalDAV","Self-hosted","Self hosted","Own server","Custom server"]:
+        rr=dump(tag+"-type-probe")
+        if find(rr,substr=lab): try_tap([],[lab],tag+"-type"); time.sleep(1.5); break
+    try:
+        set_field(["server","url","host","address"],["Server address","Server URL","Server","URL","Host","Address"],app_url,tag+"-server")
+    except Exception as e: print("server field miss",e,flush=True)
+    for rids,labels,val,name in extra_fields:
+        try: set_field(rids,labels,val,tag+"-"+name)
+        except Exception as e: print("extra field miss",name,e,flush=True)
+    for rids,labels,val,name in [(["username","user","email","login"],["Username","User name","Email","User","Login"],user,"user"),
+                                 (["password"],["Password"],password,"pass")]:
+        try: set_field(rids,labels,val,tag+"-"+name)
+        except Exception as e: print(name,"field miss",e,flush=True)
+    hide_kb(); dump(tag+"-setup-filled")
+    tap_any(["login","connect","save","done","next"],["Log in","Login","Sign in","Connect","Save","Done","Next","Continue"],tag+"-submit")
+    time.sleep(6); r=dump(tag+"-after-setup"); print("AFTER SETUP",texts(r),flush=True)
+    for lab in ["Grant access","Allow","Continue","OK","Skip","Not now"]:
+        rr=dump(tag+"-post-probe")
+        if find(rr,substr=lab): try_tap([],[lab],tag+"-post"); time.sleep(2)
+    dump(tag+"-ready")

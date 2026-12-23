@@ -1,0 +1,31 @@
+{
+  "case": "vicu-99",
+  "tier": "A",
+  "port": 12302,
+  "compose": "batch3/cases/vicu-99/docker/compose.yml",
+  "health": "http://127.0.0.1:12302/",
+  "buggy_apk": {
+    "url": "https://github.com/rendyhd/Vicu-Mobile/releases/download/v2.7.0/app-release.apk",
+    "size_bytes": 23357774,
+    "version": "2.7.0"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/rendyhd/Vicu-Mobile/releases/download/v2.8.0/app-release.apk",
+    "size_bytes": 23439738,
+    "version": "2.8.0"
+  },
+  "app_script": "batch3/harness/prove_vicu99.py",
+  "web_script": "batch3/harness/website_vicu99.py",
+  "wrong": {
+    "title": "Parity Vicu 99",
+    "due_offset_days": 2,
+    "due_time": "10:30",
+    "reminder_at_due": false
+  },
+  "right": {
+    "title": "Parity Vicu 99",
+    "due_offset_days": 2,
+    "due_time": "10:30",
+    "reminder_at_due": true
+  }
+}

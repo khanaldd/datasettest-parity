@@ -9,10 +9,16 @@ Full: buggy x3, fixed x3, second-route (minimal fields, archive only).
 API seed/check: login -> Bearer token -> GET bookmarks; delete prior
 example.com bookmark each arm. Archive creation is async server-side and
 needs egress to https://example.com/ : poll identical window all arms.
-Account seed: POST /api/v1/auth/login as parity; if absent, log in as the
-documented first-run owner shiori/gopher (auto-created on a fresh DB since
-1.6.0; v1.7.2 has no register route and no `account` CLI - explore log) and
-create parity via POST /api/v1/accounts, then log in as parity."""
+Account seed (v1.7.2 API, explore-51275882058): POST /api/v1/auth/login
+works and returns {ok,message:{token,session,expires}}, but
+POST /api/v1/accounts is 404 in 1.7.2 (added later) and there is no
+register route / `account` CLI. Account creation is the legacy
+POST /api/accounts, which needs the legacy session id (message.session)
+in X-Session-Id - NOT the JWT (JWT-as-session => 500 "session has been
+expired"). So: login as documented first-run owner shiori/gopher
+(auto-created on fresh DB since 1.6.0), create made-up parity via legacy
+POST /api/accounts with X-Session-Id=<session> (Bearer/PUT/v1 variants as
+fallbacks), then log in as parity and keep both token + session."""
 import os, sys, json, time, subprocess, urllib.request, urllib.error
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
@@ -24,99 +30,142 @@ URL = "https://example.com/"
 PKG = "com.desarrollodroide.pagekeeper"
 CONTAINER = "parity-shiori49"
 _token = None
-_bm_combo = None  # cached (path, session-header?) that worked, explore-logged
+_session = None  # legacy session id (message.session), for /api/* routes
+_bm_combo = None  # cached (path, "bearer"|"session") that worked, explore-logged
 
 
-def _req(method, path, body=None, token=None, session=False):
+def _parse(raw):
+    if not raw:
+        return {}
+    try:
+        return json.loads(raw)
+    except Exception:
+        return raw[:500]
+
+def _req(method, path, body=None, token=None, session_id=None):
+    """token -> Authorization: Bearer (v1 + legacy validateSession);
+    session_id -> X-Session-Id (legacy routes only; must be the legacy
+    session id, not the JWT)."""
     auth = {}
     if token:
-        auth = {"X-Session-Id": token} if session else {"Authorization": "Bearer " + token}
+        auth["Authorization"] = "Bearer " + token
+    if session_id:
+        auth["X-Session-Id"] = session_id
     req = urllib.request.Request(BASE + path, method=method,
         data=json.dumps(body).encode() if body is not None else None,
         headers={"Content-Type": "application/json", **auth})
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
-            raw = r.read().decode("utf-8", "ignore")
-            return r.status, json.loads(raw) if raw else {}
+            return r.status, _parse(r.read().decode("utf-8", "ignore"))
     except urllib.error.HTTPError as e:
-        return e.code, e.read().decode("utf-8", "ignore")[:500]
+        return e.code, _parse(e.read().decode("utf-8", "ignore"))
+    except Exception as e:
+        return 0, str(e)[:500]
 
-
-def _extract_token(d):
+def _extract(d, keys):
     if isinstance(d, dict):
-        for k in ("token", "access_token", "jwt"):
+        for k in keys:
             if d.get(k):
                 return d[k]
         for v in d.values():
-            t = _extract_token(v)
+            t = _extract(v, keys)
             if t:
                 return t
     return None
 
-
+def login_full(user=USER, pw=PASS):
+    """POST /api/v1/auth/login -> (token, legacy_session_id), either may
+    be None. Values never printed, only response keys."""
+    code, d = _req("POST", "/api/v1/auth/login",
+                   {"username": user, "password": pw, "remember_me": True})
+    msg = d.get("message") if isinstance(d, dict) else None
+    print("login", user, code,
+          list(d) if isinstance(d, dict) else str(d)[:200],
+          "message keys", list(msg) if isinstance(msg, dict) else type(msg).__name__,
+          flush=True)
+    if code != 200:
+        return None, None
+    return (_extract(d, ("token", "access_token", "jwt")),
+            _extract(d, ("session", "sessionId", "session_id")))
 
 def login(user=USER, pw=PASS):
-    """Single real v1.7.2 route; returns token or None (never printed)."""
-    try:
-        code, d = _req("POST", "/api/v1/auth/login",
-                       {"username": user, "password": pw, "remember_me": True})
-    except Exception as e:
-        print("login", user, "conn fail", e, flush=True)
-        return None
-    print("login", user, code, list(d) if isinstance(d, dict) else str(d)[:200], flush=True)
-    return _extract_token(d) if code == 200 else None
-
+    return login_full(user, pw)[0]
 
 def ensure_account():
-    global _token
+    global _token, _session
     if _token:
         return _token
-    tok = login()
+    tok, sess = login_full()
     if tok:
-        _token = tok
+        _token, _session = tok, sess
         return _token
-    # No register endpoint and no `account` CLI in v1.7.2 (log-confirmed).
-    # Fresh DB auto-creates owner shiori/gopher at startup; retry while the
-    # container warms up, then create the made-up parity account via API.
-    admin = None
+    # Fresh DB auto-creates owner shiori/gopher at startup; retry while
+    # the container warms up, then create made-up parity via legacy API.
+    admin_tok = admin_sess = None
     for attempt in range(20):
-        admin = login("shiori", "gopher")
-        if admin:
+        admin_tok, admin_sess = login_full("shiori", "gopher")
+        if admin_tok:
             break
         time.sleep(2)
-    if not admin:
+    if not admin_tok:
         raise RuntimeError("shiori seed failed: default first-run owner login "
                            "never succeeded (see explore log)")
-    for path, session, body in [
-            ("/api/v1/accounts", False, {"username": USER, "password": PASS, "owner": True}),
-            ("/api/v1/accounts", False, {"username": USER, "password": PASS}),
-            ("/api/accounts", True, {"username": USER, "password": PASS, "owner": True})]:
-        code, d = _req("POST", path, body, token=admin, session=session)
-        print("create-account try", path, "session" if session else "bearer", code,
+    print("admin login ok; legacy session present:", bool(admin_sess), flush=True)
+    # Diagnostic: list accounts via legacy route (usernames/owner only).
+    code, d = _req("GET", "/api/accounts", session_id=admin_sess)
+    rows = d.get("message") if isinstance(d, dict) else d
+    print("list accounts legacy-session", code,
+          [{k: r.get(k) for k in ("id", "username", "owner")}
+           for r in rows] if isinstance(rows, list) else str(d)[:300],
+          flush=True)
+    body = {"username": USER, "password": PASS, "owner": True}
+    attempts = [
+        # 1.7.2 route: legacy create + legacy session id header.
+        ("POST", "/api/accounts", {"session_id": admin_sess}, dict(body)),
+        ("POST", "/api/accounts", {"session_id": admin_sess},
+         {**body, "config": {}}),
+        # Legacy validateSession also accepts Bearer JWT in some builds.
+        ("POST", "/api/accounts", {"token": admin_tok}, dict(body)),
+        ("POST", "/api/accounts",
+         {"token": admin_tok, "session_id": admin_sess}, dict(body)),
+        # Newer servers only (404 on v1.7.2, kept for pin bumps).
+        ("POST", "/api/v1/accounts", {"token": admin_tok}, dict(body)),
+        # Last resort, 1.6/1.7 settings-page route: legacy PUT edits the
+        # caller's own account; may rename/repassword the default owner
+        # to the made-up parity account (disposable DB, acceptable).
+        ("PUT", "/api/accounts", {"session_id": admin_sess}, dict(body)),
+    ]
+    for method, path, auth, payload in attempts:
+        code, d = _req(method, path, payload, **auth)
+        print("create-account try", method, path, sorted(auth), code,
               list(d) if isinstance(d, dict) else str(d)[:200], flush=True)
-        tok = login()
+        tok, sess = login_full()
         if tok:
-            _token = tok
+            _token, _session = tok, sess
             return _token
-    raise RuntimeError("shiori account seed failed: POST accounts did not yield "
-                       "a parity login (see explore log)")
+    raise RuntimeError("shiori account seed failed: legacy POST /api/accounts "
+                       "(session/bearer) + v1/PUT fallbacks did not yield a "
+                       "parity login (see explore log)")
 
-
+def _auth(mode):
+    return {"token": _token} if mode == "bearer" else {"session_id": _session}
 
 def bookmarks():
     global _bm_combo
     ensure_account()
+    # v1.7.2 bookmarks are legacy /api/bookmarks; auth is Bearer JWT or
+    # legacy X-Session-Id=<session> (never JWT-as-session).
     combos = [_bm_combo] if _bm_combo else [
-        ("/api/bookmarks", False), ("/api/bookmarks", True),
-        ("/api/v1/bookmarks", False), ("/api/v1/bookmarks", True)]
-    for path, session in combos:
-        code, d = _req("GET", path, token=_token, session=session)
-        print("bookmarks try", path, "session" if session else "bearer", code,
+        ("/api/bookmarks", "bearer"), ("/api/bookmarks", "session"),
+        ("/api/v1/bookmarks", "bearer"), ("/api/v1/bookmarks", "session")]
+    for path, mode in combos:
+        code, d = _req("GET", path, **_auth(mode))
+        print("bookmarks try", path, mode, code,
               type(d).__name__,
               list(d)[:10] if isinstance(d, dict) else len(d) if isinstance(d, list) else str(d)[:200],
               flush=True)
         if code == 200:
-            _bm_combo = (path, session)
+            _bm_combo = (path, mode)
             rows = d if isinstance(d, list) else \
                 d.get("bookmarks") or d.get("data") or d.get("results") or d.get("message") or []
             if not isinstance(rows, list):
@@ -142,16 +191,15 @@ def seed():
         if not b:
             return get()
         bid = b["id"]
-        for method, path, session, body in [
-                ("DELETE", f"/api/v1/bookmarks/{bid}", False, None),
-                ("DELETE", f"/api/bookmarks/{bid}", False, None),
-                ("DELETE", f"/api/bookmarks/{bid}", True, None),
-                ("DELETE", "/api/bookmarks", True, [bid]),
-                ("DELETE", "/api/bookmarks", False, [bid]),
-                ("DELETE", "/api/v1/bookmarks", False, {"ids": [bid]})]:
-            code, d = _req(method, path, body, token=_token, session=session)
-            print("delete try", path, "session" if session else "bearer", code,
-                  str(d)[:200], flush=True)
+        for method, path, mode, body in [
+                ("DELETE", "/api/bookmarks", "session", [bid]),
+                ("DELETE", "/api/bookmarks", "bearer", [bid]),
+                ("DELETE", f"/api/bookmarks/{bid}", "session", None),
+                ("DELETE", f"/api/bookmarks/{bid}", "bearer", None),
+                ("DELETE", f"/api/v1/bookmarks/{bid}", "bearer", None),
+                ("DELETE", "/api/v1/bookmarks", "bearer", {"ids": [bid]})]:
+            code, d = _req(method, path, body, **_auth(mode))
+            print("delete try", path, mode, code, str(d)[:200], flush=True)
             if code in (200, 204):
                 break
     if find_bookmark():

@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""vicu-99 prove (LOCAL PREP ONLY, not run, NOT PROVEN). Tier A, 14 actions.
+Bug: reminder 'at due time' forgotten/reset when due moved tomorrow 09:00 ->
+day-after-tomorrow 10:30. Right: reminder_at_due true (relative reminder, or
+reminder time == new due). Raw reminders printed (shape explore-lock)."""
+import os, sys, time, datetime
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from vicu_common import seed as vseed, get_task, due_parts
+
+PORT, TITLE = 12302, "Parity Vicu 99"
+APP_URL = f"http://10.0.2.2:{PORT}"
+_client = None
+
+def seed():
+    global _client
+    _client, _ = vseed(PORT, TITLE)
+    return get()
+
+def get():
+    t = get_task(_client, TITLE)
+    if not t:
+        return {"title": TITLE, "due_offset_days": None, "due_time": None,
+                "reminder_at_due": False}
+    offset, hhmm = due_parts(t)
+    rems = t.get("reminders") or []
+    at_due = False
+    for r in rems if isinstance(rems, list) else []:
+        print("reminder raw", r, flush=True)
+        if not isinstance(r, dict):
+            continue
+        # relative reminder shapes: relative_period=0 / relative_to due, or
+        # absolute reminder datetime == due_date
+        if r.get("relative_period") in (0, "0") or \
+           str(r.get("relative_to", "")).lower() in ("due_date", "due", "1"):
+            at_due = True
+        if r.get("reminder") and str(r["reminder"])[:16] == str(t.get("due_date"))[:16]:
+            at_due = True
+    return {"title": TITLE, "due_offset_days": offset, "due_time": hhmm,
+            "reminder_at_due": bool(at_due)}
+
+def pick_due(tag, day_offset, hhmm_label, typed):
+    tap_any(["due", "date", "when"], ["Due date", "Date", "When", "Due", "Tomorrow"],
+            tag + "-due-open")
+    time.sleep(2); r = dump(tag + "-picker"); print("PICKER", texts(r), flush=True)
+    day = datetime.date.today() + datetime.timedelta(days=day_offset)
+    labels = ["Tomorrow"] if day_offset == 1 else []
+    done = False
+    for lab in labels:
+        done = try_tap([], [lab], tag + "-day") or done
+    if not done:
+        try_tap([], [str(day.day)], tag + "-day-num")
+    dump(tag + "-date-picked")
+    try:
+        set_field(["time", "due", "when", "text"], ["Time", "Due date", "When"], typed,
+                  tag + "-typed")
+    except Exception as e:
+        print("typed due miss, picker labels", e, flush=True)
+        for lab in [hhmm_label]:
+            try_tap([], [lab], tag + "-time-label")
+    dump(tag + "-before-picker-done")
+    tap_any([], ["Done", "OK", "Confirm", "Save", "Set"], tag + "-picker-done")
+    time.sleep(2); dump(tag + "-due-set")
+
+def do_task(tag, second=False):
+    tap_any([], ["Parity Project"], tag + "-project"); time.sleep(2); dump(tag + "-project-open")
+    tap_any(["fab", "add", "create"], ["New task", "Add task", "Create task", "+"], tag + "-new-task")
+    time.sleep(2); dump(tag + "-task-form")
+    set_field(["title", "name"], ["Title", "Task name", "Name"], TITLE, tag + "-title")
+    d1 = datetime.date.today() + datetime.timedelta(days=1)
+    pick_due(tag + "-first", 1, "9:00", d1.strftime("Tomorrow, %b %-d, 9:00 a.m."))
+    # reminders -> at due time
+    tap_any(["reminder"], ["Reminders", "Reminder", "Add reminder"], tag + "-reminders")
+    time.sleep(2); r = dump(tag + "-reminder-sheet"); print("REMINDERS", texts(r), flush=True)
+    tap_any([], ["At due time", "At due date", "When due", "At time of due date"],
+            tag + "-reminder-at-due")
+    time.sleep(1.5); dump(tag + "-reminder-set")
+    try_tap([], ["Done", "OK", "Save"], tag + "-reminder-done")
+    dump(tag + "-before-save")
+    tap_any(["save", "done"], ["Save", "Create", "Done", "Add"], tag + "-save")
+    time.sleep(4); dump(tag + "-after-save")
+    # reopen and move due (BUG STEP)
+    tap_any([], [TITLE], tag + "-reopen"); time.sleep(2); dump(tag + "-reopened")
+    if not try_tap(["edit"], ["Edit"], tag + "-edit"):
+        dump(tag + "-edit-probe")
+    d2 = datetime.date.today() + datetime.timedelta(days=2)
+    pick_due(tag + "-second", 2, "10:30", d2.strftime("%b %-d, 10:30 a.m."))
+    dump(tag + "-before-save2")
+    tap_any(["save", "done"], ["Save", "Done", "Update"], tag + "-save2")
+    time.sleep(4); dump(tag + "-after-save2")
+
+def arm(apk, tag, second=False):
+    before = seed(); print(tag, "before", before, flush=True)
+    pkg = install_discover(apk, tag)
+    launch(pkg, tag); setup_server_login(tag, APP_URL); do_task(tag, second=second)
+    time.sleep(3)
+    after = get(); print(tag, "after", after, flush=True)
+    return {"tag": tag, "before": before, "after": after}
+
+if __name__ == "__main__":
+    run_main(arm)

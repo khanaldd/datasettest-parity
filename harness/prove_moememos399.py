@@ -214,18 +214,72 @@ def push_image(tag):
     time.sleep(2)
 
 
+def _exact_node(r, labels):
+    for lab in labels:
+        hit = [n for n in nodes(r)
+               if (n.get("text") or "").strip().lower() == lab.lower()
+               or (n.get("content-desc") or "").strip().lower() == lab.lower()]
+        if hit:
+            return hit[0]
+    return None
+
+
 def setup_account(tag):
     r = dump(tag + "-setup0"); print("SETUP UI", texts(r), flush=True)
-    set_field(["id/host", "id/server", "id/url"], ["Host", "Server", "URL", "Instance"], APP_URL, tag + "-server")
-    # username/password login if offered, else access-token field
-    try:
+    # Explore 51275891342: first run is an account-type chooser
+    # ("Add Local Account" / "Add Memos Account"), no fields yet. Tap
+    # "Add Memos Account" FIRST (exact text only -- never the local
+    # account, and never a substring match on its description line).
+    chooser = _exact_node(r, ["Add Memos Account"])
+    if chooser is not None:
+        print("tap Add Memos Account", chooser.get("bounds"), flush=True)
+        tap_node(chooser)
+        # Poll for the server form to appear; dump each state so the
+        # next explore log shows the form even if it never arrives.
+        for i in range(10):
+            time.sleep(1.5)
+            r = dump(f"{tag}-after-add-memos-{i}")
+            print("AFTER ADD MEMOS UI", texts(r), flush=True)
+            if [n for n in nodes(r) if "EditText" in n.get("class", "")]:
+                break
+            again = _exact_node(r, ["Add Memos Account"])
+            if again is not None and i in (2, 5):
+                print("chooser still shown, re-tap Add Memos Account", flush=True)
+                tap_node(again)
+        else:
+            raise RuntimeError("no server form after Add Memos Account ui="
+                               + str(texts(r)))
+    set_field(["id/host", "id/server", "id/url"],
+              ["Host", "Server URL", "Memos server", "Server", "URL", "Instance"],
+              APP_URL, tag + "-server")
+    # Username/password only if those labels are actually on screen:
+    # set_field_by_label otherwise falls back to the first EditText and
+    # would overwrite the host field on a token-only form.
+    r = dump(tag + "-setup-fields"); print("SETUP FIELDS UI", texts(r), flush=True)
+    # NB: `is not None`, not truthiness -- a childless XML Element is falsy.
+    if _exact_node(r, ["Username", "User name"]) is not None or find(r, rid="id/username"):
         set_field(["id/username"], ["Username"], USER, tag + "-user")
         set_field(["id/password"], ["Password"], PASS, tag + "-pass")
-    except Exception as e:
-        print("user/pass fields miss, trying token field", e, flush=True)
-        set_field(["id/token", "id/access_token"], ["Token", "Access token"], ensure_account(), tag + "-token")
+    else:
+        print("no username field, trying token field", flush=True)
+        set_field(["id/token", "id/access_token"], ["Token", "Access token"],
+                  ensure_account(), tag + "-token")
     back()
-    tap_any(["id/login", "id/sign_in"], ["Log in", "Login", "Sign in", "Connect"], tag + "-login")
+    # Exact-label login tap only: substring "Connect" would match the
+    # chooser description "Connect to a Memos server to sync data.".
+    r = dump(tag + "-login-probe"); print("LOGIN UI", texts(r), flush=True)
+    btn = None
+    for rid in ["id/login", "id/sign_in", "id/add_account", "id/connect"]:
+        hit = find(r, rid=rid)
+        if hit:
+            btn = hit[0]; break
+    if btn is None:
+        btn = _exact_node(r, ["Log in", "Login", "Sign in", "Sign In",
+                              "Add Account", "Add account", "Connect",
+                              "Continue", "Next", "Save", "Done"])
+    if btn is None:
+        raise RuntimeError("no login button ui=" + str(texts(r)))
+    tap_node(btn)
     time.sleep(5)
     r = dump(tag + "-after-setup"); print("AFTER SETUP", texts(r), flush=True)
 

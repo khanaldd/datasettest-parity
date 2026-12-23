@@ -1,0 +1,18 @@
+# batch3 local prep only - NOT run, NOT PROVEN. Port remapped; made-up env defaults.
+# A2: exact tag pinned; seed made-up account via env; record server-app version at seed.
+# Seed: made-up test account + one project via web UI. Pin emulator locale en-US.
+services:
+  vikunja:
+    image: vikunja/vikunja:2.8.0
+    ports:
+      - "127.0.0.1:12301:3456"
+    environment:
+      VIKUNJA_SERVICE_PUBLICURL: "http://127.0.0.1:12301/"
+      VIKUNJA_DATABASE_TYPE: sqlite
+      VIKUNJA_DATABASE_PATH: /db/vikunja.db
+    volumes:
+      - vikunja-db:/db
+      - vikunja-files:/app/vikunja/files
+volumes:
+  vikunja-db:
+  vikunja-files:

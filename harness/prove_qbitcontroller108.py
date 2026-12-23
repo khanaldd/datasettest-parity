@@ -14,15 +14,18 @@ category parity-cat -> /downloads/parity-cat, delete all torrents.
 Account: qBittorrent 4.6.0 default admin/adminadmin (made-up test use only;
 temp-password arrived in 4.6.1). No real credentials anywhere.
 
-UI route ASSUMPTIONS (unverified until explore run; every step dumps UI
-texts + xml/png to evidence so the route can be locked from the dump):
- 1. First launch shows an add-server form (Name/Host/Port/Username/Password,
-    HTTPS off by default) with a Save/Add/Connect action; or a server list
-    with a +/Add entry leading to that form.
- 2. Main screen has a + FAB (content-desc containing "Add") opening an
-    add-torrent screen/dialog with a magnet/link field, a category selector
-    listing seeded category "parity-cat", a management-mode selector left at
-    "Default", and an "Add" button.
+UI route: step 1 VERIFIED by explore 51275835923 (login host-port Ok,
+seed ok): first launch = 'No servers have been found. Click here to add
+one.' (id/text_click_to_add_server) -> Add Server form (edit_name,
+HTTP spinner, edit_host, edit_port, edit_path, edit_username,
+edit_password, menu_save; filled parity/10.0.2.2/12100/admin) ->
+saving triggers the notification-permission dialog (NOT at launch;
+deny it after setup / inside tap_any) -> main screen.
+Step 2 still ASSUMED (explore died on the permission dialog before
+add-open): main screen + FAB opening an add-torrent screen/dialog
+with a magnet/link field, a category selector listing seeded
+category "parity-cat", a management-mode selector left at "Default",
+and an "Add" button. Every step dumps UI so the route can be locked.
 Label and resource-id fallbacks are tried in order at each step.
 """
 import os, sys, json, time, shlex, urllib.request, urllib.parse, urllib.error, http.cookiejar
@@ -160,11 +163,41 @@ def wait_get(timeout=40):
 def show(tag):
     r = dump(tag); print("UI", tag, texts(r), flush=True); return r
 
+def dismiss_permission(r, tag):
+    """Deny the notification-permission dialog if it is up; return True if so.
+
+    Explore 51275835923: the dialog did NOT appear at launch -- it
+    appeared only after the first server was saved (after-setup dump
+    was permission_message/allow/deny), so add-open retried against
+    the dialog for its whole timeout and failed. Check for it after
+    setup and inside tap_any, not just in launch()."""
+    if find(r, rid="permission_deny_button"):
+        print("dismissing notification permission dialog at", tag, flush=True)
+        tap_rid("permission_deny_button", tag + "-deny-notif"); time.sleep(2)
+        return True
+    return False
+
+def hide_keyboard(tag):
+    """back() only if an EditText is focused (keyboard up).
+
+    A blind back() with no keyboard closes the add-torrent dialog /
+    screen instead of hiding the keyboard."""
+    r = show(tag)
+    if any(n.get("focused") == "true" for n in nodes(r)
+           if "EditText" in n.get("class", "")):
+        back(); time.sleep(1)
+    else:
+        print("hide_keyboard: no focused EditText, skipping back()", flush=True)
+    return r
+
 def tap_any(labels, tag, rids=(), descs=(), timeout=8):
     """Try resource-ids, then exact/substring text, then content-desc."""
     t0 = time.time()
     while time.time() - t0 < timeout:
         r = show(tag)
+        if dismiss_permission(r, tag):
+            t0 = time.time()  # dialog ate the wait; restart the clock
+            continue
         for rid in rids:
             f = find(r, rid=rid)
             if f: print("tap rid", rid, flush=True); return tap_node(f[0])
@@ -216,8 +249,8 @@ def install(apk):
 def launch(tag):
     adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
     time.sleep(4); r = show(tag + "-launch")
-    if find(r, rid="permission_deny_button"):
-        tap_rid("permission_deny_button", tag + "-deny-notif"); time.sleep(2); show(tag + "-after-deny")
+    if dismiss_permission(r, tag + "-launch"):
+        show(tag + "-after-deny")
 
 def setup_server(tag):
     r = show(tag + "-setup0")
@@ -232,13 +265,26 @@ def setup_server(tag):
     type_into(["Port"], str(PORT), tag + "-port", rids=["port"])
     type_into(["Username", "User"], USER, tag + "-user", rids=["username", "user"])
     type_into(["Password"], PASS, tag + "-pass", rids=["password"])
-    back(); show(tag + "-setup-filled")  # hide keyboard; HTTPS assumed off
+    hide_keyboard(tag + "-setup-filled")  # HTTPS assumed off (HTTP spinner)
     tap_any(["Save", "Add", "Connect", "Done", "OK"], tag + "-save-server",
             rids=["save", "fab", "done"], descs=["Save", "Done"])
-    time.sleep(5); r = show(tag + "-after-setup")
-    t = " ".join([(x[0] or "") for x in texts(r)])
-    if any(s in t for s in ("Connection error", "Failed to connect", "Unable to connect")):
-        raise RuntimeError("connection error after setup: " + t)
+    # Explore 51275835923: saving the first server triggers the
+    # notification-permission dialog (not shown at launch). Deny it,
+    # then wait for the main screen before judging connection state --
+    # the old code read the dialog as 'no connection error' and
+    # add-open then failed against the dialog.
+    for i in range(10):
+        time.sleep(2); r = show(tag + f"-after-setup{i}")
+        if dismiss_permission(r, tag + "-after-setup"):
+            continue
+        t = " ".join([(x[0] or "") for x in texts(r)])
+        if any(s in t for s in ("Connection error", "Failed to connect",
+                                "Unable to connect")):
+            raise RuntimeError("connection error after setup: " + t)
+        if "Add Server" not in t:  # left the form: main screen reached
+            print("after setup main screen texts:", t[:300], flush=True)
+            return
+    raise RuntimeError(f"still on add-server form after save ui={texts(r)}")
 
 def pick_category(tag):
     tap_any(["Category", "None", "Uncategorized"], tag + "-cat-open",
@@ -248,9 +294,12 @@ def pick_category(tag):
     time.sleep(1.5); show(tag + "-cat-picked")
 
 def do_task(tag, second=False):
-    # Open add-torrent (FAB + on main screen).
+    # Open add-torrent (FAB + on main screen). Longer timeout: the
+    # main screen may still be connecting after setup, and tap_any
+    # dismisses a late permission dialog instead of failing on it.
     tap_any(["Add torrent", "+"], tag + "-add-open",
-            rids=["fab", "add_torrent", "add"], descs=["Add torrent", "Add"])
+            rids=["fab", "add_torrent", "add"], descs=["Add torrent", "Add"],
+            timeout=20)
     time.sleep(2); show(tag + "-add-screen")
     # Some builds offer Magnet link / Torrent file choice first.
     r = dump(tag + "-add-probe")
@@ -267,8 +316,9 @@ def do_task(tag, second=False):
                   rids=["magnet", "link", "url", "torrent"])
         pick_category(tag)
     # Management mode: leave at Default (dump proves what UI shows).
-    show(tag + "-before-add")
-    back()  # hide keyboard if open; harmless if dialog already focused
+    # Hide keyboard only if a field is focused: a blind back() here
+    # would close the add dialog/screen instead.
+    hide_keyboard(tag + "-before-add")
     show(tag + "-before-add2")
     tap_any(["Add", "Download", "OK"], tag + "-add-confirm",
             rids=["add", "confirm", "ok"], descs=["Add"])
