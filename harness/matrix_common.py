@@ -135,18 +135,23 @@ def setup_matrix(tag, app_url, room_name):
                              "Log in", "Done", "OK"], tag + "-mx-server-next")
             _t.sleep(4); continue
         if edits and "password" in flat.lower():
-            # username may be a plain field; fill user then pass
-            try:
-                set_field(["username", "user", "email", "login"],
-                          ["Username", "User name", "Email", "User ID",
-                           "Matrix ID"], USER, tag + "-mx-user")
-            except Exception as e:
-                print("mx user field miss", e, flush=True)
-            set_field(["password"], ["Password"], PASS, tag + "-mx-pass")
-            hide_kb(); dump(tag + "-mx-filled")
-            tap_any(["login", "sign_in"],
-                    ["Sign in", "Log in", "Login", "Continue"],
-                    tag + "-mx-submit")
+            if find(r, rid="loginField"):
+                set_field_by_rid("loginField", USER, tag + "-mx-user")
+                set_field_by_rid("passwordField", PASS, tag + "-mx-pass")
+                hide_kb(); dump(tag + "-mx-filled")
+                tap_rid("loginSubmit", tag + "-mx-submit")
+            else:
+                try:
+                    set_field(["username", "user", "email", "login"],
+                              ["Username", "User name", "Email", "User ID",
+                               "Matrix ID"], USER, tag + "-mx-user")
+                except Exception as e:
+                    print("mx user field miss", e, flush=True)
+                set_field(["password"], ["Password"], PASS, tag + "-mx-pass")
+                hide_kb(); dump(tag + "-mx-filled")
+                tap_any(["login", "sign_in"],
+                        ["Sign in", "Sign In", "Log in", "Login", "Continue"],
+                        tag + "-mx-submit")
             _t.sleep(8); continue
         acted = False
         for lab in ["I already have an account", "Sign in", "Log in",

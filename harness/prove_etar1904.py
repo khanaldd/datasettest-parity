@@ -49,6 +49,11 @@ def do_task(tag, second=False):
     # start date field -> picker -> chosen day (BUG STEP)
     tap_rid("start_date", tag + "-start-date")
     time.sleep(2); dump(tag + "-picker")
+    # Dec 2026 -> Aug 2026: previous month x4 (51315849438)
+    for i in range(4):
+        tap_rid("month_navigation_previous", f"{tag}-prev-month{i}")
+        time.sleep(1)
+    dump(tag + "-picker-aug")
     tap_any([], [str(CHOSEN.day)], tag + "-pick-day"); time.sleep(1)
     dump(tag + "-before-save")
     tap_any([], ["OK", "Done", "Save"], tag + "-picker-ok")
