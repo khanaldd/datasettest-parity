@@ -71,6 +71,15 @@ def _doc(c):
 
 def seed():
     c = client()
+    # Report condition: server configured ISO8601 date format.
+    for meth, body in [("PATCH", {"settings": {"date_format": "iso-8601"}}),
+                       ("POST", {"settings": {"date_format": "iso-8601"}})]:
+        code, out = c.json(meth, "/api/ui_settings/", body)
+        print("ui_settings", meth, code, str(out)[:300], flush=True)
+        if code in (200, 201):
+            break
+    code, out = c.json("GET", "/api/ui_settings/")
+    print("ui_settings GET", code, str(out)[:400], flush=True)
     for path, name in [("/api/correspondents/", "Harbour Cranes Ltd"),
                        ("/api/document_types/", "Invoice")]:
         if not _find(c, path, name):
@@ -97,7 +106,7 @@ def seed():
     if not doc:
         raise RuntimeError("seed gate: document not consumed/found")
     code, out = c.json("PATCH", f"/api/documents/{doc['id']}/",
-                       {"title": TITLE, "created": "2026-03-20",
+                       {"title": TITLE, "created": "2026-03-26",
                         "correspondent": None, "document_type": None})
     print("reset doc", doc["id"], code, flush=True)
     return get()
@@ -138,7 +147,7 @@ def do_task(tag, second=False):
     if second:
         # Alt route: typed segments. 51435880879 buggy 3/3 saved
         # RIGHT date this way, so this is the second route check.
-        segs=[n for n in nodes(r) if "EditText" in n.get("class","") and (n.get("text") or "") in ("03","20","2026")]
+        segs=[n for n in nodes(r) if "EditText" in n.get("class","") and (n.get("text") or "") in ("03","26","2026")]
         segs.sort(key=lambda n:center(n)[0]); print("segs",[(n.get("text"),n.get("bounds")) for n in segs],flush=True)
         if len(segs)>=2:
             tap_node(segs[1]); time.sleep(0.8)
@@ -231,6 +240,10 @@ def arm(apk, tag, second=False):
     adb("shell", "settings", "put", "global", "time_zone", "Australia/Perth")
     print("tz check", adb("shell", "getprop", "persist.sys.timezone").stdout,
           adb("shell", "date").stdout, flush=True)
+    adb("shell", "setprop", "persist.sys.locale", "en-AU")
+    print("locale try", adb("shell", "cmd", "locale", "set-app-locales",
+          PKG, "--locales", "en-AU").stdout,
+          adb("shell", "getprop", "persist.sys.locale").stdout, flush=True)
     pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
     paperless_setup(tag); time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
