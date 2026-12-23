@@ -121,11 +121,46 @@ def do_task(tag, second=False):
     dump(tag+"-before-save")
     tap_any(["upload","save"], ["Upload", "Save", "Submit"], tag+"-upload"); time.sleep(10); dump(tag+"-after-save")
 
+def piwigo_setup(tag):
+    """51307853013: 3 unlabeled EditTexts server/user/pass; generic
+    label fallback overwrote server field thrice. Protocol selector
+    desc 'https://\nhttp' left of server field: choose http, server
+    value without scheme."""
+    r = dump(tag + "-login-probe"); print("PIWIGO LOGIN UI", texts(r), flush=True)
+    proto = [n for n in nodes(r) if "https://" in (n.get("content-desc") or "")]
+    if proto:
+        tap_node(proto[0]); time.sleep(1.5)
+        r = dump(tag + "-proto"); print("PROTO UI", texts(r), flush=True)
+        hit = [n for n in nodes(r) if (n.get("text") or "") in ("http://", "http")
+               or (n.get("content-desc") or "") in ("http://", "http")]
+        if hit:
+            tap_node(hit[0]); time.sleep(1.5)
+        else:
+            back(); time.sleep(1)
+    r = dump(tag + "-login-fields")
+    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    edits.sort(key=lambda n: center(n)[1])
+    print("piwigo edits", len(edits), flush=True)
+    vals = [APP_URL.replace("http://", "").replace("https://", ""), USER, PASS]
+    for node, val, nm in zip(edits, vals, ["server", "user", "pass"]):
+        tap_node(node); time.sleep(0.8); clear_field()
+        adb("shell", "input", "text", val); time.sleep(0.8)
+        dump(tag + "-" + nm + "-positional")
+    hide_kb(); time.sleep(1); dump(tag + "-before-save-login")
+    tap_any([], ["Login", "Log in", "Sign in"], tag + "-submit")
+    time.sleep(6)
+    for i in range(4):
+        r = dump(tag + f"-after-setup{i}"); print("AFTER SETUP", texts(r), flush=True)
+        r2 = _common.dismiss_dialogs(r, tag)
+        if r2 is not r:
+            time.sleep(2); continue
+        break
+
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:900], flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL)
+    piwigo_setup(tag)
     time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", str(after)[:900], flush=True)
