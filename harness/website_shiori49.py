@@ -53,7 +53,7 @@ with sync_playwright() as p:
         print("filled", filled)
         pg.wait_for_timeout(1000); pg.screenshot(path=f"{EVID}/web-filled.png")
         print("save controls", pg.evaluate("() => [...document.querySelectorAll('button,input,a')].map(e=>({tag:e.tagName,type:e.type||'',id:e.id,name:e.name||'',text:(e.textContent||e.value||'').trim().slice(0,60),href:e.href||'',cls:e.className||'',title:e.title||''}))"))
-        for sel in ["button:has-text('Save')", "a:has-text('Save')", "input[type=submit]", "button[type=submit]", "text=Save", "button:has-text('Add')"]:
+        for sel in ["a.custom-dialog-button.main", "a:has-text('OK')", "button:has-text('Save')", "a:has-text('Save')", "input[type=submit]", "button[type=submit]"]:
             try: pg.click(sel, timeout=4000); break
             except Exception as e: print("save click fail", sel, e)
         pg.wait_for_timeout(3000); pg.screenshot(path=f"{EVID}/web-after.png")
