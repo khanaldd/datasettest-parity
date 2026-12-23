@@ -166,6 +166,13 @@ def get():
     print("lagrange sessions", code, "total", len(items),
           "fresh", [(i.get("id"), i.get("bookFileId"),
                      i.get("endProgress")) for i in fresh], flush=True)
+    for path in ("/api/v1/books/1/audio-progress",
+                 "/api/v1/books/1/playback-progress",
+                 "/api/v1/books/1/audiobook-progress",
+                 "/api/v1/books/1/editions",
+                 "/api/v1/books/1/manifest"):
+        code3, d3 = c.json("GET", path)
+        print("lagrange audio discover", path, code3, str(d3)[:800], flush=True)
     if fresh:
         latest = max(fresh, key=lambda i: i.get("id") or 0)
         pct = float(latest.get("endProgress") or 0)
@@ -181,6 +188,24 @@ def do_task(tag, second=False):
     time.sleep(3); dump(tag + "-book-open")
     tap_any(["play"], ["Play"], tag + "-play")
     time.sleep(3); dump(tag + "-playing")
+    if not second:
+        # 51452930866: chapter-jump route gave RIGHT on buggy
+        # (sessions file4/100%). Report route is natural playback
+        # past track 1: seek +30 then let each 60s track cross its
+        # boundary in real time into tracks 2, 3, 4.
+        for i in range(3):
+            try_tap(["forward", "seek"],
+                    ["Skip forward 30 seconds", "+30", "Forward"],
+                    tag + f"-nat-seek{i}")
+            time.sleep(38); dump(tag + f"-nat-cross{i}")
+        try_tap(["forward", "seek"],
+                ["Skip forward 30 seconds", "+30", "Forward"],
+                tag + "-nat-seek-final")
+        time.sleep(3); dump(tag + "-before-save")
+        tap_any(["pause"], ["Pause", "Pause audiobook"], tag + "-pause")
+        time.sleep(6); dump(tag + "-after-save")
+        back(); time.sleep(2); dump(tag + "-book-after")
+        return
     for track in ["3", "4"]:
         if not try_tap([], ["Tracks", "Chapters", "Track list", "Contents",
                             "Select audiobook chapter"],
