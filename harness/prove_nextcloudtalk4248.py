@@ -110,17 +110,26 @@ def do_task(tag, second=False):
     dump(tag + "-before-save-date")
     tap_any([], ["OK", "Done", "Set"], tag + "-date-ok"); time.sleep(2)
     dump(tag + "-time-picker")
-    try:
-        set_field(["hour"], ["Hour"], "16", tag + "-hour")
-        set_field(["minute"], ["Minute"], "48", tag + "-minute")
-    except Exception as e:
-        print("typed time miss (clock explore-lock)", e, flush=True)
-        try_tap([], ["16"], tag + "-hour16"); try_tap([], ["48"], tag + "-min48")
+    # Material time picker (51306875192: 12:00 AM, typed set_field failed)
+    r = dump(tag+"-time-ui"); print("TIME UI", texts(r), flush=True)
+    if exact_nodes(r, "PM"):
+        try_tap([], ["PM"], tag+"-pm"); time.sleep(1)
+    for rid, val in [("material_hour_tv", "4"), ("material_minute_tv", "48")]:
+        r = dump(tag+"-"+rid)
+        hits = find(r, rid=rid)
+        if hits:
+            tap_node(hits[0]); time.sleep(1); clear_field(); type_value(val); time.sleep(1)
+            dump(tag+"-"+rid+"-typed")
+    r = dump(tag+"-time-filled"); print("TIME FILLED", texts(r), flush=True)
     dump(tag + "-before-save")
     tap_any([], ["OK", "Done", "Set", "Set reminder", "Confirm"], tag + "-confirm")
     time.sleep(3); dump(tag + "-after-save")
     # confirmation dialog may show wrong date (caveat in bug.md): record, do not retry
-    try_tap([], ["Set reminder", "Confirm", "OK"], tag + "-confirm2")
+    r = dump(tag+"-confirm2-probe"); print("CONFIRM2 UI", texts(r), flush=True)
+    if not try_tap([], ["Set reminder", "Confirm"], tag + "-confirm2"):
+        # tap the timestamp row (first Remind me later row)
+        hits = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("date_time_picker_timestamp")]
+        if hits: tap_node(hits[0]); time.sleep(3)
     time.sleep(3); dump(tag + "-after-save2")
     back(); time.sleep(2); dump(tag + "-list")
 
