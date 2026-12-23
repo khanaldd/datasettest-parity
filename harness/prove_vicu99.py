@@ -87,6 +87,11 @@ def vicu_setup(tag):
     r = dismiss_dialogs(r, tag)
     if exact_nodes(r, "Sign In") and find(r, substr="Username"):
         raise RuntimeError(f"vicu setup gate: still on sign-in ui={texts(r)}")
+    # 51301020129: first login lands on Select Inbox Project.
+    if find(r, substr="Select Inbox Project"):
+        tap_any([], ["Parity Project"], tag + "-inbox-project"); time.sleep(1.5)
+        tap_any([], ["Complete Setup"], tag + "-complete-setup"); time.sleep(4)
+        r = dump(tag + "-after-inbox"); print("VICU AFTER INBOX", texts(r), flush=True)
 
 def do_task(tag, second=False):
     tap_any([], ["Parity Project"], tag + "-project"); time.sleep(2); dump(tag + "-project-open")
