@@ -41,8 +41,8 @@ def play_stop(tag, seek_label):
     # (182,1470) on home. Coordinate tap, then Play/Resume.
     adb("shell", "input", "tap", "182", "1470"); time.sleep(3)
     r = dump(tag + "-item-open"); print("ITEM OPEN", texts(r), flush=True)
-    if not try_tap([], ["Play", "Resume"], tag + "-play"):
-        adb("shell", "input", "tap", "262", "1620")
+    # detail Play icon (365,1210) 51309760095 screenshot
+    adb("shell", "input", "tap", "365", "1210")
     time.sleep(6)
     dump(tag + "-playing")  # external MPV foreground (explore-lock controls)
     # seek via MPV UI to target, play briefly, back/stop
@@ -50,7 +50,31 @@ def play_stop(tag, seek_label):
     time.sleep(5); dump(tag + "-before-save")
     back(); time.sleep(4); dump(tag + "-after-save")
 
+def external_player(tag):
+    adb("shell", "input", "tap", "1015", "205"); time.sleep(3)
+    r = dump(tag + "-avatar"); print("JF AVATAR", texts(r), flush=True)
+    if try_tap([], ["Settings"], tag + "-settings"):
+        time.sleep(3); r = dump(tag + "-settings")
+        print("JF SETTINGS", texts(r), flush=True)
+        if try_tap([], ["Playback"], tag + "-playback"):
+            time.sleep(3); r = dump(tag + "-playback")
+            print("JF PLAYBACK", texts(r), flush=True)
+            for lab in ("External player", "Use external player",
+                        "Video player", "Player"):
+                if try_tap([], [lab], tag + "-extplayer"):
+                    time.sleep(3); r = dump(tag + "-extplayer")
+                    print("JF EXTPLAYER", texts(r), flush=True)
+                    break
+    # back to home
+    for _ in range(4):
+        back(); time.sleep(2)
+        r = dump(tag + "-home-back")
+        if find(r, substr="Latest") or find(r, substr="My Media"):
+            break
+    print("JF HOME BACK", texts(r), flush=True)
+
 def do_task(tag, second=False):
+    external_player(tag)
     # external-player setting is setup (explore: Settings>Playback)
     play_stop(tag + "-first", "5:00")
     time.sleep(3); print(tag, "mid", get(), flush=True)
