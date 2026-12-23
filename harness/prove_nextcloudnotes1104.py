@@ -27,7 +27,8 @@ def get():
     rows = [{"id": n.get("id"), "title": n.get("title"), "content": str(n.get("content"))[:120]} for n in notes if isinstance(n, dict)] if isinstance(notes, list) else []
     code2, txt = dav(cu, "PROPFIND", f"/remote.php/dav/files/{USER}/Notes/", b"<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:getetag/></d:prop></d:propfind>", depth=1)
     print("notes", rows, "dav", code2, hrefs(txt), flush=True)
-    return {"notes": rows, "dav_hrefs": hrefs(txt)}
+    cand = [r for r in rows if "Example note" in str(r.get("title"))]
+    return {"title": cand[0]["title"] if cand else None}
 def do_task(tag, second=False):
     try_tap([], [USER, "parity", "Account"], tag+"-account"); time.sleep(3); dump(tag+"-list")
     tap_any(["fab","new","create"], ["New note", "Create note", "+"], tag+"-new"); time.sleep(2); dump(tag+"-editor")
@@ -45,6 +46,17 @@ def arm(apk, tag, second=False):
     if not companion_login(tag, PORT):
         raise RuntimeError("companion gate: Nextcloud Files companion missing (51294285431 Files-not-installed dialog); pin companion_apk in case.json and push workflow+harness+cases together")
     launch(pkg, tag+"-notes")
+    for step in range(8):
+        r = dump(f"{tag}-choose{step}"); r = dismiss_dialogs(r, tag)
+        print("NOTES CHOOSE", step, texts(r), flush=True)
+        if exact_nodes(r, "CHOOSE ACCOUNT") or exact_nodes(r, "Choose account"):
+            try_tap([], ["CHOOSE ACCOUNT", "Choose account"], tag+"-choose"); time.sleep(3); continue
+        picked = False
+        for lab in (USER, "parity", "10.0.2.2"):
+            hit = [n for n in nodes(r) if lab.lower() in ((n.get("text") or "")+" "+(n.get("content-desc") or "")).lower() and "choose" not in (n.get("text") or "").lower() and "welcome" not in (n.get("text") or "").lower()]
+            if hit: tap_node(hit[0]); time.sleep(4); picked = True; break
+        if picked: continue
+        break
     time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", str(after)[:900], flush=True)
