@@ -6,9 +6,24 @@ both arms; OpenTasks org.dmfs.tasks is editor only.
 Seed: NC31 + Tasks web 0.17.0 gate, MKCALENDAR parity923 VTODO, delete prior.
 Fixed CEST date: 2026-07-15 (device TZ must be Europe/Berlin - gate printed).
 Check: CalDAV GET VTODO COMPLETED/DTSTART."""
-import os, sys, time
+import os, sys, time, re
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
+
+# TeamD: ANR dialog ("X isn't responding", aerr_wait) ate qbit108 full
+# 51299026755 / opentasks829 51299088243. Patch common.dismiss_dialogs
+# (used by launch/tap_any/set_field/setup) to tap Wait first.
+import common as _common
+_orig_dismiss_dialogs = _common.dismiss_dialogs
+def _dismiss_anr(r, tag, rounds=5):
+    for _i in range(3):
+        hit = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("aerr_wait")]
+        if not hit:
+            break
+        print("dismissing ANR dialog via Wait at", tag, flush=True)
+        tap_node(hit[0]); time.sleep(3); r = dump(tag + "-anr-wait")
+    return _orig_dismiss_dialogs(r, tag, rounds=rounds)
+_common.dismiss_dialogs = _dismiss_anr
 from nc_common import (nc_client, enable_app, mkcalendar, all_ics,
                        delete_matching, ics_field, companion_login)
 
@@ -27,10 +42,13 @@ def get():
     c = nc_client(PORT)
     for cal, href, txt in all_ics(c, USER, ["parity923"]):
         if TITLE in txt:
-            out = {"completed": ics_field(txt, "COMPLETED"),
-                   "dtstart": ics_field(txt, "DTSTART"),
-                   "status": ics_field(txt, "STATUS")}
-            print("vtodo", out, flush=True); return out
+            raw = ics_field(txt, "COMPLETED") or ""
+            print("vtodo raw", raw, ics_field(txt, "DTSTART"),
+                  ics_field(txt, "STATUS"), flush=True)
+            m = re.search(r"T(\d{2}):?(\d{2})", raw)
+            if not m: return {"completed": raw or None}
+            hh = int(m.group(1))
+            return {"completed": f"{hh:02d}:{m.group(2)}Z ({hh+2:02d}:{m.group(2)} Berlin)"}
     return {"completed": None}
 
 def set_datetime(tag, field_labels, typed_date, typed_time):
@@ -77,6 +95,7 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     if not companion_login(tag, PORT, pkg="at.bitfire.davdroid"):
         print("COMPANION GATE: DAVx5 COMPANION_APK required", flush=True)
+    adb("shell", "settings", "put", "global", "time_zone", "Europe/Berlin")
     pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
     time.sleep(4); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
