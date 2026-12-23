@@ -8,6 +8,7 @@ import os, sys, time, base64, uuid
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from api import Client, wait_health
+from immich_common import setup_immich
 
 PORT, PKG = 12404, "app.alextran.immich"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -123,7 +124,7 @@ def do_task(tag, second=False):
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
-    setup_server_login(tag, APP_URL, user=EMAIL); time.sleep(6); dump(tag + "-ready")
+    setup_immich(tag, APP_URL, EMAIL); time.sleep(6); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
