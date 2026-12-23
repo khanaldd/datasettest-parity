@@ -12,7 +12,7 @@ import os, sys, time, re, json, subprocess
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from api import Client, wait_health
-from teamB_common import dismiss_anr
+from teamB_common import dismiss_anr, dismiss_update
 
 PORT, PKG = 12306, "com.vangeaux.lagrange"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -169,7 +169,7 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
-    dismiss_anr(tag); setup_server_login(tag, APP_URL, user=EMAIL)
+    dismiss_anr(tag); dismiss_update(tag); setup_server_login(tag, APP_URL, user=EMAIL)
     do_task(tag, second=second); time.sleep(5)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
