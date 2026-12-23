@@ -18,10 +18,12 @@
   "app_script": "harness/prove_lespas40.py",
   "web_script": "harness/website_lespas40.py",
   "wrong": {
-    "photo_B": "missing/overwritten"
+    "photo_A_present": true,
+    "photo_B_present": false
   },
   "right": {
-    "photos": "A and B both present"
+    "photo_A_present": true,
+    "photo_B_present": true
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
   "note": "FLAG: exact F-Droid asset URLs unresolved (url null); LesPas remote root + unhide labels explore-lock."
