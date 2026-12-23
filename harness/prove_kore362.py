@@ -66,10 +66,16 @@ def seed(timeout=240):
     return get()
 
 def get():
-    out = rpc("Playlist.GetItems",
-              {"playlistid": 0, "properties": ["title"]})
-    items = (out or {}).get("result", {}).get("items", [])
-    labels = [i.get("label") or i.get("title") for i in items]
+    labels = []
+    for pid in (0, 1):
+        out = rpc("Playlist.GetItems",
+                  {"playlistid": pid, "properties": ["title"]})
+        items = (out or {}).get("result", {}).get("items", [])
+        lab = [i.get("label") or i.get("title") for i in items]
+        print("kore playlist", pid, lab, flush=True)
+        if lab:
+            labels = lab; break
+    print("kore players", rpc("Player.GetActivePlayers", {}), flush=True)
     print("kore playlist labels", labels, flush=True)
     if labels == [SONG]:
         return {"playlist": [SONG]}
