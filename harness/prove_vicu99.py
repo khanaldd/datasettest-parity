@@ -127,7 +127,8 @@ def pick_due(tag, day_offset, hhmm_label, typed):
                 if not exact_nodes(r, "Done"):
                     swipe("down", tag + "-cal-scroll-back")
             dump(tag + "-cal-picked")
-            try_tap([], ["Done", "OK", "Confirm", "Set"], tag + "-cal-done")
+            if not exact_nodes(dump(tag + "-cal-done-probe"), "Custom"):
+                try_tap([], ["Done", "OK", "Confirm", "Set"], tag + "-cal-done")
         elif not try_tap([], [day.strftime("%a %-d"), day.strftime("%b %-d"), str(day.day)], tag + "-day-num"):
             cands = [n for n in nodes(r) if "Dec" in (n.get("text") or "") or "calendar" in (n.get("content-desc") or "").lower()]
             print("vicu99 calendar cands", [(n.get("text"), n.get("content-desc"), n.get("bounds")) for n in cands], flush=True)
