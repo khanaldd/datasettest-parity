@@ -16,8 +16,8 @@ with sync_playwright() as p:
     pg.wait_for_timeout(2500)
     login_generic(pg, QUSER, QPASS, "web-login")
     # RSS tab in stock WebUI toolbar/tabs.
-    try_click(pg, ["#rssTab", "a:has-text('RSS')", "button:has-text('RSS')",
-                   "text=RSS"], "rss-tab")
+    pg.mouse.click(1240,45); pg.wait_for_timeout(2000)
+    print("rss tab coords clicked", flush=True)
     pg.wait_for_timeout(2000); dump_dom(pg, "rss")
     try_click(pg, ["button:has-text('RSS Downloader')", "text=RSS Downloader",
                    "#rssDownloaderButton"], "rss-downloader")
