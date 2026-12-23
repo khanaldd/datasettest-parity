@@ -125,21 +125,31 @@ def do_task(tag, second=False):
             adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(2); continue
         adb("shell", "input", "tap", "75", "2260"); time.sleep(2)
     time.sleep(3); dump(tag + "-nav-end")  # allow sync
-    for n, (kind, labels) in enumerate(STEPS):
-        name = f"{tag}-step{n}-{kind}"
-        if kind == "tap":
-            if second and n == 0:  # alt route: scroll first
-                swipe("up", name + "-alt-scroll")
-            tap_any([], labels, name); time.sleep(2); dump(name + "-after")
-        elif kind == "field":
-            dump(tag + "-before-save")
-            set_field([labels[0].lower()], labels[:1], labels[1], name); hide_kb()
-        elif kind == "swipe_up":
-            swipe("up", name)
-        elif kind == "save":
-            dump(tag + "-before-save")
-            try_tap(["save", "done", "confirm"], ["Save", "Done", "Confirm", "Add", "OK", "Back"], name)
-            time.sleep(3); dump(tag + "-after-save")
+    # Open List 1, long-press parent -> Copy; long-press copy -> Move.
+    r = dump(tag + "-list-probe")
+    if not exact_nodes(r, "Parity parent"):
+        try_tap([], ["List 1"], tag + "-open-list1"); time.sleep(3)
+    dump(tag + "-before-save")
+    long_press_text("Parity parent", tag + "-longpress-parent"); time.sleep(2)
+    r = dump(tag + "-copy-menu"); print("COPY MENU", texts(r), flush=True)
+    tap_any([], ["Copy", "Duplicate"], tag + "-copy"); time.sleep(3)
+    r = dump(tag + "-after-copy"); print("AFTER COPY", texts(r), flush=True)
+    long_press_text("Parity parent", tag + "-longpress-copy"); time.sleep(2)
+    r = dump(tag + "-move-menu"); print("MOVE MENU", texts(r), flush=True)
+    if not try_tap([], ["Move", "Move to list", "Move to"], tag + "-move"):
+        try_tap([], ["More options"], tag + "-move-more"); time.sleep(2)
+        r = dump(tag + "-move-menu2"); print("MOVE MENU2", texts(r), flush=True)
+        tap_any([], ["Move", "Move to list", "Move to"], tag + "-move2")
+    time.sleep(2); r = dump(tag + "-move-targets"); print("MOVE TARGETS", texts(r), flush=True)
+    tap_any([], ["List 2"], tag + "-move-list2"); time.sleep(3)
+    dump(tag + "-after-save")
+    try_tap([], ["Sync", "Refresh"], tag + "-sync")
+    for i in range(8):
+        time.sleep(4)
+        g = get(); print("tasks1407 poll", g, flush=True)
+        if g.get("copied_subtasks_RELATED_TO") not in (None, "absent"):
+            break
+    dump(tag + "-synced")
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:800], flush=True)
     pkg = install_discover(apk, tag, PKG)
