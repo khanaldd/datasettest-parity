@@ -147,7 +147,16 @@ def do_task(tag, second=False):
         time.sleep(1.5); r = dump(tag + "-edit-menu"); print("EDIT MENU", texts(r), flush=True)
         tap_any([], ["Edit", "Edit playlist", "Edit details"], tag + "-edit")
     time.sleep(2); r = dump(tag + "-editor"); print("EDITOR", texts(r), flush=True)
-    set_field(["name", "title"], ["Name", "Playlist name", "Title"], NAMES[1], tag + "-rename")
+    try:
+        set_field(["name", "title"], ["Name", "Playlist name", "Title"], NAMES[1], tag + "-rename")
+    except Exception as e:
+        print("rename set_field miss", e, flush=True)
+        r = dump(tag + "-rename-probe")
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        tap_node(edits[0]); time.sleep(1); clear_field()
+        for word in NAMES[1].split(" "):
+            adb("shell", "input", "text", word); adb("shell", "input", "text", "%s")
+        time.sleep(1); dump(tag + "-rename-done")
     hide_kb(); time.sleep(1)
     remove_track(TRACKS[3], tag + "-remove4")
     drag_track_above(TRACKS[1], TRACKS[2], tag + "-drag2down")
