@@ -132,7 +132,11 @@ def do_task(tag, second=False):
     dump(tag + "-before-save")
     long_press_text("Parity parent", tag + "-longpress-parent"); time.sleep(2)
     r = dump(tag + "-copy-menu"); print("COPY MENU", texts(r), flush=True)
-    tap_any([], ["Copy", "Duplicate"], tag + "-copy"); time.sleep(3)
+    if not try_tap([], ["Copy", "Duplicate"], tag + "-copy"):
+        try_tap([], ["More options"], tag + "-copy-more"); time.sleep(2)
+        r = dump(tag + "-copy-menu2"); print("COPY MENU2", texts(r), flush=True)
+        tap_any([], ["Copy", "Duplicate"], tag + "-copy2")
+    time.sleep(3)
     r = dump(tag + "-after-copy"); print("AFTER COPY", texts(r), flush=True)
     long_press_text("Parity parent", tag + "-longpress-copy"); time.sleep(2)
     r = dump(tag + "-move-menu"); print("MOVE MENU", texts(r), flush=True)
