@@ -18,10 +18,10 @@
   "app_script": "harness/prove_etar1904.py",
   "web_script": "harness/website_etar1904.py",
   "wrong": {
-    "DTSTART": "chosen date minus 1 day 10:00"
+    "DTSTART_date": "2026-08-19"
   },
   "right": {
-    "DTSTART": "chosen date 10:00"
+    "DTSTART_date": "2026-08-20"
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
   "note": "Companion DAVx5 4.4.3.2-ose via COMPANION_APK. Pin emulator TZ America/New_York (TZ-disputed repro); NC Calendar 5.5.24 seed pin gate. Archive HEAD200 both per AT1; signer verify.",

@@ -1,18 +1,26 @@
-# batch8 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
-# Screening only - NOT run. Exact pins contemporary to fixed arm (Jan 2022),
-# Docker Hub tag existence verified 2026-12-23. Do not start without Samarg OK
-# (emulator-5554 / parity* containers / ports 8780-8782 untouched).
+# TeamA fix: synapse exited(2) - no homeserver.yaml was ever generated.
+# Init service generates config + enables open registration (made-up
+# accounts only, disposable server), main synapse waits for it.
 services:
+  synapse-init:
+    image: matrixdotorg/synapse:v1.50.1
+    environment: ["SYNAPSE_SERVER_NAME=parity.local", "SYNAPSE_REPORT_STATS=no", "TZ=Etc/UTC"]
+    volumes: ["synapse-data:/data"]
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["if [ ! -f /data/homeserver.yaml ]; then /start.py generate && printf 'enable_registration: true\n' >> /data/homeserver.yaml; fi; ls -l /data"]
+    restart: "no"
   synapse:
     image: matrixdotorg/synapse:v1.50.1
-    # amd64 digest sha256:d115081e38c2c21f15fea7bda2c78d742f39c3a1c8c6aa4ceae1b07e93a5a224
     ports: ["127.0.0.1:12809:8008"]
     environment: ["SYNAPSE_SERVER_NAME=parity.local", "SYNAPSE_REPORT_STATS=no", "TZ=Etc/UTC"]
     volumes: ["synapse-data:/data"]
+    depends_on:
+      synapse-init:
+        condition: service_completed_successfully
     restart: "no"
   element-web:
     image: vectorim/element-web:v1.10.1
-    # amd64 digest sha256:faa7a2cb9b2368836c04e28326f1605cc2efe458be90c583ae74aefd76f0ba5f
     ports: ["127.0.0.1:12810:80"]
+    volumes: ["./element-web/config.json:/app/config.json:ro"]
     restart: "no"
 volumes: {synapse-data: {}}

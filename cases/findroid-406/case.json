@@ -19,11 +19,11 @@
   "web_script": "harness/website_findroid406.py",
   "wrong": {
     "Played": true,
-    "PlaybackPositionTicks": ">0 (~5-10min)"
+    "position_positive": true
   },
   "right": {
     "Played": true,
-    "PlaybackPositionTicks": 0
+    "position_positive": false
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
   "note": "HARD: ~60min fixture, wait >=11min post-sync before readback; immediate readback invalid."

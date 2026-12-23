@@ -20,10 +20,10 @@
   "app_script": "harness/prove_fluffychat3997.py",
   "web_script": "harness/website_fluffychat3997.py",
   "wrong": {
-    "m.relates_to": "m.thread -> thread root"
+    "m_relates_to": "m.thread"
   },
   "right": {
-    "m.relates_to": "absent"
+    "m_relates_to": "absent"
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
   "note": "FLAG: http homeserver via dart:io cleartext gate; if blocked demote HOLD-B. Package via install_discover."

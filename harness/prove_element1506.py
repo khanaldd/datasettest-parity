@@ -5,7 +5,7 @@ fixed/website body = 'paritybot: parity hello'. Fresh room per arm."""
 import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
-from matrix_common import fresh_room, messages
+from matrix_common import fresh_room, messages, setup_matrix
 
 PORT, WEB_PORT, SERVER = 12811, 12812, "parity.local"
 APP_URL = f"http://10.0.2.2:{PORT}"
@@ -20,7 +20,8 @@ def get():
     evs = messages(_state["cu"], _state["room"])
     mine = [e["content"].get("body") for e in evs
             if "parity hello" in (e.get("content", {}).get("body") or "")]
-    return {"bodies": mine}
+    print("raw bodies", mine, flush=True)
+    return {"body": mine[-1] if mine else None}
 
 def do_task(tag, second=False):
     tap_any([], ["Parity 1506"], tag + "-room"); time.sleep(3); dump(tag + "-room-open")
@@ -37,7 +38,7 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, "im.vector.app")
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL); time.sleep(5); dump(tag + "-ready")
+    setup_matrix(tag, APP_URL, "Parity 1506"); time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(3)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}

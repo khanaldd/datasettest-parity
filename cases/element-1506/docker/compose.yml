@@ -1,14 +1,26 @@
-# batch8 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
-# Draft only - NOT run. Tags/digests verified Docker Hub at screening.
+# TeamA fix: synapse exited(2) - no homeserver.yaml was ever generated.
+# Init service generates config + enables open registration (made-up
+# accounts only, disposable server), main synapse waits for it.
 services:
+  synapse-init:
+    image: matrixdotorg/synapse:v1.21.2
+    environment: ["SYNAPSE_SERVER_NAME=parity.local", "SYNAPSE_REPORT_STATS=no", "TZ=Etc/UTC"]
+    volumes: ["synapse-data:/data"]
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["if [ ! -f /data/homeserver.yaml ]; then /start.py generate && printf 'enable_registration: true\n' >> /data/homeserver.yaml; fi; ls -l /data"]
+    restart: "no"
   synapse:
     image: matrixdotorg/synapse:v1.21.2
     ports: ["127.0.0.1:12811:8008"]
     environment: ["SYNAPSE_SERVER_NAME=parity.local", "SYNAPSE_REPORT_STATS=no", "TZ=Etc/UTC"]
     volumes: ["synapse-data:/data"]
+    depends_on:
+      synapse-init:
+        condition: service_completed_successfully
     restart: "no"
   element-web:
     image: vectorim/element-web:v1.7.13
     ports: ["127.0.0.1:12812:80"]
+    volumes: ["./element-web/config.json:/app/config.json:ro"]
     restart: "no"
 volumes: {synapse-data: {}}

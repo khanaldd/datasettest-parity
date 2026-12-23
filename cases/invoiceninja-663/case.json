@@ -18,10 +18,10 @@
   "app_script": "harness/prove_invoiceninja663.py",
   "web_script": "harness/website_invoiceninja663.py",
   "wrong": {
-    "payment_type_id": "Cash id (non-empty), paid"
+    "payment_type_kind": "Cash"
   },
   "right": {
-    "payment_type_id": "empty/null, unpaid"
+    "payment_type_kind": "empty"
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
   "note": "Gate: React web (not Flutter-web) oracle; dart:io cleartext sign-in."

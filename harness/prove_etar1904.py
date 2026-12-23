@@ -2,11 +2,12 @@
 """etar-1904 prove (LOCAL PREP ONLY, not run, NOT PROVEN). Tier B 10-12.
 Create 'Dentist' chosen-date 10:00-11:00 via date picker (DAVx5 sync):
 buggy DTSTART = chosen-1day, fixed/website = chosen. TZ pinned NY."""
-import os, sys, time, datetime
+import os, sys, time, datetime, re
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from nc_common import (nc_client, ensure_user, enable_app, mkcalendar,
                        all_ics, delete_matching, ics_field)
+from davx5_common import setup_davx5, davx5_sync
 
 PORT = 12804
 APP_URL = f"http://10.0.2.2:{PORT}"
@@ -25,26 +26,19 @@ def get():
     evs = [{"href": h, "DTSTART": ics_field(t, "DTSTART"),
             "SUMMARY": ics_field(t, "SUMMARY")}
            for cal, h, t in all_ics(cu, USER, ["personal"]) if "Dentist" in t]
-    print("dentist events", evs, flush=True)
-    return {"events": evs, "chosen": str(CHOSEN)}
+    print("dentist events raw", evs, "chosen", CHOSEN, flush=True)
+    if not evs:
+        return {"DTSTART_date": None}
+    raw = evs[-1]["DTSTART"] or ""
+    m = re.search(r"(\d{4})(\d{2})(\d{2})", raw)
+    return {"DTSTART_date": f"{m.group(1)}-{m.group(2)}-{m.group(3)}" if m else raw}
 
 def companion(tag):
-    apk = os.environ.get("COMPANION_APK", "")
-    if apk and not os.path.exists(apk): apk = ""  # workflow sets env always
-    if not apk:
-        raise RuntimeError("companion gate: COMPANION_APK=DAVx5 4.4.3.2-ose")
     adb("shell", "setprop", "persist.sys.timezone", "America/New_York")
-    install_discover(apk, tag + "-davx5", "at.bitfire.davdroid")
-    launch("at.bitfire.davdroid", tag + "-davx5")
-    setup_server_login(tag + "-davx5", APP_URL + "/remote.php/dav")
-    time.sleep(5); dump(tag + "-davx5-ready")
-    try_tap([], ["Personal"], tag + "-davx5-enable-personal")
-    time.sleep(2); dump(tag + "-davx5-enabled")
+    setup_davx5(tag, APP_URL + "/remote.php/dav", collections=["Personal"])
 
 def sync(tag):
-    launch("at.bitfire.davdroid", tag + "-sync")
-    try_tap([], ["Sync now", "Synchronize", "Sync"], tag + "-sync-tap")
-    time.sleep(8); dump(tag + "-synced")
+    davx5_sync(tag)
 
 def do_task(tag, second=False):
     sync(tag + "-pre")

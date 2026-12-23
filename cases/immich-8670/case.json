@@ -18,7 +18,8 @@
   "app_script": "harness/prove_immich8670.py",
   "web_script": "harness/website_immich8670.py",
   "wrong": {
-    "latitude_longitude": "null/0"
+    "latitude": null,
+    "longitude": null
   },
   "right": {
     "latitude": 45.4642,

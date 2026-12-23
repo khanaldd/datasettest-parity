@@ -17,7 +17,7 @@
   "app_script": "harness/prove_immich26280.py",
   "web_script": "harness/website_immich26280.py",
   "wrong": {
-    "timeZone": "UTC/+00:00 shifted 6h"
+    "timeZone_kind": "UTC-shifted"
   },
   "right": {
     "timeZone": "+06:00",

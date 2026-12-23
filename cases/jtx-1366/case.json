@@ -17,10 +17,12 @@
   "app_script": "harness/prove_jtx1366.py",
   "web_script": "harness/website_jtx1366.py",
   "wrong": {
-    "DTSTART": "datetime 00:00 added"
+    "DTSTART_kind": "datetime-00:00",
+    "DUE_kind": "date-only"
   },
   "right": {
-    "DTSTART": "VALUE=DATE date-only"
+    "DTSTART_kind": "date-only",
+    "DUE_kind": "date-only"
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
   "note": "FLAG: .ose APK pair UNVERIFIED in pack; resolve before download. DAVx5 companion via COMPANION_APK.",

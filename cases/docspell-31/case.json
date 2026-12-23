@@ -17,10 +17,10 @@
   "app_script": "harness/prove_docspell31.py",
   "web_script": "harness/website_docspell31.py",
   "wrong": {
-    "item_name": "document-id-derived (numeric/primary:)"
+    "item_name_kind": "document-id-derived"
   },
   "right": {
-    "item_name": "seeded filename.pdf"
+    "item_name_kind": "filename"
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
   "note": "Share-intent route: seeded PDF in Download + upload Source id via env (never in files), joex wait, delete item between arms; app may have no login (target URL config explore-lock)."

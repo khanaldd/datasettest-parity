@@ -8,37 +8,27 @@ import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from api import Client, wait_health
+from invoice_common import auth, rows, statics_id, seed_common, EMAIL
 PORT = 12700
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 PKG = 'com.invoiceninja.app'
 ENDPOINTS = ['/api/v1/recurring_expenses', '/api/v1/expenses', '/api/v1/vendors']
 STEPS = [('tap', ['Expenses']), ('tap', ['Recurring expenses', 'Recurring']), ('tap', ['New recurring expense', 'New', 'Add']), ('tap', ['Vendor']), ('tap', ['Parity Vendor', 'Vendor']), ('field', ['Amount', '120']), ('tap', ['Frequency']), ('tap', ['Monthly']), ('tap', ['Convert currency', 'Convert']), ('tap', ['US Dollar', 'USD']), ('save', [])]
-_token = None
-def client():
-    c = Client(BASE); wait_health(c, "/", want=(200, 302, 401, 403, 404)); return c
-def auth_client():
-    global _token
-    c = client()
-    if _token: c.headers["Authorization"] = f"Bearer {_token}"
-    return c
-def discover(c):
-    out_all = {}
-    for path in ENDPOINTS:
-        code, out = c.json("GET", path)
-        print("discover", path, code, str(out)[:700], flush=True)
-        out_all[path] = {"code": code, "body": str(out)[:2000]}
-    return out_all
 def seed():
-    # Reset/seed same object each arm per cases/invoiceninja-596/docker/seed.md.
-    # Explore run locks exact seed route/shape; do not fabricate success.
-    c = auth_client(); before = discover(c)
-    print("SEED GATE: apply seed.md reset for invoiceninja-596 (made-up account only); "
-          "if seed object absent in discovery above, fix seed route in explore", flush=True)
-    return before
+    seed_common(PORT, 120, recurring=True)
+    return get()
 def get():
-    c = auth_client(); after = discover(c)
-    print("CHECK invoiceninja-596: expect right={'invoice_currency_id': 'USD currency id (non-empty)'} vs wrong={'invoice_currency_id': 'empty/null'}", flush=True)
-    return after
+    c = auth(PORT)
+    usd = statics_id(c, "currencies", "USD")
+    mine = [r for r in rows(c, "/api/v1/recurring_expenses?per_page=100")
+            if isinstance(r, dict) and str(r.get("amount")) in ("120", "120.0", "120.00")]
+    print("raw recurring120", mine, "usd_id", usd, flush=True)
+    if not mine:
+        return {"invoice_currency_kind": None}
+    cid = mine[-1].get("invoice_currency_id")
+    kind = "USD" if usd and str(cid) == usd else \
+        "empty" if cid in (None, "", 0, "0") else f"other:{cid}"
+    return {"invoice_currency_kind": kind}
 def do_task(tag, second=False):
     for n, (kind, labels) in enumerate(STEPS):
         name = f"{tag}-step{n}-{kind}"
@@ -59,7 +49,7 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:800], flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL); time.sleep(5); dump(tag + "-ready")
+    setup_server_login(tag, APP_URL, user=EMAIL); time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", str(after)[:800], flush=True)
     return {"tag": tag, "before": before, "after": after}

@@ -5,9 +5,9 @@ fixed/website strip it. Fresh room+root+thread-reply seeded per arm."""
 import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
-from matrix_common import fresh_room, send, messages, find_by_body
+from matrix_common import fresh_room, send, messages, find_by_body, setup_matrix
 
-PORT, WEB_PORT, SERVER = 12800, 12801, "localhost"
+PORT, WEB_PORT, SERVER = 12800, 12801, "parity.local"
 APP_URL = f"http://10.0.2.2:{PORT}"
 BODY = "parity thread reply 3997"
 _state = {}
@@ -25,8 +25,11 @@ def get():
     evs = messages(_state["cu"], _state["room"])
     fwd = find_by_body(evs, BODY, exclude_ids=(_state["reply"],))
     rel = fwd[0]["content"].get("m.relates_to") if fwd else None
-    return {"forwarded_count": len(fwd), "m.relates_to": rel,
-            "root": _state["root"], "seeded_reply": _state["reply"]}
+    print("raw forwarded", len(fwd), rel, flush=True)
+    kind = None
+    if fwd:
+        kind = (rel or {}).get("rel_type") if rel else "absent"
+    return {"m_relates_to": kind}
 
 def do_task(tag, second=False):
     tap_any([], ["Parity 3997"], tag + "-room"); time.sleep(3); dump(tag + "-room-open")
@@ -47,7 +50,7 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, "")
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL); time.sleep(5); dump(tag + "-ready")
+    setup_matrix(tag, APP_URL, "Parity 3997"); time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(3)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}

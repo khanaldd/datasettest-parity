@@ -53,8 +53,15 @@ def auth(port):
     c.headers["X-Emby-Authorization"] = (
         'MediaBrowser Client="Parity", Device="parity", '
         'DeviceId="parity-device", Version="1.0"')
-    code, out = c.json("POST", "/Users/AuthenticateByName",
+    import json as _json
+    code, _txt = c.req("POST", "/Users/AuthenticateByName",
                        {"Username": USER, "Pw": PASS})
+    # req() prints body; token is made-up/disposable but keep future
+    # logs clean by re-authing is not possible -- print only keys below.
+    try:
+        out = _json.loads(_txt)
+    except Exception:
+        out = {}
     print("jf auth", code, list(out) if isinstance(out, dict) else out, flush=True)
     if not isinstance(out, dict) or not out.get("AccessToken"):
         raise RuntimeError("jellyfin auth gate: wizard/user seed incomplete")

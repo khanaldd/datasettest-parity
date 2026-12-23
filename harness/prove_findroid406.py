@@ -17,10 +17,14 @@ def seed():
     # ~60min fixture (load-bearing runtime) + Movies library seed
     c, uid, item = ensure_item(PORT, "findroid-406", ITEM, 3600)
     _state.update(c=c, uid=uid, item=item["Id"])
-    return reset_userdata(c, uid, item["Id"])
+    reset_userdata(c, uid, item["Id"])
+    return get()
 
 def get():
-    return userdata(_state["c"], _state["uid"], _state["item"])
+    raw = userdata(_state["c"], _state["uid"], _state["item"])
+    print("raw userdata", raw, flush=True)
+    return {"Played": raw.get("Played"),
+            "position_positive": bool(raw.get("PlaybackPositionTicks"))}
 
 def do_task(tag, second=False):
     tap_any([], [ITEM], tag + "-item"); time.sleep(3); dump(tag + "-item-open")

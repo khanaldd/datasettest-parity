@@ -18,13 +18,19 @@
   "app_script": "harness/prove_jellyfin565.py",
   "web_script": "harness/website_jellyfin565.py",
   "wrong": {
-    "resume_ms": "~660951 (sum 5min+6min)"
+    "resume_bucket": "sum-11min"
   },
   "right": {
-    "resume_ms": "~360000 (6:00)"
+    "resume_bucket": "6min"
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
   "note": "Libre-release asset URLs resolved by official naming pattern jellyfin-android-v<ver>-libre-release.apk (evidenced v2.5.2); CI size verify vs pinned 7662424/19512913 confirms or rejects. HARD gate: subtitle-bearing fixture (without subtitles 2.4.4 already has PR566). MPV companion 2022-07-30 x86_64 17641685B via COMPANION_APK (URL still unpinned).",
-  "companion_apk_env": "COMPANION_APK",
-  "companion_note": "MPV 2022-07-30 x86_64 companion required; package is.xyz.mpv, versionCode 4029, size 17641685 bytes corroborated, exact official asset URL NOT verified, do not guess. Harness companion gate fires until pinned."
+  "companion_note": "MPV pinned via F-Droid archive vc4029; workflow size verify confirms/rejects.",
+  "companion_apk": {
+    "name": "MPV",
+    "url": "https://f-droid.org/archive/is.xyz.mpv_4029.apk",
+    "size_bytes": 17641685,
+    "version": "2022-07-30-release (vc4029 x86_64)",
+    "env": "COMPANION_APK"
+  }
 }

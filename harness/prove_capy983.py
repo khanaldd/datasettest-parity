@@ -25,22 +25,25 @@ def client():
     return c
 
 
-def _form_fields(html):
-    """Parse first form: action + {name: value} for inputs (names only
-    are ever printed; values stay in memory)."""
+def _forms(html):
+    """All forms: [(action, {name: value}, [all input names])]."""
     import re as _re
-    m = _re.search(r'<form[^>]*action="([^"]*)"', html)
-    action = m.group(1) if m else ""
-    fields = {}
-    for tag in _re.findall(r"<input[^>]*>", html):
-        nm = _re.search(r'name="([^"]+)"', tag)
-        if not nm:
-            continue
-        if 'type="checkbox"' in tag and "checked" not in tag:
-            continue
-        vm = _re.search(r'value="([^"]*)"', tag)
-        fields[nm.group(1)] = vm.group(1) if vm else ""
-    return action, fields
+    out = []
+    for fm in _re.finditer(r"<form[^>]*>(.*?)</form>", html, _re.S | _re.I):
+        tag = fm.group(0)[:fm.group(0).index(">") + 1]
+        am = _re.search(r'action="([^"]*)"', tag)
+        fields, names = {}, []
+        for inp in _re.findall(r"<input[^>]*>", fm.group(1)):
+            nm = _re.search(r'name="([^"]+)"', inp)
+            if not nm:
+                continue
+            names.append(nm.group(1))
+            if 'type="checkbox"' in inp and "checked" not in inp:
+                continue
+            vm = _re.search(r'value="([^"]*)"', inp)
+            fields[nm.group(1)] = vm.group(1) if vm else ""
+        out.append((am.group(1) if am else "", fields, names))
+    return out
 
 def _quiet_post(c, path, form):
     """POST form without printing the body (ClientLogin returns Auth=)."""
@@ -54,50 +57,81 @@ def _quiet_post(c, path, form):
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode("utf-8", "ignore")
 
+def _quiet_get(c, path):
+    import urllib.request, urllib.error
+    req = urllib.request.Request(c.base + path, method="GET")
+    try:
+        with c.opener.open(req, timeout=30) as resp:
+            return resp.status, resp.read().decode("utf-8", "ignore"), resp.geturl()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode("utf-8", "ignore"), path
+
 def enable_google_reader():
-    # 51294174980: Capy Reader-API login 401. Miniflux Google Reader
-    # integration is OFF by default with separate credentials; enable
-    # it for the made-up user via the web integrations form (field
-    # names parsed from the page, not guessed), then verify ClientLogin.
+    # 51299116664: GET /settings/integrations 404 on Miniflux 2.2.6.
+    # Discover the real route from settings-page links, parse ALL
+    # forms (integrations page has many), fill the google-reader one.
     c = Client(BASE); wait_health(c, "/healthcheck", want=(200,))
-    code, html = c.req("GET", "/")
-    action, fields = _form_fields(html)
-    for k in list(fields):
-        if "user" in k.lower():
-            fields[k] = USER
-        elif "pass" in k.lower():
-            fields[k] = PASS
-    code, _ = _quiet_post(c, action or "/login", fields)
-    print("miniflux web login", code, "fields", sorted(fields), flush=True)
-    code, html = c.req("GET", "/settings/integrations")
-    action, fields = _form_fields(html)
-    gr = [k for k in fields if "google" in k.lower()]
-    print("integrations form", code, "action", action,
-          "google fields", gr, flush=True)
-    if not gr:
-        # unchecked checkbox inputs were skipped above; rescan raw names
-        import re as _re
-        names = _re.findall(r'<input[^>]*name="([^"]*google[^"]*)"', html, _re.I)
-        print("google input names (raw)", names, flush=True)
-        gr = names
-    for k in gr:
-        lk = k.lower()
-        if "enabl" in lk:
-            fields[k] = "1"
-        elif "user" in lk:
-            fields[k] = USER
-        elif "pass" in lk:
-            fields[k] = PASS
-    if gr:
-        code, _ = _quiet_post(c, action or "/integration/update", fields)
-        print("integrations update", code, flush=True)
+    code, html, url = _quiet_get(c, "/")
+    print("miniflux landing", code, url, flush=True)
+    forms = _forms(html)
+    print("landing forms", [(a, n) for a, f, n in forms], flush=True)
+    for action, fields, names in forms:
+        if any("user" in n.lower() for n in names):
+            for k in list(fields):
+                if "user" in k.lower():
+                    fields[k] = USER
+                elif "pass" in k.lower():
+                    fields[k] = PASS
+            code, _ = _quiet_post(c, action or "/login", fields)
+            print("miniflux web login", code, sorted(fields), flush=True)
+            break
+    # route discovery
+    import re as _re
+    candidates = ["/integration", "/settings/integration",
+                  "/settings/integrations", "/integrations"]
+    for page in ("/settings", "/"):
+        code, html, url = _quiet_get(c, page)
+        hrefs = _re.findall(r'href="([^"]+)"', html)
+        print("links on", page, code, url,
+              [h for h in hrefs if "integrat" in h or "settings" in h],
+              flush=True)
+        for h in hrefs:
+            if "integrat" in h and h not in candidates:
+                candidates.insert(0, h)
+    done = False
+    for route in candidates:
+        code, html, url = _quiet_get(c, route)
+        forms = _forms(html)
+        print("integrations candidate", route, code, url,
+              [(a, n) for a, f, n in forms], flush=True)
+        if code != 200:
+            continue
+        for action, fields, names in forms:
+            gr = [n for n in names if "google" in n.lower()]
+            if not gr:
+                continue
+            for k in gr:
+                lk = k.lower()
+                if "enabl" in lk or "activ" in lk:
+                    fields[k] = "1"
+                elif "user" in lk:
+                    fields[k] = USER
+                elif "pass" in lk:
+                    fields[k] = PASS
+            code, _ = _quiet_post(c, action or route, fields)
+            print("integrations update", route, action, code,
+                  "google fields", gr, flush=True)
+            done = True
+            break
+        if done:
+            break
     code, body = _quiet_post(c, "/accounts/ClientLogin",
                              {"Email": USER, "Passwd": PASS})
     print("google reader ClientLogin", code, "Auth=" in body, flush=True)
     if code != 200 or "Auth=" not in body:
         raise RuntimeError("seed gate: Miniflux Google Reader integration "
-                           "not enabled/verified (51294174980 Capy 401); "
-                           "do not launch app into Reader login failure")
+                           "not enabled/verified (51299116664 route 404); "
+                           "see route-discovery log above")
 
 def seed():
     enable_google_reader()

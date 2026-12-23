@@ -17,17 +17,23 @@ def seed():
     c, uid, item = ensure_item(PORT, "jellyfin-565", ITEM, 1200,
                                subtitles=True)
     _state.update(c=c, uid=uid, item=item["Id"])
-    return reset_userdata(c, uid, item["Id"])
+    reset_userdata(c, uid, item["Id"])
+    return get()
 
 def get():
-    return userdata(_state["c"], _state["uid"], _state["item"])
+    raw = userdata(_state["c"], _state["uid"], _state["item"])
+    ms = raw.get("resume_ms") or 0
+    print("raw userdata", raw, flush=True)
+    bucket = ("6min" if 300000 <= ms <= 450000 else
+              "sum-11min" if 570000 <= ms <= 780000 else f"other-{int(ms)}")
+    return {"resume_bucket": bucket}
 
 def companion(tag):
     apk = os.environ.get("COMPANION_APK", "")
     if apk and not os.path.exists(apk): apk = ""  # workflow sets env always
     if not apk:
         raise RuntimeError("companion gate: COMPANION_APK=MPV 2022-07-30 x86_64")
-    install_discover(apk, tag + "-mpv", "")
+    install_discover(apk, tag + "-mpv", "is.xyz.mpv")
     dump(tag + "-mpv-installed")
 
 def play_stop(tag, seek_label):

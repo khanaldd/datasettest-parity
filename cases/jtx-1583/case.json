@@ -17,10 +17,12 @@
   "app_script": "harness/prove_jtx1583.py",
   "web_script": "harness/website_jtx1583.py",
   "wrong": {
-    "RELATED-TO": "absent on duplicate"
+    "copy_related_to": "absent",
+    "copy_description": "Copy edited 1583"
   },
   "right": {
-    "RELATED-TO": "parent UID present on duplicate"
+    "copy_related_to": "parent",
+    "copy_description": "Copy edited 1583"
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
   "note": "FLAG: APK pair + website duplicate route UNVERIFIED in pack; resolve before download/prove. DAVx5 companion via COMPANION_APK.",

@@ -17,10 +17,18 @@
   "app_script": "harness/prove_immich4691.py",
   "web_script": "harness/website_immich4691.py",
   "wrong": {
-    "description": "lpha/ravo/harlie (first char dropped)"
+    "descriptions": [
+      "lpha harbour at dawn",
+      "ravo pier at noon",
+      "harlie boats at dusk"
+    ]
   },
   "right": {
-    "description": "Alpha/Bravo/Charlie full"
+    "descriptions": [
+      "Alpha harbour at dawn",
+      "Bravo pier at noon",
+      "Charlie boats at dusk"
+    ]
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
   "note": "Visible dropped char: record self-correction; type once only."

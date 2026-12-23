@@ -17,10 +17,10 @@
   "app_script": "harness/prove_invoiceninja596.py",
   "web_script": "harness/website_invoiceninja596.py",
   "wrong": {
-    "invoice_currency_id": "empty/null"
+    "invoice_currency_kind": "empty"
   },
   "right": {
-    "invoice_currency_id": "USD currency id (non-empty)"
+    "invoice_currency_kind": "USD"
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
   "note": "React web (not Flutter-web) equivalence, dart:io cleartext sign-in, company EUR + vendor/category seed, currency ids; token via login API in memory only."

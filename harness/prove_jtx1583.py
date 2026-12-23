@@ -8,6 +8,7 @@ import os, sys, time, re
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from nc_common import nc_client, enable_app, dav, hrefs
+from davx5_common import setup_davx5, davx5_sync
 
 PORT, PKG = 12503, "at.techbee.jtx"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -48,7 +49,16 @@ def get():
                 m = re.search(rf"^{f}[^:]*:(.+)$", ics, re.M)
                 t[f] = m.group(1).strip() if m else None
             tasks.append(t)
-    return {"tasks": tasks}
+    print("raw tasks", tasks, flush=True)
+    parent = next((x for x in tasks if x.get("SUMMARY") == PARENT), None)
+    copies = [x for x in tasks if x.get("DESCRIPTION") == COPY_DESC]
+    if not copies:
+        return {"copy_related_to": None, "copy_description": None}
+    x = copies[-1]
+    rel = x.get("RELATED-TO")
+    kind = "parent" if rel and parent and rel == parent.get("UID") else \
+        "absent" if not rel else f"other:{rel}"
+    return {"copy_related_to": kind, "copy_description": COPY_DESC}
 
 def pick_day(tag, day):
     if try_tap([], ["Due", "Due date", "Date"], tag + "-due-open"):
@@ -122,22 +132,13 @@ def do_task(tag, second=False):
     sync(tag + "-post-copy")
     for i in range(6):
         state = get(); print("poll", i, state, flush=True)
-        if len(state["tasks"]) >= 3:
+        if state.get("copy_description"):
             break
         time.sleep(10)
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
-    comp = os.environ.get("COMPANION_APK", "")
-    if comp and not os.path.exists(comp): comp = ""
-    if comp:
-        install_discover(comp, tag + "-davx5", "at.bitfire.davdroid")
-        launch("at.bitfire.davdroid", tag + "-davx5")
-        setup_server_login(tag + "-davx5", APP_URL + "/remote.php/dav")
-        time.sleep(4); dump(tag + "-davx5-ready")
-        try_tap([], [COLL], tag + "-davx5-enable"); sync(tag + "-davx5")
-    else:
-        print("COMPANION GATE: COMPANION_APK (DAVx5) not set", flush=True)
+    setup_davx5(tag, APP_URL + "/remote.php/dav", collections=[COLL])
     pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
     time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)

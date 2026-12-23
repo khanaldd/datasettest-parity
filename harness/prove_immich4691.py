@@ -75,7 +75,8 @@ def get():
         code, asset = c.json("GET", f"/api/assets/{a}")
         ex = asset.get("exifInfo", {}) if isinstance(asset, dict) else {}
         out.append({"id": a, "description": ex.get("description")})
-    return {"descriptions": [o["description"] for o in out], "assets": out}
+    print("raw assets", out, flush=True)
+    return {"descriptions": [o["description"] for o in out]}
 
 def describe(tag, idx, text):
     tap_any(["info", "details"], ["Info", "Details"], f"{tag}-info{idx}")

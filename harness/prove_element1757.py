@@ -5,7 +5,7 @@ fixed/website '&lt;3'. Oracle = suffix after </mx-reply> ONLY."""
 import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
-from matrix_common import fresh_room, send, messages
+from matrix_common import fresh_room, send, messages, setup_matrix
 
 PORT, WEB_PORT, SERVER = 12809, 12810, "parity.local"
 APP_URL = f"http://10.0.2.2:{PORT}"
@@ -24,7 +24,8 @@ def get():
         fb = e.get("content", {}).get("formatted_body") or ""
         if "</mx-reply>" in fb:
             out.append(fb.split("</mx-reply>", 1)[1])
-    return {"formatted_suffixes": out}
+    print("raw suffixes", out, flush=True)
+    return {"formatted_body_suffix": out[-1] if out else None}
 
 def do_task(tag, second=False):
     tap_any([], ["Parity 1757"], tag + "-room"); time.sleep(3); dump(tag + "-room-open")
@@ -40,7 +41,7 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, "im.vector.app")
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL); time.sleep(5); dump(tag + "-ready")
+    setup_matrix(tag, APP_URL, "Parity 1757"); time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(3)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}

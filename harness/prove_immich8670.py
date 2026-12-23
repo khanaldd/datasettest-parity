@@ -43,7 +43,7 @@ def seed():
 def get():
     c = client(); code, a = c.json("GET", f"/api/assets/{_asset}")
     ex = a.get("exifInfo", {}) if isinstance(a, dict) else {}
-    out = {"id": _asset, "latitude": ex.get("latitude"), "longitude": ex.get("longitude")}
+    out = {"latitude": ex.get("latitude"), "longitude": ex.get("longitude")}
     print("immich location", out, flush=True); return out
 def do_task(tag, second=False):
     tap_any([], ["parity-location.jpg", "Photos", "Library"], tag+"-photo"); time.sleep(3); dump(tag+"-photo-open")

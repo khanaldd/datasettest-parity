@@ -74,10 +74,20 @@ def get():
     c = client()
     code, a = c.json("GET", f"/api/assets/{_asset}")
     ex = a.get("exifInfo", {}) if isinstance(a, dict) else {}
-    return {"id": _asset, "timeZone": ex.get("timeZone"),
-            "localDateTime": a.get("localDateTime") if isinstance(a, dict) else None,
-            "fileCreatedAt": a.get("fileCreatedAt") if isinstance(a, dict) else None,
-            "exifInfo": ex}
+    raw = {"id": _asset, "timeZone": ex.get("timeZone"),
+           "localDateTime": a.get("localDateTime") if isinstance(a, dict) else None,
+           "fileCreatedAt": a.get("fileCreatedAt") if isinstance(a, dict) else None,
+           "exifInfo": ex}
+    print("raw asset", raw, flush=True)
+    tz, local = ex.get("timeZone"), raw["localDateTime"] or ""
+    if tz == "+06:00" and local.startswith("2026-03-14T19:49"):
+        return {"timeZone": "+06:00", "localDateTime": "2026-03-14T19:49"}
+    if tz in ("UTC", "+00:00", "Etc/UTC", None) and _asset:
+        # only classify as wrong after an edit attempt is recorded by
+        # caller via before/after; seed baseline also lands here and
+        # is printed raw above (before-state, not verdict).
+        return {"timeZone_kind": "UTC-shifted"}
+    return {"timeZone": tz, "localDateTime": local}
 
 def do_task(tag, second=False):
     tap_any([], ["Albums"], tag + "-albums"); time.sleep(3); dump(tag + "-albums-open")

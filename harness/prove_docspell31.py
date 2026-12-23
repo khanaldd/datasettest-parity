@@ -22,11 +22,28 @@ _state = {"token": None, "source_id": None}
 def client():
     c = Client(BASE); wait_health(c, "/", want=(200, 302, 401, 403, 404)); return c
 
+def _quiet_json(c, method, path, body=None):
+    """JSON call without printing body (login returns a token)."""
+    import json as _j, urllib.request, urllib.error
+    data = _j.dumps(body).encode() if body is not None else None
+    h = dict(c.headers)
+    if data: h["Content-Type"] = "application/json"
+    req = urllib.request.Request(c.base + path, method=method, data=data,
+                                 headers=h)
+    try:
+        with c.opener.open(req, timeout=30) as resp:
+            return resp.status, _j.loads(resp.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        raw = e.read().decode("utf-8", "ignore")
+        try: return e.code, _j.loads(raw)
+        except Exception: return e.code, raw
+
 def _login(c):
     for account in ("parity/parity", "parity"):
-        code, d = c.json("POST", "/api/v1/open/auth/login",
-                         {"account": account, "password": PASS})
-        print("docspell login", account, code, flush=True)
+        code, d = _quiet_json(c, "POST", "/api/v1/open/auth/login",
+                              {"account": account, "password": PASS})
+        print("docspell login", account, code,
+              d.get("success") if isinstance(d, dict) else d, flush=True)
         if code == 200 and isinstance(d, dict) and d.get("token"):
             _state["token"] = d["token"]  # never printed
             return True
@@ -39,63 +56,97 @@ def auth_client():
     c.headers["X-Docspell-Auth"] = _state["token"]
     return c
 
+def _items(c):
+    # 51299135239: q=Parity is invalid query syntax (400). Empty q =
+    # all items in this fresh collective.
+    for q in ("", "name:*"):
+        code, d = c.json("GET", f"/api/v1/sec/item/search?q={q}")
+        print("item search", repr(q), code, str(d)[:600], flush=True)
+        if code == 200 and isinstance(d, dict):
+            out = []
+            for g in d.get("groups") or []:
+                out += g.get("items", []) if isinstance(g, dict) else []
+            return out
+    return []
+
 def seed():
     c = client()
     if not _login(c):
-        # 51294149946: /open/signup 404. Verified route is
-        # POST /api/v1/open/signup/register {collectiveName, login}.
-        code, d = c.json("POST", "/api/v1/open/signup/register",
-                         {"collectiveName": "parity", "login": "parity",
-                          "password": PASS})
-        print("docspell signup", code, str(d)[:300], flush=True)
+        code, d = _quiet_json(c, "POST", "/api/v1/open/signup/register",
+                              {"collectiveName": "parity", "login": "parity",
+                               "password": PASS})
+        print("docspell signup", code,
+              d.get("success") if isinstance(d, dict) else str(d)[:200],
+              flush=True)
         if not _login(c):
-            raise RuntimeError("docspell seed gate: signup+login failed "
-                               "(SIGNUP mode open in compose?)")
+            raise RuntimeError("docspell seed gate: signup+login failed")
     c = auth_client()
-    # delete prior Parity items so readback is this arm only
-    code, d = c.json("GET", "/api/v1/sec/item/search?q=Parity")
-    print("item search before", code, str(d)[:500], flush=True)
-    groups = (d.get("groups") if isinstance(d, dict) else []) or []
-    for g in groups:
-        for it in g.get("items", []) if isinstance(g, dict) else []:
-            if it.get("id"):
-                print("delete item", it["id"],
-                      c.req("DELETE", f"/api/v1/sec/item/{it['id']}")[0],
-                      flush=True)
-    # upload Source (id kept in memory only, never in files/logs)
+    for it in _items(c):
+        if it.get("id"):
+            print("delete item", c.req("DELETE",
+                  f"/api/v1/sec/item/{it['id']}")[0], flush=True)
+    # Source create: 51299135239 flat {name,enabled,priority} -> 422.
+    # OpenAPI shape is nested {source:{abbrev,...}, tags:[]}; try
+    # ladder (v0.34 era variants), then re-list and parse nested id.
+    def parse_sources(d):
+        rows = d if isinstance(d, list) else \
+            (d.get("items") or []) if isinstance(d, dict) else []
+        out = []
+        for r in rows:
+            if isinstance(r, dict):
+                src = r.get("source") if isinstance(r.get("source"), dict) else r
+                out.append(src)
+        return out
     code, d = c.json("GET", "/api/v1/sec/source")
-    print("sources", code, str(d)[:300], flush=True)
-    src = None
-    rows = d if isinstance(d, list) else (d.get("items") or []) if isinstance(d, dict) else []
-    for r in rows:
-        if isinstance(r, dict) and r.get("name") == "parity":
-            src = r
+    print("sources", code, str(d)[:600], flush=True)
+    src = next((s for s in parse_sources(d)
+                if s.get("abbrev") == "parity" or s.get("name") == "parity"),
+               None)
     if not src:
-        code, d = c.json("POST", "/api/v1/sec/source",
-                         {"name": "parity", "enabled": True,
-                          "priority": "normal"})
-        print("create source", code, "keys",
-              list(d) if isinstance(d, dict) else str(d)[:200], flush=True)
-        src = d if isinstance(d, dict) else None
+        bodies = [
+            {"source": {"abbrev": "parity", "enabled": True,
+                        "priority": "normal"}, "tags": []},
+            {"source": {"name": "parity", "abbrev": "parity",
+                        "enabled": True, "priority": "normal"}, "tags": []},
+            {"name": "parity", "abbrev": "parity", "enabled": True,
+             "priority": "normal", "tags": []},
+            {"source": {"abbrev": "parity", "description": "parity",
+                        "enabled": True, "priority": "low",
+                        "counter": 0, "created": 0}, "tags": []},
+        ]
+        for body in bodies:
+            code, d = c.json("POST", "/api/v1/sec/source", body)
+            print("create source try", code, str(d)[:300], flush=True)
+            code2, d2 = c.json("GET", "/api/v1/sec/source")
+            print("sources after", code2, str(d2)[:600], flush=True)
+            src = next((s for s in parse_sources(d2)
+                        if s.get("abbrev") == "parity"
+                        or s.get("name") == "parity"), None)
+            if src:
+                break
     sid = (src or {}).get("id")
     if not sid:
         raise RuntimeError("docspell seed gate: source create failed "
-                           "(see source dumps)")
+                           "(see ladder log)")
     _state["source_id"] = sid
     print("source ready (id len", len(str(sid)), ")", flush=True)
     return get()
 
 def get():
     c = auth_client()
-    code, d = c.json("GET", "/api/v1/sec/item/search?q=Parity")
-    print("item search", code, str(d)[:1200], flush=True)
-    names = []
-    groups = (d.get("groups") if isinstance(d, dict) else []) or []
-    for g in groups:
-        for it in g.get("items", []) if isinstance(g, dict) else []:
-            names.append(it.get("name"))
-    return {"item_names": names,
-            "item_name": names[0] if names else None}
+    items = _items(c)
+    names = [it.get("name") for it in items]
+    print("raw item names", names, flush=True)
+    if not names:
+        return {"item_name_kind": None}
+    name = names[-1] or ""
+    if name == PDF_NAME or name == PDF_NAME[:-4]:
+        kind = "filename"
+    elif "primary" in name or any(ch.isdigit() for ch in name):
+        kind = "document-id-derived"
+    else:
+        kind = f"other:{name}"
+    return {"item_name_kind": kind}
 
 def _clickables(r):
     out = []
@@ -212,7 +263,7 @@ def arm(apk, tag, second=False):
     # joex processing wait: poll search up to 3min
     after = get()
     for i in range(18):
-        if after["item_names"]:
+        if after.get("item_name_kind"):
             break
         time.sleep(10); after = get()
     print(tag, "after", after, flush=True)

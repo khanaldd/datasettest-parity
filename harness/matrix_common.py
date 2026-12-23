@@ -1,6 +1,7 @@
 """Matrix/Synapse helpers for batch8 (LOCAL PREP ONLY, not run, NOT PROVEN).
 Made-up accounts only; access tokens in memory, never printed."""
 import time, urllib.parse
+from common import *  # noqa: F401,F403
 from common import USER, PASS
 from api import Client, wait_health
 
@@ -78,3 +79,73 @@ def messages(c, room, limit=30):
 def find_by_body(evs, body, exclude_ids=()):
     return [e for e in evs if e.get("content", {}).get("body") == body
             and e.get("event_id") not in exclude_ids]
+
+
+def setup_matrix(tag, app_url, room_name):
+    """Walk Element/FluffyChat sign-in screen by screen (dumps each).
+    Generic setup_server_login labels miss 'I already have an account'
+    / homeserver-change flows. Stops when the seeded room is visible;
+    raises named gate with UI otherwise."""
+    import time as _t
+    for step in range(16):
+        r = dump(f"{tag}-mx-step{step}")
+        r = dismiss_dialogs(r, tag)
+        flat = " ".join((x[0] or "") + " " + (x[1] or "") for x in texts(r))
+        print("MX", step, texts(r), flush=True)
+        if room_name in flat:
+            print("mx: room list reached", flush=True)
+            return
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        # homeserver field present (label mentions homeserver/server/url)
+        if edits and any(k in flat.lower() for k in
+                         ("homeserver", "home server", "server address")) \
+                and "password" not in flat.lower():
+            try:
+                set_field(["homeserver", "server", "url"],
+                          ["Homeserver", "Home server", "Server address",
+                           "Server", "URL"], app_url, tag + "-mx-server")
+            except Exception as e:
+                print("mx server field miss", e, flush=True)
+                tap_node(edits[0]); _t.sleep(0.8)
+                clear_field(); type_value(app_url)
+            hide_kb()
+            try_tap([], ["Continue", "Next", "Connect", "Sign in",
+                         "Log in", "Done", "OK"], tag + "-mx-server-next")
+            _t.sleep(4); continue
+        if edits and "password" in flat.lower():
+            # username may be a plain field; fill user then pass
+            try:
+                set_field(["username", "user", "email", "login"],
+                          ["Username", "User name", "Email", "User ID",
+                           "Matrix ID"], USER, tag + "-mx-user")
+            except Exception as e:
+                print("mx user field miss", e, flush=True)
+            set_field(["password"], ["Password"], PASS, tag + "-mx-pass")
+            hide_kb(); dump(tag + "-mx-filled")
+            tap_any(["login", "sign_in"],
+                    ["Sign in", "Log in", "Login", "Continue"],
+                    tag + "-mx-submit")
+            _t.sleep(8); continue
+        acted = False
+        for lab in ["I already have an account", "Sign in", "Log in",
+                    "Login", "Change homeserver", "Use other homeserver",
+                    "Other homeserver", "Custom homeserver", "Edit",
+                    "Change", "Continue", "Next", "Get started",
+                    "Skip", "Not now", "Use password", "Password"]:
+            if exact_nodes(r, lab):
+                # 'Edit'/'Change' only when a homeserver is shown
+                if lab in ("Edit", "Change") and "matrix.org" not in flat \
+                        and "homeserver" not in flat.lower():
+                    continue
+                print("mx advancing via", lab, flush=True)
+                try_tap([], [lab], tag + "-mx-advance")
+                _t.sleep(3); acted = True; break
+        if acted:
+            continue
+        if not texts(r):
+            _t.sleep(5); continue
+        raise RuntimeError(f"matrix setup gate step {step} ui={texts(r)}")
+    r = dump(tag + "-mx-timeout")
+    if room_name not in " ".join((x[0] or "") for x in texts(r)):
+        raise RuntimeError(f"matrix setup gate: room {room_name!r} never "
+                           f"visible ui={texts(r)}")

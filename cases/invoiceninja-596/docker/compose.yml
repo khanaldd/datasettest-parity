@@ -1,23 +1,29 @@
-# batch7 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
-# Screening draft - pin digests + seed script at prove time. Passwords from env only.
+# TeamA fix: app exited(1) (663: missing APP_KEY/IN_* first-user seed).
+# Made-up disposable account only.
 services:
   app:
     image: invoiceninja/invoiceninja:5.7.6
     ports: ["127.0.0.1:12700:80"]
     environment:
       APP_URL: http://10.0.2.2:12700
-      APP_KEY: "${APP_KEY:-base64:cGFyaXR5LW1hZGV1cC1hcHAta2V5LTEyMzQ1Njc4OTA=}"
+      APP_KEY: "base64:cGFyaXR5LW1hZGV1cC1hcHAta2V5LTEyMzQ1Njc4OTA="
       REQUIRE_HTTPS: "false"
       APP_DEBUG: "false"
+      IN_USER_EMAIL: parity@example.invalid
+      IN_PASSWORD: "parity-madeup-pass-123"
       DB_HOST: db
       DB_DATABASE: ninja
       DB_USERNAME: ninja
-      DB_PASSWORD: ${DB_PASSWORD:-parity-madeup-pass-123}
+      DB_PASSWORD: "parity-madeup-pass-123"
     depends_on: [db]
+    restart: "no"
   db:
     image: mariadb:11.4
     environment:
       MARIADB_DATABASE: ninja
       MARIADB_USER: ninja
-      MARIADB_PASSWORD: ${DB_PASSWORD:-parity-madeup-pass-123}
-      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-parity-madeup-root-123}
+      MARIADB_PASSWORD: "parity-madeup-pass-123"
+      MARIADB_ROOT_PASSWORD: "parity-madeup-root-123"
+    volumes: ["ninja-db:/var/lib/mysql"]
+    restart: "no"
+volumes: {ninja-db: {}}

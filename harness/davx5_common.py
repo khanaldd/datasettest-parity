@@ -1,0 +1,114 @@
+"""DAVx5 companion setup for TeamA cases (etar-1904, jtx-1366/1583).
+
+51299079459 etar: generic setup_server_login never tapped
+'Login with URL and user name' on the Generic-login list, so no
+account form ever appeared. This walks the real DAVx5 flow screen by
+screen, dumping each: entry -> Base URL/user/pass -> Login ->
+collection enable (checkbox near label) -> sync.
+Made-up accounts only."""
+import os, time
+from common import *  # noqa: F401,F403
+
+
+def _edits(r):
+    return [n for n in nodes(r) if "EditText" in n.get("class", "")]
+
+
+def setup_davx5(tag, app_url, collections=()):
+    apk = os.environ.get("COMPANION_APK", "")
+    if apk and not os.path.exists(apk):
+        apk = ""
+    if not apk:
+        raise RuntimeError("companion gate: COMPANION_APK=DAVx5 4.4.3.2-ose")
+    install_discover(apk, tag + "-davx5", "at.bitfire.davdroid")
+    launch("at.bitfire.davdroid", tag + "-davx5")
+    for step in range(14):
+        r = dump(f"{tag}-davx5-step{step}")
+        r = dismiss_dialogs(r, tag)
+        t = " ".join((x[0] or "") + " " + (x[1] or "") for x in texts(r))
+        print("DAVX5", step, texts(r), flush=True)
+        if _edits(r) and ("Base URL" in t or "User name" in t
+                          or "Password" in t):
+            break
+        acted = False
+        for lab in ["Login with URL and user name", "Add account",
+                    "Get started", "Continue", "Next"]:
+            if exact_nodes(r, lab):
+                try_tap([], [lab], tag + "-davx5-entry")
+                time.sleep(2); acted = True; break
+        if not acted:
+            # FAB / + add-account button (unlabeled, bottom-right)
+            cands = [n for n in nodes(r) if n.get("clickable") == "true"
+                     and center(n)[0] > 800 and center(n)[1] > 1800]
+            if cands:
+                tap_node(cands[-1]); time.sleep(2); continue
+            raise RuntimeError(f"davx5 gate: no entry to account form ui={texts(r)}")
+    # account form
+    set_field(["base_url", "url", "server"],
+              ["Base URL", "Server URL", "URL", "Server"],
+              app_url, tag + "-davx5-server")
+    set_field(["user_name", "username", "user"],
+              ["User name", "Username", "User"], USER, tag + "-davx5-user")
+    set_field(["password"], ["Password"], PASS, tag + "-davx5-pass")
+    hide_kb(); dump(tag + "-davx5-filled")
+    tap_any(["login", "connect"], ["Login", "Log in", "Connect"],
+            tag + "-davx5-login")
+    for i in range(10):
+        time.sleep(4)
+        r = dump(f"{tag}-davx5-after{i}")
+        r = dismiss_dialogs(r, tag)
+        print("DAVX5 AFTER", i, texts(r), flush=True)
+        t = " ".join((x[0] or "") for x in texts(r))
+        if "Login with URL" in t or ("Base URL" in t and _edits(r)):
+            raise RuntimeError(f"davx5 login gate: still on login form ui={texts(r)}")
+        # account / collection list reached?
+        if any(k in t for k in ("CALDAV", "CARDDAV", "Collections",
+                                "Account", "Sync", "Personal",
+                                "parity1366", "parity1583")):
+            break
+    # enable collections: tap row/checkbox for each named collection.
+    # Tabs (CALDAV) may need selecting first for calendar/task lists.
+    for coll in collections:
+        for attempt in range(4):
+            r = dump(f"{tag}-davx5-coll-{coll}-{attempt}")
+            print("DAVX5 COLL", coll, texts(r), flush=True)
+            if exact_nodes(r, coll) or find(r, substr=coll):
+                # checkbox near the label if present, else tap row
+                cands = exact_nodes(r, coll) or find(r, substr=coll)
+                ly = center(cands[0])[1]
+                checks = [n for n in nodes(r)
+                          if n.get("checkable") == "true"
+                          and abs(center(n)[1] - ly) < 140]
+                if checks:
+                    if checks[0].get("checked") != "true":
+                        tap_node(checks[0]); time.sleep(2)
+                    else:
+                        print("davx5 collection already enabled", coll,
+                              flush=True)
+                else:
+                    tap_node(cands[0]); time.sleep(2)
+                break
+            if exact_nodes(r, "CALDAV"):
+                try_tap([], ["CALDAV"], tag + "-davx5-caldav-tab")
+                time.sleep(2); continue
+            swipe("up", tag + "-davx5-coll-scroll")
+        dump(f"{tag}-davx5-coll-{coll}-done")
+    davx5_sync(tag)
+    dump(tag + "-davx5-ready")
+
+
+def davx5_sync(tag):
+    launch("at.bitfire.davdroid", tag + "-davx5-sync")
+    time.sleep(2)
+    r = dump(tag + "-davx5-sync-ui")
+    print("DAVX5 SYNC UI", texts(r), flush=True)
+    # sync affordance: exact labels, else top-right icon area
+    if not try_tap([], ["Sync now", "Synchronize now", "Sync",
+                        "Synchronize"], tag + "-davx5-sync-tap"):
+        # overflow menu may hold 'Sync now'
+        if try_tap(["more", "overflow"], ["More options"],
+                   tag + "-davx5-overflow"):
+            time.sleep(1.5); dump(tag + "-davx5-overflow-open")
+            try_tap([], ["Sync now", "Synchronize now", "Sync"],
+                    tag + "-davx5-sync-tap2")
+    time.sleep(10); dump(tag + "-davx5-synced")

@@ -7,43 +7,25 @@ import os, sys, time, re, json
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from api import Client, wait_health
+from invoice_common import auth, rows, statics_id, seed_common, EMAIL
 PORT, PKG = 12909, "com.invoiceninja.app"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 
-_client, _token = None, None
-def client():
-    global _client, _token
-    if _client: return _client
-    c = Client(BASE); wait_health(c, "/", want=(200,302,401,403,404))
-    # first-run company/admin seed is explore-lock (React setup); login API variants printed, token memory only
-    for path, body in [("/api/v1/login", {"email": "parity@example.invalid", "password": PASS}),
-                       ("/api/v1/login", {"email": USER, "password": PASS})]:
-        code, out = c.json("POST", path, body)
-        data = out.get("data", [{}]) if isinstance(out, dict) else [{}]
-        tok = data[0].get("token", {}).get("token") if data and isinstance(data[0], dict) else None
-        print("login try", code, "token" if tok else str(out)[:240], flush=True)
-        if tok:
-            _token = tok; c.headers["X-API-TOKEN"] = tok; break
-    if not _token:
-        print("SEED GATE: create company/admin/vendor/category via React setup or API in explore; do not UI-only prove", flush=True)
-    _client = c; return c
-def _data(c, path):
-    code, out = c.json("GET", path)
-    print("get", path, code, str(out)[:600], flush=True)
-    return out.get("data", []) if isinstance(out, dict) else []
 def seed():
-    c = client()
-    for path, name in [("/api/v1/vendors","Parity Vendor"),("/api/v1/expense_categories","Parity Category")]:
-        rows = _data(c, path)
-        if _token and not any(r.get("name") == name for r in rows if isinstance(r, dict)):
-            print("create", path, c.json("POST", path, {"name": name})[0], flush=True)
+    seed_common(PORT, 75)
     return get()
 def get():
-    c = client(); out = []
-    for r in _data(c, "/api/v1/expenses?per_page=100"):
-        if isinstance(r, dict) and str(r.get("amount")) in ("75", "75.0", "75.00"):
-            out.append({"id": r.get("id"), "amount": r.get("amount"), "payment_type_id": r.get("payment_type_id"), "payment_date": r.get("payment_date")})
-    print("expenses75", out, flush=True); return {"expenses": out}
+    c = auth(PORT)
+    cash = statics_id(c, "payment_types", "Cash")
+    mine = [r for r in rows(c, "/api/v1/expenses?per_page=100")
+            if isinstance(r, dict) and str(r.get("amount")) in ("75", "75.0", "75.00")]
+    print("raw expenses75", mine, "cash_id", cash, flush=True)
+    if not mine:
+        return {"payment_type_kind": None}
+    pid = mine[-1].get("payment_type_id")
+    kind = "Cash" if cash and str(pid) == cash else \
+        "empty" if pid in (None, "", 0, "0") else f"other:{pid}"
+    return {"payment_type_kind": kind}
 def do_task(tag, second=False):
     tap_any([], ["Expenses"], tag+"-expenses"); time.sleep(3); dump(tag+"-expenses-list")
     tap_any(["add","new"], ["New expense", "New", "+"], tag+"-new"); time.sleep(3); dump(tag+"-form")
@@ -63,7 +45,7 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:900], flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL)
+    setup_server_login(tag, APP_URL, user=EMAIL)
     time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", str(after)[:900], flush=True)
