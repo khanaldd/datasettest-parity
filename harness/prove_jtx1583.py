@@ -76,7 +76,7 @@ def create_task(tag, title, desc, day, parent=None):
         print("JTX COLL PICKER", texts(r), flush=True)
         try_tap([], [COLL], tag + "-coll-pick"); time.sleep(2)
         dump(tag + "-coll-picked")
-    set_field(["title", "summary"], ["Title", "Summary"], title, tag + "-title")
+    adb("shell", "input", "tap", "540", "850"); time.sleep(1); clear_field(); type_value(title); hide_kb(); dump(tag + "-title-typed")
     try:
         set_field(["description"], ["Description"], desc, tag + "-desc")
     except Exception as e:

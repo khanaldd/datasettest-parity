@@ -69,6 +69,8 @@ def pick_date(tag, labels, day):
     # all-day / no-time toggle must stay ON (date-only); record state
     r = dump(tag + "-picker-state")
     print("picker ui", texts(r), flush=True)
+    adb("shell", "input", "tap", "263", "1080"); time.sleep(2)
+    dump(tag + "-calendar")
     try_tap([], [day], tag + "-day")
     dump(tag + "-before-save-date")
     try_tap([], ["OK", "Done", "Set"], tag + "-ok"); time.sleep(1.5)
