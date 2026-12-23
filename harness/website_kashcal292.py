@@ -25,13 +25,24 @@ with sync_playwright() as p:
         fill_by_label(pg, "title", "Room 1", "title")
         try: fill_by_label(pg, "description|note", "Old note 292", "note")
         except Exception as e: print("note miss", e, flush=True)
-        select_by_option(pg, CALS[0], "cal1")
+        pg.evaluate("""(cal) => {
+          const els=[...document.querySelectorAll('*')];
+          const sel=els.find(e=>e.children.length==0 &&
+            e.textContent.trim()=='Personal');
+          if (sel) sel.click(); }""", CALS[0])
+        pg.wait_for_timeout(1500); dump_dom(pg, "cal-dropdown")
+        try_click(pg, [f"text={CALS[0]}"], "cal1-pick")
+        pg.wait_for_timeout(1000)
         dump_dom(pg, "before-save-create")
         pg.evaluate("""() => { const els=[...document.querySelectorAll('button')];
           const el=els.find(e=>['Save','Create'].includes(e.textContent.trim()));
           if (el) el.click(); }""")
         pg.wait_for_timeout(5000); dump_dom(pg, "after-save-create")
-        click_any(pg, ["text=Room 1"], "open-event")
+        pg.reload(wait_until="networkidle"); pg.wait_for_timeout(4000)
+        dump_dom(pg, "after-reload")
+        pg.evaluate("""() => { const els=[...document.querySelectorAll('*')];
+          const el=els.find(e=>e.textContent.trim()=='Room 1');
+          if (el) el.click(); }""")
         pg.wait_for_timeout(3000); dump_dom(pg, "event")
         try_click(pg, ["button:has-text('Edit')",
                        "[aria-label*='edit' i]"], "edit")
@@ -39,7 +50,14 @@ with sync_playwright() as p:
         fill_by_label(pg, "title", "Room 2", "retitle")
         try: fill_by_label(pg, "description|note", "Edited note 292", "note2")
         except Exception as e: print("note2 miss", e, flush=True)
-        select_by_option(pg, CALS[1], "cal2")
+        pg.evaluate("""() => {
+          const els=[...document.querySelectorAll('*')];
+          const sel=els.find(e=>e.children.length==0 &&
+            ['Personal','parity292-cal1'].includes(e.textContent.trim()));
+          if (sel) sel.click(); }""")
+        pg.wait_for_timeout(1500); dump_dom(pg, "cal2-dropdown")
+        try_click(pg, [f"text={CALS[1]}"], "cal2-pick")
+        pg.wait_for_timeout(1000)
         dump_dom(pg, "before-save")
         pg.evaluate("""() => { const els=[...document.querySelectorAll('button')];
           const el=els.find(e=>['Save','Update'].includes(e.textContent.trim()));
