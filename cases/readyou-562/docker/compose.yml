@@ -8,11 +8,11 @@ services:
     environment:
       CRON_MIN: "0"
       FRESHRSS_INSTALL: >-
-        --api-enabled --base-url http://127.0.0.1:12706
-        --default-user parity --language en
+        --api_enabled --base_url http://127.0.0.1:12706
+        --default_user parity --language en
       FRESHRSS_USER: >-
         --user parity --password ${PARITY_PASS:-parity-madeup-pass-123}
-        --api-password ${PARITY_PASS:-parity-madeup-pass-123}
+        --api_password ${PARITY_PASS:-parity-madeup-pass-123}
         --email parity@example.invalid --language en
     ports: ["127.0.0.1:12706:80"]
     volumes: ["freshrss-data:/var/www/FreshRSS/data"]
