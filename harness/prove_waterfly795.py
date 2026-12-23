@@ -136,41 +136,72 @@ def pick(tag, field_labels, value):
     r = dump(tag + "-picker"); print("PICKER", field_labels, texts(r), flush=True)
     tap_any([], [value], tag + "-value"); time.sleep(1.5); dump(tag + "-picked")
 
-def do_task(tag, second=False):
-    tap_any(["fab", "add"], ["Add transaction", "New transaction", "Add", "+"],
-            tag + "-add")
-    time.sleep(2); dump(tag + "-form")
-    set_field(["description", "name"], ["Description", "Name"],
-              "Parity D795 weekly shop", tag + "-desc")
-    set_field(["amount"], ["Amount"], "42.50", tag + "-amount")
-    # source switch FIRST (bug trigger), budget after
-    if second:  # alt route: destination/category before source switch
-        pick(tag + "-dest", ["Destination", "To", "Expense account"],
-             "Parity Groceries Store")
-        pick(tag + "-cat", ["Category"], "Parity Food")
-    pick(tag + "-source", ["Source", "From", "Source account"], "Parity Cash Wallet")
-    if not second:
-        pick(tag + "-dest", ["Destination", "To", "Expense account"],
-             "Parity Groceries Store")
-        pick(tag + "-cat", ["Category"], "Parity Food")
-    # budget picker: buggy = empty/missing (record, leave unset, still save)
-    r = dump(tag + "-budget-probe"); print("BUDGET PROBE", texts(r), flush=True)
-    if find(r, substr="Budget"):
-        try:
-            pick(tag + "-budget", ["Budget"], "Parity Monthly Food")
-        except Exception as e:
-            print("budget pick failed (buggy expected)", e, flush=True)
-            back(); dump(tag + "-budget-empty")
+def _auto(tag, idx, lab, val):
+    r = dump(tag + "-probe"); edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    print("waterfly795 edits", lab, [(n.get("text"), n.get("bounds")) for n in edits], flush=True)
+    if idx >= len(edits):
+        adb("shell", "input", "swipe", "540", "1600", "540", "500", "700"); time.sleep(1.2)
+        r = dump(tag + "-probe2"); edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    tap_node(edits[idx]); time.sleep(1); clear_field()
+    type_value(val.split()[0]); time.sleep(2.5)
+    r = dump(tag + "-suggest"); print("SUGGEST", lab, texts(r), flush=True)
+    def cands(rr):
+        return [n for n in nodes(rr) if (n.get("content-desc") or "").strip() == val
+                or ((n.get("text") or "").strip() == val and "EditText" not in n.get("class", ""))]
+    sc = cands(r)
+    if not sc:
+        adb("shell", "input", "keyevent", "KEYCODE_DEL"); time.sleep(2.5)
+        r = dump(tag + "-suggest-del"); sc = cands(r)
+    if sc:
+        tap_node(sc[-1]); time.sleep(1.5)
     else:
-        print("budget field absent (buggy expected)", flush=True)
-    for rids, labels, val, name in [(["tag"], ["Tags", "Tag"], "parity-d-795", "tag"),
-                                    (["note"], ["Notes", "Note"], "family d screening", "note")]:
-        try: set_field(rids, labels, val, tag + "-" + name)
-        except Exception as e: print(name, "miss", e, flush=True)
-    hide_kb(); dump(tag + "-before-save")
+        print("no suggestion", lab, val, flush=True)
+        tap_node(edits[idx]); time.sleep(0.8); clear_field(); type_value(val); time.sleep(1)
+    hide_kb(); time.sleep(0.8); dump(tag + "-done")
+
+def do_task(tag, second=False):
+    tap_any(["fab", "add"], ["Add transaction", "New transaction", "Add", "+"], tag + "-add")
+    time.sleep(2); hide_kb(); r = dump(tag + "-form"); print("FORM", texts(r), flush=True)
+    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    tap_node(edits[0]); time.sleep(0.8); clear_field(); type_value("Parity D795 weekly shop"); hide_kb()
+    r = dump(tag + "-desc-done")
+    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    amt = next((n for n in edits if (n.get("text") or "") != "Parity D795 weekly shop"), None)
+    tap_node(amt); time.sleep(0.8); clear_field(); type_value("42.50"); hide_kb()
+    dump(tag + "-amount-done")
+    # positional: [title, amount, source, destination, category, tags...]
+    # source switch FIRST (bug trigger), budget after; never budget first.
+    if second:
+        _auto(tag + "-dest", 3, "Destination", "Parity Groceries Store")
+        _auto(tag + "-cat", 4, "Category", "Parity Food")
+    _auto(tag + "-source", 2, "Source", "Parity Cash Wallet")
+    if not second:
+        _auto(tag + "-dest", 3, "Destination", "Parity Groceries Store")
+        _auto(tag + "-cat", 4, "Category", "Parity Food")
+    # budget field further down; buggy picker empty after source switch
+    for i in range(3):
+        adb("shell", "input", "swipe", "540", "1700", "540", "500", "700"); time.sleep(1.2)
+        r = dump(tag + f"-budget-probe{i}"); print("BUDGET PROBE", texts(r), flush=True)
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        print("budget edits", [(n.get("text"), n.get("bounds")) for n in edits], flush=True)
+        if any("budget" in ((n.get("text") or "") + (n.get("content-desc") or "")).lower() for n in nodes(r)):
+            break
+    # try each empty EditText as budget autocomplete
+    done = False
+    for idx in range(len(edits)):
+        if (edits[idx].get("text") or "") in ("Parity Food", "Parity Groceries Store", "Parity Cash Wallet"):
+            continue
+        try:
+            _auto(tag + f"-budget{idx}", idx, "Budget", "Parity Monthly Food"); done = True; break
+        except Exception as e:
+            print("budget try miss", idx, e, flush=True)
+    print("budget attempted", done, flush=True)
+    dump(tag + "-before-save")
+    for _ in range(3):
+        adb("shell", "input", "swipe", "540", "500", "540", "1700", "700"); time.sleep(1)
+    r = dump(tag + "-save-probe"); print("SAVE PROBE", texts(r), flush=True)
     tap_any(["save", "done"], ["Save", "Submit", "Done"], tag + "-save")
     time.sleep(4); dump(tag + "-after-save")
-
 
 def waterfly_setup(tag):
     """51301031232: welcome form = HTTP/HTTPS toggle + URL EditText
