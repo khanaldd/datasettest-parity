@@ -87,7 +87,8 @@ def drag_track_above(moving, target, tag):
     x1, y1 = center(fm[0]); x2, y2 = center(ft[0])
     # Long-press then drag to just above target row (handle may be at right edge;
     # try row centre first, explore dump shows handles for locking).
-    adb("shell", "input", "swipe", "900", str(y1), "900", str(max(y2 - 80, 0)), "3000")
+    dest = y2 + 80 if y2 > y1 else max(y2 - 80, 0)
+    adb("shell", "input", "swipe", "900", str(y1), "900", str(dest), "3000")
     time.sleep(1.5); dump(tag + "-drag-after")
 
 def remove_track(title, tag):
@@ -148,7 +149,7 @@ def do_task(tag, second=False):
     set_field(["name", "title"], ["Name", "Playlist name", "Title"], NAMES[1], tag + "-rename")
     hide_kb(); time.sleep(1)
     remove_track(TRACKS[3], tag + "-remove4")
-    drag_track_above(TRACKS[2], TRACKS[1], tag + "-drag3")
+    drag_track_above(TRACKS[1], TRACKS[2], tag + "-drag2down")
     hide_kb(); time.sleep(1); dump(tag + "-before-save2")
     tap_any(["save", "done"], ["Save", "Done", "OK"], tag + "-save")
     time.sleep(4); dump(tag + "-after-save")
