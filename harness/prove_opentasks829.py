@@ -113,9 +113,6 @@ def arm(apk, tag, second=False):
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
 
-if __name__ == "__main__":
-    run_main(arm)
-
 # DAVx5 4.4.3 first screen is Generic login list (51301517703):
 # setup_server_login hunted fields there. Tap URL+username first.
 _orig_nc_setup = _nc.setup_server_login
@@ -127,3 +124,7 @@ def _davx5_setup(tag, app_url, user=None, password=None, extra_fields=()):
     return _orig_nc_setup(tag, app_url, user=user, password=password,
                           extra_fields=extra_fields)
 _nc.setup_server_login = _davx5_setup
+
+if __name__ == "__main__":
+    run_main(arm)
+
