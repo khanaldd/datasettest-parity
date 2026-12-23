@@ -9,6 +9,7 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 | Case | Steps | Band | APK before | APK after |
 |---|---|---|---|---|
 | tempus-800 | 17 verified | above-15-steps | 10.5 MB | 11.2 MB |
+| vicu-98 | 16 verified | above-15-steps |
 | qbitcontroller-254 | 14 verified (pack 16) | 15-or-below-steps | 6.0 MB | 6.3 MB |
 | pinkt-335 | 10 verified (pack 15) | 15-or-below-steps | 4.5 MB | 4.7 MB |
 | moememos-399 | 6 verified, BELOW 10 (pack 14) | 15-or-below-steps | 4.2 MB | 4.3 MB |
@@ -29,4 +30,4 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 | openhab-3530 | 3 pack | 15-or-below-steps | 8.0 MB | 8.1 MB |
 | tremotesf-294 | 2-3 pack | 15-or-below-steps | 3.8 MB | 3.6 MB |
 
-Total: 20 proven. 8 with verified 10+ steps (moememos-399 verified 6 and paperless-mobile-120 verified 8 are below 10), 2 above 15 (tempus-800 17, owncloud-4222 18).
+Total: 21 proven. 8 with verified 10+ steps (moememos-399 verified 6 and paperless-mobile-120 verified 8 are below 10), 2 above 15 (tempus-800 17, owncloud-4222 18).
