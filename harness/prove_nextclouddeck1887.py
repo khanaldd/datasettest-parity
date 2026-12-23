@@ -74,7 +74,8 @@ def do_task(tag, second=False):
     if not second:
         tap_any(["title"], ["Parity colour card"], tag + "-title-open"); time.sleep(1.5)
         set_field(["title"], ["Title"], "Parity colour card updated", tag + "-title")
-    tap_any(["description"], ["Seeded card", "Description"], tag + "-desc-open")
+    hide_kb(); swipe("up", tag+"-scroll-desc"); time.sleep(2)
+    tap_any(["description"], ["Seeded card", "Description", "Updated from Parity journey"], tag + "-desc-open")
     time.sleep(1.5); dump(tag + "-desc-form")
     set_field(["description", "edit"], ["Description"],
               "Updated from Parity journey", tag + "-desc")
