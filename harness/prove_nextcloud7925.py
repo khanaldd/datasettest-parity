@@ -10,7 +10,7 @@ from nc_common import nc_client, ensure_user, dav, occ
 
 PORT, PKG = 12502, "com.nextcloud.client"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
-A, B, EMAIL = "ParityA7925", "ParityB7925", "parity2@example.invalid"
+A, B, EMAIL = "ParityA7925", "ParityB7925", "parity-ext@example.invalid"
 
 def seed():
     c = nc_client(PORT); ensure_user(c, "parity2")
