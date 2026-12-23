@@ -224,7 +224,7 @@ def paperless_setup(tag):
     if len(edits) >= 2 and not labelled:
         # 596 v4.0.1: unlabeled fields, label fallback overwrote user
         edits.sort(key=lambda n: center(n)[1])
-        for node, val, nm in [(edits[0], USER, "user"), (edits[1], PASS, "pass")]:
+        for node, val, nm in [(edits[-2], USER, "user"), (edits[-1], PASS, "pass")]:
             tap_node(node); time.sleep(0.8); clear_field()
             for _ch in val:
                 adb("shell", "input", "text", _ch); time.sleep(0.25)
