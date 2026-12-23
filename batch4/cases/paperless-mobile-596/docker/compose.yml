@@ -1,0 +1,16 @@
+services:
+  webserver:
+    image: paperlessngx/paperless-ngx:2.20.13
+    ports: ["127.0.0.1:12403:8000"]
+    environment:
+      PAPERLESS_REDIS: redis://broker:6379
+      PAPERLESS_DBHOST: db
+      PAPERLESS_TIME_ZONE: Australia/Perth
+      PAPERLESS_ADMIN_USER: ${PAPERLESS_ADMIN_USER:-parity}
+      PAPERLESS_ADMIN_PASSWORD: ${PAPERLESS_ADMIN_PASSWORD:-parity-madeup-pass-123}
+    depends_on: [db, broker]
+  db:
+    image: postgres:16.13 # K3 pin
+    environment: {POSTGRES_DB: paperless, POSTGRES_USER: paperless, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-parity-madeup-pass-123}"}
+  broker:
+    image: redis:7.4.8 # K3 pin

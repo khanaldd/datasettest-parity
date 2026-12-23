@@ -151,20 +151,43 @@ def wait_get(timeout=40):
     return get()
 
 def setup_server(tag):
+    # Explore 51278326512: the 2.1.0 Add Server form is Compose with
+    # ONE URL field (Name / URL / Username / Password; examples
+    # '192.168.1.20:8080', 'https://example.com') and desc-only
+    # Advanced Settings / Save icons. There is no Host or Port
+    # field: the old Host/Port set_fields missed their labels and
+    # the edits[0] fallback overwrote Name with 10.0.2.2 then 12200,
+    # URL stayed empty ('This field is required.'), the save tap
+    # substring-matched the 'Add Server' title instead of desc Save,
+    # and do_task then hunted for an RSS overflow on the form.
     r = dump(tag + "-setup0"); print("SETUP UI", texts(r), flush=True)
+    if dismiss_permission_dialog(r, tag):
+        r = dump(tag + "-setup0b")
     if not [n for n in nodes(r) if "EditText" in n.get("class", "")]:
-        tap_any(["fab", "add_server", "add"], ["Add server", "Add", "+"], tag + "-add-server")
+        tap_any([], ["Add Server", "Add server"], tag + "-add-server")
         time.sleep(2)
-    set_field(["name"], ["Name"], "parity", tag + "-name")
-    set_field(["host", "address", "ip", "url"], ["Host", "Address", "IP", "URL", "Server"],
-              "10.0.2.2", tag + "-host")
-    set_field(["port"], ["Port"], str(PORT), tag + "-port")
-    set_field(["username", "user"], ["Username", "User"], QUSER, tag + "-user")
-    set_field(["password"], ["Password"], QPASS, tag + "-pass")
-    back()
-    tap_any(["save", "fab", "done"], ["Save", "Add", "Connect", "Done", "OK"], tag + "-save-server")
-    time.sleep(5)
-    r = dump(tag + "-after-setup"); print("AFTER SETUP", texts(r), flush=True)
+    set_field([], ["Name"], "parity", tag + "-name")
+    set_field([], ["URL"], f"http://10.0.2.2:{PORT}", tag + "-url")
+    set_field([], ["Username"], QUSER, tag + "-user")
+    set_field([], ["Password"], QPASS, tag + "-pass")
+    hide_kb()
+    r = dump(tag + "-setup-filled"); print("SETUP FILLED", texts(r), flush=True)
+    vals = [(n.get("text") or "") for n in nodes(r) if "EditText" in n.get("class", "")]
+    if "parity" not in vals or not any("10.0.2.2" in v and str(PORT) in v for v in vals):
+        raise RuntimeError(f"qbit254 setup fields wrong before Save: {vals} ui={texts(r)}")
+    tap_any([], ["Save"], tag + "-save-server")  # desc-only icon, exact-desc phase
+    for i in range(8):
+        time.sleep(3)
+        r = dump(tag + f"-after-setup{i}"); print("AFTER SETUP", texts(r), flush=True)
+        if dismiss_permission_dialog(r, tag):
+            continue
+        t = " ".join((x[0] or "") for x in texts(r))
+        if "Add Server" in t and ("This field is required" in t or "Server Information" in t):
+            raise RuntimeError("qbit254 still on Add Server form after Save "
+                               f"(URL rejected?): {t[:400]} ui={texts(r)}")
+        if "Server Information" not in t:
+            return
+    raise RuntimeError(f"qbit254 setup never left the server form ui={texts(r)}")
 
 def pick_dropdown(field_labels, option_labels, tag):
     tap_any([], field_labels, tag + "-open")
@@ -173,11 +196,23 @@ def pick_dropdown(field_labels, option_labels, tag):
     time.sleep(1.2); dump(tag + "-picked")
 
 def do_task(tag, second=False):
+    # Fail at setup, not here: never hunt for RSS/overflow on the
+    # Add Server form (explore 51278326512 died exactly there).
+    r = dump(tag + "-task0"); print("TASK0 UI", texts(r), flush=True)
+    if dismiss_permission_dialog(r, tag):
+        r = dump(tag + "-task0b")
+    t = " ".join((x[0] or "") for x in texts(r))
+    if "Server Information" in t:
+        raise RuntimeError(f"qbit254 do_task reached on server form ui={texts(r)}")
     tap_any([], ["RSS"], tag + "-rss-tab")
     time.sleep(2); dump(tag + "-rss")
-    # Rules icon: desc/label fallbacks; explore dump shows actual desc.
-    if not try_tap(["rules", "rss_rules"], ["Rules", "RSS rules", "Download rules"], tag + "-rules"):
-        tap_any([], ["More options"], tag + "-overflow")
+    # Rules entry: label or content-desc (icon-only in Compose);
+    # overflow only if a More-options desc actually exists.
+    if not try_tap([], ["Rules", "RSS rules", "Download rules", "RSS Rules"], tag + "-rules"):
+        if not try_tap([], ["More options"], tag + "-overflow"):
+            r = dump(tag + "-rss-norules")
+            raise RuntimeError(f"qbit254 no Rules entry or overflow on RSS screen ui={texts(r)}")
+        time.sleep(1.2); dump(tag + "-rss-menu")
         tap_any([], ["Rules", "RSS rules", "Download rules"], tag + "-rules-menu")
     time.sleep(2); dump(tag + "-rules-list")
     tap_any(["fab", "add_rule", "add"], ["Add rule", "New rule", "Add", "+"], tag + "-add-rule")

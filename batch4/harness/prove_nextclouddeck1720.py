@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""nextcloud-deck-1720 prove (LOCAL PREP ONLY, not run, NOT PROVEN). Tier A 15.
+Bug: view-mode checkbox ticks not persisted to markdown. Right: - [x] milk/eggs.
+FLAG: fixed APK URL vc1025005 vs stated 1.24.5 (see case.json). Companion SSO."""
+import os, sys, time
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from nc_common import nc_client, enable_app, companion_login, find_id, find_card
+
+PORT, PKG = 12402, "it.niedermann.nextcloud.deck"
+BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+API = "/index.php/apps/deck/api/v1.0"
+DESC = "- [ ] Buy milk\n- [ ] Buy eggs\n- [ ] Buy bread"
+_ids = {}
+
+def seed():
+    c = nc_client(PORT); enable_app(c, "deck")
+    code, boards = c.json("GET", API + "/boards")
+    if isinstance(boards, list):
+        for b in boards:
+            if isinstance(b, dict) and b.get("title") == "Parity Board 1720":
+                print("delete board", c.req("DELETE", f"{API}/boards/{b['id']}")[0], flush=True)
+    code, board = c.json("POST", API + "/boards",
+                         {"title": "Parity Board 1720", "color": "FF5733"})
+    bid = board.get("id") if isinstance(board, dict) else find_id(board, "Parity Board 1720")
+    code, stack = c.json("POST", f"{API}/boards/{bid}/stacks", {"title": "To do", "order": 1})
+    sid = stack.get("id") if isinstance(stack, dict) else None
+    c.json("POST", f"{API}/boards/{bid}/labels", {"title": "parity", "color": "FF5733"})
+    code, card = c.json("POST", f"{API}/boards/{bid}/stacks/{sid}/cards",
+                        {"title": "Parity Card 1720", "type": "plain",
+                         "order": 1, "description": DESC})
+    _ids.update(board=bid, stack=sid,
+                card=card.get("id") if isinstance(card, dict) else None)
+    print("seed ids", _ids, flush=True)
+    return get()
+
+def get():
+    c = nc_client(PORT)
+    code, boards = c.json("GET", API + "/boards")
+    bid = _ids.get("board") or find_id(boards, "Parity Board 1720")
+    code, stacks = c.json("GET", f"{API}/boards/{bid}/stacks")
+    card = find_card(stacks, "Parity Card 1720")
+    if not card:
+        print("card not found", str(stacks)[:1500], flush=True)
+        return {"description": None}
+    return {"description": card.get("description"), "duedate": card.get("duedate"),
+            "labels": [l.get("title") for l in card.get("labels", []) if isinstance(l, dict)]}
+
+def do_task(tag, second=False):
+    tap_any([], ["Parity Board 1720"], tag + "-board"); time.sleep(3)
+    tap_any([], ["Parity Card 1720"], tag + "-card"); time.sleep(2); dump(tag + "-card-open")
+    tap_any(["description"], ["Buy milk", "Description"], tag + "-desc-view")
+    time.sleep(2); dump(tag + "-checklist")
+    order = ["Buy eggs", "Buy milk"] if second else ["Buy milk", "Buy eggs"]
+    for item in order:  # BUG STEP: view-mode tick
+        tap_any([], [item], tag + "-tick-" + item.split()[-1]); time.sleep(1.5)
+        dump(tag + "-ticked-" + item.split()[-1])
+    if try_tap([], ["Due date", "Set due date", "Due"], tag + "-due-open"):
+        time.sleep(2); dump(tag + "-due-picker")  # explore-lock: navigate to 2027-01-15
+        try:
+            set_field(["date"], ["Date"], "2027-01-15", tag + "-due-typed")
+        except Exception as e:
+            print("due typed miss (picker nav explore-lock)", e, flush=True)
+            try_tap([], ["15"], tag + "-due-15")
+        dump(tag + "-before-save-due")
+        try_tap([], ["OK", "Done", "Set"], tag + "-due-ok"); time.sleep(2)
+        dump(tag + "-after-save-due")
+    if try_tap([], ["Labels", "Add label"], tag + "-labels-open"):
+        time.sleep(2); dump(tag + "-labels"); try_tap([], ["parity"], tag + "-label")
+        dump(tag + "-before-save-labels"); back(); time.sleep(1.5)
+        dump(tag + "-after-save-labels")
+    dump(tag + "-before-save")
+    if not try_tap(["save", "done"], ["Save", "Done"], tag + "-save"):
+        back()
+    time.sleep(5); dump(tag + "-after-save")
+
+def arm(apk, tag, second=False):
+    before = seed(); print(tag, "before", before, flush=True)
+    if not before.get("description") or "- [ ] Buy milk" not in before["description"]:
+        raise RuntimeError(f"seed gate: checklist not seeded unchecked: {before}")
+    companion_login(tag, PORT)
+    pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
+    time.sleep(4); dump(tag + "-ready")
+    do_task(tag, second=second); time.sleep(5)
+    after = get(); print(tag, "after", after, flush=True)
+    return {"tag": tag, "before": before, "after": after}
+
+if __name__ == "__main__":
+    run_main(arm)

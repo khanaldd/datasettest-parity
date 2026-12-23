@@ -273,7 +273,7 @@ def setup_server(tag):
     # then wait for the main screen before judging connection state --
     # the old code read the dialog as 'no connection error' and
     # add-open then failed against the dialog.
-    for i in range(10):
+    for i in range(12):
         time.sleep(2); r = show(tag + f"-after-setup{i}")
         if dismiss_permission(r, tag + "-after-setup"):
             continue
@@ -281,10 +281,31 @@ def setup_server(tag):
         if any(s in t for s in ("Connection error", "Failed to connect",
                                 "Unable to connect")):
             raise RuntimeError("connection error after setup: " + t)
-        if "Add Server" not in t:  # left the form: main screen reached
+        # Explore 51278230504: saving lands on SETTINGS (Servers /
+        # parity 10.0.2.2:12100 / Add new server / Other / ...), not
+        # the torrent list. The old 'Add Server not in t' check read
+        # Settings as the main screen and add-open then hunted for a
+        # FAB on Settings. Back out of Settings to the main screen.
+        if "Add new server" in t and "Servers" in t:
+            print("after setup: on Settings, backing to main", flush=True)
+            back(); time.sleep(2); continue
+        if "Add Server" not in t and "Settings" not in t.split()[:3]:
             print("after setup main screen texts:", t[:300], flush=True)
             return
-    raise RuntimeError(f"still on add-server form after save ui={texts(r)}")
+    raise RuntimeError(f"still on add-server/Settings after save ui={texts(r)}")
+
+def ensure_main(tag):
+    """Add-open must start from the torrent list, not Settings."""
+    for i in range(4):
+        r = show(tag + f"-ensure-main{i}")
+        if dismiss_permission(r, tag):
+            continue
+        t = " ".join([(x[0] or "") for x in texts(r)])
+        if "Add new server" in t and "Servers" in t:
+            print("ensure_main: on Settings, backing out", flush=True)
+            back(); time.sleep(2); continue
+        return r
+    raise RuntimeError(f"could not reach main screen ui={texts(r)}")
 
 def pick_category(tag):
     tap_any(["Category", "None", "Uncategorized"], tag + "-cat-open",
@@ -294,6 +315,7 @@ def pick_category(tag):
     time.sleep(1.5); show(tag + "-cat-picked")
 
 def do_task(tag, second=False):
+    ensure_main(tag)
     # Open add-torrent (FAB + on main screen). Longer timeout: the
     # main screen may still be connecting after setup, and tap_any
     # dismisses a late permission dialog instead of failing on it.

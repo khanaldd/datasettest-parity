@@ -1,0 +1,23 @@
+Title: [BUG] task(s) moving between collections don't save creation date
+Link: https://github.com/TechbeeAT/jtxBoard/issues/1815
+Opened: 2025-04-21T08:09:18Z
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+**Describe the bug**
+
+I've several collection (because every calendar creates one) I've manage. Additionally there is also the "local" collection. Some times I start a new task within one collection, later deciding on the grow of the task / task structure that it would be better to move it to another collection.
+
+When moving these tasks from one to another collection (and all works) the move is done by creating an identical task in the new collection with all content, but with a new creation date. That's wrong and IMHO a bug, although technically understandable.
+
+**Device and version**
+
+- Device: Huawei Tablet
+
+- Android version: Android 9
+
+- jtx Board version: 2.11.01-ose
+
+- Downloaded from: FDroid
+----------------------------------------------------------------
+----------------------------------------------------------------

@@ -78,10 +78,97 @@ def do_task(tag, second=False):
     tap_any([], ["Move", "Paste", "Move here", "Select"], tag + "-move-confirm")
     time.sleep(3); dump(tag + "-after-save-move")
 
+def setup_account(tag):
+    """ownCloud 4.1.1 login (explore 51278388409): whatsNew screen
+    with SKIP first, then a single 'Server address https://\u2026'
+    field (id/hostUrlInput) + embeddedCheckServerButton; username/
+    password fields only appear AFTER the server check passes, and
+    cleartext http://10.0.2.2 may need an insecure-connection
+    confirmation. The generic setup_server_login tried all fields
+    against the whatsNew screen, then its submit tap desc-matched
+    'Connect' inside 'Refresh connection' and never logged in."""
+    r = dump(tag + "-setup0"); print("SETUP UI", texts(r), flush=True)
+    for i in range(4):
+        if dismiss_permission_dialog(r, tag) or dismiss_update_dialog(r, tag):
+            r = dump(tag + f"-setup0-{i}"); continue
+        skip = [n for n in nodes(r) if (n.get("text") or "").strip() == "SKIP"
+                or n.get("resource-id", "").endswith("/skip")]
+        if skip and not find(r, rid="hostUrlInput"):
+            print("setup: tapping whatsNew SKIP", flush=True)
+            tap_node(skip[0]); time.sleep(2)
+            r = dump(tag + "-after-skip"); print("AFTER SKIP", texts(r), flush=True)
+            continue
+        break
+    for attempt in range(2):
+        set_field(["hostUrlInput"], ["Server address"], APP_URL, tag + "-server")
+        hide_kb()
+        r = dump(tag + "-server-filled"); print("SERVER FILLED", texts(r), flush=True)
+        vals = [(n.get("text") or "") for n in nodes(r) if "EditText" in n.get("class", "")]
+        if not any("10.0.2.2" in v for v in vals):
+            raise RuntimeError(f"owncloud server field wrong: {vals} ui={texts(r)}")
+        if find(r, rid="embeddedCheckServerButton"):
+            tap_rid("embeddedCheckServerButton", tag + "-check-server")
+        else:
+            adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+        # Wait for credential fields, confirming insecure-http /
+        # certificate dialogs if they appear (never Cancel).
+        for i in range(10):
+            time.sleep(3)
+            r = dump(tag + f"-check{i}"); print("SERVER CHECK", texts(r), flush=True)
+            if dismiss_permission_dialog(r, tag):
+                continue
+            edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+            t = " ".join((x[0] or "") for x in texts(r))
+            if len(edits) >= 2 or "Username" in t or "Password" in t:
+                break
+            if any(k in t.lower() for k in ("insecure", "not secure", "certificate", "untrusted")):
+                if try_tap([], ["Allow", "Continue", "Yes", "OK", "Accept"], tag + "-insecure-ok"):
+                    continue
+            if any(k in t.lower() for k in ("invalid", "could not", "failed", "error", "https")) and i >= 3:
+                break
+        else:
+            r = dump(tag + "-check-timeout")
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        t = " ".join((x[0] or "") for x in texts(r))
+        if len(edits) >= 2 or "Password" in t:
+            break
+        # http rejected outright? Look in SETTINGS for an
+        # insecure/http allowance toggle, enable it, retry once.
+        print("owncloud: no credential fields after server check, attempt", attempt, t[:300], flush=True)
+        if attempt == 0 and try_tap(["settings_link"], ["SETTINGS", "Settings"], tag + "-settings"):
+            time.sleep(2); r = dump(tag + "-settings-screen")
+            print("SETTINGS UI", texts(r), flush=True)
+            toggled = False
+            for lab in ["Allow insecure", "insecure connection", "Allow HTTP", "allow http"]:
+                try:
+                    toggle_near(lab, True, tag + "-insecure-toggle"); toggled = True; break
+                except Exception as e:
+                    print("insecure toggle miss", lab, e, flush=True)
+            back(); time.sleep(2); dump(tag + "-back-from-settings")
+            if toggled:
+                continue
+        raise RuntimeError(f"owncloud server check gave no credential fields ui={texts(r)}")
+    set_field(["username", "user_name", "user"], ["Username", "User name", "User"],
+              USER, tag + "-user")
+    set_field(["password"], ["Password"], PASS, tag + "-pass")
+    hide_kb()
+    dump(tag + "-before-login")
+    tap_any(["loginButton", "login_button", "login"], ["LOG IN", "Log in", "Login"],
+            tag + "-login")
+    for i in range(10):
+        time.sleep(3)
+        r = dump(tag + f"-after-setup{i}"); print("AFTER SETUP", texts(r), flush=True)
+        if dismiss_permission_dialog(r, tag) or dismiss_update_dialog(r, tag):
+            continue
+        t = " ".join((x[0] or "") for x in texts(r))
+        if "Parity Files 4222" in t or "hostUrlInput" not in str(texts(r)) and "Server address" not in t:
+            return
+    raise RuntimeError(f"owncloud still on login screen after Log in ui={texts(r)}")
+
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG)
-    launch(pkg, tag); setup_server_login(tag, APP_URL)
+    launch(pkg, tag); setup_account(tag)
     do_task(tag, second=second); time.sleep(3)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}

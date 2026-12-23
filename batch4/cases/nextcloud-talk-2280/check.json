@@ -1,0 +1,9 @@
+{
+  "endpoint": "WebDAV PROPFIND/GET /remote.php/dav/files/{user}/Talk/ (record exact upload folder at seed)",
+  "method": "GET",
+  "field": "file list + content hash of timetable.png*",
+  "right": "2 files, A hash preserved",
+  "wrong": "1 file, content = B",
+  "note": "NOT YET RUN - screening only",
+  "auth": "made-up test account only, credentials supplied at prove time, none stored here"
+}

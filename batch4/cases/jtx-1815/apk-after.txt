@@ -1,0 +1,10 @@
+APK AFTER — jtx-1815
+2.11.03.ose first fixed (d99fbfbd), F-Droid archive x86_64; GitHub jtxBoard-v2.11.3.apk 12.36MB. SHA pending.
+No APK downloaded in screening.
+URL: UNKNOWN - resolve exact official asset URL before download approval (do not guess)
+Package: UNKNOWN - verify at download
+Version: UNKNOWN - see bug.md pair, verify at download
+Size: UNKNOWN
+Signer: UNKNOWN - verify both APKs same signer at download
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).

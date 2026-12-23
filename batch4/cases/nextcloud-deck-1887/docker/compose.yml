@@ -1,0 +1,32 @@
+# Screening draft only — NOT run. Port 127.0.0.1:12400 (9400+ block).
+# Pin exact Nextcloud tag/digest at prove time (reported server 34.0.1;
+# verify tag exists, otherwise closest contemporary and state which in bug.md).
+services:
+  db:
+    image: mariadb:10.11.18 # K3 pin
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-parity-madeup-pass-123}
+      MYSQL_DATABASE: nextcloud
+      MYSQL_USER: nextcloud
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-parity-madeup-pass-123}
+    volumes:
+      - db:/var/lib/mysql
+  app:
+    image: nextcloud:34.0.1-apache # VERIFY tag at prove time; do not assume
+    ports:
+      - "127.0.0.1:12400:80"
+    environment:
+      MYSQL_HOST: db
+      MYSQL_DATABASE: nextcloud
+      MYSQL_USER: nextcloud
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-parity-madeup-pass-123}
+      NEXTCLOUD_ADMIN_USER: parity
+      NEXTCLOUD_ADMIN_PASSWORD: ${NEXTCLOUD_ADMIN_PASSWORD:-parity-madeup-pass-123}
+      NEXTCLOUD_TRUSTED_DOMAINS: "10.0.2.2 localhost 127.0.0.1"
+    volumes:
+      - app:/var/www/html
+    depends_on:
+      - db
+volumes:
+  db: {}
+  app: {}

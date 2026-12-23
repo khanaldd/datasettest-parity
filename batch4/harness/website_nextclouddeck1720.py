@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""deck-1720 website: tick milk/eggs, - [x] persisted (LOCAL PREP ONLY, not run, NOT PROVEN)."""
+import os, sys
+sys.path.insert(0, os.path.dirname(__file__))
+from prove_nextclouddeck1720 import seed, get, BASE
+from common import USER, PASS
+from web_common import *  # noqa: F401,F403
+from playwright.sync_api import sync_playwright
+
+before = seed(); print("website before", before, flush=True)
+with sync_playwright() as p:
+    b = p.chromium.launch(headless=True)
+    pg = b.new_page(viewport={"width": 1280, "height": 900})
+
+    pg.goto(BASE + "/login", wait_until="networkidle", timeout=90000)
+    pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
+    pg.goto(BASE + "/apps/deck/", wait_until="networkidle", timeout=90000)
+    pg.wait_for_timeout(4000); dump_dom(pg, "deck")
+    if MODE != "explore":
+        click_any(pg, ["text=Parity Board 1720"], "board"); pg.wait_for_timeout(3000)
+        click_any(pg, ["text=Parity Card 1720"], "card"); pg.wait_for_timeout(2500); dump_dom(pg, "card")
+        for item in ["Buy milk", "Buy eggs"]:
+            check_by_label(pg, item, True, "tick-"+item)
+            try_click(pg, [f"label:has-text('{item}')", f"text={item}"], "tick-click-"+item)
+            pg.wait_for_timeout(1000); dump_dom(pg, "ticked")
+        try_click(pg, ["text=Due date", "[aria-label*='due' i]"], "due-open")
+        pg.wait_for_timeout(1500); dump_dom(pg, "due-picker")
+        try: fill_by_label(pg, "due|date", "2027-01-15", "due")
+        except Exception as e: print("due fill miss", e, flush=True)
+        try_click(pg, ["text=Labels", "[aria-label*='label' i]"], "labels-open")
+        pg.wait_for_timeout(1500); check_by_label(pg, "parity", True, "label")
+        dump_dom(pg, "before-save")
+        click_any(pg, ["button:has-text('Save')", "button:has-text('Done')",
+                       "[aria-label*='close' i]", "button[type=submit]"], "save")
+        pg.wait_for_timeout(5000); dump_dom(pg, "after-save")
+    b.close()
+after = get(); write_result(before, after)

@@ -1,0 +1,26 @@
+{
+  "case": "nextcloud-talk-4248",
+  "tier": "A",
+  "port": 12401,
+  "compose": "batch4/cases/nextcloud-talk-4248/docker/compose.yml",
+  "health": "http://127.0.0.1:12401/status.php",
+  "buggy_apk": {
+    "url": "https://github.com/nextcloud/talk-android/releases/download/v20.0.1/20.0.1-generic.apk",
+    "size_bytes": 99123864,
+    "version": "20.0.1"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/nextcloud/talk-android/releases/download/v20.0.4/nextcloud-talk-20.0.4.apk",
+    "size_bytes": 99511373,
+    "version": "20.0.4"
+  },
+  "app_script": "batch4/harness/prove_nextcloudtalk4248.py",
+  "web_script": "batch4/harness/website_nextcloudtalk4248.py",
+  "wrong": {
+    "reminder": "same-weekday-as-run-date in target week 16:48"
+  },
+  "right": {
+    "reminder": "run-date+10d 16:48"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN"
+}

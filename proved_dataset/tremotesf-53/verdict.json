@@ -1,0 +1,135 @@
+{
+  "case": "tremotesf-53",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "down": 50,
+        "up": 50,
+        "enabled": false
+      },
+      "after": {
+        "down": 111,
+        "up": 111,
+        "enabled": true
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "down": 50,
+        "up": 50,
+        "enabled": false
+      },
+      "after": {
+        "down": 111,
+        "up": 111,
+        "enabled": true
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "down": 50,
+        "up": 50,
+        "enabled": false
+      },
+      "after": {
+        "down": 111,
+        "up": 111,
+        "enabled": true
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "down": 50,
+        "up": 50,
+        "enabled": false
+      },
+      "after": {
+        "down": 111,
+        "up": 222,
+        "enabled": true
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "down": 50,
+        "up": 50,
+        "enabled": false
+      },
+      "after": {
+        "down": 111,
+        "up": 222,
+        "enabled": true
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "down": 50,
+        "up": 50,
+        "enabled": false
+      },
+      "after": {
+        "down": 111,
+        "up": 222,
+        "enabled": true
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "down": 50,
+        "up": 50,
+        "enabled": false
+      },
+      "after": {
+        "down": 111,
+        "up": 111,
+        "enabled": true
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "down": 50,
+        "up": 50,
+        "enabled": false
+      },
+      "after": {
+        "down": 111,
+        "up": 222,
+        "enabled": true
+      },
+      "filled": {
+        "down": {
+          "value": "111",
+          "checked": false
+        },
+        "up": {
+          "value": "222",
+          "checked": false
+        },
+        "sched": {
+          "value": "on",
+          "checked": false
+        }
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "down": 111,
+      "up": 111,
+      "enabled": true
+    }
+  }
+}

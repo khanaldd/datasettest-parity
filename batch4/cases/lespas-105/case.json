@@ -1,0 +1,32 @@
+{
+  "case": "lespas-105",
+  "tier": "A",
+  "port": 12405,
+  "compose": "batch4/cases/lespas-105/docker/compose.yml",
+  "health": "http://127.0.0.1:12405/status.php",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/site.leos.apps.lespas_79.apk",
+    "size_bytes": 43196182,
+    "version": "2.7.2"
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/site.leos.apps.lespas_80.apk",
+    "size_bytes": 43386181,
+    "version": "2.7.3"
+  },
+  "app_script": "batch4/harness/prove_lespas105.py",
+  "web_script": "batch4/harness/website_lespas105.py",
+  "wrong": {
+    "filenames": "incrementing numeric names"
+  },
+  "right": {
+    "filenames": [
+      "20230128_120001.jpg",
+      "20230128_120002.jpg",
+      "20230128_120003.jpg",
+      "20230128_120004.jpg",
+      "20230128_120005.jpg"
+    ]
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN"
+}

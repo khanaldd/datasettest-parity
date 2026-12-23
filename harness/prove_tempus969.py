@@ -71,6 +71,9 @@ def add_track_via_chooser(title, tag):
     time.sleep(2); dump(tag + "-added")
 
 def do_task(tag, second=False):
+    r = dump(tag + "-task0")  # update dialog may reappear after login
+    if dismiss_update_dialog(r, tag) or dismiss_permission_dialog(r, tag):
+        dump(tag + "-task0b")
     if second:
         # Alt route: browse Albums instead of Search.
         tap_any([], ["Albums", "Library"], tag + "-albums")

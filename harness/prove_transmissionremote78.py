@@ -197,6 +197,16 @@ def ensure_torrent_list(tag, tries=8):
         r = dump_all(tag + f"-list-wait{i}")
         if find(r, substr="Parity Tracker 78"):
             return r
+        if screen_state(r) in ("crash", "launcher"):
+            # App died (explore 51278252171): dismiss + relaunch
+            # instead of waiting out the tries on the launcher.
+            print("ensure: app crashed/exited, relaunching", flush=True)
+            _crash_logcat(tag + f"-list{i}")
+            close = find(r, rid="aerr_close") or find(r, substr="Close app")
+            if close:
+                tap_node(close[0]); time.sleep(2)
+            _relaunch(tag + f"-list{i}")
+            continue
         labels = {(n.get("text") or "").strip() for n in nodes(r)}
         if {"Servers", "Filters"} <= labels:  # navigation drawer open
             print("ensure: drawer open, tapping parity server row", flush=True)
@@ -288,6 +298,9 @@ def screen_state(r):
     """
     labels = {(n.get("text") or "").strip() for n in nodes(r)}
     rids = " ".join(n.get("resource-id", "") for n in nodes(r))
+    if "aerr_close" in rids or any("keeps stopping" in x or "has stopped" in x
+                                   for x in labels):
+        return "crash"
     if "nexuslauncher" in rids:
         return "launcher"
     if "Torrent details" in labels:
@@ -298,20 +311,66 @@ def screen_state(r):
         return "menu"
     return "other"
 
-def reopen_torrent(tag, why):
-    """Recover to the details screen from list/launcher/other."""
-    print(f"open_trackers: recovering from {why}", flush=True)
-    r = dump_all(tag + "-recover-probe")
-    if screen_state(r) == "launcher":
-        adb("shell", "monkey", "-p", PKG, "-c",
-            "android.intent.category.LAUNCHER", "1"); time.sleep(4)
-    r = ensure_torrent_list(tag + "-recover")
-    torrent = find(r, substr="Parity Tracker 78") or find(r, substr="Parity Tracker")
-    tap_node(torrent[0]); time.sleep(2)
-    r = dump_all(tag + "-recover-details")
-    if screen_state(r) != "details":
-        raise RuntimeError(f"reopen torrent landed on {screen_state(r)} ui={texts(r)}")
+def _crash_logcat(tag):
+    """Print the app's crash excerpt so a deterministic crash is
+    diagnosable from the log (and buggy vs fixed can be compared
+    via MODE=explore / explore-fixed) instead of a bare UI dump."""
+    out = adb("shell", "logcat", "-d", "-t", "400").stdout
+    keep = [ln for ln in out.splitlines()
+            if any(k in ln for k in ("AndroidRuntime", "FATAL EXCEPTION",
+                                     "transmissionremote", "Process net.yupol"))]
+    print("CRASH LOGCAT", tag, "\n".join(keep[-40:]) or "(no crash lines)",
+          flush=True)
+
+def _relaunch(tag):
+    adb("shell", "am", "force-stop", PKG); time.sleep(1)
+    adb("shell", "monkey", "-p", PKG, "-c",
+        "android.intent.category.LAUNCHER", "1"); time.sleep(5)
+    r = dump_all(tag + "-relaunched")
+    if find(r, rid="permission_deny_button"):
+        tap_rid("permission_deny_button", tag + "-deny-notif"); time.sleep(2)
     return r
+
+def reopen_torrent(tag, why):
+    """Recover to the details screen from list/launcher/crash/other.
+
+    Explore 51278252171 (buggy): tapping the torrent exited to the
+    launcher, relaunch reached the list, tapping again showed
+    'Transmission Remote keeps stopping'. Retry the whole
+    dismiss-crash -> relaunch -> list -> tap cycle up to 3 opens
+    (transient first-open crash vs deterministic details crash);
+    if every open crashes, raise with the logcat excerpt -- that
+    shape needs MODE=explore-fixed comparison, not more retries,
+    and must not be read as the tracker bug either way."""
+    print(f"open_trackers: recovering from {why}", flush=True)
+    last = None
+    for attempt in range(3):
+        r = dump_all(tag + f"-recover-probe{attempt}")
+        state = screen_state(r)
+        if state == "crash":
+            _crash_logcat(tag + f"-attempt{attempt}")
+            close = find(r, rid="aerr_close") or find(r, substr="Close app")
+            if close:
+                tap_node(close[0]); time.sleep(2)
+            state = "launcher"
+        if state in ("launcher", "other"):
+            _relaunch(tag + f"-recover{attempt}")
+        r = ensure_torrent_list(tag + f"-recover{attempt}")
+        torrent = find(r, substr="Parity Tracker 78") or find(r, substr="Parity Tracker")
+        if not torrent:
+            raise RuntimeError(f"torrent row vanished on recover ui={texts(r)}")
+        tap_node(torrent[0]); time.sleep(3)
+        r = dump_all(tag + f"-recover-details{attempt}")
+        last = screen_state(r)
+        print(f"reopen attempt {attempt}: landed on {last}", flush=True)
+        if last == "details":
+            return r
+        if last in ("crash", "launcher"):
+            _crash_logcat(tag + f"-open{attempt}")
+            continue  # dismiss + relaunch + tap again
+        break
+    raise RuntimeError(f"reopen torrent landed on {last} after retries "
+                       f"(deterministic crash? compare MODE=explore-fixed) ui={texts(r)}")
 
 def open_trackers(tag, second=False):
     r = ensure_torrent_list(tag)

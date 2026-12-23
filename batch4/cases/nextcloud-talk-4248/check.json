@@ -1,0 +1,7 @@
+{
+  "api": "GET /ocs/v2.php/apps/spreed/api/v1/chat/{token}/{messageId}/reminder",
+  "field": "reminder timestamp",
+  "right": "target date (run-date+10d) 16:48 local, pinned TZ",
+  "wrong": "same weekday as run-date in target week 16:48 local",
+  "note": "compute epoch at proof; IDs recorded at seed; NOT YET RUN"
+}

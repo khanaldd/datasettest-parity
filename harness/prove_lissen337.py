@@ -148,18 +148,38 @@ def seed():
     return get()
 
 def setup_account(tag):
+    # Explore 51278309094: the form IS the first screen, labelled
+    # Server URL / Login / Password with a Connect button. The old
+    # code tapped the 'Login' label as an entry button, then
+    # set_field Username/User missed (no such label) and the
+    # edits[0] fallback spliced 'parity' into the Server URL field
+    # (http://10.0.2.2:12205 -> http://1parity5), the Login field
+    # stayed empty, and submit tapped the Login label, not Connect.
+    # Use the exact logged labels; common.set_field_by_label now
+    # raises on a missing label instead of corrupting field 0.
     r = dump(tag + "-setup0"); print("SETUP UI", texts(r), flush=True)
-    if try_tap([], ["Add server", "Add", "Login", "Sign in"], tag + "-add"):
-        time.sleep(2)
-    set_field(["server", "url", "host", "address"], ["Server", "URL", "Host", "Address"],
-              APP_URL, tag + "-server")
-    set_field(["username", "user"], ["Username", "User"], USER, tag + "-user")
-    set_field(["password"], ["Password"], PASS, tag + "-pass")
-    back()
-    tap_any(["login", "connect", "save"], ["Log in", "Login", "Connect", "Save", "Sign in"],
-            tag + "-login")
-    time.sleep(6)
-    r = dump(tag + "-after-setup"); print("AFTER SETUP", texts(r), flush=True)
+    if not [n for n in nodes(r) if "EditText" in n.get("class", "")]:
+        if try_tap([], ["Add server", "Add"], tag + "-add"):
+            time.sleep(2)
+    set_field([], ["Server URL"], APP_URL, tag + "-server")
+    set_field([], ["Login"], USER, tag + "-user")
+    set_field([], ["Password"], PASS, tag + "-pass")
+    hide_kb()
+    # Verify all three fields before Connect (server URL exact).
+    r = dump(tag + "-setup-filled"); print("SETUP FILLED", texts(r), flush=True)
+    vals = [(n.get("text") or "") for n in nodes(r) if "EditText" in n.get("class", "")]
+    if APP_URL not in vals or USER not in vals:
+        raise RuntimeError(f"lissen setup fields wrong before Connect: {vals} ui={texts(r)}")
+    tap_any([], ["Connect"], tag + "-login")
+    for i in range(8):
+        time.sleep(3)
+        r = dump(tag + f"-after-setup{i}"); print("AFTER SETUP", texts(r), flush=True)
+        if dismiss_permission_dialog(r, tag):
+            continue
+        t = " ".join((x[0] or "") for x in texts(r))
+        if "Connect to server" not in t:
+            return
+    raise RuntimeError(f"lissen still on Connect-to-server after Connect ui={texts(r)}")
 
 def tap_next(tag, i):
     r = dump(f"{tag}-next{i}-probe")

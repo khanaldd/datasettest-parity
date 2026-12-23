@@ -1,0 +1,9 @@
+{
+  "endpoint": "CalDAV GET task .ics in target Nextcloud task list (verify exact path)",
+  "field": "VTODO CREATED",
+  "right": "seeded old CREATED timestamp preserved",
+  "wrong": "CREATED reset to move/sync time",
+  "status": "NOT YET RUN",
+  "verdict": "READY-TO-PROVE",
+  "port": 12406
+}

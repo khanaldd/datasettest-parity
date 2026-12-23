@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""lespas-105 prove (LOCAL PREP ONLY, not run, NOT PROVEN). Tier A 12.
+Bug: PickVisualMedia hides names -> server files renamed incrementing numbers.
+Right: 20230128_120001..120005.jpg preserved. Check WebDAV album folder.
+Gate: emulator Android picker may expose names to buggy app (bug.md)."""
+import os, sys, time, base64, urllib.parse
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from nc_common import nc_client, dav, hrefs
+
+PORT, PKG = 12405, "site.leos.apps.lespas"
+BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+NAMES = [f"20230128_12000{i}.jpg" for i in range(1, 6)]
+JPEG = base64.b64decode(
+    "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////"
+    "2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==")
+EVID = os.environ.get("EVIDENCE_DIR", "evidence")
+
+def fixtures():
+    os.makedirs(EVID, exist_ok=True)
+    paths = []
+    for n in NAMES:
+        p = os.path.join(EVID, n)
+        open(p, "wb").write(JPEG + n.encode())
+        paths.append(p)
+    return paths
+
+def push_fixtures():
+    for p in fixtures():
+        adb("push", p, "/sdcard/Pictures/" + os.path.basename(p))
+    adb("shell", "am", "broadcast", "-a",
+        "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
+        "-d", "file:///sdcard/Pictures/")
+    time.sleep(2)
+
+def seed():
+    c = nc_client(PORT)
+    code, txt = dav(c, "PROPFIND", f"/remote.php/dav/files/{USER}/", depth=1,
+                    body=b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:">'
+                         b"<d:prop><d:displayname/></d:prop></d:propfind>")
+    for h in hrefs(txt):
+        if "Parity" in urllib.parse.unquote(h) and "LesPas" in urllib.parse.unquote(h):
+            print("delete prior album", h, c.req("DELETE", h)[0], flush=True)
+    return get()
+
+def get():
+    c = nc_client(PORT)
+    code, txt = dav(c, "PROPFIND", f"/remote.php/dav/files/{USER}/", depth=1,
+                    body=b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:">'
+                         b"<d:prop><d:displayname/></d:prop></d:propfind>")
+    albums = [h for h in hrefs(txt)
+              if "LesPas" in urllib.parse.unquote(h) or "Parity" in urllib.parse.unquote(h)]
+    print("album candidates", albums, flush=True)
+    files = []
+    for alb in albums:
+        if not alb.endswith("/"):
+            continue
+        code, txt2 = dav(c, "PROPFIND", alb, depth=1,
+                         body=b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:">'
+                              b"<d:prop><d:displayname/></d:prop></d:propfind>")
+        for h in hrefs(txt2):
+            name = urllib.parse.unquote(h.rstrip("/").split("/")[-1])
+            if name.lower().endswith((".jpg", ".jpeg", ".png")):
+                files.append(name)
+    return {"filenames": sorted(files)}
+
+def do_task(tag, second=False):
+    push_fixtures()
+    tap_any(["fab", "add"], ["Add photos", "Add", "+"], tag + "-add")
+    time.sleep(3); dump(tag + "-picker")
+    order = list(reversed(NAMES)) if second else NAMES
+    picked = 0
+    for n in order:
+        if try_tap([], [n, n[:-4]], tag + "-pick-" + n[-5]):
+            picked += 1
+        time.sleep(1)
+    if picked < 5:  # picker shows thumbnails only: tap grid cells (explore-lock)
+        print(f"picker names visible {picked}/5, tapping grid cells", flush=True)
+        for i, (x, y) in enumerate([(180, 500), (450, 500), (720, 500),
+                                    (180, 800), (450, 800)]):
+            adb("shell", "input", "tap", str(x), str(y)); time.sleep(1)
+            dump(f"{tag}-grid{i}")
+    dump(tag + "-before-save-picker")
+    tap_any(["done", "add", "next"], ["Add", "Done", "Next", "Select"],
+            tag + "-picker-done"); time.sleep(3); dump(tag + "-after-save-picker")
+    tap_any([], ["Create new album", "New album", "To New Album"], tag + "-new-album")
+    time.sleep(2); dump(tag + "-album-form")
+    set_field(["name", "title"], ["Album name", "Name", "To New Album"],
+              "Parity LesPas 105", tag + "-album-name")
+    try_tap([], ["Remote album"], tag + "-remote-check"); time.sleep(1.5)
+    dump(tag + "-before-save")
+    tap_any(["create", "confirm", "done", "save"],
+            ["Create", "Confirm", "Done", "Save", "OK"], tag + "-create")
+    time.sleep(8); dump(tag + "-after-save")
+    for i in range(6):  # wait upload completion, poll server end-state
+        state = get(); print("upload poll", i, state, flush=True)
+        if len(state["filenames"]) >= 5:
+            break
+        time.sleep(10); dump(f"{tag}-upload-wait{i}")
+
+def arm(apk, tag, second=False):
+    before = seed(); print(tag, "before", before, flush=True)
+    pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
+    setup_server_login(tag, APP_URL); time.sleep(6); dump(tag + "-ready")
+    do_task(tag, second=second); time.sleep(4)
+    after = get(); print(tag, "after", after, flush=True)
+    return {"tag": tag, "before": before, "after": after}
+
+if __name__ == "__main__":
+    run_main(arm)

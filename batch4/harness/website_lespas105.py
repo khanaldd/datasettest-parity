@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""lespas-105 website: Files folder upload preserves names (LOCAL PREP ONLY, not run, NOT PROVEN)."""
+import os, sys
+sys.path.insert(0, os.path.dirname(__file__))
+from prove_lespas105 import seed, get, BASE, fixtures, NAMES
+from common import USER, PASS
+from web_common import *  # noqa: F401,F403
+from playwright.sync_api import sync_playwright
+
+before = seed(); print("website before", before, flush=True)
+with sync_playwright() as p:
+    b = p.chromium.launch(headless=True)
+    pg = b.new_page(viewport={"width": 1280, "height": 900})
+
+    pg.goto(BASE + "/login", wait_until="networkidle", timeout=90000)
+    pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
+    pg.goto(BASE + "/apps/files/", wait_until="networkidle", timeout=90000)
+    pg.wait_for_timeout(5000); dump_dom(pg, "files")
+    if MODE != "explore":
+        click_any(pg, ["button:has-text('New')", "[aria-label*='new' i]"], "new")
+        pg.wait_for_timeout(1500); dump_dom(pg, "new-menu")
+        click_any(pg, ["text=New folder", "text=Folder"], "new-folder")
+        pg.wait_for_timeout(1500); dump_dom(pg, "folder-form")
+        fill_by_label(pg, "name|folder", "Parity LesPas 105", "folder-name")
+        dump_dom(pg, "before-save-folder")
+        click_any(pg, ["button:has-text('Create')", "button[type=submit]"], "create-folder")
+        pg.wait_for_timeout(3000); dump_dom(pg, "after-save-folder")
+        click_any(pg, ["text=Parity LesPas 105"], "open-folder")
+        pg.wait_for_timeout(3000); dump_dom(pg, "folder")
+        try_click(pg, ["button:has-text('New')", "[aria-label*='upload' i]"], "upload-open")
+        pg.wait_for_timeout(1500); dump_dom(pg, "upload-menu")
+        pg.set_input_files("input[type=file]", fixtures())
+        pg.wait_for_timeout(3000); dump_dom(pg, "before-save")
+        try_click(pg, ["button:has-text('Upload')", "button:has-text('Confirm')"], "upload")
+        pg.wait_for_timeout(8000); dump_dom(pg, "after-save")
+    b.close()
+after = get(); write_result(before, after)

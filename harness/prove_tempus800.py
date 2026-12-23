@@ -36,18 +36,34 @@ def wait_get(timeout=40):
     return get()
 
 def setup_account(tag):
+    # Explore 51278335543/44238 (800+969): 'Update available' dialog
+    # (Remind me later = button2) stacked over the first screen and
+    # every field tap missed against it. common.launch() now dismisses
+    # it; dismiss again here in case it appears after the permission
+    # prompt, and after login. Never tap Download now/Support me.
     r = dump(tag + "-setup0"); print("SETUP UI", texts(r), flush=True)
-    if try_tap([], ["Add server", "Add account", "Login", "Sign in"], tag + "-add"):
-        time.sleep(2)
-    set_field(["server", "url", "host", "address"], ["Server", "URL", "Host", "Address"],
+    for i in range(3):
+        if dismiss_update_dialog(r, tag) or dismiss_permission_dialog(r, tag):
+            r = dump(tag + f"-setup0-{i}"); print("SETUP UI", texts(r), flush=True)
+            continue
+        break
+    if not [n for n in nodes(r) if "EditText" in n.get("class", "")]:
+        if try_tap([], ["Add server", "Add account", "Login", "Sign in"], tag + "-add"):
+            time.sleep(2)
+            r = dump(tag + "-setup1")
+            dismiss_update_dialog(r, tag)
+    set_field(["server", "url", "host", "address"],
+              ["Server address", "Server URL", "Server", "URL", "Host", "Address"],
               ND.app_url, tag + "-server")
-    set_field(["username", "user"], ["Username", "User"], USER, tag + "-user")
+    set_field(["username", "user"], ["Username", "Login", "User"], USER, tag + "-user")
     set_field(["password"], ["Password"], PASS, tag + "-pass")
-    back()
-    tap_any(["login", "connect", "save"], ["Log in", "Login", "Connect", "Save", "Sign in"],
+    hide_kb()
+    tap_any(["login", "connect", "save"], ["Connect", "Log in", "Login", "Save", "Sign in"],
             tag + "-login")
     time.sleep(6)
     r = dump(tag + "-after-setup"); print("AFTER SETUP", texts(r), flush=True)
+    if dismiss_update_dialog(r, tag) or dismiss_permission_dialog(r, tag):
+        r = dump(tag + "-after-setup2"); print("AFTER SETUP2", texts(r), flush=True)
 
 def drag_track_above(moving, target, tag):
     r = dump(tag + "-drag-probe"); print("DRAG UI", texts(r), flush=True)
@@ -75,6 +91,9 @@ def remove_track(title, tag):
     tap_any([], ["Remove", "Delete", "Remove from playlist"], tag + "-remove-pick")
 
 def do_task(tag, second=False):
+    r = dump(tag + "-task0")
+    if dismiss_update_dialog(r, tag) or dismiss_permission_dialog(r, tag):
+        dump(tag + "-task0b")
     tap_any([], ["Playlists"], tag + "-playlists")
     time.sleep(2); dump(tag + "-playlists-list")
     tap_any(["fab", "add", "create"], ["New playlist", "Create playlist", "Add", "+"],

@@ -1,0 +1,26 @@
+{
+  "case": "nextcloud-talk-2280",
+  "tier": "A",
+  "port": 12407,
+  "compose": "batch4/cases/nextcloud-talk-2280/docker/compose.yml",
+  "health": "http://127.0.0.1:12407/status.php",
+  "buggy_apk": {
+    "url": "https://github.com/nextcloud/talk-android/releases/download/v14.1.0/14.1.0.apk",
+    "size_bytes": 58415754,
+    "version": "14.1.0"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/nextcloud/talk-android/releases/download/v15.0.0/15.0.0.apk",
+    "size_bytes": 58893759,
+    "version": "15.0.0"
+  },
+  "app_script": "batch4/harness/prove_nextcloudtalk2280.py",
+  "web_script": "batch4/harness/website_nextcloudtalk2280.py",
+  "wrong": {
+    "talk_files": "1 timetable.png content B"
+  },
+  "right": {
+    "talk_files": "2 files, A preserved + renamed B"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN"
+}

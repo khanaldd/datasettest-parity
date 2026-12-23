@@ -186,11 +186,19 @@ def type_into(labels, value, tag, rids=()):
         # row is tapped and a dialog opens. Tap the row, then type into
         # the dialog's EditText and confirm with OK if present.
         row = None
-        for lab in labels:
+        for lab in labels:  # exact row title first
             hit = [n for n in nodes(r)
                    if (n.get("text") or "").strip().lower() == lab.lower()]
             if hit:
                 row = hit[0]; print("field pref-row", lab, flush=True); break
+        if row is None:  # then shortest title containing the label
+            for lab in labels:
+                hit = [n for n in nodes(r)
+                       if lab.lower() in (n.get("text") or "").strip().lower()
+                       and len((n.get("text") or "").strip()) < 40]
+                if hit:
+                    row = sorted(hit, key=lambda n: len(n.get("text") or ""))[0]
+                    print("field pref-row~", lab, "->", row.get("text"), flush=True); break
         if row is None:
             raise RuntimeError(f"no field {tag} labels={labels} rids={rids} ui={texts(r)}")
         tap_node(row); time.sleep(1.5)
@@ -270,11 +278,17 @@ def setup_server(tag):
     # that same screen, so the walk cannot loop on a dead label.
     # Servers before Settings: on the settings screen itself the
     # "Settings" title would otherwise be tapped before the Servers row.
+    # Explore 51278240503: SETTINGS opens a preference screen whose
+    # rows are 'Servers' (category HEADER, tapping it does nothing),
+    # 'Add new server', 'Set the default server', ... The old add
+    # labels lacked the exact 'Add new server', so the walk tapped
+    # the Servers header, the screen did not change, and step 2
+    # raised 'no route to add-server form' with Add new server
+    # visible in the dump. Exact 'Add new server' first; the bare
+    # 'Servers' header is no longer a route at all.
     categories = [
-        ("add", ["Add server", "Add a server", "Add", "+"],
-         ["add_server", "fab"], ["Add server", "Add"]),
-        ("servers", ["Servers", "Server settings", "Manage servers",
-                     "Server"], [], ["Servers"]),
+        ("add", ["Add new server", "Add server", "Add a server", "Add", "+"],
+         ["add_server", "fab"], ["Add new server", "Add server", "Add"]),
         ("settings", ["SETTINGS", "Settings"], ["action_settings"], []),
         ("overflow", [], [], ["More options"]),
     ]
@@ -312,11 +326,13 @@ def setup_server(tag):
         time.sleep(1.5); show(tag + "-type-list")
         tap_any(["qBittorrent"], tag + "-type-qbit")
         time.sleep(1.5); show(tag + "-type-picked")
-    type_into(["Name"], "parity", tag + "-name", rids=["name"])
-    type_into(["Host", "Address", "IP", "Server", "URL"], "10.0.2.2", tag + "-host",
+    type_into(["Name", "Server name"], "parity", tag + "-name", rids=["name"])
+    type_into(["IP or host name", "Host name", "Host", "Address", "IP", "Server", "URL"],
+              "10.0.2.2", tag + "-host",
               rids=["host", "address", "ip", "server", "url"])
     type_into(["Port"], str(PORT), tag + "-port", rids=["port"])
-    type_into(["Username", "User"], USER, tag + "-user", rids=["username", "user"])
+    type_into(["Username", "User name", "User"], USER, tag + "-user",
+              rids=["username", "user"])
     type_into(["Password"], PASS, tag + "-pass", rids=["password"])
     back(); r = show(tag + "-setup-filled")
     # Exact save tap only ("Add" substring would hit an "Add server"

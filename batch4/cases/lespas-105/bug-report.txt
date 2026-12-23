@@ -1,0 +1,34 @@
+Title: Bug: File names are reset when adding photos to new remote album
+Link: https://github.com/scubajeff/lespas/issues/105
+Opened: 2023-01-28
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+**Describe the bug**
+
+When adding pictures to a new remote album from the Les Pas app, the file names are not preserved when they are uploaded to the Nextcloud server. This did not used to happen before; my old uploaded photos have their file names as they are on my phone (i.e. yyyymmdd_hhmmss.jpg). However, any new photos I add to a new remote album get renamed to some random number that increments up for that album (see screenshot). Perhaps a new update changed this behaviour, I am not sure. I would like the file names to be preserved like prior photos I have uploaded.
+
+**To Reproduce**
+
+Steps to reproduce the behavior:
+
+1. Click the '+' icon to create select photos
+
+2. Create a new remote album for those photos
+
+3. Observe the uploading where all the file names are renamed to the random numbers.
+
+**Expected behavior**
+
+The file names to be preserved upon uploading.
+
+**Screenshots**
+
+File names when uploaded in Nextcloud: [screenshot in issue]
+
+**Smartphone (please complete the following information):**
+
+- OS: Android 11
+
+- Les Pas v2.7.2
+----------------------------------------------------------------

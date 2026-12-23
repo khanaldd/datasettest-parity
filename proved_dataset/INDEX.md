@@ -4,4 +4,6 @@ Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN cases live in ../not_proven/ and
 
 | case | status | buggy wrong | fixed right | website right | run |
 |---|---|---|---|---|---|
+| case | status | buggy wrong | fixed right | website right | run |
 | tremotesf-292 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51267232257 |
+| tremotesf-53 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51275826351 |
