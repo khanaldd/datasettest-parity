@@ -92,7 +92,8 @@ def do_task(tag, second=False):
     dump(tag + "-before-save")
     tap_any(["save", "done"], ["Save", "Done"], tag + "-save")  # BUG STEP
     time.sleep(6); dump(tag + "-after-save")
-    for i in range(6):
+    swipe("down", tag + "-refresh"); time.sleep(3)
+    for i in range(12):
         state = get(); print("poll", i, state, flush=True)
         if state.get(CALS[1]):
             break
