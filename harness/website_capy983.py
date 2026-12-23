@@ -16,11 +16,21 @@ with sync_playwright() as p:
     pg.wait_for_timeout(2500); login_generic(pg, USER, PASS, "web-login")
     dump_dom(pg, "home")
     if MODE != "explore":
+        # 51435866116: re-view B/C are already read, so they vanish
+        # from the Unread list. Capture each entry URL on first open
+        # and re-open B/C by URL (same re-view task as app swipes).
+        urls = {}
         for title in ["Parity A", "Parity B", "Parity C", "Parity B",
                       "Parity C", "Parity D"]:
-            click_any(pg, [f"text={title}"], "open-" + title)
+            if title in urls:
+                pg.goto(urls[title], wait_until="networkidle", timeout=90000)
+                print("reopen by url", title, urls[title], flush=True)
+            else:
+                click_any(pg, [f"text={title}"], "open-" + title)
+                pg.wait_for_timeout(2000); urls[title] = pg.url
             pg.wait_for_timeout(2000); dump_dom(pg, "article")
-            pg.go_back(); pg.wait_for_timeout(1500); dump_dom(pg, "list")
+            pg.goto(BASE + "/unread", wait_until="networkidle", timeout=90000)
+            pg.wait_for_timeout(1500); dump_dom(pg, "list")
         dump_dom(pg, "before-save")
         pg.reload(wait_until="networkidle"); pg.wait_for_timeout(3000)
         dump_dom(pg, "after-save")
