@@ -300,6 +300,19 @@ def set_repeat_mon_fri(pg, tag):
                 break
     if not chosen:
         # repeat editor may be button/menu based: click Custom/Weekly
+        # NC32: repeat modal dropdown closed showing "never"
+        nv = pg.evaluate("""() => {
+          const els=[...document.querySelectorAll('button,div,span,input')]
+            .filter(e=>e.children.length<=2 &&
+              (e.textContent.trim()==='never' || e.value==='never'))
+            .map(e=>{const r=e.getBoundingClientRect();
+              return {x:r.x+r.width/2,y:r.y+r.height/2,w:r.width,ry:r.y};})
+            .filter(c=>c.w>100&&c.ry>200);
+          return els.length?els[els.length-1]:null; }""")
+        print("repeat never dropdown", tag, nv, flush=True)
+        if nv:
+            pg.mouse.click(nv["x"], nv["y"]); pg.wait_for_timeout(2000)
+            editor_dump(pg, tag + "-repeat-dropdown-open")
         for lab in ("week", "Custom", "Custom...", "Weekly", "Every week"):
             pt = pg.evaluate("""(lab) => {
               const els=[...document.querySelectorAll(
@@ -387,6 +400,10 @@ def set_repeat_mon_fri(pg, tag):
             pg.mouse.click(c["x"], c["y"])
             pg.wait_for_timeout(900)
             editor_dump(pg, f"{tag}-weekday-{day}")
+    if buttons_exact(pg, "Set repetition"):
+        click_button(pg, ["Set repetition"], tag + "-set-repetition")
+        pg.wait_for_timeout(2500)
+        editor_dump(pg, tag + "-repeat-set")
     # NC repeat modal has no Done: close X applies. Try that first.
     closed = pg.evaluate("""() => {
       const heads=[...document.querySelectorAll('*')].filter(e=>
