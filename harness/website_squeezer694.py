@@ -18,8 +18,12 @@ with sync_playwright() as p:
     try: login_generic(pg, USER, PASS, "web-login")
     except Exception as e: print("login miss (explore)", e, flush=True)
     if MODE != "explore":
-        try_click(pg, ['text=Settings'], "step0")
+        try_click(pg, ['#settingsHRef', 'text=Settings'], "step0")
+        pg.wait_for_timeout(2000); dump_dom(pg, "settings-menu")
+        try_click(pg, ['text=ParityPlayer'], "step0b")
+        pg.wait_for_timeout(4000); dump_dom(pg, "settings-page")
         try_click(pg, ['text=Player'], "step1")
+        pg.wait_for_timeout(2000); dump_dom(pg, "player-page")
         try_click(pg, ['text=Alarm Clock', 'text=Alarms'], "step2")
         try_click(pg, ['text=Add alarm', "button:has-text('Add')"], "step3")
         try: fill_any(pg, ["input[name*='time' i]", "input[type='time']"], '09:00', "step4")
