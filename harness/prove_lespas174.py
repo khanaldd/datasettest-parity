@@ -56,8 +56,10 @@ def do_task(tag, second=False):
         # thumbnail grid: first cell
         adb("shell", "input", "tap", "180", "600"); time.sleep(2)
         dump(tag+"-picked-grid")
-    tap_any(["done", "add", "next"], ["Add", "Done", "Next", "Select"],
-            tag+"-picker-done"); time.sleep(3); dump(tag+"-album-picker")
+    if not try_tap(["done", "add", "next"], ["Add", "Done", "Next", "Select"],
+                   tag+"-picker-done"):
+        print("lespas174 already at album picker", flush=True)
+    time.sleep(3); dump(tag+"-album-picker")
     try_tap([], ["Move"], tag+"-move-mode"); time.sleep(1.5)
     dump(tag+"-move-mode-open")
     dump(tag+"-before-save")
