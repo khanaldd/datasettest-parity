@@ -140,6 +140,9 @@ def setup_server(tag, port, widget_label):
         # done: seeded widget visible (unique label, not in demo sitemap)
         if url_done and _contains(r, widget_label) and not _contains(r, "local server url", "demo mode"):
             print("SETUP done: widget visible", flush=True); return
+        if url_done and _exact(r, "Settings") and _contains(r, "connected to", "clear default sitemap"):
+            print("setup: connected, backing out of Settings to sitemap", flush=True)
+            back(); time.sleep(3); continue
         # sitemap picker
         if url_done and _exact(r, "Parity"):
             tap_node(_exact(r, "Parity")[0]); time.sleep(3); continue
