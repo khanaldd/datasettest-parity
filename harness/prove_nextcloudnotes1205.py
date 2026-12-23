@@ -38,8 +38,11 @@ def do_task(tag, second=False):
     try_tap([], ["Parity seed body."[:0] or "Body"], tag+"-body-tap")
     type_text("\nParity seed body.", tag+"-body")
     dump(tag+"-before-save")
-    back(); time.sleep(4); dump(tag+"-after-save")  # save on back: bug step
-    swipe("down", tag+"-refresh"); time.sleep(4); dump(tag+"-synced")
+    hide_kb(); time.sleep(1); back(); time.sleep(4); dump(tag+"-after-save")
+    r = dump(tag+"-save-probe")
+    if any("editContent" in (n.get("resource-id") or "") for n in nodes(r)):
+        try_tap([], ["Navigate up"], tag+"-nav-up"); time.sleep(4); dump(tag+"-after-nav")
+    swipe("down", tag+"-refresh"); time.sleep(8); dump(tag+"-synced")
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:900], flush=True)
