@@ -115,7 +115,11 @@ def arm(apk, tag, second=False):
         print("COMPANION GATE: DAVx5 COMPANION_APK required", flush=True)
     adb("shell", "settings", "put", "global", "time_zone", "Europe/Berlin")
     for disp in ("Parity923",):
-        try_tap([], [disp], tag + "-davx5-enable-" + disp); time.sleep(1)
+        _r=dump(tag+"-davx5-coll"); print("COLLECTIONS",texts(_r),flush=True)
+        _hit=[n for n in nodes(_r) if (n.get("text") or "")==disp]
+        if _hit:
+            _x,_y=center(_hit[0]); adb("shell","input","tap","970",str(_y)); print("enable switch",disp,_y,flush=True)
+        time.sleep(1)
     try_tap([], ["Sync all","Sync"], tag+"-davx5-sync0"); time.sleep(6)
     pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
     time.sleep(4); dump(tag + "-ready")
@@ -169,6 +173,8 @@ def _davx5_setup(tag, app_url, user=None, password=None, extra_fields=()):
         if try_tap([], ["Create account","Create","Next","Finish","Done"], tag+f"-davx5-create{i}"):
             time.sleep(5); continue
         break
+    for perm in ("READ_CALENDAR","WRITE_CALENDAR","READ_CONTACTS","WRITE_CONTACTS","GET_ACCOUNTS","POST_NOTIFICATIONS"):
+        adb("shell","pm","grant","at.bitfire.davdroid",f"android.permission.{perm}")
     return True
 _nc.setup_server_login = _davx5_setup
 
