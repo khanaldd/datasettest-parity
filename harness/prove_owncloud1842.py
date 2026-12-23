@@ -113,25 +113,22 @@ def do_task(tag, second=False):
         print("longpress miss, tap file", e, flush=True)
         tap_any([], [FN], tag + "-file")
     time.sleep(2); dump(tag + "-menu")
-    tap_any([], ["Share", "Share link", "Public link"], tag + "-share")
-    time.sleep(2); dump(tag + "-share-screen")
-    if not try_tap([], ["Share link", "Public link", "Create link",
-                        "Create public link", "Copy link"], tag + "-create-link"):
-        dump(tag + "-link-probe")
-    time.sleep(2); r = dump(tag + "-after-copy-link"); print("AFTER COPY LINK", texts(r), flush=True)
-    if not any("Password" in ((n.get("text") or "")+(n.get("content-desc") or "")) for n in nodes(r)):
-        # link created; reopen file share to edit link password
-        back(); time.sleep(2)
-        try: long_press_text(FN, tag + "-longpress2")
-        except Exception: tap_any([], [FN], tag + "-file2")
-        time.sleep(2); dump(tag + "-menu2")
-        try_tap([], ["Share", "Share link", "Public link"], tag + "-share2")
-        time.sleep(2); dump(tag + "-share-screen2")
-    time.sleep(2); dump(tag + "-link-screen")
-    # 51325422598: share screen has SHARE LINK OFF switch; tap it first
-    r=dump(tag+"-share-link-probe"); print("SHARE SCREEN",texts(r),flush=True)
-    sw=[n for n in nodes(r) if "SHARE LINK" in (n.get("text") or "")]
-    if sw: tap_node(sw[0]); time.sleep(3); r=dump(tag+"-share-link-on"); print("SHARE LINK ON",texts(r),flush=True)
+    tap_any([], ["Share"], tag + "-share")
+    time.sleep(2); r=dump(tag + "-share-screen"); print("SHARE SCREEN",texts(r),flush=True)
+    # SHARE LINK OFF switch (rid shareViaLinkSectionSwitch); tapping
+    # create/copy link first opened Send-link/search-users dialogs.
+    for i in range(4):
+        r=dump(tag+f"-share-link{i}"); print("SHARE LINK UI",texts(r),flush=True)
+        flat=" ".join((n.get("text") or "") for n in nodes(r))
+        if "Password" in flat: break
+        sw=[n for n in nodes(r) if "shareViaLink" in (n.get("resource-id") or "") or "SHARE LINK" in (n.get("text") or "")]
+        if sw:
+            print("tap share link switch",sw[0].get("text"),sw[0].get("checked"),flush=True)
+            if sw[0].get("checked")!="true": tap_node(sw[0])
+            time.sleep(3); continue
+        if "Send link" in flat or "Search users" in flat:
+            back(); time.sleep(2); continue
+        swipe("up",tag+f"-share-scroll{i}"); time.sleep(1.5)
     if not try_tap([], ["Password", "Password protection",
                         "Protect with password"], tag + "-password-toggle"):
         dump(tag + "-password-probe")
