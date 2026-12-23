@@ -1,0 +1,5 @@
+sitemap parity label="Parity" {
+    Frame label="Parity" {
+        Slider item=ParityLamp label="Parity Lamp"
+    }
+}
