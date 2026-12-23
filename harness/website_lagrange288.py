@@ -35,7 +35,20 @@ with sync_playwright() as p:
             pg.wait_for_timeout(10000)
             pg.reload(wait_until="networkidle"); pg.wait_for_timeout(2000)
             dump_dom(pg, f"library-wait{i}")
-        click_any(pg, ["text=/Parity Test/", "text=Parity Test Book"], "book")
+        out = pg.evaluate("""() => {
+          const els = [...document.querySelectorAll('a,div,img,[title]')]
+            .filter(e => ((e.textContent||'') + ' ' + (e.title||'') + ' ' +
+              (e.alt||'')).includes('Parity Test'));
+          const info = els.slice(0,8).map(e => ({tag:e.tagName,
+            cls:(e.className||'').toString().slice(0,80), title:e.title,
+            href:e.href||'', text:(e.textContent||'').trim().slice(0,60)}));
+          const link = els.find(e => e.tagName === 'A');
+          const target = link || els[els.length-1];
+          if (target) { target.scrollIntoView(); target.click(); }
+          return {info, clicked: !!target};
+        }""")
+        print("book js click", out, flush=True)
+        pg.wait_for_timeout(3000)
         pg.wait_for_timeout(3000); dump_dom(pg, "book")
         click_any(pg, ["button:has-text('Play')", "[aria-label*='play' i]"], "play")
         pg.wait_for_timeout(3000); dump_dom(pg, "playing")
