@@ -96,6 +96,13 @@ def tasks_setup(tag):
     swipe("up", tag + "-form-scroll"); time.sleep(1); dump(tag + "-form-scrolled")
     # 51347024521: submit is save icon top-left (72,200); tap_any "Add"
     # matched the "Add account" title. Tap icon if that title is present.
+    hide_kb(); time.sleep(1)
+    adb("shell", "input", "swipe", "540", "1800", "540", "700", "400"); time.sleep(1.5)
+    r = dump(tag + "-form-scroll"); print("FORM SCROLL", texts(r), flush=True)
+    if exact_nodes(r, "Unknown"):
+        try_tap([], ["Unknown"], tag + "-server-type"); time.sleep(2)
+        r = dump(tag + "-server-types"); print("SERVER TYPES", texts(r), flush=True)
+        try_tap([], ["Nextcloud"], tag + "-nextcloud-type"); time.sleep(2)
     r = dump(tag + "-submit-probe2")
     if exact_nodes(r, "Add account"):
         adb("shell", "input", "tap", "72", "200"); print("tasks submit via save icon", flush=True)
