@@ -1,0 +1,7 @@
+{
+  "api": "WebDAV PROPFIND /remote.php/dav/files/{user}/Parity%20Files%204222/Archive%204222/ (Depth: 1)",
+  "field": "displayname",
+  "right": "parity-notes-copy present with seeded size",
+  "wrong": "copy absent (INVALID_COPY_INTO_DESCENDANT); no duplicate object",
+  "note": "Class caveat: missing object, not wrong field; NOT YET RUN"
+}
