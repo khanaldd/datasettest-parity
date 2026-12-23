@@ -104,7 +104,7 @@ def pick_due(tag, day_offset, hhmm_label, typed):
             edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
             print("vicu99 date edits", [(n.get("text"), n.get("bounds")) for n in edits], flush=True)
             typed_val = day.strftime("%a, %b %-d, ") + hhmm_label + " AM"
-            if edits and TITLE not in (edits[0].get("text") or ""):
+            if edits and TITLE not in (edits[0].get("text") or "") and "reopen" not in tag:
                 tap_node(edits[0]); time.sleep(1); clear_field()
                 for word in typed_val.split(" "):
                     adb("shell", "input", "text", word); adb("shell", "input", "text", "%s"); time.sleep(0.6)
@@ -226,8 +226,9 @@ def do_task(tag, second=False):
             tag + "-reminder-at-due")
     time.sleep(1.5); dump(tag + "-reminder-set")
     try_tap([], ["Done", "OK", "Save"], tag + "-reminder-done")
-    if not second:
-        # 51437801886: reopen-edit route gave RIGHT on buggy 3/3.
+    if second:
+        # 51459824761: same-session route also RIGHT on buggy;
+        # it is now the second route. Main = reopen + calendar grid.
         # Variant: change due in the SAME create session, after the
         # at-due reminder is set, before first save (report wording:
         # 'when the task's when date/time is changed').
@@ -268,7 +269,7 @@ def do_task(tag, second=False):
     if not try_tap(["edit"], ["Edit"], tag + "-edit"):
         dump(tag + "-edit-probe")
     d2 = datetime.date.today() + datetime.timedelta(days=2)
-    pick_due(tag + "-second", 2, "10:30", d2.strftime("%b %-d, 10:30 a.m."))
+    pick_due(tag + "-reopen", 2, "10:30", d2.strftime("%b %-d, 10:30 a.m."))
     dump(tag + "-before-save2")
     try_tap(["save", "done"], ["Save task", "Save", "Done", "Update"], tag + "-save2")
     time.sleep(4); dump(tag + "-after-save2")
