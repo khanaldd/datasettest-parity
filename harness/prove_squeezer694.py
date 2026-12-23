@@ -46,6 +46,16 @@ def get(pid=None):
             "times": [a.get("time") for a in alarms]}
 
 def do_task(tag, second=False):
+    # 51305774050: connected, Tips dialog (OK button1) blocks Settings.
+    for i in range(4):
+        r = dump(tag + f"-tips{i}"); print("SQUEEZER HOME", texts(r), flush=True)
+        r = dismiss_dialogs(r, tag)
+        if exact_nodes(r, "OK") and find(r, substr="Tips"):
+            tap_any(["button1"], ["OK"], tag + "-tips-ok"); time.sleep(2); continue
+        break
+    if not exact_nodes(r, "Settings"):
+        try_tap([], ["More options"], tag + "-overflow"); time.sleep(2)
+        r = dump(tag + "-overflow-menu"); print("SQUEEZER MENU", texts(r), flush=True)
     tap_any([], ["Settings"], tag + "-settings"); time.sleep(2); dump(tag + "-settings-open")
     tap_any([], ["Alarm Clock", "Alarm clock", "Alarms"], tag + "-alarm-clock")
     time.sleep(2); dump(tag + "-alarms")
