@@ -108,6 +108,14 @@ def do_task(tag, second=False):
         # buggy arm stops here by design; still attempt rename only if copy exists
         print("copy absent in UI - buggy shape, ending task", flush=True)
         return
+    # (1) may be read-only until synced/downloaded (51309762451 menu
+    # had no Rename/Move): refresh, open it, back, then rename.
+    swipe("down", tag + "-refresh-copy"); time.sleep(4); dump(tag + "-after-refresh")
+    try:
+        tap_any([], ["parity-notes (1)"], tag + "-open-copy"); time.sleep(4)
+        dump(tag + "-copy-open"); back(); time.sleep(2)
+    except Exception as e:
+        print("open copy miss", e, flush=True)
     menu_action(tag + "-rename", "parity-notes (1)", "Rename")
     set_field(["name"], ["Name", "New name"], "parity-notes-copy", tag + "-new-name")
     dump(tag + "-before-save-rename")
