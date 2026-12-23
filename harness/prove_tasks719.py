@@ -53,7 +53,7 @@ def tasks_setup(tag):
         if len(edits) >= 2 and any(k in t.lower() for k in ("server", "url", "username", "password", "caldav")):
             break
         acted = False
-        for lab in ["CalDAV", "Add account", "Accounts", "Account", "Settings",
+        for lab in ["CalDAV", "Add account", "Accounts", "Account", "Synchronization", "Settings",
                     "Add CalDAV account", "Sign in", "Log in"]:
             if exact_nodes(r, lab):
                 print("tasks walk tap", lab, flush=True)
