@@ -52,7 +52,10 @@ def get():
         if "timetable" in name:
             code2, raw = c.req("GET", h, raw=True)
             files[name] = hashlib.sha256(raw).hexdigest() if code2 == 200 else None
-    return {"talk_files": files, "hash_a": HASH_A, "hash_b": HASH_B}
+    print("talk files raw", files, flush=True)
+    return {"file_count": len(files),
+            "a_preserved": HASH_A in files.values(),
+            "b_present": HASH_B in files.values()}
 
 def attach(tag, msg, data):
     push_fixture(data)
