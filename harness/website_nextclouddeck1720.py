@@ -30,10 +30,10 @@ with sync_playwright() as p:
         # title click = inline edit (51460708163); click card body (0/3 row)
         pg.locator("text='0/3'").first.click(timeout=8000)
         pg.wait_for_timeout(2500); dump_dom(pg, "card")
-        for item in ["Buy milk", "Buy eggs"]:
-            if not check_by_label(pg, item, True, "tick-"+item):
-                try_click(pg, [f"label:has-text('{item}')", f"text='{item}'"],
-                          "tick-click-"+item)
+        for idx, item in enumerate(["Buy milk", "Buy eggs"]):
+            # label click does not tick rich-text checkbox (51462622037)
+            pg.locator(".modal-container input[type=checkbox], .modal input[type=checkbox]").nth(idx).click(force=True, timeout=8000)
+            print("ticked checkbox", idx, item, flush=True)
             pg.wait_for_timeout(1000); dump_dom(pg, "ticked")
         try_click(pg, ["text=Add due date", "text=Due date"], "due-open")
         pg.wait_for_timeout(1500); dump_dom(pg, "due-picker")
