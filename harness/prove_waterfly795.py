@@ -178,17 +178,16 @@ def do_task(tag, second=False):
     if not second:
         _auto(tag + "-dest", 3, "Destination", "Parity Groceries Store")
         _auto(tag + "-cat", 4, "Category", "Parity Food")
-    # Budget = piggy icon right of Notes row (51406109270)
+    # Budget field between Category and Tags (51409087972 screenshot)
     hide_kb(); time.sleep(1)
-    adb("shell", "input", "swipe", "540", "1900", "540", "500", "700"); time.sleep(1.2)
     r = dump(tag + "-budget-probe"); print("BUDGET PROBE", texts(r), flush=True)
-    adb("shell", "input", "tap", "900", "1690"); time.sleep(2)
-    r = dump(tag + "-budget-picker"); print("BUDGET PICKER", texts(r), flush=True)
-    if exact_nodes(r, "Parity Monthly Food"):
-        try_tap([], ["Parity Monthly Food"], tag + "-budget-pick"); time.sleep(1.5)
-    else:
-        print("budget picker empty/absent (buggy expected)", flush=True)
-        adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(1.5)
+    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    print("budget edits", [(n.get("text"), n.get("bounds")) for n in edits], flush=True)
+    # first empty EditText after Category = Budget
+    bidx = next((i for i, n in enumerate(edits) if not (n.get("text") or "").strip()), None)
+    print("budget_idx", bidx, flush=True)
+    if bidx is not None:
+        _auto(tag + "-budget", bidx, "Budget", "Parity Monthly Food")
     dump(tag + "-budget-done")
     dump(tag + "-before-save")
     for _ in range(3):
