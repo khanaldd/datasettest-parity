@@ -22,10 +22,13 @@ def get():
     code, txt = dav(cu, "PROPFIND", f"/remote.php/dav/files/{USER}/", b"<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:displayname/></d:prop></d:propfind>", depth=1)
     names = re.findall(r"<d:displayname>([^<]*)</d:displayname>", txt)
     print("files", code, names, hrefs(txt), flush=True)
-    return {"names": names, "hrefs": hrefs(txt)}
+    cand = [n for n in names if n.lower().startswith("gr") and n.lower().endswith((".md", ".txt"))]
+    return {"filename": cand[0].lower() if cand else None}
 def do_task(tag, second=False):
     tap_any(["fab","add"], ["New", "Add", "+"], tag+"-fab"); time.sleep(2); dump(tag+"-create-menu")
-    tap_any([], ["New file", "Create file", "New text file", "Create from template"], tag+"-new-file"); time.sleep(2); dump(tag+"-name-form")
+    # 51297435342 menu: Upload files/content/camera, Create new folder,
+    # "text document" (creator_name). Tap that exact row.
+    tap_any([], ["text document", "New file", "Create file", "New text file"], tag+"-new-file"); time.sleep(2); dump(tag+"-name-form")
     # unicode typing explore-lock: adb input text may drop ü/ß; dump shows field, never self-correct silently
     set_field(["name","filename","title"], ["File name", "Name", "Filename"], "Grüße", tag+"-name")
     dump(tag+"-name-typed")
