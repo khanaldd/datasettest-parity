@@ -49,6 +49,8 @@ with sync_playwright() as p:
         try_click(pg, ["text=Add due date", "text=Due date"], "due-open")
         pg.wait_for_timeout(1500); dump_dom(pg, "due-picker")
         # next month then 15th (journey: 15th of next month)
+        try_click(pg, ["text=Choose a date"], "due-choose")
+        pg.wait_for_timeout(1200); dump_dom(pg, "due-cal")
         try_click(pg, ["[aria-label*='next' i]"], "due-next")
         pg.wait_for_timeout(800); dump_dom(pg, "due-picker2")
         try_click(pg, ["button:text-is('15')", "td:text-is('15')"], "due-15")
