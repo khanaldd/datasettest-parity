@@ -13,6 +13,7 @@ Made-up admin parity / made-up pass (compose env defaults)."""
 import os, sys, json, time, base64, urllib.request, urllib.parse, urllib.error
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
+from nc_common import ensure_trusted_and_app
 
 PORT, PKG = 12202, "com.nextcloud.client"
 BASE = f"http://127.0.0.1:{PORT}"
@@ -119,6 +120,7 @@ def get():
             "hide_download": bool(s.get("hide_download")) if s.get("hide_download") is not None else None}
 
 def seed():
+    ensure_trusted_and_app(PORT, "files_downloadlimit")
     wait_server()
     for path in ["/ocs/v2.php/apps/appstore/api/v1/apps/enable",
                  "/ocs/v1.php/cloud/apps/files_downloadlimit"]:
