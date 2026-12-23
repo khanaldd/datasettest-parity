@@ -147,8 +147,18 @@ def click_scope(pg, label, tag):
     SCOPE_SEEN.append(label)
     c = [x for x in cands if x["rx"] >= 320] or cands
     print("SCOPE clicking", tag, label, c[-1], flush=True)
-    pg.mouse.click(c[-1]["x"], c[-1]["y"])
-    print("SCOPE clicked", tag, label, flush=True)
+    if "all future" in label:
+        # mouse.click itself hangs on this button (page busy-loops in
+        # handler). Async JS click returns before handler runs.
+        pg.evaluate("""(label) => {
+          const b=[...document.querySelectorAll('button')]
+            .find(e=>e.textContent.trim()===label);
+          if(!b) return false;
+          setTimeout(()=>b.click(), 50); return true; }""", label)
+        print("SCOPE async-click dispatched", tag, label, flush=True)
+    else:
+        pg.mouse.click(c[-1]["x"], c[-1]["y"])
+        print("SCOPE clicked", tag, label, flush=True)
     if "all future" in label:
         # NC Calendar 5.5.24 page main thread hangs after this click
         # (runs 51431414901/51438796523 stuck >20min in dump_dom
@@ -558,7 +568,10 @@ def main():
                 edit_occurrence(
                     pg, 0, "16:00", "Update this and all future",
                     "mon-series-edit", RIGHT)
-            b.close()
+            try:
+                b.close()
+            except Exception as e:
+                print('browser close miss (busy page)', e, flush=True)
         after = get()
         print("website after", after, "right", RIGHT, flush=True)
         if MODE != "explore" and after != RIGHT:
