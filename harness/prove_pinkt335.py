@@ -388,6 +388,24 @@ def save_bookmark(tag):
     return get()
 
 
+def _toggle_right_of(label, want, tag):
+    """51311751792: Private+Read later switches share a row; toggle_near
+    picked Private (checked=true) and Read later stayed off. Pick the
+    checkable to the RIGHT of the exact label."""
+    for i in range(4):
+        r=dump(tag+f"-probe{i}"); print("TOGGLE-RIGHT",label,texts(r),flush=True)
+        lab=[n for n in nodes(r) if (n.get("text") or "")==label]
+        if not lab:
+            swipe("up",tag+f"-scroll{i}"); time.sleep(1.5); continue
+        lx,ly=center(lab[0])
+        checks=[n for n in nodes(r) if n.get("checkable")=="true" and center(n)[0]>lx and abs(center(n)[1]-ly)<160]
+        if not checks: raise RuntimeError(f"no switch right of {label} ui={texts(r)}")
+        sw=min(checks,key=lambda n:abs(center(n)[1]-ly))
+        print("switch right of",label,sw.get("bounds"),"checked",sw.get("checked"),"want",want,flush=True)
+        if (sw.get("checked")=="true")==want: return
+        tap_node(sw); time.sleep(1.5)
+    raise RuntimeError(f"toggle {label} did not reach {want}")
+
 def create_bookmark(tag):
     tap_add_bookmark(tag)
     time.sleep(1.5)
@@ -404,12 +422,13 @@ def create_bookmark(tag):
             adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(0.8)
         except Exception as e:
             print("tag field miss", t, e, flush=True); break
-    toggle_near("Read later", True, tag + "-readlater-on")
+    _toggle_right_of("Read later", True, tag + "-readlater-on")
     for attempt in range(3):
         r = dump(tag + f"-readlater-verify{attempt}")
         checks = [n for n in nodes(r) if n.get("checkable") == "true"]
         lab0 = [n for n in nodes(r) if (n.get("text") or "") == "Read later"]
-        near = min(checks, key=lambda n: abs(center(n)[1]-center(lab0[0])[1])) if checks and lab0 else None
+        _right=[n for n in checks if lab0 and center(n)[0]>center(lab0[0])[0]]
+        near = min(_right, key=lambda n: abs(center(n)[1]-center(lab0[0])[1])) if _right else None
         print("readlater checkable states", [n.get("checked") for n in checks], "near", near.get("checked") if near is not None else None, flush=True)
         if near is not None and near.get("checked") == "true":
             break
@@ -436,7 +455,7 @@ def do_task(tag, second=False):
         long_press_text(TITLE, tag + "-longpress2")
         tap_any([], ["Edit"], tag + "-edit")
         time.sleep(1.5)
-        toggle_near("Read later", False, tag + "-readlater-off")
+        _toggle_right_of("Read later", False, tag + "-readlater-off")
         save_bookmark(tag + "-edit")
     time.sleep(3)
     dump(tag + "-after-remove")
