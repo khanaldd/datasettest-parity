@@ -38,7 +38,8 @@ def install(apk):
     if "Success" not in r.stdout: raise RuntimeError("install failed " + r.stdout + r.stderr)
     adb("shell", "pm", "clear", PKG)
 def launch():
-    adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1"); time.sleep(4); dump("launch")
+    adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1"); time.sleep(4); r=dump("launch")
+    if find(r,rid="permission_deny_button"): tap_rid("permission_deny_button","deny-notif"); time.sleep(2)
 def set_field(rids, labels, val, name):
     r = dump(name + "-probe")
     for rid in rids:

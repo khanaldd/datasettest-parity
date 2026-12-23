@@ -25,7 +25,8 @@ def install(apk):
     if "Success" not in r.stdout: raise RuntimeError("install failed "+r.stdout+r.stderr)
     adb("shell","pm","clear",PKG)
 def launch():
-    adb("shell","monkey","-p",PKG,"-c","android.intent.category.LAUNCHER","1"); time.sleep(4); dump("launch")
+    adb("shell","monkey","-p",PKG,"-c","android.intent.category.LAUNCHER","1"); time.sleep(4); r=dump("launch")
+    if find(r,rid="permission_deny_button"): tap_rid("permission_deny_button","deny-notif"); time.sleep(2)
 def setup_server(tag):
     r=dump(tag+"-setup0"); print("SETUP UI",texts(r),flush=True)
     set_field_by_rid("id/name_edit","parity",tag+"-name")
