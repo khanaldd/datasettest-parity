@@ -187,8 +187,17 @@ def _mark_finished(tag, title):
             try_tap([], [lab], tag + "-mark-" + title.replace(" ", "-"))
             time.sleep(2); dump(tag + "-marked-" + title.replace(" ", "-"))
             return
-    raise RuntimeError(f"task gate: no mark-as-finished affordance for {title} "
-                       f"(long-press menu explore-lock) ui={texts(r)}")
+    # No menu affordance (51301562780 queue list): play episode to
+    # natural end (10s fixture) in-app, then back to Episodes tab.
+    print("no mark menu; playing to end", title, flush=True)
+    try_tap([], [title], tag + "-play-" + title.replace(" ", "-"))
+    time.sleep(3); r = dump(tag + "-playing-" + title.replace(" ", "-"))
+    print("PLAYING UI", texts(r), flush=True)
+    if exact_nodes(r, "Play"):
+        try_tap([], ["Play"], tag + "-play-btn")
+    time.sleep(14); dump(tag + "-played-" + title.replace(" ", "-"))
+    if exact_nodes(dump(tag+"-after-play"), "Episodes"):
+        try_tap([], ["Episodes"], tag + "-back-episodes"); time.sleep(2)
 
 def do_task(tag, second=False):
     # 51294132979: step0 tapped "Podcasts", substring-matched library
