@@ -16,10 +16,15 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
     pg.goto(BASE + "/apps/deck/", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(4000); dump_dom(pg, "deck")
-    for _ in range(4):  # NC first-run modal (51449176913)
-        if not try_click(pg, ["button:has-text('Skip')", "button:has-text('Close')", "[aria-label*='close' i]"], "firstrun-skip"):
-            break
-        pg.wait_for_timeout(1500); dump_dom(pg, "deck-after-skip")
+    for _ in range(4):  # NC first-run modal (51449176913/51456693940)
+        if try_click(pg, ["button:text-is('Skip')", "[aria-label='Close']"], "firstrun-skip"):
+            pg.wait_for_timeout(1500); dump_dom(pg, "deck-after-skip"); continue
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(1200)
+        dump_dom(pg, "deck-after-esc")
+        if pg.locator("text=Nextcloud on all your devices").count():
+            pg.mouse.click(923, 175); pg.wait_for_timeout(1500)
+            dump_dom(pg, "deck-after-x"); continue
+        break
     if MODE != "explore":
         click_any(pg, ["text=Parity Board 1720"], "board"); pg.wait_for_timeout(3000)
         click_any(pg, ["text=Parity Card 1720"], "card"); pg.wait_for_timeout(2500); dump_dom(pg, "card")
