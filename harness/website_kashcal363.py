@@ -15,9 +15,12 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
     pg.goto(BASE + "/apps/calendar/", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(6000); dump_dom(pg, "calendar")
+    try_click(pg, ["[aria-label='Close']"], "first-run-close")
+    pg.wait_for_timeout(2000); dump_dom(pg, "calendar2")
     if MODE != "explore":
-        click_any(pg, ["button:has-text('New event')",
-                       "[aria-label*='new event' i]"], "new-event")
+        pg.evaluate("""() => { const el=document.querySelector(
+          "[aria-label='Create new event']"); if (el) el.click(); }""")
+        pg.wait_for_timeout(2000); dump_dom(pg, "new-event-clicked")
         pg.wait_for_timeout(3000); dump_dom(pg, "event-form")
         fill_by_label(pg, "title", TITLE, "title")
         for pat, val in [("location", "Harbour office"),
@@ -28,8 +31,9 @@ with sync_playwright() as p:
             pg.wait_for_timeout(800); dump_dom(pg, "filled")
         select_by_option(pg, CAL, "cal")
         dump_dom(pg, "before-save-create")
-        click_any(pg, ["button:has-text('Save')", "button[type=submit]"],
-                  "save-create")
+        pg.evaluate("""() => { const els=[...document.querySelectorAll('button')];
+          const el=els.find(e=>['Save','Create'].includes(e.textContent.trim()));
+          if (el) el.click(); }""")
         pg.wait_for_timeout(5000); dump_dom(pg, "after-save-create")
         click_any(pg, [f"text={TITLE}"], "open-event")
         pg.wait_for_timeout(3000); dump_dom(pg, "event")
