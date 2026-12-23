@@ -15,9 +15,10 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
     pg.goto(BASE + "/apps/files/", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(5000); dump_dom(pg, "files")
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(1500); dump_dom(pg, "files-after-esc")
     if MODE != "explore":
         for name in (A, B):
-            click_any(pg, ["button:has-text('New')",
+            click_any(pg, ["a.new", ".button.new", "button:has-text('New')",
                            "[aria-label*='new' i]"], "new")
             pg.wait_for_timeout(2000); dump_dom(pg, "new-menu")
             click_any(pg, ["text=New folder"], "new-folder")

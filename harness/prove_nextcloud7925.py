@@ -16,9 +16,7 @@ def seed():
     c = nc_client(PORT); ensure_user(c, "parity2")
     for k, v in [("mail_smtpmode","smtp"),("mail_smtphost","127.0.0.1"),("mail_smtpport","25"),("mail_from_address","parity"),("mail_domain","example.invalid")]:
         print("occ mail", k, occ(PORT, "config:system:set", k, "--value="+v), flush=True)
-    print("set email", c.json(
-        "PUT", "/ocs/v1.php/cloud/users/parity2?format=json",
-        {"key": "email", "value": EMAIL}, form=True)[0], flush=True)
+    # do NOT bind EMAIL to parity2: app then offers user share, not email
     for s in get_raw():
         if s.get("id"):
             print("delete share", s["id"], c.req(
