@@ -65,8 +65,14 @@ def dismiss_update_dialog(r, tag):
     callers via dismiss_dialogs (its button2 is Ignore, not update)."""
     if dismiss_battery_dialog(r, tag):
         return True
+    # Talk SSO opens Chrome first-run (51297402448): Accept & continue,
+    # then No thanks on sync prompt. Never sign in to Chrome.
+    if _exact_nodes(r, "Accept & continue"):
+        return _tap_exact_label(r, ["Accept & continue"], tag, "chrome")
+    if _exact_nodes(r, "Welcome to Chrome") or find(r, rid="terms_accept"):
+        return _tap_exact_label(r, ["Accept & continue", "No thanks"], tag, "chrome")
     return _tap_exact_label(
-        r, ["Remind me later", "Not now", "Later", "Skip"], tag, "update")
+        r, ["Remind me later", "Not now", "Later", "Skip", "No thanks"], tag, "update")
 
 def dismiss_dialogs(r, tag, rounds=5):
     """Dismiss a stacked permission/update/battery dialog chain.
