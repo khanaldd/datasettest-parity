@@ -1,0 +1,114 @@
+name: prove
+on:
+  workflow_dispatch:
+    inputs:
+      case:
+        type: string
+        default: tremotesf-292
+      mode:
+        type: string
+        default: explore
+jobs:
+  prove:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm || true
+      - name: Start Transmission (pinned)
+        run: |
+          mkdir -p evidence
+          docker compose -f cases/tremotesf-292/docker/compose.yml up -d
+          for i in $(seq 1 60); do curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:12000/transmission/web/ && break || true; sleep 2; done
+          docker ps; docker logs $(docker ps -q) || true
+      - name: Download APKs and verify
+        run: |
+          mkdir -p apks evidence
+          curl -L --fail -o apks/buggy.apk https://github.com/equeim/tremotesf-android/releases/download/2.10.2/app-fdroid-release.apk
+          curl -L --fail -o apks/fixed.apk https://github.com/equeim/tremotesf-android/releases/download/2.11.0/app-fdroid-release.apk
+          ls -l apks; sha256sum apks/*.apk | tee evidence/apk-sha256.txt
+          test "$(stat -c%s apks/buggy.apk)" = "3772724"
+          test "$(stat -c%s apks/fixed.apk)" = "3585155"
+          python3 - <<'PY'
+          import zipfile,json
+          out={}
+          for n in ["buggy","fixed"]:
+              z=zipfile.ZipFile(f"apks/{n}.apk"); names=z.namelist()
+              out[n]={"libs":[x for x in names if x.startswith("lib/")],"has_manifest":"AndroidManifest.xml" in names}
+          print(out); json.dump(out,open("evidence/apk-contents.json","w"),indent=2)
+          PY
+          APKSIGNER=$(find $ANDROID_HOME/build-tools -name apksigner | sort | tail -1); echo $APKSIGNER
+          $APKSIGNER verify --print-certs apks/buggy.apk | tee evidence/buggy-signer.txt || true
+          $APKSIGNER verify --print-certs apks/fixed.apk | tee evidence/fixed-signer.txt || true
+          AAPT=$(find $ANDROID_HOME/build-tools -name aapt | sort | tail -1)
+          $AAPT dump badging apks/buggy.apk | head -5 | tee evidence/buggy-badging.txt
+          $AAPT dump badging apks/fixed.apk | head -5 | tee evidence/fixed-badging.txt
+      - name: Install Playwright chromium
+        if: inputs.mode == 'full'
+        run: |
+          pip install -q playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Emulator prove
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          MODE: ${{ inputs.mode }}
+          BUGGY_APK: ${{ github.workspace }}/apks/buggy.apk
+          FIXED_APK: ${{ github.workspace }}/apks/fixed.apk
+          EVIDENCE_DIR: ${{ github.workspace }}/evidence
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 2
+          ram-size: 4096M
+          emulator-boot-timeout: 600
+          disable-animations: true
+          script: |
+            adb devices
+            adb shell getprop ro.product.cpu.abi
+            python3 harness/prove_tremotesf292.py
+      - name: Website arm
+        if: inputs.mode == 'full'
+        env:
+          EVIDENCE_DIR: ${{ github.workspace }}/evidence
+        run: python3 harness/website_tremotesf292.py
+      - name: Verdict
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json,os
+          ev="evidence"; verdict={"case":"tremotesf-292","mode":"${{ inputs.mode }}","status":"NOT_PROVEN","runs":[]}
+          try:
+              app=json.load(open(f"{ev}/app-results.json")); verdict["runs"]+=app
+          except Exception as e: verdict["app_error"]=str(e)
+          try:
+              web=json.load(open(f"{ev}/website-result.json")); verdict["runs"].append(web)
+          except Exception as e: verdict["web_error"]=str(e)
+          def is_wrong(r): return r["after"]=={"down":222,"up":60,"enabled":True}
+          def is_right(r): return r["after"]=={"down":111,"up":222,"enabled":True}
+          buggy=[r for r in verdict["runs"] if r["tag"].startswith("buggy-")]
+          fixed=[r for r in verdict["runs"] if r["tag"].startswith("fixed-")]
+          web=[r for r in verdict["runs"] if r["tag"]=="website"]
+          second=[r for r in verdict["runs"] if r["tag"]=="second-route"]
+          verdict["counts"]={"buggy_wrong":f"{sum(is_wrong(r) for r in buggy)}/{len(buggy)}","fixed_right":f"{sum(is_right(r) for r in fixed)}/{len(fixed)}","website_right":bool(web and is_right(web[0])),"second_route_after":second[0]["after"] if second else None}
+          if len(buggy)==3 and all(is_wrong(r) for r in buggy) and len(fixed)==3 and all(is_right(r) for r in fixed) and web and is_right(web[0]):
+              verdict["status"]="PROVEN" if second and is_wrong(second[0]) or (second and second[0]["after"]!={"down":111,"up":222,"enabled":True}) else "ROUTE-DEPENDENT"
+              # second route reversed order: buggy expected down=111 (upload writes down=222 then download writes down=111) up=60 -> not right, bug shows differently
+          print(json.dumps(verdict,indent=2)); json.dump(verdict,open(f"{ev}/verdict.json","w"),indent=2)
+          open(os.environ["GITHUB_STEP_SUMMARY"],"a").write("```json\n"+json.dumps(verdict,indent=2)+"\n```\n")
+          PY
+      - name: Docker logs
+        if: always()
+        run: docker compose -f cases/tremotesf-292/docker/compose.yml logs > evidence/docker.log 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-${{ inputs.case }}-${{ inputs.mode }}-${{ github.run_id }}
+          path: evidence/
+          retention-days: 30
