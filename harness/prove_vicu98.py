@@ -78,8 +78,11 @@ def do_task(tag, second=False):
     # BUG STEP: hand-typed due text in quick-add title (51311853813:
     # typing it into detail overwrote title). Parser should extract
     # tomorrow 13:05; buggy drops the time.
-    set_field(["title", "name"], ["Title", "Task name", "Name"],
-              f"{TITLE} {typed}", tag + "-title")
+    r = dump(tag + "-title-probe")
+    edits = [n for n in nodes(r) if n.get("class") == "android.widget.EditText"]
+    if edits: tap_node(edits[0]); time.sleep(1)
+    adb("shell", "input", "text", (f"{TITLE} {typed}").replace(" ", "%s"))
+    time.sleep(2); dump(tag + "-title-typed")
     dump(tag + "-before-save")
     try_tap([], ["Save task", "Save", "Create", "Done", "Add"], tag + "-save")
     time.sleep(4); dump(tag + "-after-save")
