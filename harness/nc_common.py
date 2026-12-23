@@ -345,3 +345,34 @@ def put_ics(c, user, cal, uid, ics):
     if code not in (200, 201, 204):
         raise RuntimeError(f"put_ics gate: {cal}/{uid} HTTP {code} {str(txt)[:300]}")
     return code
+
+def occ(port, *args):
+    """Run occ in the Nextcloud container publishing `port` (runner host).
+    For trusted_domains + app install/enable where OCS appstore fails
+    (deck-204/notes NC17/20, talk-4248 HTTP400). Returns (code, out)."""
+    import subprocess
+    try:
+        ps = subprocess.run(["docker", "ps", "--filter", f"publish={port}",
+                             "--format", "{{.Names}}"],
+                            capture_output=True, text=True, timeout=30)
+        names = [n for n in ps.stdout.split() if n]
+        print("occ containers", port, names, flush=True)
+        if not names:
+            return 1, "no container"
+        r = subprocess.run(["docker", "exec", "-u", "www-data", names[0],
+                            "php", "occ", *args],
+                           capture_output=True, text=True, timeout=180)
+        out = (r.stdout + r.stderr)[-800:]
+        print("occ", args, r.returncode, out, flush=True)
+        return r.returncode, out
+    except Exception as e:
+        print("occ error", args, e, flush=True)
+        return 1, str(e)
+
+def ensure_trusted_and_app(port, app=None):
+    occ(port, "config:system:set", "trusted_domains", "2", "--value=10.0.2.2")
+    occ(port, "config:system:set", "trusted_domains", "3", "--value=127.0.0.1")
+    if app:
+        occ(port, "app:install", app)
+        occ(port, "app:enable", app)
+        occ(port, "app:list")
