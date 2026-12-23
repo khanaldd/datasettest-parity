@@ -95,6 +95,9 @@ def do_task(tag, second=False):
     r = dump(tag + "-task0")
     dismiss_dialogs(r, tag)  # battery dialog may reappear after login
     dump(tag + "-task0b")
+    if not exact_nodes(dump(tag + "-home"), "Playlists"):
+        try_tap(["libraryFragment"], ["Library"], tag + "-library"); time.sleep(2)
+        r = dump(tag + "-library-open"); print("TEMPUS LIBRARY", texts(r), flush=True)
     tap_any([], ["Playlists"], tag + "-playlists")
     time.sleep(2); dump(tag + "-playlists-list")
     tap_any(["fab", "add", "create"], ["New playlist", "Create playlist", "Add", "+"],
