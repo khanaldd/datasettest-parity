@@ -8,6 +8,7 @@ import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from api import Client, wait_health
+from teamB_common import dismiss_anr, tap_exact, flat
 PORT = 12703
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 PKG = 'app.koharia'
@@ -139,30 +140,48 @@ def get():
         print(f"book{n} readProgress", code, rp, flush=True)
         out[f"book{n}_readProgress"] = rp
         out[f"book{n}_readProgress_page"] = (rp or {}).get("page")
-    print("CHECK koharia-100: expect right={'book2_readProgress_page': 4} vs wrong={'book2_readProgress': 'absent/page 0-1'}", flush=True)
-    return out
+    page = out.get("book2_readProgress_page")
+    if page == 4:
+        return {"book2_readProgress_page": 4}
+    if page is None or page <= 1:
+        return {"book2_readProgress": "absent/page 0-1"}
+    return {"book2_readProgress_page": page}
 
 def do_task(tag, second=False):
-    for n, (kind, labels) in enumerate(STEPS):
-        name = f"{tag}-step{n}-{kind}"
-        if kind == "tap":
-            if second and n == 0:  # alt route: scroll first
-                swipe("up", name + "-alt-scroll")
-            tap_any([], labels, name); time.sleep(2); dump(name + "-after")
-        elif kind == "field":
-            dump(tag + "-before-save")
-            set_field([labels[0].lower()], labels[:1], labels[1], name); hide_kb()
-        elif kind == "swipe_up":
-            swipe("up", name)
-        elif kind == "save":
-            dump(tag + "-before-save")
-            try_tap(["save", "done", "confirm"], ["Save", "Done", "Confirm", "Add", "OK", "Back"], name)
-            time.sleep(3); dump(tag + "-after-save")
+    dismiss_anr(tag)
+    # Library -> series -> book1 -> Read; set Long Strip in reader if
+    # offered, else settings route; scroll through book1 into book2.
+    if not try_tap([], ["Parity Series"], tag+"-series"):
+        try_tap([], ["Library", "Libraries", "Home"], tag+"-library")
+        time.sleep(3); dump(tag+"-library-open")
+        tap_any([], ["Parity Series"], tag+"-series2")
+    time.sleep(3); dump(tag+"-series-open")
+    tap_any([], ["Parity Book 1", "Book 1"], tag+"-book1")
+    time.sleep(3); dump(tag+"-book1-open")
+    tap_any([], ["Read", "Continue reading", "Start reading"], tag+"-read")
+    time.sleep(4); r=dump(tag+"-reader")
+    print("READER UI", texts(r)[:16], flush=True)
+    # Long Strip: tap centre to reveal controls, then settings/mode.
+    adb("shell","input","tap","540","1200"); time.sleep(2); dump(tag+"-reader-controls")
+    if try_tap([], ["Long Strip"], tag+"-longstrip-direct"):
+        pass
+    elif try_tap([], ["Reading mode", "Reader settings", "Settings"], tag+"-reader-settings"):
+        time.sleep(2); dump(tag+"-reader-settings-open")
+        try_tap([], ["Long Strip"], tag+"-longstrip")
+        time.sleep(2); back(); time.sleep(2)
+    dump(tag+"-reader-longstrip")
+    dump(tag+"-before-save")
+    for i in range(14):
+        swipe("up", f"{tag}-scroll{i}"); time.sleep(2)
+        r=dump(f"{tag}-scrolled{i}")
+        print("SCROLL", i, texts(r)[:8], flush=True)
+    dump(tag+"-after-save")
+    back(); time.sleep(3); dump(tag+"-exited")
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:800], flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL, user=EMAIL); time.sleep(5); dump(tag + "-ready")
+    dismiss_anr(tag); setup_server_login(tag, APP_URL, user=EMAIL); time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", str(after)[:800], flush=True)
     return {"tag": tag, "before": before, "after": after}
