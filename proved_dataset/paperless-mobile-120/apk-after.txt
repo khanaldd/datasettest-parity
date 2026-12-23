@@ -1,0 +1,10 @@
+Source: official GitHub release v2.0.8 asset app-x86_64-release.apk 57,016,859 B (not downloaded)
+Version: 2.0.8 (first fixed, PR #126; v2.0.7 excluded)
+Arch: x86_64 asset explicit
+Cleartext: dio/http dart:io basis (pubspec read); confirm http at prove
+SHA-256/signer: pending approved download; same signer or fresh install
+Package: UNKNOWN - verify at download
+Size: UNKNOWN
+Signer: UNKNOWN - verify both APKs same signer at download
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).
