@@ -1,6 +1,12 @@
 # Proved dataset
 
-Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN cases live in ../not_proven/ and are not counted here.
+Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/.
+
+## Folders
+- `15-or-below-steps/` — 14 proved cases (15 steps exactly goes here)
+- `above-15-steps/` — 0 proved cases yet (waterfly-795, jtx-1583, tempus-800, qbitcontroller-254 in progress)
+
+## 15-or-below-steps (14)
 
 | case | status | buggy wrong | fixed right | website right | run |
 |---|---|---|---|---|---|
@@ -18,3 +24,7 @@ Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN cases live in ../not_proven/ and
 | tremotesf-292 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51267232257 |
 | tremotesf-294 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51316967447 |
 | tremotesf-53 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51275826351 |
+
+## above-15-steps (0)
+
+None proven yet.
