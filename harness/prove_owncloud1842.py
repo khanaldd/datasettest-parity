@@ -128,6 +128,10 @@ def do_task(tag, second=False):
         try_tap([], ["Share", "Share link", "Public link"], tag + "-share2")
         time.sleep(2); dump(tag + "-share-screen2")
     time.sleep(2); dump(tag + "-link-screen")
+    # 51325422598: share screen has SHARE LINK OFF switch; tap it first
+    r=dump(tag+"-share-link-probe"); print("SHARE SCREEN",texts(r),flush=True)
+    sw=[n for n in nodes(r) if "SHARE LINK" in (n.get("text") or "")]
+    if sw: tap_node(sw[0]); time.sleep(3); r=dump(tag+"-share-link-on"); print("SHARE LINK ON",texts(r),flush=True)
     if not try_tap([], ["Password", "Password protection",
                         "Protect with password"], tag + "-password-toggle"):
         dump(tag + "-password-probe")
