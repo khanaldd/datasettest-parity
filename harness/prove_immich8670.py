@@ -51,7 +51,10 @@ def get():
     out = {"latitude": ex.get("latitude"), "longitude": ex.get("longitude")}
     print("immich location", out, flush=True); return out
 def do_task(tag, second=False):
-    tap_any([], ["parity-location.jpg", "Photos", "Library"], tag+"-photo"); time.sleep(3); dump(tag+"-photo-open")
+    # 51305918326: asset thumbnail top-left ~(132,750); Photos tab
+    # tap was a no-op. Tap thumbnail coordinate.
+    adb("shell", "input", "tap", "132", "750"); time.sleep(3)
+    r = dump(tag+"-photo-open"); print("PHOTO OPEN", texts(r), flush=True)
     tap_any(["info","details"], ["Info", "Details"], tag+"-info"); time.sleep(2); dump(tag+"-info-open")
     tap_any(["location","edit"], ["Edit location", "Add location", "Location"], tag+"-edit-loc"); time.sleep(2); dump(tag+"-loc-form")
     fields = [("Latitude", "45.4642"), ("Longitude", "9.1900")]
