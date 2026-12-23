@@ -92,8 +92,27 @@ def pick_collection(tag):
         dump(tag + "-coll-picked"); return True
     return False
 
+def ensure_jtx(tag):
+    for i in range(4):
+        r = dump(f"{tag}-ensure{i}")
+        flat = " ".join((x[0] or "") for x in texts(r))
+        if "CalDAV" in flat or "Parity DAV" in flat or "Your data" in flat:
+            print("jtx: DAVx5 foreground, relaunch", flush=True)
+            launch(PKG, tag + "-relaunch"); time.sleep(4)
+            try_tap([], ["Tasks"], tag + "-tasks-tab"); time.sleep(2)
+            continue
+        return r
+    return dump(tag + "-ensure-done")
+
 def create_task(tag, title, desc, day, parent=None):
+    ensure_jtx(tag)
     adb("shell", "input", "tap", "955", "2225"); time.sleep(3)
+    r = dump(tag + "-form0")
+    flat = " ".join((x[0] or "") for x in texts(r))
+    if "CalDAV" in flat or "Summary" not in flat:
+        print("jtx form miss, relaunch+retry", texts(r)[:8], flush=True)
+        ensure_jtx(tag + "-retry")
+        adb("shell", "input", "tap", "955", "2225"); time.sleep(3)
     r = dump(tag + "-form"); print("JTX FORM", texts(r), flush=True)
     if not pick_collection(tag):
         print("JTX COLL GATE: parity1583 not in picker", flush=True)
@@ -157,11 +176,12 @@ def create_task(tag, title, desc, day, parent=None):
     print("JTX LIST", texts(r)[:14], flush=True)
 
 def sync(tag):
-    if try_tap([], ["Sync", "Refresh"], tag + "-sync"):
-        time.sleep(6)
+    ensure_jtx(tag)
+    swipe("down", tag + "-refresh"); time.sleep(8)
     dump(tag + "-synced")
 
 def do_task(tag, second=False):
+    ensure_jtx(tag)
     try_tap([], ["Tasks"], tag + "-tasks-tab"); time.sleep(3)
     dump(tag + "-tasks")
     create_task(tag + "-parent", PARENT, "Umbrella description", "15")
