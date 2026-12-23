@@ -65,7 +65,18 @@ def do_task(tag, second=False):
     dump(tag+"-before-save")
     if not try_tap([], [ALBUM], tag+"-pick-album"):
         swipe("up", tag+"-album-scroll"); time.sleep(2); dump(tag+"-album-list2")
-        tap_any([], [ALBUM], tag+"-pick-album2")
+        if not try_tap([], [ALBUM], tag+"-pick-album2"):
+            # Remote album not listed: create it in-app (remote checked).
+            tap_any([], ["Create new album"], tag+"-create-album")
+            time.sleep(2); dump(tag+"-album-form")
+            set_field(["name"], ["Album name", "Name", "To New Album"],
+                      ALBUM, tag+"-album-name")
+            try_tap([], ["Remote album"], tag+"-remote-check")
+            hide_kb(); swipe("up", tag+"-album-form-scroll"); time.sleep(1.5)
+            dump(tag+"-album-before-save")
+            if not try_tap([], ["Create", "Confirm", "Done", "Save", "OK"],
+                           tag+"-album-create"):
+                adb("shell", "input", "tap", "900", "2250")
     time.sleep(6); dump(tag+"-after-save")
     swipe("down", tag+"-refresh"); time.sleep(5); dump(tag+"-synced")
 
