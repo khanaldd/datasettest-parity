@@ -21,19 +21,25 @@ def auth_client():
     global _token
     c = client()
     if _token:
-        c.headers["Authorization"] = "Token " + _token; return c
+        c.headers["Authorization"] = "Bearer " + _token; return c
     def try_tok():
         global _token
-        code, out = c.json("POST", "/api-token-auth/", {"username": USER, "password": PASS})
+        import urllib.request as _u, json as _j
+        _req = _u.Request(BASE + "/api-token-auth/", data=_j.dumps({"username": USER, "password": PASS}).encode(), headers={"Content-Type": "application/json"}, method="POST")
+        try:
+            with _u.urlopen(_req, timeout=30) as _r:
+                code = _r.status; out = _j.loads(_r.read() or b"{}")
+        except Exception as _e:
+            code = getattr(_e, "code", 0); out = {}
         _token = out.get("token") if isinstance(out, dict) else None
-        print("tandoor token", code, "ok" if _token else str(out)[:200], flush=True)
+        print("tandoor token", code, "ok" if _token else "fail", flush=True)
         return bool(_token)
     if not try_tok():
         compose = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                "..", "cases", "kitshn-352", "docker", "compose.yml")
         if not tandoor_seed_user_space(compose) or not try_tok():
             raise RuntimeError("kitshn-352 seed gate: Tandoor user/space seed failed")
-    c.headers["Authorization"] = "Token " + _token
+    c.headers["Authorization"] = "Bearer " + _token
     return c
 def _list(c, path):
     code, d = c.json("GET", path)
