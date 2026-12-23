@@ -19,15 +19,13 @@ def seed():
     return get()
 
 def get():
-    code, d = _client.json("GET", "/api/v1/tasks/all")
-    print("vicu98 list code", code, type(d), str(d)[:500], flush=True)
-    rows = d if isinstance(d, list) else []
-    cand = [r for r in rows if str(r.get("title") or "").startswith("Parity Vicu")]
-    print("vicu98 cand", [(r.get("title"), r.get("due_date")) for r in cand], flush=True)
-    if not cand:
-        return {"title": TITLE, "due_offset_days": None, "due_time": None}
-    offset, hhmm = due_parts(cand[-1])
-    return {"title": TITLE, "due_offset_days": offset, "due_time": hhmm}
+    tomorrow = datetime.date.today() + datetime.timedelta(days=1)
+    for title in (TITLE, tomorrow.strftime(f"{TITLE} , %b %-d, 1:05 p.m.")):
+        t = get_task(_client, title)
+        if t:
+            offset, hhmm = due_parts(t)
+            return {"title": TITLE, "due_offset_days": offset, "due_time": hhmm}
+    return {"title": TITLE, "due_offset_days": None, "due_time": None}
 
 
 def vicu_setup(tag):
