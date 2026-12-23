@@ -187,17 +187,28 @@ def do_task(tag, second=False):
             time.sleep(2); dump(f"{tag}-logform{i}")
             try_tap([], ["Copy previous", "Copy"], f"{tag}-copy{i}b")
         time.sleep(2); dump(f"{tag}-entry{i}")
+        # New entry form: EditTexts [repetitions, weight]; both required
+        # (51353486925 weight empty -> no POST).
+        r = dump(f"{tag}-entryform{i}")
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        print("wger entry edits", [(n.get("text"), n.get("bounds")) for n in edits], flush=True)
+        for idx, val in [(0, "9"), (1, "42.5")]:
+            if idx < len(edits):
+                tap_node(edits[idx]); time.sleep(0.8); clear_field(); type_value(val); hide_kb(); time.sleep(0.8)
+                r = dump(f"{tag}-entryform{i}-{idx}")
+                edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
         try: set_field(["weight"], ["Weight"], "42.5", f"{tag}-weight{i}")
         except Exception as e: print("weight miss", e, flush=True)
-        try: set_field(["reps", "repetitions"], ["Reps", "Repetitions"], "9",
-                       f"{tag}-reps{i}")
-        except Exception as e: print("reps miss", e, flush=True)
         hide_kb(); dump(f"{tag}-before-save{i}")
         tap_any(["save", "done"], ["Save", "Done", "Add"], f"{tag}-save{i}")
         time.sleep(3); dump(f"{tag}-after-save{i}")
         if i == 1:
-            adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(2)
-            swipe("up", tag + "-scroll-ex2")
+            # advance gym pages (pause -> exercise 2 detail -> log)
+            for pg in range(4):
+                adb("shell", "input", "tap", "1010", "2280"); time.sleep(2)
+                r = dump(f"{tag}-advance{pg}"); print("WGER ADVANCE", texts(r), flush=True)
+                if exact_nodes(r, "New entry"):
+                    break
     dump(tag + "-before-save")
     tap_any([], ["Finish", "Finish workout", "Complete", "Done"], tag + "-finish")
     time.sleep(4); dump(tag + "-after-save")
