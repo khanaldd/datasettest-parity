@@ -50,6 +50,11 @@ def k9_setup(tag, imap_port, smtp_port):
     """K-9 welcome (24.0: Get started) and old 5.108 permission/account
     flow. Stepwise: fill whatever fields exist, advance exact labels,
     stop when mailbox/subject UI appears or form exhausted."""
+    for perm in ("READ_CONTACTS", "WRITE_CONTACTS", "READ_EXTERNAL_STORAGE",
+                 "WRITE_EXTERNAL_STORAGE", "POST_NOTIFICATIONS",
+                 "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "READ_MEDIA_AUDIO"):
+        adb("shell", "pm", "grant", "com.fsck.k9",
+            f"android.permission.{perm}")
     # Old targetSdk runtime-permission group screen.
     for step in range(44):
         r = dismiss_anr(tag + f"-k9{step}")
@@ -99,14 +104,13 @@ def k9_setup(tag, imap_port, smtp_port):
                 if idx < len(eds):
                     tap_node(eds[idx]); time.sleep(0.8)
                     clear_field(); type_value(val); hide_kb()
+            # Password is edits[6] in manual form (51322053156).
+            if len(eds) > 6:
+                tap_node(eds[6]); time.sleep(0.8)
+                clear_field(); type_value(PASS); hide_kb()
             swipe("up", tag + "-k9-manual-scroll"); time.sleep(1.5)
             r3 = dump(tag + "-k9-manual3")
             print("K9 MANUAL3", texts(r3)[:16], flush=True)
-            try:
-                set_field(["password"], ["Password"], PASS, tag + "-k9-pass2")
-                hide_kb()
-            except Exception as e:
-                print("k9 pass2 miss", e, flush=True)
             if tap_exact(["Next", "Done", "Continue"], tag + "-k9-manual-next"):
                 time.sleep(5); continue
             break
