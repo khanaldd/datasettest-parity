@@ -41,6 +41,8 @@ def _bookmarks(c):
         print("bookmarks", path, code, str(d)[:700], flush=True)
         if code == 200:
             rows = d.get("message", d) if isinstance(d, dict) else d
+            if isinstance(rows, dict):
+                rows = rows.get("bookmarks") or []
             if isinstance(rows, list):
                 return path, rows
     return None, []
