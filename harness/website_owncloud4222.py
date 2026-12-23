@@ -36,6 +36,11 @@ with sync_playwright() as p:
         # ownCloud web: ... actions menu in row (51331366390 screenshot)
         box=row.bounding_box(); print("row box",box,flush=True)
         if box:
+            # select checkbox first: toolbar may expose Copy/Move
+            pg.mouse.move(box["x"]+30, box["y"]+box["height"]/2); pg.wait_for_timeout(800)
+            pg.mouse.click(box["x"]+30, box["y"]+box["height"]/2); pg.wait_for_timeout(1500)
+            dump_dom(pg, "selected")
+            print("selected dom", pg.evaluate("() => [...document.querySelectorAll('a,button,li')].map(e=>(e.textContent||'').trim()).filter(x=>x).slice(0,80)"), flush=True)
             pg.mouse.move(box["x"]+box["width"]*0.82, box["y"]+box["height"]/2); pg.wait_for_timeout(800)
             pg.mouse.click(box["x"]+box["width"]*0.82, box["y"]+box["height"]/2); pg.wait_for_timeout(1500)
         print("menu dom", pg.evaluate("() => [...document.querySelectorAll('a,li')].map(e=>(e.textContent||'').trim()).filter(x=>x).slice(0,60)"), flush=True)
