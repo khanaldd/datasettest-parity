@@ -166,8 +166,11 @@ def do_task(tag, second=False):
             tap_any([], ["Start"], tag + "-start-workout"); time.sleep(3)
             r = dump(tag + "-workout-open"); print("WGER WORKOUT", texts(r), flush=True)
     for i in (1, 2):
-        # open exercise i (labels unknown until explore: tap first rows)
-        r = dump(f"{tag}-ex{i}-probe"); print("UI ex", texts(r), flush=True)
+        for j in range(5):
+            r = dump(f"{tag}-ex{i}-probe{j}"); print("UI ex", texts(r), flush=True)
+            if any(k in str(texts(r)) for k in ("Copy", "Log", "Weight", "Reps", "Save", "Add set")):
+                break
+            adb("shell", "input", "swipe", "540", "1800", "540", "700", "400"); time.sleep(1.5)
         if not try_tap([], ["Copy", "Copy previous", "Previous entry"],
                        f"{tag}-copy{i}"):
             tap_any([], ["Log", "Add log", "New entry", "+"], f"{tag}-log{i}")
