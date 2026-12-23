@@ -8,37 +8,92 @@ import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from api import Client, wait_health
+from nc_common import nc_client, enable_app, mkcalendar, all_ics, delete_matching, ics_field, put_ics
 PORT = 12707
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 PKG = 'org.tasks'
 ENDPOINTS = ['/remote.php/dav/calendars/parity/', '/index.php/apps/tasks/']
 STEPS = [('tap', ['List 1', 'Parity List 1']), ('tap', ['Parity parent']), ('tap', ['More options', 'Menu', 'Copy']), ('tap', ['Copy', 'Duplicate']), ('tap', ['Move', 'Move to list']), ('tap', ['List 2', 'Parity List 2']), ('tap', ['Sync', 'Refresh']), ('save', [])]
 _token = None
-def client():
-    c = Client(BASE); wait_health(c, "/", want=(200, 302, 401, 403, 404)); return c
-def auth_client():
-    global _token
-    c = client()
-    if _token: c.headers["Authorization"] = f"Bearer {_token}"
-    return c
-def discover(c):
-    out_all = {}
-    for path in ENDPOINTS:
-        code, out = c.json("GET", path)
-        print("discover", path, code, str(out)[:700], flush=True)
-        out_all[path] = {"code": code, "body": str(out)[:2000]}
-    return out_all
+def _ics(uid, summary, parent=None):
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Parity//1407//EN",
+             "BEGIN:VTODO", f"UID:{uid}", "DTSTAMP:20260101T000000Z",
+             f"SUMMARY:{summary}"]
+    if parent: lines.append(f"RELATED-TO;RELTYPE=PARENT:{parent}")
+    lines += ["END:VTODO", "END:VCALENDAR", ""]
+    return "\r\n".join(lines)
 def seed():
-    # Reset/seed same object each arm per cases/tasks-1407/docker/seed.md.
-    # Explore run locks exact seed route/shape; do not fabricate success.
-    c = auth_client(); before = discover(c)
-    print("SEED GATE: apply seed.md reset for tasks-1407 (made-up account only); "
-          "if seed object absent in discovery above, fix seed route in explore", flush=True)
-    return before
+    c = nc_client(PORT); enable_app(c, "tasks")
+    mkcalendar(c, USER, "parity1407list1", "List 1", components="VTODO")
+    mkcalendar(c, USER, "parity1407list2", "List 2", components="VTODO")
+    delete_matching(c, USER, ["parity1407list1", "parity1407list2"], "Parity parent")
+    delete_matching(c, USER, ["parity1407list1", "parity1407list2"], "Parity sub")
+    put_ics(c, USER, "parity1407list1", "parity1407-parent", _ics("parity1407-parent@example.com", "Parity parent"))
+    put_ics(c, USER, "parity1407list1", "parity1407-sub1", _ics("parity1407-sub1@example.com", "Parity sub 1", "parity1407-parent@example.com"))
+    put_ics(c, USER, "parity1407list1", "parity1407-sub2", _ics("parity1407-sub2@example.com", "Parity sub 2", "parity1407-parent@example.com"))
+    return get()
 def get():
-    c = auth_client(); after = discover(c)
-    print("CHECK tasks-1407: expect right={'copied_subtasks_RELATED_TO': 'copied parent UID'} vs wrong={'copied_subtasks_RELATED_TO': 'absent'}", flush=True)
-    return after
+    c = nc_client(PORT)
+    rows = []
+    for cal, href, txt in all_ics(c, USER, ["parity1407list2"]):
+        rows.append({"summary": ics_field(txt, "SUMMARY"), "uid": ics_field(txt, "UID"),
+                     "related_to": ics_field(txt, "RELATED-TO")})
+    print("list2 rows", rows, flush=True)
+    parent = next((r for r in rows if r["summary"] == "Parity parent"), None)
+    subs = [r for r in rows if (r["summary"] or "").startswith("Parity sub")]
+    if not parent or len(subs) < 2:
+        return {"copied_subtasks_RELATED_TO": "absent", "list2_count": len(rows)}
+    if all(r["related_to"] == parent["uid"] for r in subs):
+        return {"copied_subtasks_RELATED_TO": "copied parent UID"}
+    return {"copied_subtasks_RELATED_TO": "absent"}
+def tasks_setup(tag):
+    """51300750439: Tasks opens on My Tasks (local), no account form.
+    Walk More options -> Settings -> Accounts/Add CalDAV, dumping each
+    screen, until a server/user/pass form appears; then fill it."""
+    for step in range(12):
+        r = dump(tag + f"-walk{step}"); r = dismiss_dialogs(r, tag)
+        print("TASKS WALK", step, texts(r), flush=True)
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        t = " ".join((x[0] or "") + " " + (x[1] or "") for x in texts(r))
+        if len(edits) >= 2 and any(k in t.lower() for k in ("server", "url", "username", "password", "caldav")):
+            break
+        acted = False
+        for lab in ["CalDAV", "Add account", "Accounts", "Account", "Settings",
+                    "Add CalDAV account", "Sign in", "Log in"]:
+            if exact_nodes(r, lab):
+                print("tasks walk tap", lab, flush=True)
+                try_tap([], [lab], tag + f"-walk{step}-tap"); time.sleep(2.5); acted = True; break
+        if acted: continue
+        if exact_nodes(r, "More options"):
+            try_tap([], ["More options"], tag + f"-walk{step}-more"); time.sleep(2); continue
+        # drawer: swipe from left edge
+        adb("shell", "input", "swipe", "10", "1200", "700", "1200", "300"); time.sleep(2)
+        r = dump(tag + f"-walk{step}-drawer"); print("TASKS DRAWER", texts(r), flush=True)
+        if not any(exact_nodes(r, lab) for lab in ("Settings", "Accounts", "Add account")):
+            raise RuntimeError(f"tasks setup gate: no route to account form ui={texts(r)}")
+    else:
+        raise RuntimeError("tasks setup gate: account form never appeared")
+    # Fill form: server URL first if present, then user, then pass.
+    try:
+        set_field(["server", "url", "host", "address"],
+                  ["Server URL", "Server", "URL", "Host", "Address"],
+                  APP_URL + "/remote.php/dav/", tag + "-server")
+    except Exception as e:
+        print("tasks server field miss, trying bare URL", e, flush=True)
+        set_field(["server", "url"], ["Server"], APP_URL, tag + "-server2")
+    set_field(["username", "user", "email"], ["Username", "User name", "Email"], USER, tag + "-user")
+    set_field(["password"], ["Password"], PASS, tag + "-pass")
+    hide_kb(); dump(tag + "-setup-filled")
+    tap_any(["login", "connect", "save", "done", "next"],
+            ["Log in", "Login", "Sign in", "Connect", "Save", "Done", "Next", "Add account"],
+            tag + "-submit")
+    time.sleep(8); r = dump(tag + "-after-setup"); print("TASKS AFTER SETUP", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag)
+    for lab in ["OK", "Allow", "Continue", "Skip", "Done"]:
+        if exact_nodes(r, lab):
+            try_tap([], [lab], tag + "-post"); time.sleep(3); r = dump(tag + "-post2"); break
+    print("TASKS READY UI", texts(r), flush=True)
+
 def do_task(tag, second=False):
     for n, (kind, labels) in enumerate(STEPS):
         name = f"{tag}-step{n}-{kind}"
@@ -59,7 +114,7 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:800], flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL); time.sleep(5); dump(tag + "-ready")
+    tasks_setup(tag); time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", str(after)[:800], flush=True)
     return {"tag": tag, "before": before, "after": after}
