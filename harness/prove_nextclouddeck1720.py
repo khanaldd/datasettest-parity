@@ -68,6 +68,8 @@ def do_task(tag, second=False):
     acct = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("accountName")]
     if acct:
         tap_node(acct[0]); time.sleep(5); dump(tag+"-drawer-closed")
+    elif exact_nodes(r, "Manage accounts"):
+        back(); time.sleep(3); dump(tag+"-drawer-closed")
     r = dump(tag+"-board-probe"); print("BOARD PROBE", texts(r), flush=True)
     if exact_nodes(r, "Enter search term"):
         back(); time.sleep(2); r = dump(tag+"-board-probe2")
