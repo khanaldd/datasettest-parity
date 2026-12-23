@@ -104,6 +104,10 @@ def do_task(tag, second=False):
     # companion/sync gate with the UI instead of a tap miss.
     r = dump(tag + "-home")
     print("JTX HOME", texts(r), flush=True)
+    if exact_nodes(r, "Synchronization"):
+        back(); time.sleep(2); back(); time.sleep(2)
+        launch(PKG, tag + "-relaunch"); time.sleep(4)
+        r = dump(tag + "-home2"); print("JTX HOME2", texts(r), flush=True)
     if exact_nodes(r, "Tasks"):
         try_tap([], ["Tasks"], tag + "-tasks-tab"); time.sleep(2)
     r = dump(tag + "-tasks")
