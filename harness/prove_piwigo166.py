@@ -110,6 +110,11 @@ def do_task(tag, second=False):
     tmp = os.path.join(tempfile.gettempdir(), fn); open(tmp, "wb").write(jpg)
     print("push fixture", adb("push", tmp, f"/sdcard/DCIM/{fn}").stdout, flush=True)
     print("fixture: EXIF DateTimeOriginal 2023:05:17 12:34:56 GPS 51.5,0.125 ParityCam", flush=True)
+    for _i in range(3):
+        r = dump(tag + f"-albums-probe{_i}"); print("ALBUMS UI", texts(r), flush=True)
+        if any("Parity Album" in ((n.get("text") or "")+(n.get("content-desc") or "")) for n in nodes(r)):
+            break
+        swipe("down", tag + f"-albums-refresh{_i}"); time.sleep(4)
     tap_any([], ["Parity Album", "Albums"], tag+"-album"); time.sleep(3); dump(tag+"-album-open")
     tap_any(["add","fab","upload"], ["Upload", "Add photo", "+"], tag+"-upload-entry"); time.sleep(2); dump(tag+"-upload-menu")
     tap_any([], ["Upload from gallery", "Gallery", "Choose photo"], tag+"-gallery"); time.sleep(3); dump(tag+"-picker")
