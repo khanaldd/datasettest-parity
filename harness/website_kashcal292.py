@@ -45,10 +45,17 @@ with sync_playwright() as p:
           const el=els.find(e=>e.textContent.trim()=='Room 1');
           if (el) el.click(); }""")
         pg.wait_for_timeout(3000); dump_dom(pg, "event")
-        try_click(pg, ["button:has-text('Edit')",
-                       "[aria-label*='edit' i]"], "edit")
+        pg.evaluate("""() => { const els=[...document.querySelectorAll('button,a')];
+          const el=els.find(e=>/edit/i.test(e.getAttribute('aria-label')||'')
+            || e.textContent.trim()=='Edit');
+          if (el) el.click(); }""")
         pg.wait_for_timeout(3000); dump_dom(pg, "edit-form")
-        fill_by_label(pg, "title", "Room 2", "retitle")
+        pg.evaluate("""() => { const el=[...document.querySelectorAll('input')]
+          .find(e=>e.value=='Room 1' || /title/i.test(e.placeholder||''));
+          if (el) { el.focus(); el.value='Room 2';
+            el.dispatchEvent(new Event('input',{bubbles:true}));
+            el.dispatchEvent(new Event('change',{bubbles:true})); } }""")
+        pg.wait_for_timeout(1000); dump_dom(pg, "retitled")
         try: fill_by_label(pg, "description|note", "Edited note 292", "note2")
         except Exception as e: print("note2 miss", e, flush=True)
         pg.evaluate("""() => {
