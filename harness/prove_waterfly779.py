@@ -90,7 +90,10 @@ def get():
     for r in (d.get("data") or []) if isinstance(d, dict) else []:
         for s in ((r.get("attributes") or {}).get("transactions") or []):
             out.append({"date": s.get("date"), "amount": s.get("amount"), "description": s.get("description")})
-    print("oslo txns", out, flush=True); return {"transactions": out}
+    print("oslo txns", out, flush=True)
+    if not out: return {"date": None}
+    d = str(out[0].get("date") or "")
+    return {"date": "Europe/Oslo local +02:00" if d.endswith("+02:00") else "UTC wall time (2h early summer)"}
 def do_task(tag, second=False):
     adb("shell","setprop","persist.sys.timezone","Europe/Oslo")
     epoch = os.environ.get("FIXED_EPOCH", "")
