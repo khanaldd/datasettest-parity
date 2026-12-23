@@ -172,13 +172,12 @@ def get():
     return {"unread": unread}
 
 def do_task(tag, second=False):
-    # 51301629782 actual UI: home = 'All' article list A-D. Top-left
-    # 'All' opens the drawer/filter. Never tap 'Parity Feed' text in
-    # an article (opens feed site in Chrome).
-    tap_any([], ["All"], tag + "-drawer")
-    time.sleep(2); r = dump(tag + "-drawer-open")
+    # 51304655039 screenshot: hamburger icon at (74,212), title 'All'
+    # is not the drawer. Feed label in list = article row; article
+    # title tap opens Chrome. Drawer first for category/feed/Unread.
+    adb("shell", "input", "tap", "74", "212"); time.sleep(2)
+    r = dump(tag + "-drawer-open")
     print("DRAWER", texts(r), flush=True)
-    # category then feed then Unread, each only if genuinely present
     for lab, name in [("Parity", "category"), ("Parity Feed", "feed"),
                       ("Unread", "unread-filter")]:
         r = dump(tag + f"-{name}-probe")
@@ -187,22 +186,28 @@ def do_task(tag, second=False):
             tap_any([], [lab], tag + "-" + name)
             time.sleep(2); r = dump(tag + f"-{name}-open")
             print("NAV OPEN", name, texts(r), flush=True)
-            # if a drawer is still open after category, feed row may
-            # need the drawer reopened via All/top-left
-            if name == "category" and not exact_nodes(r, "Parity Feed") \
-                    and exact_nodes(r, "All"):
-                tap_any([], ["All"], tag + "-drawer2"); time.sleep(2)
-                dump(tag + "-drawer2-open")
+            # reopen drawer for next level if back on list
+            if name != "unread-filter" and exact_nodes(r, "All"):
+                adb("shell", "input", "tap", "74", "212"); time.sleep(2)
+                dump(tag + f"-{name}-drawer2")
         else:
             print(f"NAV MISS {name}: {lab!r} not present (tier-A gate "
                   f"record)", flush=True)
+            if exact_nodes(r, "Parity A"):
+                break  # on article list; drawer levels exhausted
     r = dump(tag + "-list")
     print("LIST order", texts(r), flush=True)
+    if not exact_nodes(r, "Parity A"):
+        # close drawer if still open
+        adb("shell", "input", "tap", "900", "1200"); time.sleep(2)
+        r = dump(tag + "-list2"); print("LIST2", texts(r), flush=True)
     if not exact_nodes(r, "Parity A"):
         raise RuntimeError(f"capy list gate: Parity A not in list ui={texts(r)}")
     tap_any([], ["Parity A"], tag + "-article-a")
     time.sleep(2); r = dump(tag + "-article-a-open")
     print("ARTICLE A", texts(r), flush=True)
+    if find(r, substr="Welcome to Chrome"):
+        raise RuntimeError("capy article gate: opened Chrome not article")
     seq = [("left", "b"), ("left", "c"), ("right", "b-review"),
            ("left", "c-review"), ("left", "d")]
     for direction, name in seq:

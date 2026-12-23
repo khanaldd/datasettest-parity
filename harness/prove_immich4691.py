@@ -26,7 +26,7 @@ def client():
     c = Client(BASE); wait_health(c, "/api/server/ping", want=(200, 404))
     code, out = 0, {}
     for _try in range(24):  # signup retry: proxy 500s until server ready
-        c.json("POST", "/api/auth/admin-sign-up", {"email": EMAIL, "password": PASS, "name": "Parity"})
+        c.json("POST", "/api/auth/admin-sign-up", {"email": EMAIL, "password": PASS, "name": "Parity", "firstName": "Parity", "lastName": "User"})
         code, out = c.json("POST", "/api/auth/login", {"email": EMAIL, "password": PASS})
         if isinstance(out, dict) and out.get("accessToken"): break
         print("immich auth retry", _try, code, flush=True); time.sleep(5)

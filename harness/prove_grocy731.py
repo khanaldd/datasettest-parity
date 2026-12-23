@@ -102,18 +102,36 @@ def ensure_api_key():
     env_key = os.environ.get("GROCY_API_KEY", "")
     if env_key:
         return env_key
-    for body in (None, {"description": "parity"},
-                 {"user_id": 1, "description": "parity"}, {}):
-        if body is not None:
-            code, d = c.json("POST", "/api/objects/api_keys", body)
-            print("api_keys create try", code, str(d)[:200], flush=True)
-        rows = objects(c, "api_keys")
-        print("api_keys rows", len(rows),
-              [sorted(r.keys()) for r in rows[:2]], flush=True)
-        for r in rows:
-            key = r.get("api_key") or r.get("key") or ""
-            if key:
-                return key
+    # 51301707746: api_keys entity not exposed via REST. Use the
+    # web session (seed login already works): /api-keys pages.
+    def scrape_key(html):
+        for pat in (r'name="api_key"[^>]*value="([^"]+)"',
+                    r'value="([A-Za-z0-9+/=_-]{32,})"',
+                    r'>([A-Za-z0-9+/=_-]{40,})<'):
+            for m in re.finditer(pat, html or ""):
+                v = m.group(1)
+                if v.lower() not in ("parity",) and len(v) >= 32:
+                    return v
+        return ""
+    for path in ("/api-keys", "/api-keys/new", "/user/api-keys"):
+        code, html = c.req("GET", path)
+        print("api-keys page", path, code, len(html or ""), flush=True)
+        if code == 200:
+            k = scrape_key(html)
+            if k:
+                print("api key scraped from", path, flush=True); return k
+            m = re.search(r'name="_token"[^>]*value="([^"]+)"', html or "")
+            tok = {"_token": m.group(1)} if m else {}
+            for post in ("/api-keys/new", "/api-keys"):
+                code2, html2 = c.req("POST", post,
+                                     {"description": "parity", **tok},
+                                     form=True)
+                print("api-keys post", post, code2, len(html2 or ""),
+                      flush=True)
+                k = scrape_key(html2)
+                if k:
+                    print("api key created via", post, flush=True)
+                    return k
     return ""
 
 def setup_grocy(tag):
