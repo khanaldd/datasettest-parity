@@ -106,13 +106,33 @@ def do_task(tag, second=False):
                  "Older than a day"], tag + "-older")
     time.sleep(4); dump(tag + "-after-save")
     swipe("down", tag + "-refresh"); time.sleep(5); dump(tag + "-refreshed")
+def readyou_setup(tag, url, user, password):
+    """Welcome terms Agree (51304065653) -> account type -> generic setup."""
+    for step in range(6):
+        r = dump(tag + f"-welcome{step}"); print("WELCOME", texts(r), flush=True)
+        r = _common.dismiss_dialogs(r, tag)
+        if [n for n in nodes(r) if "EditText" in n.get("class", "")]:
+            break
+        acted = False
+        for lab in ["Agree", "Google Reader", "Fever API", "Google Reader API",
+                    "Reader API", "Add account", "Get started", "Next",
+                    "Continue", "Sign in", "Log in"]:
+            hit = [n for n in nodes(r) if (n.get("text") or "") == lab
+                   or (n.get("content-desc") or "") == lab]
+            if hit:
+                print("readyou onboarding via", lab, flush=True)
+                tap_node(hit[0]); time.sleep(2.5); acted = True; break
+        if not acted:
+            break
+    setup_server_login(tag, url, user=user, password=password)
+
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     if before != {"A": "read", "B": "unread", "C": "unread"}:
         raise RuntimeError(f"seed gate: want A read B/C unread, got {before}")
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL + "/api/greader.php"); time.sleep(5)
+    readyou_setup(tag, APP_URL + "/api/greader.php", USER, PASS); time.sleep(5)
     dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
