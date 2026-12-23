@@ -95,22 +95,30 @@ def do_task(tag, second=False):
     # FAB (955,2225) 51315410503 screenshot; collection chosen in editor
     adb("shell", "input", "tap", "955", "2225"); time.sleep(3)
     r = dump(tag + "-form"); print("JTX FORM", texts(r), flush=True)
-    # Collection row centre (51435893035: tapping Local text opened
-    # an empty dump and task saved to Local; DAVx5-before-jtx also
-    # meant parity1366 never appeared). Gate on COLL appearing.
-    for i in range(3):
-        r = dump(tag + f"-coll-probe{i}")
-        if COLL in " ".join((x[0] or "") for x in texts(r)):
-            break
-        adb("shell", "input", "tap", "532", "412"); time.sleep(2)
-        r = dump(tag + f"-coll-picker{i}")
-        print("JTX COLL PICKER", i, texts(r), flush=True)
-        if try_tap([], [COLL], tag + "-coll-pick"):
-            time.sleep(2); break
-    r = dump(tag + "-coll-picked")
-    print("JTX COLL PICKED", texts(r)[:8], flush=True)
-    if COLL not in " ".join((x[0] or "") for x in texts(r)):
-        raise RuntimeError(f"jtx1366 gate: collection {COLL} not selected ui={texts(r)}")
+    # Collection dropdown is a popup: uiautomator dump returns an
+    # empty hierarchy (51438950089) and closes it. Screencap-only
+    # probe, then coordinate-tap candidate items, verifying the
+    # form shows COLL after each try.
+    import subprocess as _sp
+    def shot(name):
+        with open(os.path.join(os.environ.get("EVIDENCE_DIR", "evidence"),
+                               name + ".png"), "wb") as f:
+            f.write(_sp.run(["adb", "exec-out", "screencap", "-p"],
+                            capture_output=True).stdout)
+    selected = False
+    for cand_y in (620, 760, 500, 900, 1040):
+        adb("shell", "input", "tap", "855", "412"); time.sleep(2)
+        shot(tag + f"-coll-dropdown-{cand_y}")
+        adb("shell", "input", "tap", "400", str(cand_y)); time.sleep(2)
+        r = dump(tag + f"-coll-after-{cand_y}")
+        t = " ".join((x[0] or "") for x in texts(r))
+        print("JTX COLL TRY", cand_y, texts(r)[:6], flush=True)
+        if COLL in t:
+            selected = True; break
+        if "Summary" not in t:  # tap landed elsewhere; back to form
+            back(); time.sleep(2); dump(tag + f"-coll-back-{cand_y}")
+    if not selected:
+        raise RuntimeError(f"jtx1366 gate: collection {COLL} not selected")
     set_field(["summary", "title"], ["Summary", "Title"], TITLE, tag + "-title")
     hide_kb(); dump(tag + "-title-typed")
     try:
@@ -154,6 +162,9 @@ def arm(apk, tag, second=False):
     # jtx first (1815 lesson): DAVx5 tasks sync needs provider present
     pkg = install_discover(apk, tag, PKG)
     setup_davx5(tag, APP_URL + "/remote.php/dav", collections=[COLL])
+    for perm in ("READ_CALENDAR", "WRITE_CALENDAR", "READ_CONTACTS",
+                 "WRITE_CONTACTS", "POST_NOTIFICATIONS", "GET_ACCOUNTS"):
+        adb("shell", "pm", "grant", pkg, f"android.permission.{perm}")
     launch(pkg, tag)
     time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
