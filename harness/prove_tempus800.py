@@ -82,7 +82,7 @@ def drag_track_above(moving, target, tag):
     x1, y1 = center(fm[0]); x2, y2 = center(ft[0])
     # Long-press then drag to just above target row (handle may be at right edge;
     # try row centre first, explore dump shows handles for locking).
-    adb("shell", "input", "swipe", str(x1), str(y1), str(x2), str(max(y2 - 40, 0)), "1200")
+    adb("shell", "input", "swipe", "900", str(y1), "900", str(max(y2 - 40, 0)), "1500")
     time.sleep(1.5); dump(tag + "-drag-after")
 
 def remove_track(title, tag):
@@ -96,6 +96,16 @@ def remove_track(title, tag):
                  and abs(center(n)[1] - ly) < 120]
         if icons:
             tap_node(icons[0]); time.sleep(1.2); dump(tag + "-removed"); return
+    rows = [n for n in nodes(r) if title.lower() in (n.get("text", "")).lower()]
+    if rows:
+        ly = center(rows[0])[1]
+        adb("shell", "input", "swipe", "800", str(ly), "200", str(ly), "600"); time.sleep(1.5)
+        r = dump(tag + "-swiped"); print("REMOVE SWIPED", texts(r), flush=True)
+        if not exact_nodes(r, title):
+            return
+        try_tap([], ["Remove", "Delete"], tag + "-swipe-remove"); time.sleep(1)
+        if not exact_nodes(dump(tag + "-swipe-check"), title):
+            return
     long_press_text(title, tag + "-longpress")
     tap_any([], ["Remove", "Delete", "Remove from playlist"], tag + "-remove-pick")
 
@@ -131,9 +141,10 @@ def do_task(tag, second=False):
         tap_any([], ["Edit", "Edit playlist", "Edit details"], tag + "-edit")
     time.sleep(2); r = dump(tag + "-editor"); print("EDITOR", texts(r), flush=True)
     set_field(["name", "title"], ["Name", "Playlist name", "Title"], NAMES[1], tag + "-rename")
+    hide_kb(); time.sleep(1)
     remove_track(TRACKS[3], tag + "-remove4")
     drag_track_above(TRACKS[2], TRACKS[1], tag + "-drag3")
-    dump(tag + "-before-save2")
+    hide_kb(); time.sleep(1); dump(tag + "-before-save2")
     tap_any(["save", "done"], ["Save", "Done", "OK"], tag + "-save")
     time.sleep(4); dump(tag + "-after-save")
 
