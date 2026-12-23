@@ -51,7 +51,7 @@ with sync_playwright() as p:
                 pg.locator(f"label:has-text('{NAME}')").last.click(timeout=5000)
             print("chose playlist in dialog", flush=True); pg.wait_for_timeout(1000)
             dump_dom(pg, "chooser-picked")
-            try_click(pg, ["button:text-is('Add')", "button:has-text('Add')"], "chooser-add")
+            try_click(pg, ["button:text-is('ADD')", "button:text-is('Add')", "[role='dialog'] button:has-text('ADD')"], "chooser-add")
             pg.wait_for_timeout(2000)
         try_click(pg, ["a:has-text('Playlists')", "text=Playlists"], "playlists")
         pg.wait_for_timeout(2000)
