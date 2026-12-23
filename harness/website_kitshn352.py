@@ -22,12 +22,41 @@ with sync_playwright() as p:
             pg.wait_for_timeout(2000); dump_dom(pg, "after-skip"); break
         pg.wait_for_timeout(1000)
     if MODE != "explore":
-        for n, lab in enumerate(WEB_LABELS):
-            dump_dom(pg, f"step{n}-before")
-            if lab in ("Save", "Confirm", "Add"): dump_dom(pg, "before-save")
-            try_click(pg, [f"text={lab}", f"button:has-text('{lab}')",
-                           f"[aria-label*='{lab}' i]"], f"step{n}")
-            pg.wait_for_timeout(2000); dump_dom(pg, f"step{n}-after")
-        dump_dom(pg, "after-save")
+        try_click(pg, ["text=Parity Stew"], "recipe")
+        pg.wait_for_timeout(2500); dump_dom(pg, "recipe-open")
+        # Check only non-ignored ingredients (flour/tomato/onion);
+        # salt/water ignore_shopping must stay unchecked on web.
+        out = pg.evaluate("""() => {
+          const rows=[...document.querySelectorAll('tr,li,div')];
+          const res=[];
+          for (const name of ['flour','tomato','onion']) {
+            const row=rows.find(e=>e.textContent.trim().endsWith(name) &&
+              e.querySelector('input[type=checkbox]'));
+            if (row) { const cb=row.querySelector('input[type=checkbox]');
+              if (!cb.checked) cb.click(); res.push(name+':'+cb.checked); }
+            else res.push(name+':norow');
+          }
+          return res; }""")
+        print("web ingredient checks", out, flush=True)
+        pg.wait_for_timeout(1500); dump_dom(pg, "checked")
+        # Shopping action is an icon button; dump html then click by
+        # aria/title/text, else buttons near ingredient list.
+        btns = pg.evaluate("""() => [...document.querySelectorAll('button,a')]
+          .map((e,i)=>({i,t:(e.textContent||'').trim().slice(0,60),
+            aria:e.getAttribute('aria-label')||'',title:e.title||'',
+            html:e.outerHTML.slice(0,220)}))""")
+        print("web buttons", btns, flush=True)
+        clicked = pg.evaluate("""() => {
+          const els=[...document.querySelectorAll('button,a')];
+          const el=els.find(e=>/shopping|cart/i.test(
+            (e.getAttribute('aria-label')||'')+' '+(e.title||'')+' '+
+            e.textContent+' '+e.outerHTML));
+          if (el) { el.click(); return el.outerHTML.slice(0,220); }
+          return null; }""")
+        print("web shopping clicked", clicked, flush=True)
+        pg.wait_for_timeout(2500); dump_dom(pg, "shopping-dialog")
+        try_click(pg, ["button:has-text('Add')", "text=Add",
+                       "button:has-text('Confirm')"], "confirm-add")
+        pg.wait_for_timeout(3000); dump_dom(pg, "after-save")
     b.close()
 after = get(); write_result(before, after)
