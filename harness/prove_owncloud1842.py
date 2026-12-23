@@ -112,8 +112,17 @@ def do_task(tag, second=False):
     tap_any([], ["Share", "Share link", "Public link"], tag + "-share")
     time.sleep(2); dump(tag + "-share-screen")
     if not try_tap([], ["Share link", "Public link", "Create link",
-                        "Create public link"], tag + "-create-link"):
+                        "Create public link", "Copy link"], tag + "-create-link"):
         dump(tag + "-link-probe")
+    time.sleep(2); r = dump(tag + "-after-copy-link"); print("AFTER COPY LINK", texts(r), flush=True)
+    if not any("Password" in ((n.get("text") or "")+(n.get("content-desc") or "")) for n in nodes(r)):
+        # link created; reopen file share to edit link password
+        back(); time.sleep(2)
+        try: long_press_text(FN, tag + "-longpress2")
+        except Exception: tap_any([], [FN], tag + "-file2")
+        time.sleep(2); dump(tag + "-menu2")
+        try_tap([], ["Share", "Share link", "Public link"], tag + "-share2")
+        time.sleep(2); dump(tag + "-share-screen2")
     time.sleep(2); dump(tag + "-link-screen")
     if not try_tap([], ["Password", "Password protection",
                         "Protect with password"], tag + "-password-toggle"):
