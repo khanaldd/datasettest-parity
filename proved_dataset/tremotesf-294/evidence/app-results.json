@@ -1,0 +1,150 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "parity-active_status": 4,
+      "parity-queued_status": 0
+    },
+    "after": {
+      "status": 3
+    },
+    "samples": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+    ],
+    "route": "list-long-press-start-now"
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "parity-active_status": 4,
+      "parity-queued_status": 0
+    },
+    "after": {
+      "status": 3
+    },
+    "samples": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+    ],
+    "route": "list-long-press-start-now"
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "parity-active_status": 4,
+      "parity-queued_status": 0
+    },
+    "after": {
+      "status": 3
+    },
+    "samples": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+    ],
+    "route": "list-long-press-start-now"
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "parity-active_status": 4,
+      "parity-queued_status": 0
+    },
+    "after": {
+      "status": 4
+    },
+    "samples": [
+      4,
+      4,
+      4
+    ],
+    "route": "list-long-press-start-now"
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "parity-active_status": 4,
+      "parity-queued_status": 0
+    },
+    "after": {
+      "status": 4
+    },
+    "samples": [
+      4,
+      4,
+      4
+    ],
+    "route": "list-long-press-start-now"
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "parity-active_status": 4,
+      "parity-queued_status": 0
+    },
+    "after": {
+      "status": 4
+    },
+    "samples": [
+      4,
+      4,
+      4
+    ],
+    "route": "list-long-press-start-now"
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "parity-active_status": 4,
+      "parity-queued_status": 0
+    },
+    "after": {
+      "status": 3
+    },
+    "samples": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+    ],
+    "route": "properties-start-now"
+  }
+]
