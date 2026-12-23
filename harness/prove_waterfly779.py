@@ -136,30 +136,36 @@ def do_task(tag, second=False):
     if amt is None: raise RuntimeError(f"waterfly amount field not found ui={texts(r)}")
     tap_node(amt); time.sleep(0.8); clear_field(); type_value("42.50"); hide_kb()
     r = dump(tag+"-amount-done"); print("WATERFLY AMOUNT", texts(r), flush=True)
-    for lab, val in [("Source Account","Parity Checking"),("Destination Account","Parity Store"),
-                     ("Category","Parity Food"),("Budget","Parity Monthly")]:
-        for attempt in range(4):
-            r = dump(tag+"-"+lab.lower().replace(" ","-")+"-probe")
-            if exact_nodes(r, lab) or exact_nodes(r, val):
-                break
-            adb("shell", "input", "swipe", "540", "1800", "540", "700", "400"); time.sleep(1.2)
+    # 51350393709: labels absent from semantics; EditTexts positional
+    # [title, amount, source, destination, category, tags, ...] and are
+    # autocomplete fields: tap, type value, tap suggestion if shown.
+    for idx, lab, val in [(2,"Source Account","Parity Checking"),
+                          (3,"Destination Account","Parity Store"),
+                          (4,"Category","Parity Food"),
+                          (5,"Tags","parity-779")]:
         try:
-            if not exact_nodes(r, val):
-                tap_any([], [lab], tag+"-"+lab.lower().replace(" ","-")); time.sleep(2)
-                r = dump(tag+"-"+lab.lower().replace(" ","-")+"-picker"); print("PICKER", lab, texts(r), flush=True)
-                tap_any([], [val], tag+"-pick-"+val.lower().replace(" ","-")); time.sleep(2)
+            r = dump(tag+"-"+lab.lower().replace(" ","-")+"-probe")
+            edits = [n for n in nodes(r) if "EditText" in n.get("class","")]
+            print("waterfly edits", lab, [(n.get("text"),n.get("bounds")) for n in edits], flush=True)
+            if idx >= len(edits):
+                adb("shell","input","swipe","540","1600","540","500","700"); time.sleep(1.2)
+                r = dump(tag+"-"+lab.lower().replace(" ","-")+"-probe2")
+                edits = [n for n in nodes(r) if "EditText" in n.get("class","")]
+            tap_node(edits[idx]); time.sleep(1); clear_field(); type_value(val); time.sleep(2)
+            r = dump(tag+"-"+lab.lower().replace(" ","-")+"-typed")
+            print("WATERFLY TYPED", lab, texts(r), flush=True)
+            cands = [n for n in exact_nodes(r, val) if "EditText" not in n.get("class","")]
+            if cands: tap_node(cands[-1]); time.sleep(1.5)
+            hide_kb(); time.sleep(0.8)
         except Exception as e: print("picker miss", lab, e, flush=True)
-    # tags + note further down
-    for attempt in range(4):
-        r = dump(tag+f"-tags-probe{attempt}")
-        if exact_nodes(r, "Tags"): break
-        adb("shell", "input", "swipe", "540", "1800", "540", "700", "400"); time.sleep(1.2)
+    # budget: scroll down, fill next autocomplete if a Parity Monthly
+    # suggestion appears; optional for save, do not overwrite title.
     try:
-        tap_any([], ["Tags"], tag+"-tags"); time.sleep(2); dump(tag+"-tags-picker")
-        tap_any([], ["parity-779"], tag+"-pick-tag"); time.sleep(1.5)
-    except Exception as e: print("tag miss", e, flush=True)
-    try: set_field(["notes","note"], ["Notes", "Note"], "oslo tz", tag+"-note"); hide_kb()
-    except Exception as e: print("note miss", e, flush=True)
+        adb("shell","input","swipe","540","1700","540","500","700"); time.sleep(1.2)
+        r = dump(tag+"-budget-probe"); print("WATERFLY BUDGET PROBE", texts(r), flush=True)
+        edits = [n for n in nodes(r) if "EditText" in n.get("class","")]
+        print("waterfly budget edits", [(n.get("text"),n.get("bounds")) for n in edits], flush=True)
+    except Exception as e: print("budget probe miss", e, flush=True)
     # scroll back to top so Save (top bar) is reachable / visible in dump
     for _ in range(3):
         adb("shell", "input", "swipe", "540", "700", "540", "1800", "400"); time.sleep(0.8)
