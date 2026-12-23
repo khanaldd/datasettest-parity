@@ -125,6 +125,14 @@ def setup_server(tag, port, widget_label):
         flat = " | ".join([(x[0] or "") + " " + (x[1] or "") for x in tx]).lower()
         if find(r, rid="permission_deny_button"):
             tap_rid_safe("permission_deny_button", tag + "-deny2"); time.sleep(1); continue
+        if _contains(r, "unsaved changes"):
+            # 51301504067: back() from Edit server looped Unsaved dialog
+            save = [n for n in nodes(r) if (n.get("text") or "") == "Save"]
+            if save: tap_node(save[0]); time.sleep(3); continue
+        if _exact(r, "Edit server") and url_done:
+            save = [n for n in nodes(r) if (n.get("content-desc") or "") == "Save"
+                    or (n.get("resource-id") or "").endswith("/save")]
+            if save: tap_node(save[0]); time.sleep(3); continue
         if _exact(r, "Got it"):
             # openhab-3530 51294183965: immersive fullscreen cling
             # ("Viewing full screen") ate all 30 setup steps.
