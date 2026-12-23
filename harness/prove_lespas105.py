@@ -29,10 +29,18 @@ def fixtures():
 def push_fixtures():
     for p in fixtures():
         adb("push", p, "/sdcard/Pictures/" + os.path.basename(p))
-    adb("shell", "am", "broadcast", "-a",
-        "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
-        "-d", "file:///sdcard/Pictures/")
-    time.sleep(2)
+    # 51454109353: Recent "No items" in fresh explore-fixed; scan
+    # each file individually and verify MediaStore indexing.
+    for p in fixtures():
+        adb("shell", "am", "broadcast", "-a",
+            "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
+            "-d", "file:///sdcard/Pictures/" + os.path.basename(p))
+    adb("shell", "cmd", "media_session", "list-sessions")
+    time.sleep(5)
+    q = adb("shell", "content", "query", "--uri",
+            "content://media/external/images/media",
+            "--projection", "_display_name")
+    print("mediastore query", q.stdout[:500], q.stderr[:200], flush=True)
 
 def seed():
     c = nc_client(PORT)
