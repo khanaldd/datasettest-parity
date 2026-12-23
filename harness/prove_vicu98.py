@@ -111,15 +111,16 @@ def do_task(tag, second=False):
     # Detail route for hand-typed date/time text (quick sheet has none)
     try_tap([], ["Show all details"], tag + "-show-details"); time.sleep(2)
     r = dump(tag + "-detail"); print("VICU98 DETAIL", texts(r), flush=True)
-    cands = [n for n in nodes(r) if "Tomorrow" in (n.get("text") or "")
-             and "CheckBox" not in n.get("class", "")]
-    if cands: tap_node(cands[-1]); time.sleep(2)
-    else: try_tap(["due","date","when"], ["Due date","Date","When","Due"], tag + "-due-open"); time.sleep(2)
+    adb("shell", "input", "tap", "540", "1090"); time.sleep(2)  # When row
     r = dump(tag + "-due-picker"); print("DUE PICKER", texts(r), flush=True)
-    if try_tap([], ["Pick a date…", "Pick a date"], tag + "-pick-date"):
-        time.sleep(2); r = dump(tag + "-calendar"); print("VICU98 CALENDAR", texts(r), flush=True)
+    for i in range(4):
+        if try_tap([], ["Pick a date…", "Pick a date"], tag + "-pick-date"):
+            break
+        swipe("up", tag + f"-detail-scroll{i}"); time.sleep(1.5)
+        r = dump(tag + f"-detail-scroll{i}-after"); print("DETAIL SCROLL", texts(r), flush=True)
+    time.sleep(2); r = dump(tag + "-calendar"); print("VICU98 CALENDAR", texts(r), flush=True)
     edits = [n for n in nodes(r) if "EditText" in n.get("class", "")
-             and TITLE not in (n.get("text") or "")]
+             and ("Tomorrow" in (n.get("text") or "") or "Dec" in (n.get("text") or ""))]
     print("vicu98 date edits", [(n.get("text"), n.get("bounds")) for n in edits], flush=True)
     if not edits:
         raise RuntimeError(f"vicu98 date/time text field not found ui={texts(r)}")
