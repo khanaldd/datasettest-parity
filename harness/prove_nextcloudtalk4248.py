@@ -103,10 +103,16 @@ def do_task(tag, second=False):
     time.sleep(2); dump(tag + "-remind-menu")
     tap_any([], ["Custom", "Personalized", "Pick a date", "Choose date"], tag + "-custom")
     time.sleep(2); dump(tag + "-date-picker")
-    if target.month != datetime.date.today().month:
-        try_tap(["next"], ["Next month", ">"], tag + "-next-month"); time.sleep(1.5)
-        dump(tag + "-date-picker-next")
-    tap_any([], [str(target.day)], tag + "-pick-day"); time.sleep(1.5)
+    r = dump(tag+"-date-ui"); print("DATE UI", texts(r), flush=True)
+    edits = [n for n in nodes(r) if "EditText" in n.get("class","")]
+    if edits:
+        tap_node(edits[0]); time.sleep(1); clear_field()
+        type_value(target.strftime("%m/%d/%Y")); time.sleep(1)
+        dump(tag+"-date-typed")
+    else:
+        if target.month != datetime.date.today().month:
+            try_tap(["next"], ["Next month", ">"], tag + "-next-month"); time.sleep(1.5)
+        tap_any([], [str(target.day)], tag + "-pick-day"); time.sleep(1.5)
     dump(tag + "-before-save-date")
     tap_any([], ["OK", "Done", "Set"], tag + "-date-ok"); time.sleep(2)
     dump(tag + "-time-picker")
@@ -114,19 +120,19 @@ def do_task(tag, second=False):
     r = dump(tag+"-time-ui"); print("TIME UI", texts(r), flush=True)
     if exact_nodes(r, "PM"):
         try_tap([], ["PM"], tag+"-pm"); time.sleep(1)
-    for rid, val in [("material_hour_tv", "4"), ("material_minute_tv", "48")]:
-        r = dump(tag+"-"+rid)
-        hits = find(r, rid=rid)
+    for desc in ["4 o'clock", "48 minutes"]:
+        r = dump(tag+"-clock")
+        hits = [n for n in nodes(r) if desc in (n.get("content-desc") or "")]
+        print("clock", desc, [(n.get("text"), n.get("bounds")) for n in hits], flush=True)
         if hits:
-            tap_node(hits[0]); time.sleep(1); clear_field(); type_value(val); time.sleep(1)
-            dump(tag+"-"+rid+"-typed")
+            tap_node(hits[0]); time.sleep(1.5); dump(tag+"-clock-tapped")
     r = dump(tag+"-time-filled"); print("TIME FILLED", texts(r), flush=True)
     dump(tag + "-before-save")
     tap_any([], ["OK", "Done", "Set", "Set reminder", "Confirm"], tag + "-confirm")
     time.sleep(3); dump(tag + "-after-save")
     # confirmation dialog may show wrong date (caveat in bug.md): record, do not retry
     r = dump(tag+"-confirm2-probe"); print("CONFIRM2 UI", texts(r), flush=True)
-    if not try_tap([], ["Set reminder", "Confirm"], tag + "-confirm2"):
+    if not try_tap([], ["Set reminder", "Set", "Confirm"], tag + "-confirm2"):
         # tap the timestamp row (first Remind me later row)
         hits = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("date_time_picker_timestamp")]
         if hits: tap_node(hits[0]); time.sleep(3)
