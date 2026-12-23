@@ -135,7 +135,7 @@ def setup_matrix(tag, app_url, room_name):
             _t.sleep(8); continue
         acted = False
         for lab in ["I already have an account", "Sign in", "Log in",
-                    "Login", "Change homeserver", "Use other homeserver",
+                    "Login", "Select a custom homeserver", "Other", "Change homeserver", "Use other homeserver",
                     "Other homeserver", "Custom homeserver", "Edit",
                     "Change", "Continue", "Next", "Get started",
                     "Skip", "Not now", "Use password", "Password"]:

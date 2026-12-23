@@ -28,8 +28,13 @@ def setup_immich(tag, app_url, email):
         if edits and (edits[0].get("text") or "") == app_url:
             break
         if edits:
-            set_field(["server", "url"], ["Server URL", "Server", "URL"],
-                      app_url, tag + "-immich-server-field")
+            try:
+                set_field(["server", "url"], ["Server URL", "Server", "URL"],
+                          app_url, tag + "-immich-server-field")
+            except Exception as e:
+                print("immich server set_field miss", e, flush=True)
+                tap_node(edits[0]); time.sleep(1)
+                clear_field(); type_value(app_url)
             break
         # no field yet: tap centre of screen / Next area to reveal
         if exact_nodes(r, "Next"):
