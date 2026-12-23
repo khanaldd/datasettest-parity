@@ -494,11 +494,15 @@ def setup_server_login(tag, app_url, user=None, password=None, extra_fields=()):
         return any(k in (n.get("resource-id") or "").lower()
                    for n in nodes(rr)
                    for k in ("username", "password", "email"))
+    sso_connected = False
     if filled.get("server"):
         for step in range(10):
             r = dump(f"{tag}-creds-probe{step}")
             r = dismiss_dialogs(r, tag)
             print("CREDS PROBE", step, texts(r), flush=True)
+            if _exact_nodes(r, "Account connected"):
+                print("setup: SSO already connected", flush=True)
+                sso_connected = True; break
             if _creds_present(r):
                 break
             if not texts(r):
@@ -528,8 +532,8 @@ def setup_server_login(tag, app_url, user=None, password=None, extra_fields=()):
                 print("setup: no advance button, credential fields absent",
                       flush=True)
                 break
-    for rids,labels,val,name in [(["username","user","email","login"],["Username","User name","Email","User","Login"],user,"user"),
-                                 (["password"],["Password"],password,"pass")]:
+    for rids,labels,val,name in ([] if sso_connected else [(["username","user","email","login"],["Username","User name","Email","User","Login"],user,"user"),
+                                 (["password"],["Password"],password,"pass")]):
         # Never type credentials into a lone server field: if the
         # advance loop left a single EditText holding the URL and no
         # credential label, set_field's label fallback would splice.
@@ -549,13 +553,14 @@ def setup_server_login(tag, app_url, user=None, password=None, extra_fields=()):
         r = dump(tag + "-no-route")
         raise RuntimeError(f"setup gate: no server/user/pass field found "
                            f"(no route to account form) ui={texts(r)}")
-    if filled.get("server") and not filled.get("user") \
+    if filled.get("server") and not filled.get("user") and not sso_connected \
             and not any(k not in ("server",) for k in filled):
         r = dump(tag + "-no-creds")
         raise RuntimeError(f"setup gate: server filled but credential "
                            f"fields never appeared ui={texts(r)}")
     hide_kb(); dump(tag+"-setup-filled")
-    tap_any(["login","connect","save","done","next"],["Log in","Login","Sign in","Connect","Save","Done","Next","Continue"],tag+"-submit")
+    if not sso_connected:
+        tap_any(["login","connect","save","done","next"],["Log in","Login","Sign in","Connect","Save","Done","Next","Continue"],tag+"-submit")
     time.sleep(6); r=dump(tag+"-after-setup"); print("AFTER SETUP",texts(r),flush=True)
     r=dismiss_dialogs(r,tag); print("AFTER SETUP2",texts(r),flush=True)
     # SSO grant chain may stack (Grant access -> Allow -> Continue).
