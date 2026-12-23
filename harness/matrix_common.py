@@ -39,22 +39,29 @@ def _auth(c, user):
 def user_client(port, user=USER):
     c = mx(port); _auth(c, user); return c
 
+def _mx(c, method, path, body=None):
+    """v3 with r0 fallback (synapse v1.21 element-1506: v3 404)."""
+    code, out = c.json(method, path, body)
+    if code == 404 and "/v3/" in path:
+        code, out = c.json(method, path.replace("/v3/", "/r0/"), body)
+    return code, out
+
 def set_displayname(c, server, name=BOT):
     uid = urllib.parse.quote(f"@{BOT}:{server}", safe="")
-    print("displayname", c.json("PUT", f"/_matrix/client/v3/profile/{uid}/displayname",
+    print("displayname", _mx(c, "PUT", f"/_matrix/client/v3/profile/{uid}/displayname",
                                 {"displayname": name})[0], flush=True)
 
 def fresh_room(port, server, name):
     """Unencrypted room, USER+bot joined. Returns (user_client, room_id)."""
     cu, cb = user_client(port, USER), user_client(port, BOT)
     set_displayname(cb, server)
-    code, out = cu.json("POST", "/_matrix/client/v3/createRoom",
+    code, out = _mx(cu, "POST", "/_matrix/client/v3/createRoom",
                         {"name": name, "preset": "private_chat",
                          "invite": [f"@{BOT}:{server}"]})
     print("createRoom", code, out, flush=True)
     room = out["room_id"]
     rid = urllib.parse.quote(room, safe="")
-    print("bot join", cb.json("POST", f"/_matrix/client/v3/rooms/{rid}/join", {})[0],
+    print("bot join", _mx(cb, "POST", f"/_matrix/client/v3/rooms/{rid}/join", {})[0],
           flush=True)
     return cu, cb, room
 
@@ -62,14 +69,14 @@ def send(c, room, body, extra=None, txn=None):
     content = {"msgtype": "m.text", "body": body}; content.update(extra or {})
     rid = urllib.parse.quote(room, safe="")
     txn = txn or f"parity{int(time.time()*1000)}"
-    code, out = c.json("PUT",
+    code, out = _mx(c, "PUT",
         f"/_matrix/client/v3/rooms/{rid}/send/m.room.message/{txn}", content)
     print("send", code, out, flush=True)
     return out.get("event_id") if isinstance(out, dict) else None
 
 def messages(c, room, limit=30):
     rid = urllib.parse.quote(room, safe="")
-    code, out = c.json("GET",
+    code, out = _mx(c, "GET",
         f"/_matrix/client/v3/rooms/{rid}/messages?dir=b&limit={limit}")
     evs = out.get("chunk", []) if isinstance(out, dict) else []
     print("messages", code, [(e.get("event_id"), e.get("content")) for e in evs],

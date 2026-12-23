@@ -37,8 +37,13 @@ def companion(tag):
     dump(tag + "-mpv-installed")
 
 def play_stop(tag, seek_label):
-    tap_any([], [ITEM], tag + "-item"); time.sleep(3); dump(tag + "-item-open")
-    tap_any([], ["Play", "Resume"], tag + "-play"); time.sleep(6)
+    # 51307578431: WebView nodes bounds [0,0][0,0]; poster at
+    # (182,1470) on home. Coordinate tap, then Play/Resume.
+    adb("shell", "input", "tap", "182", "1470"); time.sleep(3)
+    r = dump(tag + "-item-open"); print("ITEM OPEN", texts(r), flush=True)
+    if not try_tap([], ["Play", "Resume"], tag + "-play"):
+        adb("shell", "input", "tap", "262", "1620")
+    time.sleep(6)
     dump(tag + "-playing")  # external MPV foreground (explore-lock controls)
     # seek via MPV UI to target, play briefly, back/stop
     try_tap([], [seek_label], tag + "-seek")
