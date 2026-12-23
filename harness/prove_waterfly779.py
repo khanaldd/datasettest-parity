@@ -155,18 +155,19 @@ def do_task(tag, second=False):
             type_value(val.split()[0]); time.sleep(2.5)  # prefix triggers suggestions
             r = dump(tag+"-"+lab.lower().replace(" ","-")+"-suggest")
             print("WATERFLY SUGGEST", lab, texts(r), flush=True)
-            scands = [n for n in exact_nodes(r, val) if "EditText" not in n.get("class","")]
+            def _desc_cands(rr):
+                return [n for n in nodes(rr) if (n.get("content-desc") or "").strip() == val
+                        or ((n.get("text") or "").strip() == val and "EditText" not in n.get("class", ""))]
+            scands = _desc_cands(r)
+            if not scands:
+                x, y = center(edits[idx]); adb("shell","input","tap",str(x),str(y+170)); time.sleep(1.5)
+                r = dump(tag+"-"+lab.lower().replace(" ","-")+"-suggest2")
+                print("WATERFLY SUGGEST2", lab, texts(r), flush=True)
+                scands = _desc_cands(r)
             if scands:
                 tap_node(scands[-1]); time.sleep(1.5)
             else:
-                # suggestion dropdown may be semantics-less: tap just
-                # below the field where the dropdown row renders.
-                x, y = center(edits[idx]); adb("shell","input","tap",str(x),str(y+170)); time.sleep(1.5)
-                r = dump(tag+"-"+lab.lower().replace(" ","-")+"-suggest-tapped")
-                print("WATERFLY SUGGEST TAPPED", lab, texts(r), flush=True)
-                vals = [(n.get("text") or "") for n in nodes(r) if "EditText" in n.get("class","")]
-                if val not in vals:
-                    tap_node(edits[idx]); time.sleep(0.8); clear_field(); type_value(val); time.sleep(1)
+                tap_node(edits[idx]); time.sleep(0.8); clear_field(); type_value(val); time.sleep(1)
             time.sleep(1)
             r = dump(tag+"-"+lab.lower().replace(" ","-")+"-typed")
             print("WATERFLY TYPED", lab, texts(r), flush=True)
