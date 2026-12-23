@@ -1,0 +1,35 @@
+Title: Copying previous set with no RiR saves RiR=0 instead of null
+Link: https://github.com/wger-project/flutter/issues/990
+Opened: 2025-11-17
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+### Priority/Impact
+
+Low (minor inconvenience)
+
+### Description
+
+When logging sets during a workout, the app shows a list of previous log entries, as seen in this screenshot:
+
+![Image](https://github.com/user-attachments/assets/8adb8f62-0386-4e69-9337-93f88d717c48)
+
+The app shows `(0 RiR)` next to each entry, indicating RiR is not being used. (For the avoidance of doubt, when RiR is set to zero, the display is `(0.0 RiR)`).
+
+
+If I tap one of the "copy" buttons next to a previous set, the values from that previous set are copied into the form at the bottom of the screen for me to easily duplicate a record.
+
+The problem is that the "0 RiR" isn't interpreted as "RiR not used", but rather "no reps in reserve", leading to a different RiR being set. This adds confusion at a later date as to whether I'm not logging RiR intentionally, or if I actually meant no reps in reserve.
+
+My ask is two-fold:
+1) Improve how the data is shown on a set when RiR isn't used
+2) Copy the RiR value into a new set correctly both when RiR isn't used, and when RiR is zero.
+
+### Server version
+
+2.4.0a2+git8ebd67e
+
+### Mobile app version
+
+1.9.1
+----------------------------------------------------------------

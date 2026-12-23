@@ -1,0 +1,12 @@
+{
+  "endpoint": "GET /Users/{userId}/Items/{itemId} -> UserData.PlaybackPositionTicks",
+  "field": "PlaybackPositionTicks after resume-at-5:00 + play-to-6:00 + stop (external MPV)",
+  "wrong": "~660951ms (sum)",
+  "right": "~360000ms (6:00)",
+  "note": "NOT YET RUN; subtitle-bearing fixture HARD gate; MPV companion",
+  "case": "jellyfin-565",
+  "tier": "B",
+  "port": 12803,
+  "extra_ports": [],
+  "status": "READY-B ready-to-prove NOT PROVEN - batch8 local prep"
+}

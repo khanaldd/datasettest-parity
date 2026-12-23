@@ -1,0 +1,29 @@
+{
+  "case": "etar-1904",
+  "tier": "B",
+  "port": 12804,
+  "extra_ports": [],
+  "compose": "cases/etar-1904/docker/compose.yml",
+  "health": "http://127.0.0.1:12804/",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/ws.xsoh.etar_49.apk",
+    "size_bytes": 7694329,
+    "version": "1.0.49"
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/ws.xsoh.etar_50.apk",
+    "size_bytes": 7694329,
+    "version": "1.0.50"
+  },
+  "app_script": "harness/prove_etar1904.py",
+  "web_script": "harness/website_etar1904.py",
+  "wrong": {
+    "DTSTART": "chosen date minus 1 day 10:00"
+  },
+  "right": {
+    "DTSTART": "chosen date 10:00"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "Companion DAVx5 4.4.3.2-ose via COMPANION_APK. Pin emulator TZ America/New_York (TZ-disputed repro); NC Calendar 5.5.24 seed pin gate. Archive HEAD200 both per AT1; signer verify.",
+  "companion_apk_env": "COMPANION_APK"
+}

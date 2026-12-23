@@ -1,0 +1,1 @@
+Seed (not run): start pinned stack, create 1 collective/user via web UI, create upload Source, configure app target URL http://10.0.2.2:12701/api/v1/open/upload/item/<source-id> (id value never stored in files), seeded PDF distinctive filename in emulator Download, same file website upload. Disposable secrets via env only, never committed. Delete item between arms, wait joex.

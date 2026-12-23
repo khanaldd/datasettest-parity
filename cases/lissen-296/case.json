@@ -1,0 +1,27 @@
+{
+  "case": "lissen-296",
+  "tier": "B",
+  "port": 12704,
+  "compose": "cases/lissen-296/docker/compose.yml",
+  "health": "http://127.0.0.1:12704/",
+  "buggy_apk": {
+    "url": "https://github.com/GrakovNe/lissen-android/releases/download/1.12.10-release/lissen-1.12.10-release.apk",
+    "size_bytes": 15281669,
+    "version": "1.12.10"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/GrakovNe/lissen-android/releases/download/1.12.11-release/lissen-1.12.11-release.apk",
+    "size_bytes": 15281865,
+    "version": "1.12.11"
+  },
+  "app_script": "harness/prove_lissen296.py",
+  "web_script": "harness/website_lissen296.py",
+  "wrong": {
+    "latest_episode_isFinished": false
+  },
+  "right": {
+    "latest_episode_isFinished": true
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "INDEX READY-B (pack header HOLD-A recount gate \u2014 flag); ABS seed podcast >=4 short episodes, episode menu labels/order, server compat 2.37.1 vs reported 2.30.0."
+}

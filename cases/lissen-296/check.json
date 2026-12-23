@@ -1,0 +1,11 @@
+{
+  "endpoint": "/api/me/progress/{episodeId} (Audiobookshelf)",
+  "method": "GET",
+  "field": "isFinished + currentTime",
+  "right": "latest episode isFinished=true after reopening podcast",
+  "wrong": "latest episode isFinished=false/currentTime reset on opening podcast",
+  "note": "HOLD recount; NOT YET RUN",
+  "port": 12704,
+  "port_loopback": 10232,
+  "status": "READY-B ready-to-prove NOT PROVEN - batch7 prep"
+}

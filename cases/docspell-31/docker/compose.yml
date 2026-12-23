@@ -1,0 +1,52 @@
+# batch7 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
+# Draft only - NOT run. Era official compose (eikek/docspell v0.34.0) with floating tags exact-pinned.
+# Disposable secrets via environment only; do not commit real values.
+services:
+  restserver:
+    image: docspell/restserver:v0.34.0@sha256:4b33c0d8520dc0b93f26c0d6f25763b08b3271e2a03fdf0089802092c8e819e5
+    restart: "no"
+    ports:
+      - "127.0.0.1:12701:7880"
+    environment:
+      - TZ=Europe/Berlin
+      - DOCSPELL_SERVER_INTERNAL__URL=http://restserver:7880
+      - DOCSPELL_SERVER_ADMIN__ENDPOINT_SECRET=${DOCSPELL_ADMIN_SECRET:?set disposable secret}
+      - DOCSPELL_SERVER_AUTH_SERVER__SECRET=${DOCSPELL_AUTH_SECRET:?set disposable secret}
+      - DOCSPELL_SERVER_BACKEND_JDBC_URL=jdbc:postgresql://db:5432/dbname
+      - DOCSPELL_SERVER_BACKEND_JDBC_USER=dbuser
+      - DOCSPELL_SERVER_BACKEND_JDBC_PASSWORD=${DOCSPELL_DB_PASSWORD:?set disposable secret}
+      - DOCSPELL_SERVER_BIND_ADDRESS=0.0.0.0
+      - DOCSPELL_SERVER_FULL__TEXT__SEARCH_ENABLED=true
+      - DOCSPELL_SERVER_FULL__TEXT__SEARCH_SOLR_URL=http://solr:8983/solr/docspell
+    depends_on: [db, solr]
+  joex:
+    image: docspell/joex:v0.34.0@sha256:ee6dd1edae07154e90c08db32340813b34cb00e988b7ca0824ce89a34e6eb4d7
+    restart: "no"
+    environment:
+      - TZ=Europe/Berlin
+      - DOCSPELL_JOEX_BASE__URL=http://joex:7878
+      - DOCSPELL_JOEX_BIND_ADDRESS=0.0.0.0
+      - DOCSPELL_JOEX_FULL__TEXT__SEARCH_ENABLED=true
+      - DOCSPELL_JOEX_FULL__TEXT__SEARCH_SOLR_URL=http://solr:8983/solr/docspell
+      - DOCSPELL_JOEX_JDBC_URL=jdbc:postgresql://db:5432/dbname
+      - DOCSPELL_JOEX_JDBC_USER=dbuser
+      - DOCSPELL_JOEX_JDBC_PASSWORD=${DOCSPELL_DB_PASSWORD:?set disposable secret}
+    depends_on: [db, solr]
+  db:
+    image: postgres:14.2@sha256:d6809f4833ca6caf11a4969a7f41420d3e5fcf26b8c9ca4253c34d5a5fa377cc
+    restart: "no"
+    environment:
+      - POSTGRES_USER=dbuser
+      - POSTGRES_PASSWORD=${DOCSPELL_DB_PASSWORD:?set disposable secret}
+      - POSTGRES_DB=dbname
+    volumes:
+      - docspell-postgres_data:/var/lib/postgresql/data/
+  solr:
+    image: solr:8.11.1@sha256:9da258c26ec3cd05bdfd790ee6567bd5db2a161a8a7fdf1694a6a3dce97cdd4e
+    restart: "no"
+    volumes:
+      - docspell-solr_data:/var/solr
+    command: solr-precreate docspell
+volumes:
+  docspell-postgres_data:
+  docspell-solr_data:

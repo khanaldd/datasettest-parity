@@ -1,0 +1,39 @@
+Title: In "Long Strip" reading mode the progress is not sent to the server if you scroll to a new volume
+Link: https://github.com/Mister-album/Koharia/issues/100
+Opened: 2026-09-25
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+### 发生了什么？ / What happened?
+
+Steps:
+1. Activate "Long Strip" mode
+2. start reading a chapter and move to the next one
+
+Expected:
+Starts tracking and sending the reading progress to the server
+
+Actual:
+Only the book you started with has the progress send to the server
+
+### 崩溃日志 / Crash logs
+
+_No response_
+
+### Koharia 版本 / Koharia version
+
+0.50.
+
+### 运行环境 / Environment
+
+Device: Galaxy Tab S6
+Android: 12
+Komga: 1.27.1
+
+### 补充信息 / Additional context
+
+_No response_
+
+### 快速确认 / Quick check
+
+- [x] 我已搜索现有 Issue，确认这个问题尚未被报告。 / I have searched existing issues and this problem is not already reported.

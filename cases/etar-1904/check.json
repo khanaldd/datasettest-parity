@@ -1,0 +1,11 @@
+{
+  "endpoint": "CalDAV GET /remote.php/dav/calendars/{user}/{calendar}/{event}.ics (or REPORT query)",
+  "field": "DTSTART",
+  "right": "chosen date 10:00 local",
+  "wrong": "chosen date minus 1 day 10:00 local",
+  "status": "READY-B ready-to-prove NOT PROVEN - batch8 local prep",
+  "case": "etar-1904",
+  "tier": "B",
+  "port": 12804,
+  "extra_ports": []
+}

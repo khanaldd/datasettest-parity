@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""squeezer-694 prove (LOCAL PREP ONLY, not run, NOT PROVEN). Tier B 6-9.
+Settings>Alarm Clock route ONLY: add 9:00 alarm. Buggy saves 540s,
+fixed/website 32400s. Alarms cleared via JSON-RPC before each arm."""
+import os, sys, time
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from api import Client, wait_health
+
+PORT, SLIM_PORT = 12805, 12806
+BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+
+def rpc(player, cmd):
+    c = Client(BASE); wait_health(c, "/", want=(200, 302, 401))
+    code, out = c.json("POST", "/jsonrpc.js",
+                       {"id": 1, "method": "slim.request", "params": [player, cmd]})
+    print("rpc", cmd, code, str(out)[:800], flush=True)
+    return out
+
+def player_id():
+    out = rpc("", ["players", "0", "10"])
+    players = (out or {}).get("result", {}).get("players_loop", [])
+    print("players", players, flush=True)
+    if not players:
+        raise RuntimeError("seed gate: no squeezelite player connected to LMS")
+    return players[0].get("playerid")
+
+def seed():
+    pid = player_id()
+    for a in get(pid)["alarms"]:
+        rpc(pid, ["alarm", "delete", f"id:{a.get('id')}"])
+    return get(pid)
+
+def get(pid=None):
+    pid = pid or player_id()
+    out = rpc(pid, ["alarms", "0", "10", "filter:all"])
+    alarms = (out or {}).get("result", {}).get("alarms_loop", [])
+    return {"playerid": pid, "alarms": alarms,
+            "times": [a.get("time") for a in alarms]}
+
+def do_task(tag, second=False):
+    tap_any([], ["Settings"], tag + "-settings"); time.sleep(2); dump(tag + "-settings-open")
+    tap_any([], ["Alarm Clock", "Alarm clock", "Alarms"], tag + "-alarm-clock")
+    time.sleep(2); dump(tag + "-alarms")
+    tap_any(["add", "new"], ["Add alarm", "New alarm", "Add", "+"], tag + "-add")
+    time.sleep(2); dump(tag + "-picker")
+    # 24h picker: set hour 9, minute 00 (explore-lock picker shape)
+    for lab, name in [("9", "hour9"), ("00", "min00")]:
+        try_tap([], [lab], tag + "-" + name); time.sleep(1)
+    dump(tag + "-before-save")
+    tap_any([], ["OK", "Save", "Done", "Set"], tag + "-ok")
+    time.sleep(3); dump(tag + "-after-save")
+
+def arm(apk, tag, second=False):
+    before = seed(); print(tag, "before", before, flush=True)
+    pkg = install_discover(apk, tag, "uk.org.ngo.squeezer")
+    launch(pkg, tag)
+    setup_server_login(tag, APP_URL); time.sleep(5); dump(tag + "-ready")
+    do_task(tag, second=second); time.sleep(3)
+    after = get(before["playerid"]); print(tag, "after", after, flush=True)
+    return {"tag": tag, "before": before, "after": after}
+
+if __name__ == "__main__":
+    run_main(arm)

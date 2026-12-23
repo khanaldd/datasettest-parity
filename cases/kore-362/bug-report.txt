@@ -1,0 +1,30 @@
+Title: Kore 2.2.0 plays back different songs than the ones selected
+Link: https://github.com/xbmc/Kore/issues/362
+Opened: 2017-02-23
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+Steps to reproduce:
+
+1. Launch Kore and connect to your media center
+
+2. Tap the hamburger menu and select Music
+
+3. Search for a track you’d like to hear, tap its menu button and select “Play”.
+
+Expected result:
+
+I would expect OSMC to play the song I selected.
+
+Actual result:
+
+On Kore 2.1.0, actual result = expected result. On Kore 2.2.0, the playlist will be filled with one or more random songs. I retried multiple times, selecting the same song each time, and got different playlists each time.
+
+After removing Kore 2.2.0, installing 2.1.0 and setting up the media center from scratch, everything was back to normal. Upgrading to 2.2.0 again brought the bug back—seems it’s really the Kore version.
+
+Software used: Kore 2.2.0, downloaded from F-Droid.
+
+Android 7.1 (LineageOS 14.1-20170123-NIGHTLY-bacon) on OnePlus One
+
+OSMC 17.1 on Raspberry Pi 3. (Originally I had an earlier version, which had the same error with Kore 2.2.0, then upgraded and the error remained.)
+----------------------------------------------------------------

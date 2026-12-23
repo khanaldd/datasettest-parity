@@ -1,0 +1,15 @@
+{
+  "endpoint": "/_matrix/client/r0/rooms/{roomId}/messages (Synapse) or /sync",
+  "method": "GET",
+  "field": "events[].content.body (m.room.message)",
+  "right": "paritybot: parity hello",
+  "wrong": "[paritybot](https://matrix.to/#/@paritybot:parity.local): parity hello (or quoted-paren form)",
+  "note": "markdown ON both app arms; unencrypted seeded room; NOT YET RUN",
+  "case": "element-1506",
+  "tier": "B",
+  "port": 12811,
+  "extra_ports": [
+    12812
+  ],
+  "status": "READY-B ready-to-prove NOT PROVEN - batch8 local prep"
+}

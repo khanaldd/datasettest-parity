@@ -1,0 +1,14 @@
+# batch7 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
+# Draft only — NOT run. Port 12706.
+services:
+  freshrss:
+    image: freshrss/freshrss:1.23.1
+    environment:
+      CRON_MIN: "0"
+    ports: ["127.0.0.1:12706:80"]
+    volumes: ["./data:/var/www/FreshRSS/data"]
+    restart: "no"
+  feed-fixture:
+    image: nginx:1.27.3-alpine
+    volumes: ["./feed:/usr/share/nginx/html:ro"]
+    restart: "no"

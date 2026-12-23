@@ -1,0 +1,10 @@
+# batch8 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
+# Draft only - NOT run.
+services:
+  kodi:
+    image: linuxserver/kodi-headless:Krypton@sha256:e399e52c8f8282e13b7a2f6a19988ceb0aa95bd6474334580e630fd4cfe9ff91
+    ports: ["127.0.0.1:12807:8080"]
+    environment: ["TZ=Etc/UTC", "PUID=1000", "PGID=1000"]
+    volumes: ["kodi-config:/config/.kodi"]
+    restart: "no"
+volumes: {kodi-config: {}}

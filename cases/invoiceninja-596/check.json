@@ -1,0 +1,9 @@
+{
+  "api": "http://127.0.0.1:12700/api/v1/expenses (recurring: /api/v1/recurring_expenses)",
+  "field": "invoice_currency_id",
+  "right_value": "USD currency id (non-empty)",
+  "wrong_value": "empty/null",
+  "status": "READY-B ready-to-prove NOT PROVEN - batch7 prep",
+  "port": 12700,
+  "port_loopback": 9616
+}

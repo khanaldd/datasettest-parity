@@ -1,0 +1,10 @@
+Download URL: https://f-droid.org/archive/im.vector.app_40100100.apk
+Release: https://github.com/element-hq/element-android/releases/tag/v1.0.10 (no GitHub assets; F-Droid archive)
+Package: im.vector.app
+Version name: 1.0.10 (versionCode 40100100)
+Size: 49877919 bytes (HEAD metadata)
+Signer: unknown - verify both same at download
+SHA-256: pending-download
+x86_64: universal APK - verify native libs at download
+Cleartext: NSC domain-config cleartextTrafficPermitted=true for 10.0.2.2 at v1.0.10 tag (source-verified)
+NOT downloaded (screening only).

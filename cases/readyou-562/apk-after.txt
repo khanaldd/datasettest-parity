@@ -1,0 +1,3 @@
+Download URL: https://github.com/ReadYouApp/ReadYou/releases/download/0.9.12/ReadYou-0.9.12-6176a78.apk
+Version: 0.9.12 (first fixed, PR #582) Size: 5190893 bytes (release metadata)
+Cleartext: usesCleartextTraffic=true at tag 0.9.12. ABI/signer/SHA: verify x86_64 at approved download. NOT downloaded.

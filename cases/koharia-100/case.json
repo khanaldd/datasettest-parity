@@ -1,0 +1,27 @@
+{
+  "case": "koharia-100",
+  "tier": "B",
+  "port": 12703,
+  "compose": "cases/koharia-100/docker/compose.yml",
+  "health": "http://127.0.0.1:12703/",
+  "buggy_apk": {
+    "url": "https://github.com/Mister-album/Koharia/releases/download/v0.5.0/Koharia-v0.5.0-x86_64-release.apk",
+    "size_bytes": 34278312,
+    "version": "0.5.0"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/Mister-album/Koharia/releases/download/v0.6.0/Koharia-v0.6.0-x86_64-release.apk",
+    "size_bytes": 35011919,
+    "version": "0.6.0"
+  },
+  "app_script": "harness/prove_koharia100.py",
+  "web_script": "harness/website_koharia100.py",
+  "wrong": {
+    "book2_readProgress": "absent/page 0-1"
+  },
+  "right": {
+    "book2_readProgress_page": 4
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "INDEX tier B (pack says A candidate/16 actions \u2014 recount on device, do not upgrade without evidence); Komga claim, CBZ fixtures >=6pp x2 (MEDIA_DIR), long-strip scroll distances explore-lock."
+}

@@ -1,0 +1,66 @@
+Title: "<" in replies don't get quoted
+Link: https://github.com/element-hq/element-android/issues/1757
+Opened: 2020-07-20 by freshprince
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+When you reply to a message and use "<" in the body it doesn't get quoted to "&amp;lt;" in the formatted message. here's an example:
+
+```
+{
+  "type": "m.room.message",
+  "sender": "@[SCRUBBED]",
+  "content": {
+    "msgtype": "m.text",
+    "body": "> <@[SCRUBBED]> testo pesto <3 blabla\n\nblubb blibli <3 testo",
+    "format": "org.matrix.custom.html",
+    "formatted_body": "<mx-reply><blockquote><a href=\"https://matrix.to/#/![SCRUBBED]\">In reply to</a> <a href=\"https://matrix.to/#/@[SCRUBBED]\">@[SCRUBBED]</a><br />testo pesto <3 blabla</blockquote></mx-reply>blubb blibli <3 testo",
+    "m.relates_to": {
+      "m.in_reply_to": {
+        "event_id": "$[SCRUBBED]"
+      }
+    }
+  },
+  "event_id": "$[SCRUBBED]",
+  "origin_server_ts": 1595248338901,
+  "unsigned": {
+    "age": 198
+  },
+  "room_id": "![SCRUBBED]"
+}
+```
+
+this results in a message that gets cut off at the "<" on riot-web.
+
+for comparison: replying to that message in riot-web results in
+
+```
+{
+  "type": "m.room.message",
+  "sender": "@[SCRUBBED]",
+  "content": {
+    "msgtype": "m.text",
+    "body": "> <@[SCRUBBED]> blubb blibli <3 testo\n\nanother test <3 afterwards",
+    "format": "org.matrix.custom.html",
+    "formatted_body": "<mx-reply><blockquote><a href=\"https://matrix.to/#/![SCRUBBED]\">In reply to</a> <a href=\"https://matrix.to/#/@[SCRUBBED]\">@[SCRUBBED]</a><br>blubb blibli <3 testo</blockquote></mx-reply>another test &lt;3 afterwards",
+    "m.relates_to": {
+      "m.in_reply_to": {
+        "event_id": "$[SCRUBBED]"
+      }
+    }
+  },
+  "event_id": "$[SCRUBBED]",
+  "origin_server_ts": 1595248365167,
+  "unsigned": {
+    "age": 195,
+    "transaction_id": "m1595248364994.49"
+  },
+  "room_id": "![SCRUBBED]"
+}
+```
+
+this might also be a bug in riot-web since it renders fine in the app.
+----------------------------------------------------------------
+Comment by freshprince 2022-05-25T11:16:31Z:
+This seems to be fixed in 1.4.14 or some version before.
+----------------------------------------------------------------

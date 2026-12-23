@@ -1,0 +1,30 @@
+{
+  "case": "kore-362",
+  "tier": "B",
+  "port": 12807,
+  "extra_ports": [],
+  "compose": "cases/kore-362/docker/compose.yml",
+  "health": "http://127.0.0.1:12807/",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/org.xbmc.kore_15.apk",
+    "size_bytes": null,
+    "version": "2.2.0"
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/org.xbmc.kore_16.apk",
+    "size_bytes": null,
+    "version": "2.3.0"
+  },
+  "app_script": "harness/prove_kore362.py",
+  "web_script": "harness/website_kore362.py",
+  "wrong": {
+    "playlist": "random/other songs != [Parity Song E]"
+  },
+  "right": {
+    "playlist": [
+      "Parity Song E"
+    ]
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "Seed >=5 tagged songs; buggy exactly [selected] ever = demote HOLD-B."
+}

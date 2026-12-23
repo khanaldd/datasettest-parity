@@ -1,0 +1,9 @@
+Source: F-Droid archive (official) https://f-droid.org/archive/ package uk.org.ngo.squeezer
+Version: 2.2.5 versionCode 100 (tag 2.2.5, first stable containing fix 4e177b2a; fdroiddata build 2.2.5/100/commit 2.2.5)
+APK file: uk.org.ngo.squeezer_100.apk (archive naming; size/SHA-256/signer capture at download-OK, NOT downloaded)
+x86_64: universal expected, no native libs/abiFilters at tag; verify at prove
+Cleartext: usesCleartextTraffic=true exact tag 2.2.5 (clone-verified)
+Size: UNKNOWN
+Signer: UNKNOWN - verify both APKs same signer at download
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).

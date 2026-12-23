@@ -1,0 +1,25 @@
+Fixed arm (first fixed usable/stable): Element Android v1.3.14
+Release: https://github.com/element-hq/element-android/releases/tag/v1.3.14
+Published: 2022-01-12T12:08:15Z, not prerelease (GitHub releases API, observed 2026-12-23)
+First fixed code release is v1.3.13 (2022-01-11, "Fix message replies/quotes to
+respect newlines. (#4540)"); v1.3.14 is its corrective release (encrypted-room
+sending + incremental sync broken in 1.3.13, #4924) with identical reply code.
+Fix: PR #4541, merge commit 32f2e7d508266ab3ed5a313aec4bf1f7b630ac32.
+Official APK (project GitHub release, gplay flavour, x86_64 split, signed):
+  File: vector-gplay-x86_64-release-signed.apk
+  Size: 53,168,728 bytes
+  URL: https://github.com/element-hq/element-android/releases/download/v1.3.14/vector-gplay-x86_64-release-signed.apk
+versionCode: UNKNOWN (not listed; pattern-inferred 40103140, verify at download)
+SHA-256: UNKNOWN (release API digest null; compute at download)
+Signer: UNKNOWN (verify same signer as buggy arm at download)
+x86_64: yes, dedicated x86_64 split APK (verify native libs at download)
+VERIFY AT DOWNLOAD: v1.3.13 and v1.3.14 asset sizes are byte-identical across
+  arches in the API listing; confirm internal versionName/versionCode is really
+  1.3.14. Fallback: F-Droid archive universal im.vector.app (existence NOT
+  verified in AM1) or v1.3.13 asset with incremental-sync caveat.
+Cleartext: vector/src/main/res/xml/network_security_config.xml at tag v1.3.14 has
+  domain-config cleartextTrafficPermitted="true" incl. 10.0.2.2 (raw-verified 2026-12-23):
+  https://raw.githubusercontent.com/element-hq/element-android/v1.3.14/vector/src/main/res/xml/network_security_config.xml
+Fix presence: markdownParser.parse(replyText, force = true, advanced = autoMarkdown)
+  in LocalEchoEventFactory (raw-verified at v1.3.14; also v1.3.13/v1.3.18/v1.4.0/v1.4.14).
+NOT downloaded (screening only). Download only after Samarg OK on APK list.

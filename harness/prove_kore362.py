@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""kore-362 prove (LOCAL PREP ONLY, not run, NOT PROVEN). Tier B 6.
+Play Parity Song E from search: buggy playlist = random/other songs,
+fixed/website = exactly [Song E]. Playlist cleared before each arm."""
+import os, sys, time, base64
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from api import Client, wait_health
+
+PORT = 12807
+BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+SONG = "Parity Song E"
+
+def rpc(method, params=None):
+    c = Client(BASE); wait_health(c, "/", want=(200, 401))
+    c.headers["Authorization"] = "Basic " + base64.b64encode(
+        f"{USER}:{PASS}".encode()).decode()
+    code, out = c.json("POST", "/jsonrpc",
+                       {"jsonrpc": "2.0", "id": 1, "method": method,
+                        "params": params or {}})
+    print("rpc", method, code, str(out)[:900], flush=True)
+    return out
+
+def seed():
+    songs = rpc("AudioLibrary.GetSongs",
+                {"properties": ["title"], "sort": {"method": "title"}})
+    lst = (songs or {}).get("result", {}).get("songs", [])
+    print("seeded songs", lst, flush=True)
+    if len(lst) < 5:
+        raise RuntimeError("seed gate: >=5 tagged Parity songs + library scan")
+    rpc("Playlist.Clear", {"playlistid": 0})
+    return get()
+
+def get():
+    out = rpc("Playlist.GetItems",
+              {"playlistid": 0, "properties": ["title"]})
+    items = (out or {}).get("result", {}).get("items", [])
+    return {"items": items, "labels": [i.get("label") or i.get("title")
+                                       for i in items]}
+
+def do_task(tag, second=False):
+    try_tap([], ["Music"], tag + "-music"); time.sleep(2); dump(tag + "-music-open")
+    tap_any(["search"], ["Search"], tag + "-search"); time.sleep(1)
+    set_field(["search", "query"], ["Search"], SONG, tag + "-query")
+    time.sleep(3); dump(tag + "-results")
+    long_press_text(SONG, tag + "-song-lp")
+    dump(tag + "-before-save")
+    tap_any([], ["Play"], tag + "-play")
+    time.sleep(4); dump(tag + "-after-save")
+
+def arm(apk, tag, second=False):
+    before = seed(); print(tag, "before", before, flush=True)
+    pkg = install_discover(apk, tag, "org.xbmc.kore")
+    launch(pkg, tag)
+    setup_server_login(tag, APP_URL); time.sleep(5); dump(tag + "-ready")
+    do_task(tag, second=second); time.sleep(2)
+    after = get(); print(tag, "after", after, flush=True)
+    return {"tag": tag, "before": before, "after": after}
+
+if __name__ == "__main__":
+    run_main(arm)

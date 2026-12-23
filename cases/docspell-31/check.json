@@ -1,0 +1,14 @@
+{
+  "endpoint": "GET /api/v1/sec/item/search?q=<query> (authenticated, server v0.34.0 ItemRoutes)",
+  "field": "item/attachment name",
+  "right": {
+    "name": "<seeded filename>.pdf"
+  },
+  "wrong": {
+    "name": "<numeric document id>.pdf or primary:<...>"
+  },
+  "note": "delete/reset item between arms; wait joex; exact wrong string is prove readback; NOT YET RUN",
+  "port": 12701,
+  "port_loopback": 9621,
+  "status": "READY-B ready-to-prove NOT PROVEN - batch7 prep"
+}

@@ -1,0 +1,42 @@
+Title: Currency field for converting currencies in recurring expense is not connected to any database table and created expense has an empty currency field there
+Link: https://github.com/invoiceninja/admin-portal/issues/596
+Opened: 2023-09-03
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+## Setup
+- Version: v5.7.6
+- Environment: Docker
+
+## Checklist
+- Can you replicate the issue on our v5 demo site https://demo.invoiceninja.com or https://react.invoicing.co/demo?
+Yes
+
+- Have you searched existing issues?
+Yes
+
+- Have you reported this to Slack/forum before posting?
+No
+
+- Have you inspected the logs in storage/logs/laravel.log for any errors?
+Yes
+
+## Describe the bug
+When one creates a recurring expense and enables "Convert currency", then the currency field is not connected to a database table. If one deletes the content (defaults to "US Dollar") or starts typing, then no list pops up. Also, the created expense has an empty currency field in the "Convert currency" section.
+
+### Steps To Reproduce
+Create a recurring expense. Enable "Convert currency". Delete the value. The field is empty. Add back "US Dollar" and complete the data. Wait for invoiceninja creating an expense. Check the currency field in the "Convert currency" section. It is empty.
+
+### Expected Behavior
+a) The currency field should open a pop-up list with available currencies.
+b) The created  expense should have the selected currency set in the "Convert currency" section.
+
+## Additional context
+n/a
+
+### Screenshots
+n/a (please let me know if you need any)
+
+### Logs
+Nothing relevant in the log.
+----------------------------------------------------------------

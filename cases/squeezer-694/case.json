@@ -1,0 +1,30 @@
+{
+  "case": "squeezer-694",
+  "tier": "B",
+  "port": 12805,
+  "extra_ports": [
+    12806
+  ],
+  "compose": "cases/squeezer-694/docker/compose.yml",
+  "health": "http://127.0.0.1:12805/",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/uk.org.ngo.squeezer_97.apk",
+    "size_bytes": null,
+    "version": "2.2.4"
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/uk.org.ngo.squeezer_100.apk",
+    "size_bytes": null,
+    "version": "2.2.5"
+  },
+  "app_script": "harness/prove_squeezer694.py",
+  "web_script": "harness/website_squeezer694.py",
+  "wrong": {
+    "alarm_time_s": 540
+  },
+  "right": {
+    "alarm_time_s": 32400
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "Settings/Alarm Clock route ONLY (3-dot route already correct). Seeded squeezelite player gate."
+}

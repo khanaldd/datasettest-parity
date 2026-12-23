@@ -1,0 +1,27 @@
+{
+  "case": "docspell-31",
+  "tier": "B",
+  "port": 12701,
+  "compose": "cases/docspell-31/docker/compose.yml",
+  "health": "http://127.0.0.1:12701/",
+  "buggy_apk": {
+    "url": "https://github.com/docspell/android-client/releases/download/v0.4.0/docspell-share-0.4.0.apk",
+    "size_bytes": 3608230,
+    "version": "0.4.0"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/docspell/android-client/releases/download/v0.8.0/docspell-share-0.8.0.apk",
+    "size_bytes": 4270256,
+    "version": "0.8.0"
+  },
+  "app_script": "harness/prove_docspell31.py",
+  "web_script": "harness/website_docspell31.py",
+  "wrong": {
+    "item_name": "document-id-derived (numeric/primary:)"
+  },
+  "right": {
+    "item_name": "seeded filename.pdf"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "Share-intent route: seeded PDF in Download + upload Source id via env (never in files), joex wait, delete item between arms; app may have no login (target URL config explore-lock)."
+}

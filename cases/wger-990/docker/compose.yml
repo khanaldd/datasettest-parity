@@ -1,0 +1,31 @@
+# batch7 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
+# Screening only, NOT RUN. Same pin as merged wger-1084 (Docker Hub verified 2026-12-22).
+services:
+  web:
+    image: wger/server:2.4@sha256:fd2302524d6fd7c2ddd647d1aa90d6848b98fe1e712906d49feab5ec88f3aaa9
+    environment: ["SECRET_KEY=${WGER_SECRET_KEY:?set in env}"]
+    volumes: [static:/home/wger/static, media:/home/wger/media]
+    depends_on: [db, cache]
+  celery_worker:
+    image: wger/server:2.4@sha256:fd2302524d6fd7c2ddd647d1aa90d6848b98fe1e712906d49feab5ec88f3aaa9
+    command: /start-worker
+    environment: ["SECRET_KEY=${WGER_SECRET_KEY:?set in env}"]
+    depends_on: [db, cache, web]
+  celery_beat:
+    image: wger/server:2.4@sha256:fd2302524d6fd7c2ddd647d1aa90d6848b98fe1e712906d49feab5ec88f3aaa9
+    command: /start-beat
+    environment: ["SECRET_KEY=${WGER_SECRET_KEY:?set in env}"]
+    depends_on: [celery_worker]
+  nginx:
+    image: nginx:1.27-alpine
+    ports: ["127.0.0.1:12702:80"]
+    volumes: [static:/wger/static:ro, media:/wger/media:ro]
+    depends_on: [web]
+  db:
+    image: postgres:15.14-alpine
+    environment: ["POSTGRES_DB=wger", "POSTGRES_USER=wger", "POSTGRES_PASSWORD=${WGER_DB_PASSWORD:?set in env}"]
+    volumes: [postgres-data:/var/lib/postgresql/data]
+  cache:
+    image: redis:7.4-alpine
+    volumes: [redis-data:/data]
+volumes: {static: {}, media: {}, postgres-data: {}, redis-data: {}}

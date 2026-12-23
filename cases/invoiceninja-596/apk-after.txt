@@ -1,0 +1,7 @@
+URL: https://f-droid.org/archive/com.invoiceninja.app_125.apk
+Package: com.invoiceninja.app
+Version: 5.0.125 (versionCode 125)
+Size: 49000153 bytes (HEAD Content-Length, 2026-12-22)
+SHA-256: UNKNOWN - compute at download (needs Samarg OK)
+Signer: UNKNOWN - verify at download
+ABI: universal Flutter APK expected incl. x86_64 - verify at download
