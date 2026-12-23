@@ -21,8 +21,8 @@ with sync_playwright() as p:
                      ("input[name=password], input#password, input[type=password]", PASS)]:
         try: pg.fill(sel, val, timeout=5000)
         except Exception as e: print("login fill fail", sel, e)
-    print("login controls", pg.evaluate("() => [...document.querySelectorAll('button,input,a')].map(e=>({tag:e.tagName,type:e.type||'',id:e.id,name:e.name||'',text:(e.textContent||e.value||'').trim().slice(0,60),href:e.href||''}))"))
-    for sel in ["input[type=submit]", "button:has-text('Login')", "button:has-text('Sign in')", "button[type=submit]", "text=Login", "text=Sign in"]:
+    print("login controls", pg.evaluate("() => [...document.querySelectorAll('button,input,a')].map(e=>({tag:e.tagName,type:e.type||'',id:e.id,name:e.name||'',text:(e.textContent||e.value||'').trim().slice(0,60),href:e.href||'',cls:e.className||'',title:e.title||''}))"))
+    for sel in ["input[type=submit]", "button:has-text('Login')", "button:has-text('Sign in')", "button[type=submit]", "text=Log In", "a:has-text('Log In')", "text=Login", "text=Sign in"]:
         try: pg.click(sel, timeout=4000); break
         except Exception as e: print("login click fail", sel, e)
     pg.keyboard.press("Enter")
@@ -52,7 +52,7 @@ with sync_playwright() as p:
         }""", URL)
         print("filled", filled)
         pg.wait_for_timeout(1000); pg.screenshot(path=f"{EVID}/web-filled.png")
-        print("save controls", pg.evaluate("() => [...document.querySelectorAll('button,input,a')].map(e=>({tag:e.tagName,type:e.type||'',id:e.id,name:e.name||'',text:(e.textContent||e.value||'').trim().slice(0,60)}))"))
+        print("save controls", pg.evaluate("() => [...document.querySelectorAll('button,input,a')].map(e=>({tag:e.tagName,type:e.type||'',id:e.id,name:e.name||'',text:(e.textContent||e.value||'').trim().slice(0,60),href:e.href||'',cls:e.className||'',title:e.title||''}))"))
         for sel in ["input[type=submit]", "button:has-text('Save')", "button[type=submit]", "text=Save"]:
             try: pg.click(sel, timeout=4000); break
             except Exception as e: print("save click fail", sel, e)
