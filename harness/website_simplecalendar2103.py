@@ -492,7 +492,9 @@ def create_series(pg):
 def edit_occurrence(pg, nth, hhmm, scope_label, tag, want, full_editor=False):
     open_occurrence(pg, nth, tag, expect_min=nth + 1)
     # popover -> Edit (full/simple editor); may already be editor
-    if not inputs_info(pg, tag + "-popover-inputs"):
+    _pin = inputs_info(pg, tag + "-popover-inputs")
+    if not [e for e in _pin if "time" in (e.get("aria") or "").lower()
+            or e["type"] in ("time", "date")]:
         click_button(pg, ["Edit"], tag + "-edit")
         pg.wait_for_timeout(3000)
         editor_dump(pg, tag + "-editor")
