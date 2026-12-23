@@ -117,6 +117,8 @@ def do_task(tag, second=False):
     try: set_field(["note", "description"], ["Notes", "Note", "Description"],
                    "parity note 340", tag + "-note")
     except Exception as e: print("note miss", e, flush=True)
+    hide_kb(); swipe("up", tag + "-cal-scroll"); time.sleep(1.5)
+    dump(tag + "-cal-scroll-open")
     # calendar selector -> Parity340 if present
     if try_tap([], ["Local", "Calendar"], tag + "-calendar-open"):
         time.sleep(1.5); dump(tag + "-calendars")
