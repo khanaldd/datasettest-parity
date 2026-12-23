@@ -65,8 +65,17 @@ def add_track_via_chooser(title, tag):
         if icons:
             tap_node(icons[0]); done = True
     if not done:
-        long_press_text(title, tag + "-longpress")
-    time.sleep(1.2); dump(tag + "-track-menu")
+        # overflow icon may be unlabeled at row right edge
+        if rows:
+            ly = center(rows[0])[1]
+            adb("shell", "input", "tap", "1010", str(ly)); time.sleep(1.2)
+            r = dump(tag + "-row-overflow"); print("TEMPUS969 OVERFLOW", texts(r), flush=True)
+            if not exact_nodes(r, "Add to playlist"):
+                adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(1)
+                long_press_text(title, tag + "-longpress")
+        else:
+            long_press_text(title, tag + "-longpress")
+    time.sleep(1.2); r = dump(tag + "-track-menu"); print("TEMPUS969 MENU", texts(r), flush=True)
     tap_any([], ["Add to playlist", "Add to Playlist"], tag + "-add-to-playlist")
     time.sleep(1.5); dump(tag + "-chooser")
     tap_any([], [NAME], tag + "-choose")  # do not touch any public switch
@@ -86,13 +95,18 @@ def do_task(tag, second=False):
         time.sleep(1.5)
         set_field_by_rid("open_search_view_edit_text", "Parity Album", tag + "-query")
         time.sleep(2); dump(tag + "-results")
-        tap_any([], ["Parity Album"], tag + "-album")
-    time.sleep(2); dump(tag + "-album-tracks")
+        # tap suggestion row (rid), not the search EditText text match
+        r = dump(tag + "-results-rows")
+        rows = [n for n in nodes(r) if n.get("text") == "Parity Album"
+                and "search_suggestion" in (n.get("resource-id") or "")]
+        if rows: tap_node(rows[0])
+        else: tap_any([], ["Parity Album"], tag + "-album")
+    time.sleep(2); r = dump(tag + "-album-tracks"); print("TEMPUS969 ALBUM", texts(r), flush=True)
     add_track_via_chooser(TRACKS[1], tag + "-add2")
     add_track_via_chooser(TRACKS[2], tag + "-add3")
-    tap_any([], ["Playlists"], tag + "-playlists")
+    try_tap([], ["Playlists"], tag + "-playlists")
     time.sleep(2)
-    tap_any([], [NAME], tag + "-open-playlist")
+    try_tap([], [NAME], tag + "-open-playlist")
     time.sleep(2); dump(tag + "-final")
 
 def arm(apk, tag, second=False):
