@@ -6,7 +6,7 @@ Made-up accounts only; tokens in memory, never printed."""
 import os, sys, time, re, json
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
-from nc_common import nc_client, ensure_user, enable_app, dav, hrefs, companion_login, ensure_trusted_and_app
+from nc_common import nc_client, ensure_user, enable_app, dav, hrefs, companion_login, ensure_trusted_and_app, occ
 PORT, PKG = 12906, "it.niedermann.owncloud.notes"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 
@@ -16,6 +16,8 @@ def seed():
     if not enable_app(nc_client(PORT, "parityadmin"), "notes"):
         print("SEED GATE: install Notes server Notes 4.0.4 via occ, occ app:list verify, abort if different", flush=True)
     ensure_trusted_and_app(PORT, "notes")
+    print("occ suffix", occ(PORT, "config:app:set", "notes", "file_suffix", "--value", ".md"), flush=True)
+    print("occ suffix get", occ(PORT, "config:app:get", "notes", "file_suffix"), flush=True)
     cu = nc_client(PORT)
     code, notes = cu.json("GET", "/index.php/apps/notes/api/v1/notes")
     for n in notes if isinstance(notes, list) else []:
@@ -30,7 +32,9 @@ def get():
     code2, txt = dav(cu, "PROPFIND", f"/remote.php/dav/files/{USER}/Notes/", b"<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:getetag/></d:prop></d:propfind>", depth=1)
     print("notes", rows, "dav", code2, hrefs(txt), flush=True)
     cand = [r for r in rows if "Test" in str(r.get("title"))]
-    return {"title": cand[0]["title"] if cand else None}
+    files = [h.rstrip("/").split("/")[-1] for h in hrefs(txt) if "Test" in h]
+    import urllib.parse as _up
+    return {"title": _up.unquote(files[0]) if files else (cand[0]["title"] if cand else None)}
 def do_task(tag, second=False):
     try_tap([], [USER, "parity", "Account"], tag+"-account"); time.sleep(3); dump(tag+"-list")
     tap_any(["fab","new","create"], ["New note", "Create note", "+"], tag+"-new"); time.sleep(2); dump(tag+"-editor")
