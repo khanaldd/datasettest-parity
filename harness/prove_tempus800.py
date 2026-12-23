@@ -48,7 +48,12 @@ def setup_account(tag):
     username/password/server_text_view(Server URL)/local/low_security.
     Generic setup put URL in server_name, Server URL empty, Save never
     tapped. Fill by rid, check Low security, tap Save (button1)."""
-    r = dump(tag + "-setup0"); print("SETUP UI", texts(r), flush=True)
+    for i in range(4):
+        r = dump(tag + f"-setup0-{i}"); print("SETUP UI", texts(r), flush=True)
+        if exact_nodes(r, "Wait"):
+            try_tap([], ["Wait"], tag + "-anr-wait"); time.sleep(8); continue
+        break
+    r = dump(tag + "-setup0")
     r = dismiss_dialogs(r, tag)
     if not find(r, rid="server_text_view"):
         tap_any(["action_add"], ["Add", "Add server"], tag + "-add"); time.sleep(2)
