@@ -72,6 +72,8 @@ def do_task(tag, second=False):
             set_field(rids, labels, val, tag + "-" + name)
         except Exception as e:
             print(name, "miss", e, flush=True)
+    set_field(["title", "summary"], ["Title", "Event title"], TITLE,
+              tag + "-title2"); hide_kb()
     if try_tap([], ["Tag", "Tags", "Category", "Categories"], tag + "-tag-open"):
         time.sleep(2); dump(tag + "-tag-form")
         try:
