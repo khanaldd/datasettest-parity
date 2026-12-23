@@ -321,7 +321,7 @@ def set_repeat_mon_fri(pg, tag):
           const els=[...document.querySelectorAll(
             'label,button,[role=checkbox],[role=option],li,span,div')];
           const cands=els.filter(e=>e.children.length<=2 &&
-            e.textContent.trim()===day).map(e=>{
+            day.includes(e.textContent.trim())).map(e=>{
               const r=e.getBoundingClientRect();
               const box=e.querySelector('input[type=checkbox]') ||
                 (e.htmlFor && document.getElementById(e.htmlFor));
