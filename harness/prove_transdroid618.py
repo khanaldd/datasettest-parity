@@ -405,20 +405,24 @@ def do_task(tag, second=False):
         # Second route: in-app + add-by-URL paste (51352974433 file://
         # intent never left Transdroid, browser link route dead).
         print("route: in-app add by URL", flush=True)
-        # No FAB in this UI (51359771064): Add is under More options.
-        try:
-            tap_any(["More options"], tag + "-more-options")
-        except Exception as e:
-            print("more options miss", e, flush=True)
-            adb("shell", "input", "tap", "1027", "201")
-        time.sleep(2)
+        adb("shell", "input", "tap", "955", "2190"); time.sleep(2)
         r = show(tag + "-fab-menu"); print("FAB MENU", texts(r), flush=True)
+        picked = False
         for lab in ["Add torrent", "Add by URL", "Add URL", "Add torrent by URL",
                     "URL", "Magnet link", "Add"]:
             try:
-                tap_any([lab], tag + "-fab-" + lab.lower().replace(" ", "-")); break
+                tap_any([lab], tag + "-fab-" + lab.lower().replace(" ", "-")); picked = True; break
             except Exception as e:
                 print("fab label miss", lab, str(e)[:120], flush=True)
+        if not picked:
+            # mini-FABs stack above +; try each from bottom up, check field
+            for y in [2010, 1860, 1710]:
+                adb("shell", "input", "tap", "955", str(y)); time.sleep(2)
+                r = show(tag + f"-fab-mini{y}"); print("FAB MINI", y, texts(r), flush=True)
+                if [n for n in nodes(r) if "EditText" in n.get("class", "")]:
+                    picked = True; break
+                adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(1.5)
+                adb("shell", "input", "tap", "955", "2190"); time.sleep(2)
         time.sleep(2); r = show(tag + "-add-form"); print("ADD FORM", texts(r), flush=True)
         edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
         if edits:
