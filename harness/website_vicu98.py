@@ -39,22 +39,16 @@ with sync_playwright() as p:
         pg.wait_for_timeout(1500); dump_dom(pg, "due-picker")
         click_any(pg, ["text=Tomorrow"], "due-tomorrow")
         pg.wait_for_timeout(1000)
-        out = pg.evaluate("""() => {
-          const ins = [...document.querySelectorAll('input')]
-            .filter(i => i.offsetParent !== null);
-          const info = ins.map(i => ({type:i.type, value:i.value,
-            cls:i.className, ph:i.placeholder}));
-          const nums = ins.filter(i => /^\\d{1,2}$/.test(i.value || ''));
-          if (nums.length >= 2) {
-            const set = (el, v) => { el.focus(); el.value = v;
-              el.dispatchEvent(new Event('input',{bubbles:true}));
-              el.dispatchEvent(new Event('change',{bubbles:true})); };
-            set(nums[nums.length-2], '13');
-            set(nums[nums.length-1], '05');
-          }
-          return {info, nums: nums.map(i=>i.value)};
-        }""")
-        print("due time set", out, flush=True)
+        # 51455629909: JS value-set hour 13 rejected (saved 09:05);
+        # use real keyboard fill on the time-control inputs.
+        loc = pg.locator("input.time-control__value")
+        print("time inputs", loc.count(),
+              [loc.nth(i).input_value() for i in range(loc.count())], flush=True)
+        loc.nth(0).click(); loc.nth(0).fill("13")
+        loc.nth(1).click(); loc.nth(1).fill("05")
+        pg.keyboard.press("Tab")
+        print("time inputs after",
+              [loc.nth(i).input_value() for i in range(loc.count())], flush=True)
         pg.wait_for_timeout(800); dump_dom(pg, "before-save")
         click_any(pg, ["button:has-text('CONFIRM')", "text=CONFIRM"], "due-confirm")
         pg.wait_for_timeout(3500); dump_dom(pg, "after-save")
