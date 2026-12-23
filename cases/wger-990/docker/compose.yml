@@ -2,17 +2,17 @@
 # Screening only, NOT RUN. Same pin as merged wger-1084 (Docker Hub verified 2026-12-22).
 services:
   web:
-    image: wger/server:2.3
+    image: wger/server:2.4.0a2
     environment: ["SECRET_KEY=${WGER_SECRET_KEY:-parity-madeup-secret-key-1234567890}"]
     volumes: [static:/home/wger/static, media:/home/wger/media]
     depends_on: [db, cache]
   celery_worker:
-    image: wger/server:2.3
+    image: wger/server:2.4.0a2
     command: /start-worker
     environment: ["SECRET_KEY=${WGER_SECRET_KEY:-parity-madeup-secret-key-1234567890}"]
     depends_on: [db, cache, web]
   celery_beat:
-    image: wger/server:2.3
+    image: wger/server:2.4.0a2
     command: /start-beat
     environment: ["SECRET_KEY=${WGER_SECRET_KEY:-parity-madeup-secret-key-1234567890}"]
     depends_on: [celery_worker]
