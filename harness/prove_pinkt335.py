@@ -12,6 +12,21 @@ import os, sys, json, time, re, urllib.request, urllib.parse, http.cookiejar
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 
+# TeamD: ANR dialog ("X isn't responding", aerr_wait) ate qbit108 full
+# 51299026755 / opentasks829 51299088243. Patch common.dismiss_dialogs
+# (used by launch/tap_any/set_field/setup) to tap Wait first.
+import common as _common
+_orig_dismiss_dialogs = _common.dismiss_dialogs
+def _dismiss_anr(r, tag, rounds=5):
+    for _i in range(3):
+        hit = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("aerr_wait")]
+        if not hit:
+            break
+        print("dismissing ANR dialog via Wait at", tag, flush=True)
+        tap_node(hit[0]); time.sleep(3); r = dump(tag + "-anr-wait")
+    return _orig_dismiss_dialogs(r, tag, rounds=rounds)
+_common.dismiss_dialogs = _dismiss_anr
+
 PORT = 12130
 BASE = f"http://127.0.0.1:{PORT}"
 APP_URL = f"http://10.0.2.2:{PORT}"
