@@ -154,11 +154,32 @@ def do_task(tag, second=False):
     # move: menu on task detail/list
     try_tap([], ["Parity moved task 1815"], tag + "-reopen"); time.sleep(2)
     dump(tag + "-before-move")
-    if not try_tap([], ["Move", "Change collection", "Collection"], tag + "-move-open"):
-        tap_any(["more", "menu", "overflow"], ["More options"], tag + "-menu")
-        time.sleep(1.5); dump(tag + "-menu-open")
-        tap_any([], ["Move", "Change collection", "Collection"], tag + "-move-open2")
-    time.sleep(2); dump(tag + "-collections")
+    # 51435880698: "Collection" matched the row icon, no picker.
+    # Route A (main): More menu -> move item. Route B (second):
+    # tap collection row centre. Fall back to the other if needed.
+    def via_more():
+        if not try_tap([], ["More"], tag + "-menu"):
+            return False
+        time.sleep(1.5); r = dump(tag + "-menu-open")
+        print("JTX MENU", texts(r), flush=True)
+        return try_tap([], ["Move", "Change collection", "Move to",
+                            "Collection"], tag + "-move-open")
+    def via_row():
+        adb("shell", "input", "tap", "540", "390"); time.sleep(2)
+        r = dump(tag + "-row-open")
+        print("JTX ROW OPEN", texts(r)[:16], flush=True)
+        return DST in " ".join((x[0] or "") for x in texts(r))
+    routes = [via_row, via_more] if second else [via_more, via_row]
+    opened = False
+    for fn in routes:
+        if fn():
+            time.sleep(2); r = dump(tag + "-collections")
+            if DST in " ".join((x[0] or "") for x in texts(r)):
+                opened = True; break
+            print("move route opened but no DST in ui", texts(r)[:16], flush=True)
+    if not opened:
+        r = dump(tag + "-move-gate")
+        raise RuntimeError(f"jtx1815 gate: no move picker with {DST} ui={texts(r)}")
     dump(tag + "-before-save")
     tap_any([], [DST, "parity-dst"], tag + "-pick-dst")  # BUG STEP
     time.sleep(2); dump(tag + "-move-confirm-probe")

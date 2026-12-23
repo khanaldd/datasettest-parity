@@ -65,15 +65,23 @@ def get():
 
 def pick_date(tag, labels, day):
     tap_any([], labels, tag + "-open"); time.sleep(2)
-    dump(tag + "-picker")
-    # all-day / no-time toggle must stay ON (date-only); record state
-    r = dump(tag + "-picker-state")
+    r = dump(tag + "-picker")
     print("picker ui", texts(r), flush=True)
-    adb("shell", "input", "tap", "540", "1275"); time.sleep(2)
-    dump(tag + "-calendar")
-    try_tap([], [day], tag + "-day")
+    # 51435893035: unset date shows Select date / Not set / OK with no
+    # calendar grid; coord tap on Not set did not reveal days.
+    # Tap Date icon / Not set row until day numbers appear.
+    for i in range(4):
+        t = " ".join((x[0] or "") for x in texts(r))
+        if day in t.split():
+            break
+        if not try_tap([], ["Not set"], tag + f"-notset{i}"):
+            try_tap([], ["Date"], tag + f"-dateicon{i}")
+        time.sleep(2); r = dump(tag + f"-calendar{i}")
+        print("calendar ui", i, texts(r)[:20], flush=True)
+    if not try_tap([], [day], tag + "-day"):
+        raise RuntimeError(f"jtx1366 gate: day {day} not in picker ui={texts(r)}")
     dump(tag + "-before-save-date")
-    try_tap([], ["OK", "Done", "Set"], tag + "-ok"); time.sleep(1.5)
+    tap_any([], ["OK", "Done", "Set"], tag + "-ok"); time.sleep(1.5)
     dump(tag + "-after-save-date")
 
 def sync(tag):
@@ -87,13 +95,24 @@ def do_task(tag, second=False):
     # FAB (955,2225) 51315410503 screenshot; collection chosen in editor
     adb("shell", "input", "tap", "955", "2225"); time.sleep(3)
     r = dump(tag + "-form"); print("JTX FORM", texts(r), flush=True)
-    if try_tap([], ["Local"], tag + "-coll-field"):
-        time.sleep(2); r = dump(tag + "-coll-picker")
-        print("JTX COLL PICKER", texts(r), flush=True)
-        try_tap([], [COLL], tag + "-coll-pick"); time.sleep(2)
-        dump(tag + "-coll-picked")
-    adb("shell", "input", "tap", "540", "850"); time.sleep(1)
-    clear_field(); type_value(TITLE); hide_kb(); dump(tag + "-title-typed")
+    # Collection row centre (51435893035: tapping Local text opened
+    # an empty dump and task saved to Local; DAVx5-before-jtx also
+    # meant parity1366 never appeared). Gate on COLL appearing.
+    for i in range(3):
+        r = dump(tag + f"-coll-probe{i}")
+        if COLL in " ".join((x[0] or "") for x in texts(r)):
+            break
+        adb("shell", "input", "tap", "532", "412"); time.sleep(2)
+        r = dump(tag + f"-coll-picker{i}")
+        print("JTX COLL PICKER", i, texts(r), flush=True)
+        if try_tap([], [COLL], tag + "-coll-pick"):
+            time.sleep(2); break
+    r = dump(tag + "-coll-picked")
+    print("JTX COLL PICKED", texts(r)[:8], flush=True)
+    if COLL not in " ".join((x[0] or "") for x in texts(r)):
+        raise RuntimeError(f"jtx1366 gate: collection {COLL} not selected ui={texts(r)}")
+    set_field(["summary", "title"], ["Summary", "Title"], TITLE, tag + "-title")
+    hide_kb(); dump(tag + "-title-typed")
     try:
         set_field(["description"], ["Description"], "All-day task 1366",
                   tag + "-desc")
@@ -101,7 +120,8 @@ def do_task(tag, second=False):
         print("desc miss", e, flush=True)
     pick_date(tag + "-start", ["Start", "Start date"], "15")
     pick_date(tag + "-due", ["Due", "Due date"], "16")
-    if try_tap([], ["Priority"], tag + "-prio-open"):
+    swipe("up", tag + "-prio-scroll"); time.sleep(1)
+    if try_tap([], ["Priority", "No priority"], tag + "-prio-open"):
         time.sleep(1.5); dump(tag + "-prio-list")
         try_tap([], ["High", "1"], tag + "-prio-pick"); time.sleep(1)
     try:
@@ -118,7 +138,7 @@ def do_task(tag, second=False):
     tap_any([], [TITLE], tag + "-open"); time.sleep(2); dump(tag + "-open-state")
     tap_any(["edit"], ["Edit"], tag + "-edit"); time.sleep(2)
     dump(tag + "-edit-form")
-    pick_date(tag + "-due2", ["Due", "Due date"], "20")
+    pick_date(tag + "-due2", ["Due", "Due date"], "21" if second else "20")
     dump(tag + "-before-save")
     tap_any(["save", "done"], ["Save", "Done"], tag + "-save")  # BUG STEP
     time.sleep(4); dump(tag + "-after-save")
@@ -131,8 +151,10 @@ def do_task(tag, second=False):
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
+    # jtx first (1815 lesson): DAVx5 tasks sync needs provider present
+    pkg = install_discover(apk, tag, PKG)
     setup_davx5(tag, APP_URL + "/remote.php/dav", collections=[COLL])
-    pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
+    launch(pkg, tag)
     time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
