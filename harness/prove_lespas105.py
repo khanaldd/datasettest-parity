@@ -7,6 +7,7 @@ import os, sys, time, base64, urllib.parse
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from nc_common import nc_client, dav, hrefs
+from teamB_common import lespas_setup
 
 PORT, PKG = 12405, "site.leos.apps.lespas"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -62,7 +63,13 @@ def get():
             name = urllib.parse.unquote(h.rstrip("/").split("/")[-1])
             if name.lower().endswith((".jpg", ".jpeg", ".png")):
                 files.append(name)
-    return {"filenames": sorted(files)}
+    files = sorted(files)
+    print("lespas105 files", files, flush=True)
+    if files == NAMES:
+        return {"filenames": NAMES}
+    if len(files) >= 5 and all(f[0].isdigit() for f in files):
+        return {"filenames": "incrementing numeric names"}
+    return {"filenames": files}
 
 def do_task(tag, second=False):
     push_fixtures()
@@ -101,7 +108,7 @@ def do_task(tag, second=False):
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
-    setup_server_login(tag, APP_URL); time.sleep(6); dump(tag + "-ready")
+    lespas_setup(tag, PORT); time.sleep(6); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
