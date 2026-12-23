@@ -67,6 +67,8 @@ def dismiss_update_dialog(r, tag):
         return True
     # Talk SSO opens Chrome first-run (51297402448): Accept & continue,
     # then No thanks on sync prompt. Never sign in to Chrome.
+    if _exact_nodes(r, "Use without an account"):
+        return _tap_exact_label(r, ["Use without an account"], tag, "chrome")
     if _exact_nodes(r, "Accept & continue"):
         return _tap_exact_label(r, ["Accept & continue"], tag, "chrome")
     if _exact_nodes(r, "Welcome to Chrome") or find(r, rid="terms_accept"):
@@ -514,6 +516,13 @@ def setup_server_login(tag, app_url, user=None, password=None, extra_fields=()):
                     try_tap([], [lab], tag + "-advance")
                     time.sleep(5); advanced = True; break
             if not advanced:
+                # Chrome/WebView SSO still loading (deck-1887 51301630930:
+                # probe was Chrome url_bar only, loop broke to gate).
+                flat = " ".join((n.get("resource-id") or "") + (n.get("class") or "")
+                                for n in nodes(r))
+                if "chrome" in flat or "WebView" in flat or "url_bar" in flat:
+                    print("setup: browser SSO loading, waiting", flush=True)
+                    time.sleep(5); continue
                 print("setup: no advance button, credential fields absent",
                       flush=True)
                 break
