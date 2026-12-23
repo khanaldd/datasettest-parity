@@ -232,10 +232,21 @@ def do_task(tag, second=False):
     time.sleep(2); r = dump(tag + "-sharing"); print("SHARING UI", texts(r), flush=True)
     if exact_nodes(r, "Sharing"):
         try_tap([], ["Sharing"], tag+"-sharing-tab"); time.sleep(2); dump(tag+"-sharing2")
-    # Edit existing public link (pencil/edit icon or label row).
-    if not try_tap(["edit"], ["Edit link", "Edit share", "Edit"], tag + "-edit-link"):
-        tap_any([], ["Link", "Harbour client copy", "Share link", "Public link"], tag + "-link-row")
-    time.sleep(2); dump(tag + "-share-editor")
+    # Edit existing public link: 51435885955 sharing tab shows
+    # "Share link (Harbour client copy)" row with its own More menu
+    # (overflow_menu at row y) below the file-header overflow.
+    r = dump(tag + "-share-row-probe"); print("SHARE ROW UI", texts(r), flush=True)
+    overs = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("overflow_menu")]
+    if overs:
+        tap_node(overs[-1]); time.sleep(2)
+        r = dump(tag + "-share-menu"); print("SHARE MENU UI", texts(r), flush=True)
+        if not try_tap(["edit"], ["Edit link", "Edit share", "Edit", "Customize link", "Link settings"], tag + "-edit-link"):
+            back(); time.sleep(1)
+            tap_any([], ["Share link (Harbour client copy)"], tag + "-link-row")
+    else:
+        tap_any([], ["Share link (Harbour client copy)", "Harbour client copy"], tag + "-link-row")
+    time.sleep(2); r = dump(tag + "-share-editor")
+    print("SHARE EDITOR UI", texts(r), flush=True)
     def label_step():
         set_field(["label"], ["Label", "Share label"], "Harbour client copy v2", tag + "-label")
     def toggles_step():
