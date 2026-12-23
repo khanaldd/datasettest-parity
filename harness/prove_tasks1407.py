@@ -89,7 +89,7 @@ def tasks_setup(tag):
         set_field(["server", "url"], ["Server"], APP_URL, tag + "-server2")
     set_field(["username", "user", "email"], ["Username", "User name", "Email"], USER, tag + "-user")
     set_field(["password"], ["Password"], PASS, tag + "-pass")
-    try: set_field_by_rid("name", "Parity", tag + "-acct-name")
+    try: set_field_by_rid("name", "ParityAcct", tag + "-acct-name")
     except Exception as e: print("acct name miss", e, flush=True)
     hide_kb(); dump(tag + "-setup-filled")
     swipe("up", tag + "-form-scroll"); time.sleep(1); dump(tag + "-form-scrolled")
