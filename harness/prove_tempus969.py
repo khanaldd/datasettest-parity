@@ -17,7 +17,14 @@ NAME = "Parity Public 969"
 def seed():
     ND.seed_base()
     ND.delete_playlists([NAME])
-    ND.create_playlist(NAME, [TRACKS[0]], public=True)
+    # create_playlist urlencodes songId list wrongly (seed songCount 0,
+    # 51350360688); single-id create then native set_public.
+    resp = ND.subsonic("createPlaylist.view", name=NAME, songId=ND.song_ids[TRACKS[0]])
+    pid = (resp.get("playlist") or {}).get("id")
+    if not pid:
+        found = ND.find_playlist([NAME]); pid = found.get("id") if found else None
+    print("created playlist single", NAME, pid, flush=True)
+    if pid: ND.set_public(pid, True, NAME)
     g = get()
     print("seeded public playlist state", g, flush=True)
     if g.get("public") is not True:
@@ -31,7 +38,7 @@ def get():
         return {"public": None, "tracks": []}
     pl, titles = ND.playlist_detail(p.get("id"))
     pub = pl.get("public", p.get("public"))
-    return {"public": bool(pub) if pub is not None else None, "tracks": titles}
+    return {"public": bool(pub), "tracks": titles}  # private = field absent
 
 def wait_get(timeout=40):
     t0 = time.time()
