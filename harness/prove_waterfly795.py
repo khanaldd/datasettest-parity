@@ -143,14 +143,14 @@ def _auto(tag, idx, lab, val):
         adb("shell", "input", "swipe", "540", "1600", "540", "500", "700"); time.sleep(1.2)
         r = dump(tag + "-probe2"); edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
     tap_node(edits[idx]); time.sleep(1); clear_field()
-    type_value(val.split()[0]); time.sleep(2.5)
+    type_value(val.split()[0]); time.sleep(5)
     r = dump(tag + "-suggest"); print("SUGGEST", lab, texts(r), flush=True)
     def cands(rr):
         return [n for n in nodes(rr) if (n.get("content-desc") or "").strip() == val
                 or ((n.get("text") or "").strip() == val and "EditText" not in n.get("class", ""))]
     sc = cands(r)
     if not sc:
-        adb("shell", "input", "keyevent", "KEYCODE_DEL"); time.sleep(2.5)
+        adb("shell", "input", "keyevent", "KEYCODE_DEL"); time.sleep(5)
         r = dump(tag + "-suggest-del"); sc = cands(r)
     if sc:
         tap_node(sc[-1]); time.sleep(1.5)
