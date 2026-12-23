@@ -568,4 +568,8 @@ def setup_server_login(tag, app_url, user=None, password=None, extra_fields=()):
                 break
         if not acted:
             break
+    # Talk SSO: Chrome "Account connected" page must be closed back to app
+    r = dump(tag+"-connected-probe")
+    if _exact_nodes(r, "Account connected"):
+        back(); time.sleep(4); dump(tag+"-back-from-chrome")
     dump(tag+"-ready")
