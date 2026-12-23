@@ -92,7 +92,11 @@ def do_task(tag, second=False):
     # 292 route: transmission_settings -> server_settings -> Speed.
     # 53 pack route: Server settings -> Speed. Try 292 rids, fall back to text.
     try: tap_rid("id/transmission_settings", tag + "-tsettings", timeout=8)
-    except Exception: tap_text("Server settings", tag + "-tsettings-txt", timeout=8)
+    except Exception:
+        # old UI: overflow menu
+        tap_desc("More options", tag + "-overflow", timeout=8); time.sleep(1)
+        r = dump(tag + "-menu"); print("MENU", texts(r), flush=True)
+        tap_text("Server settings", tag + "-tsettings-txt", timeout=8)
     time.sleep(2); r = dump(tag + "-serversettings"); print("SS", texts(r), flush=True)
     if find(r, rid="id/server_settings"):
         tap_rid("id/server_settings", tag + "-serversettings-tap"); time.sleep(2)
