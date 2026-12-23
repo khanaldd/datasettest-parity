@@ -63,7 +63,32 @@ def pick_due(tag, day_offset, hhmm_label, typed):
                  and "CheckBox" not in n.get("class", "")]
         if not cands: raise RuntimeError(f"vicu99 due entry not found ui={texts(r)}")
         tap_node(cands[-1])
-    time.sleep(2); r = dump(tag + "-picker"); print("PICKER", texts(r), flush=True)
+    time.sleep(2)
+    # Reminder-permission sheet can intercept the due-chip tap in the
+    # create session (51448353522): dismiss it and tap the chip again
+    # until the When picker is actually showing.
+    for attempt in range(3):
+        r = dump(tag + "-picker"); print("PICKER", texts(r), flush=True)
+        tt = [t for t, *_ in texts(r)]
+        if any("Pick a date" in t or t == "Today" or t == "Tomorrow" for t in tt):
+            break
+        dismissed = False
+        for lbl in ("Not now", "No thanks", "Skip", "Close"):
+            if try_tap([], [lbl], tag + "-perm-dismiss"):
+                dismissed = True; break
+        if not dismissed:
+            back()
+        time.sleep(2)
+        r = dump(tag + "-due-retry")
+        chips = [n for n in nodes(r)
+                 if (("Tomorrow," in (n.get("text") or "")
+                      or "Dec " in (n.get("text") or "")
+                      or "Jan " in (n.get("text") or ""))
+                     and "CheckBox" not in n.get("class", "")
+                     and "EditText" not in n.get("class", ""))]
+        if chips:
+            print("due chip retry tap", chips[-1].get("text"), flush=True)
+            tap_node(chips[-1]); time.sleep(2)
     day = datetime.date.today() + datetime.timedelta(days=day_offset)
     if day_offset == 1:
         try_tap([], ["Tomorrow"], tag + "-day")
