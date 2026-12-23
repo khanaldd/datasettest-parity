@@ -35,14 +35,19 @@ def do_task(tag, second=False):
     r = dump(tag+"-name-form2"); print("NAME FORM", texts(r), flush=True)
     hits = find(r, rid="filename")
     if hits:
-        tap_node(hits[0]); time.sleep(1); clear_field(); type_value("Grüße.md")
+        tap_node(hits[0]); time.sleep(1.5); clear_field()
+        for chunk in ["Gr", "ü", "ß", "e.md"]:
+            type_value(chunk); time.sleep(1)
+            rr = dump(tag+"-chunk"); print("CHUNK", chunk, texts(rr), flush=True)
     else:
         set_field(["filename"], ["Filename"], "Grüße.md", tag+"-name")
     r = dump(tag+"-name-typed2"); print("NAME TYPED", texts(r), flush=True)
     dump(tag+"-name-typed")
     try_tap([], ["Empty file"], tag+"-type"); time.sleep(1.5); dump(tag+"-type-picked")
     dump(tag+"-before-save")
-    tap_any(["create","save","done"], ["Create", "Save", "Done", "OK"], tag+"-create"); time.sleep(5); dump(tag+"-after-save")
+    if not try_tap([], ["Create", "Save", "Done", "OK"], tag+"-create"):
+        adb("shell","input","keyevent","KEYCODE_ENTER")
+    time.sleep(5); dump(tag+"-after-save")
     try_tap([], ["OK", "Close"], tag+"-dismiss-error"); time.sleep(2); dump(tag+"-list")
 
 def arm(apk, tag, second=False):
