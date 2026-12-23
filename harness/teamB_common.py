@@ -69,7 +69,7 @@ def k9_setup(tag, imap_port, smtp_port):
                 "android.intent.category.LAUNCHER", "1"); time.sleep(4); continue
         if exact_nodes(r, "Get started"):
             tap_exact(["Get started"], tag + "-k9-start"); continue
-        if exact_nodes(r, "Normal password"):
+        if exact_nodes(r, "Normal password") and exact_nodes(r, "OAuth 2.0"):
             tap_exact(["Normal password"], tag + "-k9-auth-type"); continue
         if exact_nodes(r, "Configure manually"):
             tap_exact(["Configure manually"], tag + "-k9-manual-cfg"); continue
@@ -82,7 +82,7 @@ def k9_setup(tag, imap_port, smtp_port):
             # Order matters: specific server fields before generic.
             filled = fill_present([
                 (["Email address", "Email"], "parity@example.invalid", "email"),
-                (["IMAP server", "Incoming server"], "10.0.2.2", "imap-host"),
+                (["IMAP server", "Incoming server", "Server"], "10.0.2.2", "imap-host"),
                 (["SMTP server", "Outgoing server"], "10.0.2.2", "smtp-host"),
                 (["Username", "User name"], USER, "user"),
                 (["Password"], PASS, "pass"),
@@ -101,7 +101,10 @@ def k9_setup(tag, imap_port, smtp_port):
             # Security dropdown -> None (plain local server).
             r2 = dump(tag + f"-k9{step}-secprobe")
             if "Security" in flat(r2) and not exact_nodes(r2, "None"):
-                if tap_exact(["Security", "Security type"], tag + "-k9-sec"):
+                # Dropdown field shows SSL/TLS; tap it, choose None.
+                if tap_exact(["SSL/TLS", "STARTTLS", "Security",
+                              "Security type"], tag + "-k9-sec"):
+                    time.sleep(2)
                     tap_exact(["None", "No encryption"], tag + "-k9-sec-none")
             if tap_exact(["Manual setup", "Manual"], tag + "-k9-manual"):
                 continue
@@ -350,7 +353,7 @@ def koharia_onboarding(tag):
         if "documentsui" in str(texts(r)) or "use this folder" in t:
             # SAF picker: root unusable (Use-this-folder disabled there,
             # 51308179246); open a real folder first, then confirm.
-            if "use this folder" in t and "t use this folder" not in t \
+            if "use this folder" in t.lower() and "t use this folder" not in t.lower() \
                     and tap_exact(["Use this folder", "USE THIS FOLDER"],
                                   tag + "-koh-use-folder"):
                 time.sleep(3)
@@ -413,7 +416,15 @@ def kashcal_open_event(tag, title):
         print("KASHCAL OPEN", attempt, texts(r)[:14], flush=True)
         if exact_nodes(r, title):
             tap_exact([title], tag + "-open-event"); time.sleep(2); return True
+        if "notifications" in flat(r).lower():
+            tap_exact(["Don’t allow", "Don't allow", "Allow"],
+                      tag + "-notif"); time.sleep(2); continue
         if attempt == 0:
+            adb("shell", "input", "tap", "75", "200"); time.sleep(2)
+            r2 = dump(tag + "-drawer-open")
+            print("KASHCAL DRAWER", texts(r2)[:16], flush=True)
+            if tap_exact(["Agenda"], tag + "-agenda"):
+                time.sleep(2); continue
             # drawer -> Agenda
             hit = [n for n in nodes(r)
                    if (n.get("content-desc") or "") in
