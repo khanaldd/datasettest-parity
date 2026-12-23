@@ -18,6 +18,9 @@ services:
     restart: 'no'
     environment:
       MYSQL_ROOT_PASSWORD: ${PARITY_PASS:-parity-madeup-pass-123}
+      MYSQL_DATABASE: piwigo
+      MYSQL_USER: piwigo
+      MYSQL_PASSWORD: ${PARITY_PASS:-parity-madeup-pass-123}
     volumes:
     - piwigo-db:/var/lib/mysql
 volumes:
