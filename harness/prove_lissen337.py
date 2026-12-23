@@ -146,6 +146,7 @@ def seed():
     ensure_root()
     ensure_library_and_item()
     print("delete progress", req("DELETE", f"/api/me/progress/{_item_id}"), flush=True)
+    print("reset progress", req("PATCH", f"/api/me/progress/{_item_id}", {"isFinished": False, "currentTime": 0, "progress": 0}), flush=True)
     return get()
 
 def setup_account(tag):
