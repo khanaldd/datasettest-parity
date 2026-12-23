@@ -118,9 +118,7 @@ def readyou_setup(tag, url, user, password):
         if [n for n in nodes(r) if "EditText" in n.get("class", "")]:
             break
         acted = False
-        for lab in ["Agree", "Accounts", "Account", "Settings", "Google Reader", "Fever API", "Google Reader API",
-                    "Reader API", "Add account", "Get started", "Next",
-                    "Continue", "Sign in", "Log in"]:
+        for lab in ["Agree", "Add accounts", "Add account", "FreshRSS", "Self-Hosted", "Services", "Accounts", "Settings", "Next", "Continue", "Sign in", "Log in"]:
             hit = [n for n in nodes(r) if (n.get("text") or "") == lab
                    or (n.get("content-desc") or "") == lab]
             if hit:
