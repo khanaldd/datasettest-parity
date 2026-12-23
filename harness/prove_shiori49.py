@@ -23,6 +23,21 @@ import os, sys, json, time, subprocess, urllib.request, urllib.error
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 
+# TeamD: ANR dialog ("X isn't responding", aerr_wait) ate qbit108 full
+# 51299026755 / opentasks829 51299088243. Patch common.dismiss_dialogs
+# (used by launch/tap_any/set_field/setup) to tap Wait first.
+import common as _common
+_orig_dismiss_dialogs = _common.dismiss_dialogs
+def _dismiss_anr(r, tag, rounds=5):
+    for _i in range(3):
+        hit = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("aerr_wait")]
+        if not hit:
+            break
+        print("dismissing ANR dialog via Wait at", tag, flush=True)
+        tap_node(hit[0]); time.sleep(3); r = dump(tag + "-anr-wait")
+    return _orig_dismiss_dialogs(r, tag, rounds=rounds)
+_common.dismiss_dialogs = _dismiss_anr
+
 PORT = 12131
 BASE = f"http://127.0.0.1:{PORT}"
 APP_URL = f"http://10.0.2.2:{PORT}"
@@ -255,25 +270,40 @@ def do_task(tag, second=False):
     time.sleep(1)
     set_field(["id/url"], ["URL", "Link"], URL, tag + "-url")
     archive_seen = False
-    try:
+    r = dump(tag + "-editor-probe")
+    if any((n.get("text") or "") == "Create archive" for n in nodes(r)):
         toggle_near("Create archive", True, tag + "-archive")
         archive_seen = True
-    except Exception as e:
-        print("editor archive checkbox absent (expected on buggy manual route)", e, flush=True)
+    else:
+        print("editor archive checkbox absent (expected on buggy manual route)", flush=True)
     if not second:
         for label, name in [("Create ebook", "ebook"), ("publicly available", "public")]:
             try:
                 toggle_near(label, True, f"{tag}-{name}")
             except Exception as e:
                 print("toggle miss", label, e, flush=True)
+        # 51278280517: tag set_field spliced into URL field
+        # (https://example.com/ft ft...), bookmark never stored.
+        # Only type tags if a distinct empty EditText exists besides URL.
         for i, t in enumerate(["parity", "reading"]):
+            r = dump(f"{tag}-tagprobe{i}")
+            edits = [n for n in nodes(r) if "EditText" in n.get("class", "")
+                     and URL not in (n.get("text") or "")]
+            if not edits:
+                print("tag field absent/distinct-edit missing, skipping tags", flush=True); break
             try:
-                set_field(["id/tag", "id/tags"], ["Add Tag", "Tag", "Tags"], t, f"{tag}-tag{i}")
+                tap_node(edits[-1]); time.sleep(0.8)
+                adb("shell", "input", "text", t); time.sleep(0.8)
                 tap_any([], ["Add"], f"{tag}-tagadd{i}")
             except Exception as e:
                 print("tag miss", t, e, flush=True); break
     print(tag, "editor archive checkbox seen:", archive_seen, flush=True)
-    back()
+    r = dump(tag + "-url-verify")
+    vals = [(n.get("text") or "") for n in nodes(r) if "EditText" in n.get("class", "")]
+    print("url verify", vals, flush=True)
+    if URL not in vals:
+        set_field(["id/url"], ["URL", "Link"], URL, tag + "-url-fix")
+    hide_kb()
     tap_any(["id/save", "id/done"], ["Save", "Done"], tag + "-save")
     time.sleep(3)
     dump(tag + "-after-save")
