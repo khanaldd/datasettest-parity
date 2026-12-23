@@ -226,8 +226,17 @@ def tap_start_now(tag, allow_overflow=True):
         r = dump_all(f"{tag}-overflow-menu-{i}")
         hit = _start_now_node(r)
         if hit is not None:
-            print("tap Start Now from overflow", hit.get("bounds"), flush=True)
-            tap_node(hit); time.sleep(2); dump_all(tag + "-after-start-now"); return
+            # 51301055076: tap on title centre left menu OPEN (no request
+            # sent, fixed stayed queued; RPC probe forced 4). Tap row at
+            # several x offsets until the menu actually closes.
+            for xoff in (700, 812, 620, 950):
+                print("tap Start Now from overflow", hit.get("bounds"), "x", xoff, flush=True)
+                adb("shell", "input", "tap", str(xoff), str(center(hit)[1])); time.sleep(2)
+                r2 = dump_all(tag + "-after-start-now")
+                if _start_now_node(r2) is None:
+                    return
+                hit = _start_now_node(r2)
+            raise RuntimeError("Start Now menu item tap never closed menu")
     raise RuntimeError(f"'Start Now' not in overflow menu ui={texts(r)}")
 
 def do_task(tag, second=False):
