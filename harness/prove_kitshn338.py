@@ -87,8 +87,13 @@ def do_task(tag, second=False):
     try: set_field(["amount"], ["Amount"], "2", tag+"-amount"); hide_kb()
     except Exception as e: print("amount miss", e, flush=True)
     try:
-        tap_any([], ["Unit"], tag+"-unit-field"); time.sleep(2); dump(tag+"-unit-picker")
-        tap_any([], ["tbsp"], tag+"-pick-tbsp"); time.sleep(1.5)
+        # Unit field is right half of amount row (51327036120).
+        adb("shell", "input", "tap", "800", "650"); time.sleep(1.5)
+        dump(tag+"-unit-picker")
+        type_value("tbsp"); time.sleep(2); dump(tag+"-unit-typed")
+        if not try_tap([], ["tbsp"], tag+"-pick-tbsp"):
+            adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+        time.sleep(1.5); hide_kb()
     except Exception as e: print("unit miss", e, flush=True)
     dump(tag+"-before-save")
     tap_any(["save","add"], ["Save", "Add", "Confirm"], tag+"-save"); time.sleep(5); dump(tag+"-after-save")
