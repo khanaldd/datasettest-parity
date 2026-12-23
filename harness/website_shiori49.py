@@ -28,7 +28,7 @@ with sync_playwright() as p:
     pg.keyboard.press("Enter")
     pg.wait_for_timeout(3000); pg.screenshot(path=f"{EVID}/web-home.png"); print(pg.content()[:8000])
     if MODE != "explore":
-        for sel in ["text=New bookmark", "button:has-text('New')", "a:has-text('New')", "[aria-label*='add' i]"]:
+        for sel in ["a[title='Add new bookmark']", "text=New bookmark", "button:has-text('New')", "a:has-text('New')", "[aria-label*='add' i]"]:
             try: pg.click(sel, timeout=4000); break
             except Exception as e: print("new click fail", sel, e)
         pg.wait_for_timeout(2000); pg.screenshot(path=f"{EVID}/web-new.png"); print(pg.content()[:12000])
@@ -53,7 +53,7 @@ with sync_playwright() as p:
         print("filled", filled)
         pg.wait_for_timeout(1000); pg.screenshot(path=f"{EVID}/web-filled.png")
         print("save controls", pg.evaluate("() => [...document.querySelectorAll('button,input,a')].map(e=>({tag:e.tagName,type:e.type||'',id:e.id,name:e.name||'',text:(e.textContent||e.value||'').trim().slice(0,60),href:e.href||'',cls:e.className||'',title:e.title||''}))"))
-        for sel in ["input[type=submit]", "button:has-text('Save')", "button[type=submit]", "text=Save"]:
+        for sel in ["button:has-text('Save')", "a:has-text('Save')", "input[type=submit]", "button[type=submit]", "text=Save", "button:has-text('Add')"]:
             try: pg.click(sel, timeout=4000); break
             except Exception as e: print("save click fail", sel, e)
         pg.wait_for_timeout(3000); pg.screenshot(path=f"{EVID}/web-after.png")
