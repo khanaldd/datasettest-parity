@@ -98,7 +98,11 @@ def get():
     return {"share_password_auth": f"full={full} trunc={trunc}"}
 def do_task(tag, second=False):
     # long-press file -> Share -> public link -> password Hello&World
-    r = dump(tag + "-home"); print("HOME", texts(r), flush=True)
+    for i in range(4):
+        r = dump(tag + f"-home{i}"); print("HOME", texts(r), flush=True)
+        if any(FN in (n.get("text") or "") for n in nodes(r)):
+            break
+        swipe("down", tag + f"-refresh{i}"); time.sleep(3)
     try:
         long_press_text(FN, tag + "-longpress")
     except Exception as e:
