@@ -16,6 +16,17 @@ with sync_playwright() as p:
     pg.goto(BASE + "/", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
     dump_dom(pg, "home")
+    # First-run "safe home" dialog blocks file clicks (51323348249)
+    for _ in range(3):
+        try: pg.keyboard.press("Escape")
+        except Exception: pass
+        pg.wait_for_timeout(800)
+        closed=pg.evaluate("""()=>{const els=[...document.querySelectorAll('a,button,span,div')];
+          const x=els.find(e=>['×','x','Close'].includes((e.textContent||'').trim())&&e.offsetParent);
+          if(x){x.click();return x.textContent.trim();} return null;}""")
+        print("dialog close",closed,flush=True)
+        if not pg.locator("text=A safe home for all your data").count(): break
+    dump_dom(pg, "home-dismissed")
     if MODE != "explore":
         pg.goto(BASE + "/apps/files/?dir=/Parity%20Files%204222",
                 wait_until="networkidle", timeout=90000)
