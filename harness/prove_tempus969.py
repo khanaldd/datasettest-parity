@@ -82,7 +82,7 @@ def do_task(tag, second=False):
     else:
         tap_any([], ["Search"], tag + "-search")
         time.sleep(1.5)
-        set_field(["search", "query"], ["Search"], "Parity Album", tag + "-query")
+        set_field_by_rid("open_search_view_edit_text", "Parity Album", tag + "-query")
         time.sleep(2); dump(tag + "-results")
         tap_any([], ["Parity Album"], tag + "-album")
     time.sleep(2); dump(tag + "-album-tracks")
