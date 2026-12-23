@@ -142,7 +142,7 @@ def do_task(tag, second=False):
     for idx, lab, val in [(2,"Source Account","Parity Checking"),
                           (3,"Destination Account","Parity Store"),
                           (4,"Category","Parity Food"),
-                          (5,"Tags","parity-779")]:
+                          (5,"Notes","oslo tz")]:
         try:
             r = dump(tag+"-"+lab.lower().replace(" ","-")+"-probe")
             edits = [n for n in nodes(r) if "EditText" in n.get("class","")]
@@ -151,7 +151,23 @@ def do_task(tag, second=False):
                 adb("shell","input","swipe","540","1600","540","500","700"); time.sleep(1.2)
                 r = dump(tag+"-"+lab.lower().replace(" ","-")+"-probe2")
                 edits = [n for n in nodes(r) if "EditText" in n.get("class","")]
-            tap_node(edits[idx]); time.sleep(1); clear_field(); type_value(val); time.sleep(2)
+            tap_node(edits[idx]); time.sleep(1); clear_field()
+            type_value(val.split()[0]); time.sleep(2.5)  # prefix triggers suggestions
+            r = dump(tag+"-"+lab.lower().replace(" ","-")+"-suggest")
+            print("WATERFLY SUGGEST", lab, texts(r), flush=True)
+            scands = [n for n in exact_nodes(r, val) if "EditText" not in n.get("class","")]
+            if scands:
+                tap_node(scands[-1]); time.sleep(1.5)
+            else:
+                # suggestion dropdown may be semantics-less: tap just
+                # below the field where the dropdown row renders.
+                x, y = center(edits[idx]); adb("shell","input","tap",str(x),str(y+170)); time.sleep(1.5)
+                r = dump(tag+"-"+lab.lower().replace(" ","-")+"-suggest-tapped")
+                print("WATERFLY SUGGEST TAPPED", lab, texts(r), flush=True)
+                vals = [(n.get("text") or "") for n in nodes(r) if "EditText" in n.get("class","")]
+                if val not in vals:
+                    tap_node(edits[idx]); time.sleep(0.8); clear_field(); type_value(val); time.sleep(1)
+            time.sleep(1)
             r = dump(tag+"-"+lab.lower().replace(" ","-")+"-typed")
             print("WATERFLY TYPED", lab, texts(r), flush=True)
             cands = [n for n in exact_nodes(r, val) if "EditText" not in n.get("class","")]
