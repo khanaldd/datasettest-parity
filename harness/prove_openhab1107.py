@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""openhab-1107: setpoint 70F -> 72F. Buggy 2.4.0 sends bare 72, server
+stores 161.6F; fixed 2.6.0/website store 72F. Port 12122, OH2.4.0.
+Dialog route unverified: dump dialog, try NumberPicker DPAD_UP x2, then
++/- buttons x2, then typed value; second route prefers typed/picker-swipe.
+Method logged per arm; explore first."""
+import os, sys, time
+sys.path.insert(0, os.path.dirname(__file__))
+from openhab_common import *
+
+PORT, LABEL = 12122, "Setpoint"
+def normalize(raw):
+    try:
+        parts = str(raw).split(); v = float(parts[0])
+        if len(parts) > 1 and "C" in parts[1] and "F" not in parts[1]:
+            v = v * 9 / 5 + 32
+        return {"fahrenheit": round(v, 1)}
+    except Exception: return {"fahrenheit": raw}
+CFG = dict(port=PORT, item="Thermostat_Setpoint", item_type="Number:Temperature",
+           label=LABEL, seed_state="70 °F", normalize=normalize,
+           seed_norm={"fahrenheit": 70.0})
+
+def _open_dialog(tag):
+    r = dump(tag + "-setpoint0"); print("SETPOINT UI", texts(r), flush=True)
+    rows = _contains(r, LABEL)
+    if not rows: raise RuntimeError(f"setpoint row not found ui={texts(r)}")
+    tap_node(rows[-1]); time.sleep(2)
+    r = dump(tag + "-dialog"); print("DIALOG", texts(r), flush=True)
+    return r
+
+def _confirm(tag):
+    r = dump(tag + "-confirm0")
+    for ok in ("OK", "Set", "Done", "Apply"):
+        if _exact(r, ok):
+            tap_node(_exact(r, ok)[0]); time.sleep(2); dump(tag + "-confirmed"); return True
+    return False
+
+def _try_picker_keys(tag, r):
+    pickers = [n for n in nodes(r) if "NumberPicker" in n.get("class", "")]
+    if not pickers: return False
+    tap_node(pickers[0]); time.sleep(1); dump(tag + "-picker-focus")
+    for i in range(2):
+        adb("shell", "input", "keyevent", "KEYCODE_DPAD_UP"); time.sleep(0.6)
+        dump(tag + f"-picker-up{i}")
+    return True
+
+def _try_plus(tag, r):
+    plus = [n for n in nodes(r) if n.get("text", "").strip() == "+"
+            or "increase" in n.get("content-desc", "").lower()
+            or "plus" in n.get("content-desc", "").lower()]
+    if not plus: return False
+    for i in range(2):
+        tap_node(plus[0]); time.sleep(1); dump(tag + f"-plus{i}")
+        r = dump(tag + f"-plus{i}b")
+        plus = [n for n in nodes(r) if n.get("text", "").strip() == "+"] or plus
+    return True
+
+def _try_typed(tag, r):
+    edits = _edits(r)
+    if not edits:
+        vals = [n for n in nodes(r) if n.get("text", "").strip() in ("70", "70 °F", "70.0")]
+        if vals:
+            tap_node(vals[0]); time.sleep(1); r = dump(tag + "-typed0"); edits = _edits(r)
+    if not edits: return False
+    _type_into(edits[0], "72", tag + "-typed"); return True
+
+def _try_picker_swipe(tag, r):
+    pickers = [n for n in nodes(r) if "NumberPicker" in n.get("class", "")]
+    if not pickers: return False
+    x1, y1, x2, y2 = _bounds(pickers[0]); cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
+    for i in range(2):  # swipe up = next higher value on a wheel picker
+        adb("shell", "input", "swipe", str(cx), str(cy + 80), str(cx), str(cy - 80), "250")
+        time.sleep(1); dump(tag + f"-picker-swipe{i}")
+    return True
+
+def do_task(tag, second=False):
+    r = _open_dialog(tag)
+    order = ([("typed", _try_typed), ("picker-swipe", _try_picker_swipe),
+              ("plus", _try_plus), ("picker-keys", _try_picker_keys)] if second else
+             [("picker-keys", _try_picker_keys), ("plus", _try_plus),
+              ("typed", _try_typed), ("picker-swipe", _try_picker_swipe)])
+    for name, fn in order:
+        r = dump(tag + "-dialog-try-" + name)
+        if fn(tag, r):
+            _confirm(tag)
+            return name + ("(second-route)" if second else "")
+    raise RuntimeError(f"no setpoint mechanism worked ui={texts(r)}")
+if __name__ == "__main__": run_arms(CFG, do_task)

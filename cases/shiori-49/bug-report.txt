@@ -1,0 +1,30 @@
+Title: [BUG] Archive not being created
+Link: https://github.com/DesarrolloAntonio/Shiori-Android-Client/issues/49
+Opened: 2024-10-16 by Cyberes
+Words: 106 (SHORT-FLAGGED, clear steps; below 150w preference)
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+**Bug Description**
+When I add a page to Shiori from the app it does not create an archive. In app settings, I have enabled the "Create archive" option as well as enabling "Create archive by default" on the server.
+
+**Steps to Reproduce**
+Steps to reproduce the behavior:
+1. Enable the two settings
+2. Save a page
+3. Check the server to see if the saved page has an archive.
+
+**Expected Behavior**
+That the settings work.
+
+**Device Information**
+- Brand and Model: Pixel 8a, Graphene OS
+- Android Version: 14
+- App Version: 1.35
+
+**Additional Context**
+Pages added through the web interface get an archive as expected.
+
+----------------------------------------------------------------
+Clarifying/closing comment (verbatim):
+- DesarrolloAntonio 2026-11-20: "Found the cause: before 1.50.20 the app sent the archive option as `createArchive`, but the server only reads `create_archive`, so it was ignored and no archive was made. That was fixed in 1.50.20 (7f63bc6). Closing — please reopen if archives still aren't created on the current version."

@@ -1,0 +1,44 @@
+{
+  "case": "transmissionremote-78",
+  "tier": "B",
+  "port": 12110,
+  "compose": "cases/transmissionremote-78/docker/compose.yml",
+  "health": "http://127.0.0.1:12110/transmission/web/",
+  "app_script": "harness/prove_transmissionremote78.py",
+  "web_script": "harness/website_transmissionremote78.py",
+  "buggy_apk": {
+    "url": "https://github.com/y-polek/TransmissionRemote/releases/download/0.9.11.2/transmissionremote-0.9.11.2.apk",
+    "size_bytes": 5413208,
+    "version": "0.9.11.2"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/y-polek/TransmissionRemote/releases/download/0.9.11.3/transmissionremote-0.9.11.3.apk",
+    "size_bytes": 5480695,
+    "version": "0.9.11.3"
+  },
+  "docker_image": "linuxserver/transmission:3.00-r8-ls151@sha256:c8e8b02a4c051b332fe8f5b59e18eba38ea86600809fff0756ade325294d11c0",
+  "check_field": "torrent-get trackers[].announce for Parity Tracker 78",
+  "seed": {
+    "torrent": "Parity Tracker 78 (synthetic paused .torrent, no trackers)",
+    "trackers": []
+  },
+  "task": "open seeded torrent > Trackers > Add udp://tracker.example.invalid:6969/announce",
+  "wrong": {
+    "trackers": [
+      "http://udp://tracker.example.invalid:6969/announce"
+    ]
+  },
+  "right": {
+    "trackers": [
+      "udp://tracker.example.invalid:6969/announce"
+    ]
+  },
+  "gates": [
+    "explore first: 2018 UI resource-ids unknown, harness dumps every screen with rid/label/positional fallbacks",
+    "verify same signer + no native-lib/x86_64 restriction on both universal APKs at download (pack: unverified)",
+    "cleartext http://10.0.2.2:12110: targetSdk 26 both tags, expected permitted; connection error in explore = gate fail",
+    "server must store mangled http://udp:// URL, not reject it (report says stored)",
+    "docker digest is amd64 manifest for alias version-3.00-r8 (=3.00-r8-ls151 release); verify at first pull, fallback pin in compose comment"
+  ],
+  "status": "READY-B ready-to-prove, NOT PROVEN, local prep only (not pushed/dispatched/run)"
+}

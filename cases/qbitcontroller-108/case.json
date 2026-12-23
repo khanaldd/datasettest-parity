@@ -1,0 +1,27 @@
+{
+  "app_script": "harness/prove_qbitcontroller108.py",
+  "buggy_apk": {
+    "size_bytes": 4944660,
+    "url": "https://github.com/Bartuzen/qBitController/releases/download/v0.8.2/qbitcontroller-0.8.2.apk",
+    "version": "0.8.2"
+  },
+  "case": "qbitcontroller-108",
+  "compose": "cases/qbitcontroller-108/docker/compose.yml",
+  "fixed_apk": {
+    "size_bytes": 4266340,
+    "url": "https://github.com/Bartuzen/qBitController/releases/download/v0.8.3/qbitcontroller-0.8.3.apk",
+    "version": "0.8.3"
+  },
+  "health": "http://127.0.0.1:12100/",
+  "port": 12100,
+  "right": {
+    "auto_tmm": true,
+    "save_path": "/downloads/parity-cat"
+  },
+  "tier": "B",
+  "web_script": "harness/website_qbitcontroller108.py",
+  "wrong": {
+    "auto_tmm": false,
+    "save_path": "/downloads"
+  }
+}

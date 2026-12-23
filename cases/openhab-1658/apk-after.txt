@@ -1,0 +1,10 @@
+Source: F-Droid archive (official) https://f-droid.org/archive/ package org.openhab.habdroid
+Version: 2.11.0 versionCode 232 (tag 2.11.0-release-fdroid; first stable after PR1660 merged 2019-11-07)
+APK file: org.openhab.habdroid_232.apk (archive naming; size/SHA-256/signer capture at download-OK, NOT downloaded)
+x86_64: universal APK expected, verify native libs + signer match before at prove
+Cleartext: targetSdk 29, network_security_config base-config cleartextTrafficPermitted="true" (raw exact tag)
+Package: UNKNOWN - verify at download
+Size: UNKNOWN
+Signer: UNKNOWN - verify both APKs same signer at download
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).

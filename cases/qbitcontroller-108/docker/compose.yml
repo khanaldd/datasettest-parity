@@ -1,0 +1,11 @@
+# Pinned image tag from pack (linuxserver/qbittorrent:4.6.0, bug needs 4.6.0).
+# qBittorrent 4.6.0 predates temp-password (4.6.1): default admin/adminadmin,
+# used as made-up test account only. NOT run locally; for prove workflow.
+services:
+  qbittorrent:
+    image: linuxserver/qbittorrent:4.6.0
+    environment: ["TZ=Etc/UTC", "PUID=1000", "PGID=1000", "WEBUI_PORT=8080"]
+    ports: ["127.0.0.1:12100:8080"]
+    volumes: ["qbittorrent108-config:/config", "qbittorrent108-downloads:/downloads"]
+    restart: "no"
+volumes: {qbittorrent108-config: {}, qbittorrent108-downloads: {}}

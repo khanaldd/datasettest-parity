@@ -1,0 +1,27 @@
+{
+  "case": "moememos-399",
+  "tier": "B",
+  "port": 12132,
+  "compose": "cases/moememos-399/docker/compose.yml",
+  "health": "http://127.0.0.1:12132/",
+  "buggy_apk": {
+    "url": "https://github.com/mudkipme/MoeMemosAndroid/releases/download/2.0.5/moememos-v2.0.5.apk",
+    "size_bytes": 4229589,
+    "version": "2.0.5"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/mudkipme/MoeMemosAndroid/releases/download/2.0.6/moememos-v2.0.6.apk",
+    "size_bytes": 4287501,
+    "version": "2.0.6"
+  },
+  "app_script": "harness/prove_moememos399.py",
+  "web_script": "harness/website_moememos399.py",
+  "wrong": {
+    "total": 2,
+    "unlinked": 1
+  },
+  "right": {
+    "total": 1,
+    "unlinked": 0
+  }
+}

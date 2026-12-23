@@ -1,0 +1,29 @@
+Title: Adding a torrent no longer respect default management mode
+Link: https://github.com/bartuzen/qBitController/issues/108
+Opened: 2023-11-12
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+I don't know when it changed but now when adding a torrent it is always on manual if management mode is set to default.
+It does not respect my default which is set to automatic and I need to explicitly change it for each torrent I am adding.
+
+### Logs
+
+_No response_
+
+### qBitController version
+
+0.8.2
+
+### qBittorrent version
+
+4.6.0
+
+### Android version
+
+10
+
+### Additional details
+
+_No response_
+----------------------------------------------------------------

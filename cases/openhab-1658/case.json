@@ -1,0 +1,46 @@
+{
+  "case": "openhab-1658",
+  "tier": "B",
+  "port": 12121,
+  "status": "READY-B ready-to-prove, NOT PROVEN, local prep only (not pushed/dispatched/run)",
+  "compose": "cases/openhab-1658/docker/compose.yml",
+  "health": "http://127.0.0.1:12121/rest/items/ParityLamp",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/org.openhab.habdroid_214.apk",
+    "size_bytes": 10032458,
+    "version": "2.10.3",
+    "version_code": 214
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/org.openhab.habdroid_232.apk",
+    "size_bytes": 10127314,
+    "version": "2.11.0",
+    "version_code": 232
+  },
+  "app_script": "harness/prove_openhab1658.py",
+  "web_script": "harness/website_openhab1658.py",
+  "docker_image": "openhab/openhab:2.4.0@sha256:8135031d19722acb51e6a1f0647e6b717cc1cce88cfa8db2eca3cea43ac6d6ef",
+  "item": "ParityLamp",
+  "task": "set Color-item slider brightness to about 45 percent, keeping colour",
+  "check_field": "GET /rest/items/ParityLamp field state HSB hue,saturation (brightness approx 45 recorded raw, excluded from verdict dict)",
+  "seed_state": "120,100,80",
+  "seed": {
+    "hue": 120,
+    "saturation": 100
+  },
+  "wrong": {
+    "hue": 0,
+    "saturation": 0
+  },
+  "right": {
+    "hue": 120,
+    "saturation": 100
+  },
+  "gates": [
+    "OH2.4 addons: package=minimal + ui=basic seeded; BasicUI install on first boot unverified in docker image (network/kar), website explore dumps /basicui/app status",
+    "old-app (2.10/2.11) setup flow + SeekBar rid unverified: state-machine setup with dumps, explore first; demo-mode uncheck + local URL http://10.0.2.2:12121",
+    "keyboard DPAD increments may not send until touch-release in old SeekBar listener: harness polls API, falls back to tap-at-45%-of-track; brightness only approx, hue/sat are the verdict",
+    "downgrade if buggy float percent is rejected/no-change on OH2.4 (missing-save) or BasicUI also wipes hue/sat (pack gate)",
+    "signer continuity + x86_64 native libs unverified until runner download"
+  ]
+}

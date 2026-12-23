@@ -1,0 +1,8 @@
+{
+  "endpoint": "/api/v2/torrents/info",
+  "method": "GET",
+  "field": "[].name",
+  "right": "Parity Magnet Name 618",
+  "wrong": "ParityMagnetName618 (spaces stripped)",
+  "note": "NOT YET RUN; synthetic infohash, no peers/metadata needed, name from dn; gate: qBittorrent must retain dn as name while metadata missing"
+}

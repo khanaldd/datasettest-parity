@@ -1,0 +1,17 @@
+# Local prep only - NOT run. Pinned image+digest from merged pack; port 12120 assigned for this batch (pack draft port superseded).
+# Item/sitemap/addons seeded as conf files (OH4 item-create API is admin-only);
+# state reset + check via REST API in harness. No credentials anywhere.
+services:
+  openhab:
+    image: openhab/openhab:4.1.0@sha256:d40567ac1a36914b470e97831ec4537d94215367fccb28fb93fe205e60a84c27
+    ports: ["127.0.0.1:12120:8080"]
+    environment: ["TZ=Etc/UTC"]
+    volumes:
+      - "openhab3530-conf:/openhab/conf"
+      - "openhab3530-userdata:/openhab/userdata"
+      - "./seed/items:/openhab/conf/items:ro"
+      - "./seed/sitemaps:/openhab/conf/sitemaps:ro"
+      - "./seed/addons.cfg:/openhab/conf/services/addons.cfg:ro"
+      - "./seed/runtime.cfg:/openhab/conf/services/runtime.cfg:ro"
+    restart: "no"
+volumes: {openhab3530-conf: {}, openhab3530-userdata: {}}

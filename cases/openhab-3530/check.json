@@ -1,0 +1,8 @@
+{
+  "endpoint": "/rest/items/Test_Item",
+  "method": "GET",
+  "field": "state",
+  "right": "1",
+  "wrong": "0.90000004 (approx, float string)",
+  "note": "NOT YET RUN; reset item state 0 before each arm"
+}

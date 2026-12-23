@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""qbitcontroller-108 prove harness (explore-first, agent-driven navigation).
+
+Bug: qBitController v0.8.2 always sent savePath when adding a torrent, so
+qBittorrent 4.6.0 forced manual torrent-management mode even though the
+global default is automatic. Fixed v0.8.3 sends savePath=null when the
+management mode is Default. Check (pack check.json): GET /api/v2/torrents/info
+[].auto_tmm + [].save_path.
+  wrong: {"auto_tmm": false, "save_path": "/downloads"}        (default path)
+  right: {"auto_tmm": true,  "save_path": "/downloads/parity-cat"}
+
+Seed via server API: default_auto_tmm_enabled=true, save_path=/downloads/,
+category parity-cat -> /downloads/parity-cat, delete all torrents.
+Account: qBittorrent 4.6.0 default admin/adminadmin (made-up test use only;
+temp-password arrived in 4.6.1). No real credentials anywhere.
+
+UI route ASSUMPTIONS (unverified until explore run; every step dumps UI
+texts + xml/png to evidence so the route can be locked from the dump):
+ 1. First launch shows an add-server form (Name/Host/Port/Username/Password,
+    HTTPS off by default) with a Save/Add/Connect action; or a server list
+    with a +/Add entry leading to that form.
+ 2. Main screen has a + FAB (content-desc containing "Add") opening an
+    add-torrent screen/dialog with a magnet/link field, a category selector
+    listing seeded category "parity-cat", a management-mode selector left at
+    "Default", and an "Add" button.
+Label and resource-id fallbacks are tried in order at each step.
+"""
+import os, sys, json, time, shlex, urllib.request, urllib.parse, http.cookiejar
+sys.path.insert(0, os.path.dirname(__file__))
+from ui import *
+
+PORT = 12100
+BASE = f"http://127.0.0.1:{PORT}"
+PKG = "dev.bartuzen.qbitcontroller"
+HASH = "0123456789abcdef0123456789abcdef01234567"
+MAGNET = f"magnet:?xt=urn:btih:{HASH}&dn=Parity%20Auto%20TMM%20108"
+USER, PASS = "admin", "adminadmin"  # qBittorrent <=4.6.0 factory default
+
+_cj = http.cookiejar.CookieJar()
+_op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(_cj))
+
+def api(path, data=None):
+    req = urllib.request.Request(BASE + path,
+        data=urllib.parse.urlencode(data).encode() if data is not None else None,
+        headers={"Referer": BASE + "/", "Origin": BASE})
+    with _op.open(req, timeout=20) as r:
+        body = r.read().decode(errors="replace")
+    try: return json.loads(body)
+    except Exception: return body
+
+def login():
+    for i in range(30):
+        try:
+            r = api("/api/v2/auth/login", {"username": USER, "password": PASS})
+            print("login", r, flush=True)
+            if "Ok" in str(r): return
+        except Exception as e:
+            print("login wait", i, e, flush=True)
+        time.sleep(2)
+    raise RuntimeError("qBittorrent login failed (default admin/adminadmin)")
+
+def torrents():
+    t = api("/api/v2/torrents/info")
+    return t if isinstance(t, list) else []
+
+def seed():
+    """Reset server state; return pre-task check value (expect missing)."""
+    login()
+    # Allow app (Host: 10.0.2.2:12100) + API clients past CSRF/host checks.
+    api("/api/v2/app/setPreferences", {"json": json.dumps({
+        "web_ui_csrf_protection_enabled": False,
+        "web_ui_host_header_validation_enabled": False,
+        "default_auto_tmm_enabled": True,
+        "save_path": "/downloads/",
+        "auto_tmm_enabled": True,
+        "torrent_changed_tmm_enabled": True,
+    })})
+    for t in torrents():
+        api("/api/v2/torrents/delete", {"hashes": t["hash"], "deleteFiles": "true"})
+    cats = api("/api/v2/torrents/categories") or {}
+    if "parity-cat" not in cats:
+        print("createCategory", api("/api/v2/torrents/createCategory",
+              {"category": "parity-cat", "savePath": "/downloads/parity-cat"}), flush=True)
+    else:
+        print("editCategory", api("/api/v2/torrents/editCategory",
+              {"category": "parity-cat", "savePath": "/downloads/parity-cat"}), flush=True)
+    time.sleep(1)
+    print("seed prefs", {k: (api("/api/v2/app/preferences") or {}).get(k) for k in
+          ("default_auto_tmm_enabled", "save_path")}, "cats", api("/api/v2/torrents/categories"), flush=True)
+    return get()
+
+def get():
+    """Check field from pack check.json, normalized for verdict equality."""
+    ts = torrents()
+    print("torrents", [(t.get("name"), t.get("hash"), t.get("auto_tmm"),
+          t.get("save_path"), t.get("category")) for t in ts], flush=True)
+    for t in ts:
+        if t.get("hash", "").lower() == HASH or "Parity" in (t.get("name") or ""):
+            return {"auto_tmm": bool(t.get("auto_tmm")),
+                    "save_path": (t.get("save_path") or "").rstrip("/") or "/"}
+    return {"auto_tmm": None, "save_path": None}
+
+def wait_get(timeout=40):
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        g = get()
+        if g["auto_tmm"] is not None: return g
+        time.sleep(2)
+    return get()
+
+# --- UI helpers (explore-first: dump + print texts at every step) ---
+def show(tag):
+    r = dump(tag); print("UI", tag, texts(r), flush=True); return r
+
+def tap_any(labels, tag, rids=(), descs=(), timeout=8):
+    """Try resource-ids, then exact/substring text, then content-desc."""
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        r = show(tag)
+        for rid in rids:
+            f = find(r, rid=rid)
+            if f: print("tap rid", rid, flush=True); return tap_node(f[0])
+        for lab in labels:
+            f = find(r, substr=lab)
+            exact = [n for n in f if n.get("text", "").strip().lower() == lab.lower()]
+            if exact or f:
+                print("tap text", lab, flush=True); return tap_node((exact or f)[0])
+        for d in descs:
+            f = find(r, desc=d)
+            if f: print("tap desc", d, flush=True); return tap_node(f[0])
+        time.sleep(1)
+    raise RuntimeError(f"tap_any failed {tag} labels={labels} rids={rids} descs={descs}")
+
+def type_into(labels, value, tag, rids=()):
+    """Set an EditText by rid, else nearest to label; type shell-safely."""
+    r = show(tag)
+    target = None
+    for rid in rids:
+        f = find(r, rid=rid)
+        if f: target = f[0]; print("field rid", rid, flush=True); break
+    if target is None:
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        for lab in labels:
+            ln = [n for n in nodes(r) if lab.lower() in
+                  (n.get("text", "") + " " + n.get("content-desc", "") + " " +
+                   n.get("resource-id", "")).lower()]
+            if ln and edits:
+                ly = center(ln[0])[1]
+                target = min(edits, key=lambda e: abs(center(e)[1] - ly) +
+                             (0 if center(e)[1] >= ly - 10 else 500))
+                print("field label", lab, "->", target.get("resource-id"),
+                      target.get("bounds"), flush=True); break
+    if target is None:
+        raise RuntimeError(f"no field {tag} labels={labels} rids={rids} ui={texts(r)}")
+    tap_node(target); time.sleep(0.8)
+    adb("shell", "input", "keyevent", "KEYCODE_CTRL_A"); time.sleep(0.3)
+    for _ in range(20): adb("shell", "input", "keyevent", "KEYCODE_DEL")
+    # Single quoted shell arg: magnet & ? = % must not be shell-split.
+    adb("shell", f"input text {shlex.quote(str(value))}"); time.sleep(0.8)
+    show(tag + "-after")
+
+def install(apk):
+    adb("uninstall", PKG)
+    r = adb("install", "-r", apk); print("install", apk, r.stdout, r.stderr, flush=True)
+    if "Success" not in r.stdout: raise RuntimeError("install failed " + r.stdout + r.stderr)
+    adb("shell", "pm", "clear", PKG)
+
+def launch(tag):
+    adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+    time.sleep(4); r = show(tag + "-launch")
+    if find(r, rid="permission_deny_button"):
+        tap_rid("permission_deny_button", tag + "-deny-notif"); time.sleep(2); show(tag + "-after-deny")
+
+def setup_server(tag):
+    r = show(tag + "-setup0")
+    # If a server list / welcome screen precedes the form, open add-server.
+    if not [n for n in nodes(r) if "EditText" in n.get("class", "")]:
+        tap_any(["Add server", "Add", "+"], tag + "-add-server",
+                rids=["fab", "add_server", "add"], descs=["Add server", "Add"])
+        time.sleep(2); r = show(tag + "-setup1")
+    type_into(["Name"], "parity", tag + "-name", rids=["name"])
+    type_into(["Host", "Address", "IP", "URL", "Server"], "10.0.2.2", tag + "-host",
+              rids=["host", "address", "ip", "url"])
+    type_into(["Port"], str(PORT), tag + "-port", rids=["port"])
+    type_into(["Username", "User"], USER, tag + "-user", rids=["username", "user"])
+    type_into(["Password"], PASS, tag + "-pass", rids=["password"])
+    back(); show(tag + "-setup-filled")  # hide keyboard; HTTPS assumed off
+    tap_any(["Save", "Add", "Connect", "Done", "OK"], tag + "-save-server",
+            rids=["save", "fab", "done"], descs=["Save", "Done"])
+    time.sleep(5); r = show(tag + "-after-setup")
+    t = " ".join([(x[0] or "") for x in texts(r)])
+    if any(s in t for s in ("Connection error", "Failed to connect", "Unable to connect")):
+        raise RuntimeError("connection error after setup: " + t)
+
+def pick_category(tag):
+    tap_any(["Category", "None", "Uncategorized"], tag + "-cat-open",
+            rids=["category"], descs=["Category"])
+    time.sleep(1.5); show(tag + "-cat-list")
+    tap_any(["parity-cat"], tag + "-cat-pick")
+    time.sleep(1.5); show(tag + "-cat-picked")
+
+def do_task(tag, second=False):
+    # Open add-torrent (FAB + on main screen).
+    tap_any(["Add torrent", "+"], tag + "-add-open",
+            rids=["fab", "add_torrent", "add"], descs=["Add torrent", "Add"])
+    time.sleep(2); show(tag + "-add-screen")
+    # Some builds offer Magnet link / Torrent file choice first.
+    r = dump(tag + "-add-probe")
+    if find(r, substr="Magnet") and not [n for n in nodes(r) if "EditText" in n.get("class", "")]:
+        tap_any(["Magnet link", "Magnet", "Link", "URL"], tag + "-magnet-choice")
+        time.sleep(2); show(tag + "-magnet-screen")
+    if second:
+        # Second route: category first, then magnet (field order reversed).
+        pick_category(tag)
+        type_into(["Magnet", "Link", "URL", "Torrent"], MAGNET, tag + "-magnet",
+                  rids=["magnet", "link", "url", "torrent"])
+    else:
+        type_into(["Magnet", "Link", "URL", "Torrent"], MAGNET, tag + "-magnet",
+                  rids=["magnet", "link", "url", "torrent"])
+        pick_category(tag)
+    # Management mode: leave at Default (dump proves what UI shows).
+    show(tag + "-before-add")
+    back()  # hide keyboard if open; harmless if dialog already focused
+    show(tag + "-before-add2")
+    tap_any(["Add", "Download", "OK"], tag + "-add-confirm",
+            rids=["add", "confirm", "ok"], descs=["Add"])
+    time.sleep(4); show(tag + "-after-add")
+
+def arm(apk, tag, second=False):
+    before = seed(); print(tag, "before", before, flush=True)
+    install(apk); launch(tag); setup_server(tag); do_task(tag, second=second)
+    after = wait_get(); print(tag, "after", after, flush=True)
+    return {"tag": tag, "before": before, "after": after}
+
+def main():
+    mode = os.environ.get("MODE", "full")
+    buggy, fixed = os.environ["BUGGY_APK"], os.environ["FIXED_APK"]
+    results = []
+    if mode == "explore":
+        results.append(arm(buggy, "explore-buggy"))
+    else:
+        for i in range(1, 4): results.append(arm(buggy, f"buggy-{i}"))
+        for i in range(1, 4): results.append(arm(fixed, f"fixed-{i}"))
+        results.append(arm(buggy, "second-route", second=True))
+    json.dump(results, open(os.path.join(os.environ.get("EVIDENCE_DIR", "evidence"),
+              "app-results.json"), "w"), indent=2)
+    print(json.dumps(results, indent=2))
+
+if __name__ == "__main__":
+    main()

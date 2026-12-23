@@ -1,0 +1,11 @@
+# Local prep only - NOT run. Single service, digest-pinned (pack digest
+# re-verified Docker Hub 2026-12-23). Harness resets volume between arms.
+services:
+  memos:
+    image: neosmemo/memos:0.30.0@sha256:71a5b4738d1bed96e92112004054f0888e92791b64eb78afd79077c96e6f9327
+    container_name: parity-moememos399
+    ports: ["127.0.0.1:12132:5230"]
+    environment: {TZ: UTC}
+    volumes: ["memos-data:/var/opt/memos"]
+    restart: "no"
+volumes: {memos-data: {}}

@@ -1,0 +1,13 @@
+# LOCAL PREP ONLY - not run/pushed. Pack port 9602 -> 12110 (unique in batch).
+# Pack image linuxserver/transmission:3.00-r8-ls151 had no digest; pinned to the
+# amd64 manifest digest published for the same release alias version-3.00-r8
+# (Docker Hub layer page, checked at prep). VERIFY digest resolves at first pull;
+# fallback pin: 3.00-r5-ls132@sha256:1aafb299b6ceaebc1fdf3fce6915b35dc71b9f056448c8a429d65d0175a7affa (tremotesf-53 pack, same Transmission 3.00).
+services:
+  transmission:
+    image: linuxserver/transmission:3.00-r8-ls151@sha256:c8e8b02a4c051b332fe8f5b59e18eba38ea86600809fff0756ade325294d11c0
+    ports: ["127.0.0.1:12110:9091"]
+    environment: ["TZ=Etc/UTC", "PUID=1000", "PGID=1000"]
+    volumes: ["trans78-config:/config", "trans78-downloads:/downloads"]
+    restart: "no"
+volumes: {trans78-config: {}, trans78-downloads: {}}

@@ -1,0 +1,8 @@
+{
+  "endpoint": "/rest/items/Thermostat_Setpoint (openHAB)",
+  "method": "GET",
+  "field": "state",
+  "right": "72 °F (approx, formatting per stateDescription)",
+  "wrong": "161.6 °F (72 interpreted as °C)",
+  "note": "seed 70 °F first; NOT YET RUN"
+}

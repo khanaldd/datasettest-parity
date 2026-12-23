@@ -1,0 +1,282 @@
+#!/usr/bin/env python3
+"""transmissionremote-78 prove harness (LOCAL PREP ONLY, not run/pushed).
+
+Bug: y-polek TransmissionRemote 0.9.11.2 prepends http:// to a udp:// tracker
+URL, so the server stores http://udp://tracker.example.invalid:6969/announce.
+Fixed 0.9.11.3 / website store udp://tracker.example.invalid:6969/announce.
+Port 12110. 2018 UI: resource-ids unknown -> EXPLORE FIRST (MODE=explore,
+buggy arm only; MODE=explore-fixed for the fixed APK). Every screen is dumped
+(xml+png+node list) and each tap/field has rid -> label/text -> positional
+fallbacks. Full mode: buggy x3, fixed x3, second-route x1 (buggy via
+long-press torrent menu instead of opening the torrent first).
+Seed/check per pack: synthetic paused torrent "Parity Tracker 78", no trackers;
+check torrent-get trackers[].announce. Made-up data only, no auth.
+"""
+import os, sys, json, time, base64, urllib.request, urllib.error
+sys.path.insert(0, os.path.dirname(__file__))
+from ui import *
+
+RPC = "http://127.0.0.1:12110/transmission/rpc"
+TRACKER = "udp://tracker.example.invalid:6969/announce"
+PKG = "net.yupol.transmissionremote.app"
+SID = None
+
+def rpc(method, args=None):
+    global SID
+    last = None
+    for _ in range(30):  # tolerate server still starting
+        req = urllib.request.Request(RPC, data=json.dumps({"method": method, "arguments": args or {}}).encode(),
+            headers={"Content-Type": "application/json", **({"X-Transmission-Session-Id": SID} if SID else {})})
+        try:
+            with urllib.request.urlopen(req, timeout=15) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            if e.code == 409:
+                SID = e.headers.get("X-Transmission-Session-Id"); continue
+            raise
+        except Exception as e:  # connection refused while docker starts
+            last = e; time.sleep(2)
+    raise RuntimeError(f"rpc unreachable: {last}")
+
+def benc(x):
+    if isinstance(x, int): return b"i%de" % x
+    if isinstance(x, bytes): return b"%d:%s" % (len(x), x)
+    if isinstance(x, dict):
+        return b"d" + b"".join(benc(k) + benc(x[k]) for k in sorted(x)) + b"e"
+    raise TypeError(x)
+
+def seed_torrent_metainfo():
+    info = {b"length": 16384, b"name": b"Parity Tracker 78",
+            b"piece length": 16384, b"pieces": b"\x00" * 20}
+    return base64.b64encode(benc({b"info": info})).decode()
+
+def torrents():
+    return rpc("torrent-get", {"fields": ["id", "name", "status", "trackers", "trackerStats"]})["arguments"]["torrents"]
+
+def seed():
+    ids = [t["id"] for t in torrents()]
+    if ids:
+        rpc("torrent-remove", {"ids": ids, "delete-local-data": True}); time.sleep(1)
+    r = rpc("torrent-add", {"metainfo": seed_torrent_metainfo(), "paused": True})
+    print("seed add", r, flush=True)
+    for _ in range(15):
+        ts = [t for t in torrents() if t["name"] == "Parity Tracker 78"]
+        if ts:
+            before = {"name": ts[0]["name"], "status": ts[0]["status"],
+                      "trackers": sorted(t["announce"] for t in ts[0].get("trackers", []))}
+            if before["trackers"]:
+                raise RuntimeError(f"seed gate: torrent already has trackers {before}")
+            return before
+        time.sleep(1)
+    raise RuntimeError("seed gate: Parity Tracker 78 not present after torrent-add")
+
+def get():
+    ts = [t for t in torrents() if t["name"] == "Parity Tracker 78"]
+    if not ts:
+        return {"trackers": None, "error": "torrent missing"}
+    return {"trackers": sorted(t["announce"] for t in ts[0].get("trackers", []))}
+
+# ---------- UI helpers (explore-first: dump everything, fallbacks) ----------
+def dump_all(name):
+    r = dump(name)
+    print("UI", name, [(n.get("text"), n.get("content-desc"), n.get("resource-id"),
+                        n.get("class"), n.get("bounds"), n.get("checked")) for n in nodes(r)
+                       if n.get("text") or n.get("content-desc") or "EditText" in n.get("class", "")
+                       or n.get("checkable") == "true"], flush=True)
+    return r
+
+def edits(r):
+    return [n for n in nodes(r) if "EditText" in n.get("class", "")]
+
+def type_into(node, value, name):
+    tap_node(node); time.sleep(0.8)
+    adb("shell", "input", "keyevent", "KEYCODE_CTRL_A"); time.sleep(0.3)
+    for _ in range(24):
+        adb("shell", "input", "keyevent", "KEYCODE_DEL")
+    # value has no spaces/shell-specials beyond ://.- which adb input passes through
+    adb("shell", "input", "text", str(value)); time.sleep(0.8)
+    dump_all(name + "-after")
+
+def set_field(rid_subs, labels, value, name, positional=None):
+    r = dump_all(name + "-probe"); es = edits(r)
+    for sub in rid_subs:
+        hit = [n for n in es if sub in n.get("resource-id", "").lower()]
+        if hit:
+            type_into(hit[0], value, name); return
+    for lab in labels:
+        lab_nodes = [n for n in nodes(r) if lab.lower() in (n.get("text", "") + " " + n.get("content-desc", "")).lower()
+                     and "EditText" not in n.get("class", "")]
+        if lab_nodes and es:
+            ly = center(lab_nodes[0])[1]
+            target = min(es, key=lambda e: abs(center(e)[1] - ly) + (0 if center(e)[1] >= ly - 10 else 500))
+            type_into(target, value, name); return
+    if positional is not None and len(es) > positional:
+        print(f"set_field {name}: POSITIONAL fallback index {positional} of {len(es)}", flush=True)
+        type_into(es[positional], value, name); return
+    raise RuntimeError(f"no field {name} ui={texts(r)}")
+
+def tap_any(rid_subs, labels, name, descs=()):
+    r = dump_all(name + "-probe")
+    for sub in rid_subs:
+        hit = find(r, rid=sub)
+        if hit:
+            tap_node(hit[0]); time.sleep(1.5); return
+    for lab in labels:
+        hit = [n for n in find(r, substr=lab) if n.get("text", "").strip().lower() == lab.lower()] or find(r, substr=lab)
+        if hit:
+            tap_node(hit[0]); time.sleep(1.5); return
+    for d in descs:
+        hit = find(r, desc=d)
+        if hit:
+            tap_node(hit[0]); time.sleep(1.5); return
+    raise RuntimeError(f"no tap target {name} ui={texts(r)}")
+
+def long_press(node):
+    x, y = center(node)
+    adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "900"); time.sleep(1.5)
+
+def install(apk):
+    adb("uninstall", PKG)
+    r = adb("install", "-r", apk); print("install", apk, r.stdout, r.stderr, flush=True)
+    if "Success" not in r.stdout:
+        raise RuntimeError("install failed " + r.stdout + r.stderr)
+    adb("shell", "pm", "clear", PKG)
+
+def launch(tag):
+    adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1"); time.sleep(4)
+    r = dump_all(tag + "-launch")
+    if find(r, rid="permission_deny_button"):
+        tap_rid("permission_deny_button", tag + "-deny-notif"); time.sleep(2)
+
+def setup_server(tag):
+    r = dump_all(tag + "-setup0")
+    if not edits(r):
+        # empty server list: tap add-server affordance first
+        tap_any(["add", "fab", "new_server"], ["Add server", "Add", "New server"], tag + "-addserver",
+                descs=["Add server", "Add", "New"])
+        time.sleep(2); r = dump_all(tag + "-setup-form")
+    # Heuristic order for 2018 form: name, host/address, port, [user, pass, path].
+    # Rid/label first; positional only as last resort (explore dumps verify).
+    set_field(["name"], ["Name", "Server name"], "parity", tag + "-name", positional=0)
+    set_field(["host", "address", "server", "url"], ["Host", "Address", "Server"], "10.0.2.2", tag + "-addr", positional=1)
+    set_field(["port"], ["Port"], "12110", tag + "-port", positional=2)
+    r = dump_all(tag + "-setup-filled")
+    # Made-up credentials only if the form has such fields (server has no auth;
+    # filling avoids a required-field block, values are disposable).
+    es = edits(r)
+    for sub, val in [("user", "parity"), ("pass", "parity")]:
+        hit = [n for n in es if sub in n.get("resource-id", "").lower()]
+        if hit and not hit[0].get("text"):
+            type_into(hit[0], val, tag + "-" + sub)
+    # HTTPS/SSL toggle must stay OFF for cleartext http://10.0.2.2:12110
+    for n in nodes(r):
+        lab = (n.get("text", "") + " " + n.get("content-desc", "") + " " + n.get("resource-id", "")).lower()
+        if ("https" in lab or "ssl" in lab) and n.get("checked") == "true":
+            print("setup: unchecking https/ssl toggle", lab, flush=True); tap_node(n); time.sleep(1)
+    back()  # hide keyboard
+    dump_all(tag + "-before-save-server")
+    tap_any(["save", "done", "ok", "add"], ["Save", "Add", "OK", "Done", "Connect"], tag + "-save-server",
+            descs=["Save", "Done", "Add"])
+    time.sleep(5); r = dump_all(tag + "-after-setup")
+    t = " ".join((x[0] or "") for x in texts(r))
+    if "Parity Tracker 78" not in t:
+        # maybe landed on server list: tap our server, then re-check
+        try:
+            tap_any([], ["parity"], tag + "-open-server"); time.sleep(5)
+            r = dump_all(tag + "-after-open-server")
+            t = " ".join((x[0] or "") for x in texts(r))
+        except Exception as e:
+            print("open-server fallback skipped:", e, flush=True)
+    if any(s in t for s in ["Connection error", "Failed to connect", "Unable to connect", "connection failed"]):
+        raise RuntimeError("connection error after setup (cleartext gate?): " + t)
+    print("AFTER SETUP texts:", t, flush=True)
+
+def open_trackers(tag, second=False):
+    r = dump_all(tag + "-list")
+    torrent = find(r, substr="Parity Tracker 78") or find(r, substr="Parity Tracker")
+    if not torrent:
+        raise RuntimeError(f"seeded torrent not in list ui={texts(r)}")
+    if second:
+        # second route: long-press torrent -> menu entry for trackers/details
+        long_press(torrent[0]); r = dump_all(tag + "-longpress-menu")
+        try:
+            tap_any(["tracker"], ["Trackers", "Edit trackers", "Properties", "Details"], tag + "-menu-trackers")
+        except Exception as e:
+            print("second-route menu has no trackers entry, opening torrent instead:", e, flush=True)
+            back(); tap_node(torrent[0]); time.sleep(2)
+    else:
+        tap_node(torrent[0]); time.sleep(2)
+    # Torrent details: find Trackers tab/section (swipe tabs, scroll, overflow)
+    for i in range(5):
+        r = dump_all(tag + f"-details{i}")
+        hit = [n for n in find(r, substr="Trackers") if n.get("text", "").strip().lower() == "trackers"] \
+            or find(r, rid="tracker")
+        # rid hit may be the add button already; prefer a visible Trackers label
+        label_hit = [n for n in find(r, substr="Trackers") if "tracker" in n.get("text", "").lower()]
+        if label_hit:
+            tap_node(label_hit[0]); time.sleep(2); dump_all(tag + "-trackers-tab"); return
+        if i == 1:  # overflow menu may hold Trackers/Properties
+            try:
+                tap_desc("More options", tag + "-overflow", timeout=5); time.sleep(1)
+                r = dump_all(tag + "-overflow-menu")
+                tap_any(["tracker"], ["Trackers", "Properties", "Details"], tag + "-overflow-trackers")
+                time.sleep(2); dump_all(tag + "-trackers-tab"); return
+            except Exception as e:
+                print("overflow fallback skipped:", e, flush=True); back()
+        adb("shell", "input", "swipe", "900", "400", "200", "400", "300"); time.sleep(1)  # tab strip
+        adb("shell", "input", "swipe", "540", "1500", "540", "700", "300"); time.sleep(1)  # page scroll
+    raise RuntimeError(f"Trackers tab not found ui={texts(r)}")
+
+def do_task(tag, second=False):
+    open_trackers(tag, second=second)
+    r = dump_all(tag + "-trackers")
+    # Add-tracker affordance: labelled button, + FAB, or overflow item
+    try:
+        tap_any(["add_tracker", "add"], ["Add tracker", "Add"], tag + "-add-tracker",
+                descs=["Add tracker", "Add"])
+    except Exception as e:
+        print("add-tracker direct tap failed, trying overflow:", e, flush=True)
+        tap_desc("More options", tag + "-trackers-overflow", timeout=8); time.sleep(1)
+        dump_all(tag + "-trackers-menu")
+        tap_any(["add"], ["Add tracker", "Add"], tag + "-add-tracker-menu")
+    time.sleep(2); r = dump_all(tag + "-add-dialog")
+    es = edits(r)
+    if not es:
+        raise RuntimeError(f"add-tracker dialog has no EditText ui={texts(r)}")
+    type_into(es[0], TRACKER, tag + "-tracker-url")  # dump shows any auto-prepend
+    dump_all(tag + "-before-add")
+    tap_any(["ok", "add", "save", "done"], ["Add", "OK", "Save", "Done"], tag + "-confirm-add")
+    time.sleep(3); dump_all(tag + "-after-add")
+    back(); time.sleep(1); back(); time.sleep(1); dump_all(tag + "-back-list")
+
+def arm(apk, tag, second=False):
+    before = seed(); print(tag, "before", before, flush=True)
+    install(apk); launch(tag); setup_server(tag); do_task(tag, second=second)
+    after = get()
+    for _ in range(10):  # allow async RPC save to land
+        if after.get("trackers"):
+            break
+        time.sleep(1); after = get()
+    print(tag, "after", after, flush=True)
+    return {"tag": tag, "before": before, "after": after,
+            "route": "long-press-menu" if second else "torrent-details"}
+
+def main():
+    mode = os.environ.get("MODE", "full")
+    buggy = os.environ["BUGGY_APK"]; fixed = os.environ["FIXED_APK"]
+    results = []
+    if mode == "explore":
+        results.append(arm(buggy, "explore-buggy"))
+    elif mode == "explore-fixed":
+        results.append(arm(fixed, "explore-fixed"))
+    else:
+        for i in range(1, 4):
+            results.append(arm(buggy, f"buggy-{i}"))
+        for i in range(1, 4):
+            results.append(arm(fixed, f"fixed-{i}"))
+        results.append(arm(buggy, "second-route", second=True))
+    json.dump(results, open(os.path.join(os.environ.get("EVIDENCE_DIR", "evidence"), "app-results.json"), "w"), indent=2)
+    print(json.dumps(results, indent=2))
+
+if __name__ == "__main__":
+    main()
