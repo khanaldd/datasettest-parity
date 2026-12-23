@@ -116,8 +116,10 @@ def pick_due(tag, day_offset, hhmm_label, typed):
                 for i in range(3):
                     swipe("up", tag + f"-cal-scroll{i}")
                     r = dump(tag + "-cal-grid")
+                    want = day.strftime("%B %-d, %Y")
                     days = [n for n in nodes(r)
-                            if (n.get("text") or "") == str(day.day)]
+                            if (n.get("text") or "") == str(day.day)
+                            or want in (n.get("content-desc") or "")]
                     print("cal day cands", [(n.get("bounds")) for n in days], flush=True)
                     if days:
                         tap_node(days[-1]); time.sleep(2); break
