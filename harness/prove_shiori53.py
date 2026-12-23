@@ -97,6 +97,13 @@ def do_task(tag, second=False):
                             "Use Firefox as default", "Maybe later", "Cancel"], tag+f"-ff-onboard{i}"):
             break
         time.sleep(2)
+    for attempt in range(3):
+        r = dump(tag + f"-ff-ready{attempt}")
+        if texts(r):
+            break
+        print("firefox blank, relaunch", attempt, flush=True)
+        adb("shell", "am", "force-stop", "org.mozilla.firefox"); time.sleep(2)
+        launch("org.mozilla.firefox", tag + f"-ff-relaunch{attempt}"); time.sleep(6)
     set_field(["url","address","search"], ["Search or enter address", "Address"], URL, tag+"-ff-url")
     adb("shell","input","keyevent","KEYCODE_ENTER"); time.sleep(8); dump(tag+"-ff-page")
     tap_any(["menu"], ["Menu", "More options"], tag+"-ff-menu"); time.sleep(2); dump(tag+"-ff-menu-open")
