@@ -42,8 +42,9 @@ def get(pid=None):
     pid = pid or player_id()
     out = rpc(pid, ["alarms", "0", "10", "filter:all"])
     alarms = (out or {}).get("result", {}).get("alarms_loop", [])
-    return {"playerid": pid, "alarms": alarms,
-            "times": [a.get("time") for a in alarms]}
+    times = [a.get("time") for a in alarms]
+    print("SQUEEZER GET", pid, alarms, flush=True)
+    return {"alarm_time_s": int(times[0]) if times else None}
 
 def do_task(tag, second=False):
     # 51305774050: connected, Tips dialog (OK button1) blocks Settings.
