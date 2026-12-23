@@ -33,21 +33,13 @@ with sync_playwright() as p:
             links = pg.eval_on_selector_all("a", "els => els.map(e => [e.innerText, e.href])")
             print("LINKS", links[:60], flush=True)
             if "Alarm" in body: break
-        try_click(pg, ['text=Player'], "step1")
-        pg.wait_for_timeout(2000); dump_dom(pg, "player-page")
-        print("PLAYER BODY", pg.inner_text("body")[:2000], flush=True)
-        try_click(pg, ['text=Alarm Clock', 'text=Alarms'], "step2")
-        pg.wait_for_timeout(2000); dump_dom(pg, "alarm-page")
-        print("ALARM BODY", pg.inner_text("body")[:3000], flush=True)
         dump_dom(pg, "before-save")
-        try_click(pg, ['text=Add alarm', "button:has-text('Add')",
-                       "input[value*='Add' i]"], "step3")
-        pg.wait_for_timeout(2000); dump_dom(pg, "alarm-form")
-        print("ALARM FORM BODY", pg.inner_text("body")[:3000], flush=True)
-        try: fill_any(pg, ["input[name*='time' i]", "input[type='time']"], '09:00', "step4")
-        except Exception as e: print("fill miss", e, flush=True)
-        try_click(pg, ["button:has-text('Save')", "button:has-text('Apply')",
-                       "input[type='submit']"], "step5")
-        pg.wait_for_timeout(3000); dump_dom(pg, "after-save")
+        pg.select_option("#pref_alarmsEnabled", label="On")
+        pg.select_option("#alarm_enable_new", label="On")
+        pg.fill("#alarmtime_new", "09:00")
+        dump_dom(pg, "alarm-form")
+        try_click(pg, ["#saveSettings", "button:has-text('Save')",
+                       "input[name='saveSettings']", "text=Save"], "step5")
+        pg.wait_for_timeout(4000); dump_dom(pg, "after-save")
     b.close()
 after = get(); write_result(before, after)
