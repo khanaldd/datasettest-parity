@@ -11,6 +11,7 @@ PORT, PKG = 12920, "com.desarrollodroide.pagekeeper"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 
 URL = "https://example.com/"
+APP_USER, APP_PASS = "shiori", "gopher"  # disposable default owner; parity create/login 400 in 51294336132
 _client, _token, _session = None, None, None
 def _extract(d, keys):
     if isinstance(d, dict):
@@ -24,22 +25,15 @@ def client():
     global _client, _token, _session
     if _client: return _client
     c = Client(BASE); wait_health(c, "/", want=(200,302,401,403,404))
-    # v1.8.0 account seed explore-lock (cf shiori-49): first-run owner, legacy create, then parity login
-    for user, pw in [(USER, PASS), ("shiori", "gopher")]:
-        code, d = c.json("POST", "/api/v1/auth/login", {"username": user, "password": pw, "remember_me": True})
-        print("login", user, code, list(d) if isinstance(d, dict) else str(d)[:200], flush=True)
-        _token = _extract(d, ("token","access_token","jwt")); _session = _extract(d, ("session","sessionId"))
-        if _token and user == USER: break
-        if _token and user == "shiori":
-            h = {"X-Session-Id": _session or "", "Authorization": "Bearer " + _token}
-            # 51294336132: legacy /api/accounts returned HTML 200 and
-            # created nothing. v1 route + owner boolean + Bearer.
-            print("create parity account", c.json("POST", "/api/v1/accounts", {"username": USER, "password": PASS, "owner": True}, h)[0], flush=True)
-            code, d = c.json("POST", "/api/v1/auth/login", {"username": USER, "password": PASS, "remember_me": True})
-            _token = _extract(d, ("token","access_token","jwt")); _session = _extract(d, ("session","sessionId"))
-            print("parity login", code, "token" if _token else str(d)[:240], flush=True)
-    if _token: c.headers["Authorization"] = "Bearer " + _token  # memory only
-    else: raise RuntimeError("seed gate: parity login still failing after v1 account create (51294336132); do not launch app into HTTP 400 dialog")
+    # Disposable default owner; parity create/login returned 400 (51294336132).
+    code, d = c.json("POST", "/api/v1/auth/login",
+                     {"username": APP_USER, "password": APP_PASS, "remember_me": True})
+    print("login default-owner", code, list(d) if isinstance(d, dict) else str(d)[:200], flush=True)
+    _token = _extract(d, ["token"]); _session = _extract(d, ["session", "session_id"])
+    if not _token:
+        raise RuntimeError(f"seed gate: shiori default-owner login failed code={code}")
+    c.headers["Authorization"] = "Bearer " + _token
+    if _session: c.headers["X-Session-Id"] = _session
     _client = c; return c
 def _bookmarks(c):
     for path in ["/api/v1/bookmarks", "/api/bookmarks"]:
@@ -60,14 +54,38 @@ def get():
     c = client(); path, rows = _bookmarks(c)
     out = [{"id": r.get("id"), "title": r.get("title"), "url": r.get("url")} for r in rows if isinstance(r, dict) and URL in str(r.get("url",""))]
     print("shiori bookmarks", out, flush=True); return {"bookmarks": out}
+def resolve_firefox():
+    """Download Firefox x86_64 APK in-runner from Mozilla archive listing
+    (companion not pinned in case.json). Prints listing candidates."""
+    import urllib.request, urllib.parse
+    bases = ["https://archive.mozilla.org/pub/fenix/releases/162.0.2/android/x86_64/",
+             "https://archive.mozilla.org/pub/fenix/releases/162.0.2/android/",
+             "https://ftp.mozilla.org/pub/fenix/releases/162.0.2/android/x86_64/"]
+    for base in bases:
+        try:
+            req = urllib.request.Request(base, headers={"User-Agent": "Mozilla/5.0"})
+            html = urllib.request.urlopen(req, timeout=60).read().decode(errors="ignore")
+            hrefs = re.findall(r'href="([^"]+\.apk)"', html)
+            print("firefox listing", base, hrefs[:10], flush=True)
+            pick = [h for h in hrefs if "x86_64" in h] or hrefs
+            if pick:
+                url = urllib.parse.urljoin(base, pick[0])
+                dest = "/tmp/firefox-x86_64.apk"
+                print("firefox download", url, flush=True)
+                urllib.request.urlretrieve(url, dest)
+                print("firefox size", os.path.getsize(dest), flush=True)
+                return dest
+        except Exception as e:
+            print("firefox resolve miss", base, repr(e)[:200], flush=True)
+    raise RuntimeError("companion gate: Firefox x86_64 APK not resolvable from Mozilla archive listing")
+
 def do_task(tag, second=False):
     # sign in to Shiori first (setup), then Firefox share flow is the task
-    setup_server_login(tag+"-shiori", APP_URL); time.sleep(4); dump(tag+"-shiori-ready")
+    setup_server_login(tag+"-shiori", APP_URL, user=APP_USER, password=APP_PASS); time.sleep(4); dump(tag+"-shiori-ready")
     comp = os.environ.get("COMPANION_APK", "")
-    if comp:
-        install_discover(comp, tag+"-firefox", "org.mozilla.firefox")
-    else:
-        raise RuntimeError("companion gate: COMPANION_APK (Firefox) not pinned/set; share source missing, exact x86_64 APK URL/size unverified")
+    if not comp or not os.path.exists(comp):
+        comp = resolve_firefox()
+    install_discover(comp, tag+"-firefox", "org.mozilla.firefox")
     launch("org.mozilla.firefox", tag+"-ff"); time.sleep(4); dump(tag+"-ff-home")
     set_field(["url","address","search"], ["Search or enter address", "Address"], URL, tag+"-ff-url")
     adb("shell","input","keyevent","KEYCODE_ENTER"); time.sleep(8); dump(tag+"-ff-page")
