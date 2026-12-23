@@ -6,7 +6,7 @@ Gate: share RECORD path wrong, not only email text. No real mail leaves."""
 import os, sys, time, re, urllib.parse
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
-from nc_common import nc_client, ensure_user, dav
+from nc_common import nc_client, ensure_user, dav, occ
 
 PORT, PKG = 12502, "com.nextcloud.client"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -14,6 +14,8 @@ A, B, EMAIL = "ParityA7925", "ParityB7925", "parity2@example.invalid"
 
 def seed():
     c = nc_client(PORT); ensure_user(c, "parity2")
+    for k, v in [("mail_smtpmode","smtp"),("mail_smtphost","127.0.0.1"),("mail_smtpport","25"),("mail_from_address","parity"),("mail_domain","example.invalid")]:
+        print("occ mail", k, occ(PORT, "config:system:set", k, "--value="+v), flush=True)
     print("set email", c.json(
         "PUT", "/ocs/v1.php/cloud/users/parity2?format=json",
         {"key": "email", "value": EMAIL}, form=True)[0], flush=True)
