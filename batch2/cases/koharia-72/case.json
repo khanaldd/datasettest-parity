@@ -1,0 +1,27 @@
+{
+  "case": "koharia-72",
+  "tier": "B",
+  "port": 12204,
+  "compose": "batch2/cases/koharia-72/docker/compose.yml",
+  "health": "http://127.0.0.1:12204/",
+  "buggy_apk": {
+    "url": "https://github.com/Mister-album/Koharia/releases/download/v0.3.0/Koharia-v0.3.0-x86_64-release.apk",
+    "size_bytes": 28124788,
+    "version": "0.3.0"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/Mister-album/Koharia/releases/download/v0.4.1/Koharia-v0.4.1-x86_64-release.apk",
+    "size_bytes": 28547415,
+    "version": "0.4.1"
+  },
+  "app_script": "batch2/harness/prove_koharia72.py",
+  "web_script": "batch2/harness/website_koharia72.py",
+  "wrong": {
+    "completed": true,
+    "page": 6
+  },
+  "right": {
+    "completed": false,
+    "page": 0
+  }
+}

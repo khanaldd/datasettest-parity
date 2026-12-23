@@ -13,7 +13,7 @@ Seed/check per pack: queue-size=1, parity-active downloading (4) holds the slot,
 parity-queued queued (3); check torrent-get status for parity-queued.
 Made-up synthetic magnets only, no trackers/peers, no auth.
 """
-import os, sys, json, time, hashlib, urllib.request, urllib.error
+import os, sys, json, time, hashlib, base64, urllib.request, urllib.error
 sys.path.insert(0, os.path.dirname(__file__))
 from ui import *
 
@@ -38,42 +38,104 @@ def rpc(method, args=None):
             last = e; time.sleep(2)
     raise RuntimeError(f"rpc unreachable: {last}")
 
+
 def magnet(name):
     infohash = hashlib.sha1(("parity-made-up-" + name).encode()).hexdigest()
     return f"magnet:?xt=urn:btih:{infohash}&dn={name}"
 
+def _benc(x):
+    if isinstance(x, int):
+        return b"i" + str(x).encode() + b"e"
+    if isinstance(x, (bytes, str)):
+        b = x if isinstance(x, bytes) else x.encode()
+        return str(len(b)).encode() + b":" + b
+    if isinstance(x, list):
+        return b"l" + b"".join(_benc(i) for i in x) + b"e"
+    if isinstance(x, dict):
+        return b"d" + b"".join(_benc(k) + _benc(x[k]) for k in sorted(x)) + b"e"
+    raise TypeError(x)
+
+def metainfo(name):
+    """Synthetic private trackerless .torrent (1 MiB, no peers possible).
+    Real metainfo matters: metadata-less magnets bypassed the download
+    queue in the explore run (both status=4, queued never 3)."""
+    piece_len, total = 16384, 1048576
+    pieces = b"".join(hashlib.sha1(f"parity-made-up-{name}-{i}".encode()).digest()
+                       for i in range(total // piece_len))
+    info = {b"name": name.encode(), b"piece length": piece_len,
+            b"pieces": pieces, b"length": total, b"private": 1}
+    return base64.b64encode(_benc({b"info": info,
+                                   b"created by": b"parity-made-up"})).decode()
+
+
+
 def torrents():
-    return rpc("torrent-get", {"fields": ["id", "name", "status"]})["arguments"]["torrents"]
+    return rpc("torrent-get", {"fields": ["id", "name", "status", "queuePosition",
+               "isStalled", "metadataPercentComplete", "percentDone",
+               "errorString"]})["arguments"]["torrents"]
+
 
 def status_of(name):
     ts = [t for t in torrents() if t["name"] == name]
     return ts[0]["status"] if ts else None
 
-def wait_status(name, want, timeout=45):
+
+def wait_status(name, want, timeout=45, raise_on_timeout=True):
     t0 = time.time(); seen = []
     while time.time() - t0 < timeout:
         s = status_of(name); seen.append(s)
         if s == want:
             return s
         time.sleep(1)
-    raise RuntimeError(f"seed gate: {name} status never {want}, seen={seen[-10:]} "
-                       f"all={[(t['name'], t['status']) for t in torrents()]}")
+    print(f"wait_status {name} want={want} seen={seen[-10:]} "
+          f"all={[(t['name'], t['status'], t.get('isStalled'), t.get('metadataPercentComplete')) for t in torrents()]}",
+          flush=True)
+    if raise_on_timeout:
+        raise RuntimeError(f"seed gate: {name} status never {want}, seen={seen[-10:]} "
+                           f"all={[(t['name'], t['status']) for t in torrents()]}")
+    return None
+
+
 
 def seed():
-    rpc("session-set", {"download-queue-enabled": True, "download-queue-size": 1,
-                        "dht-enabled": False, "pex-enabled": False, "lpd-enabled": False})
     ids = [t["id"] for t in torrents()]
     if ids:
         rpc("torrent-remove", {"ids": ids, "delete-local-data": True}); time.sleep(1)
-    print("seed add active", rpc("torrent-add", {"filename": magnet("parity-active"), "paused": False}), flush=True)
+    # queue-stalled off: a peerless torrent must still count against the
+    # single download slot, else the queued torrent is promoted to 4.
+    rpc("session-set", {"download-queue-enabled": True, "download-queue-size": 1,
+                        "queue-stalled-enabled": False,
+                        "dht-enabled": False, "pex-enabled": False, "lpd-enabled": False})
+    sess = rpc("session-get")["arguments"]
+    print("seed session queue", {k: sess.get(k) for k in
+          ("download-queue-enabled", "download-queue-size", "queue-stalled-enabled")},
+          flush=True)
+    if not sess.get("download-queue-enabled") or sess.get("download-queue-size") != 1:
+        raise RuntimeError(f"seed gate: queue session-set did not stick {sess.get('download-queue-size')}")
+    print("seed add active", rpc("torrent-add",
+          {"metainfo": metainfo("parity-active"), "paused": False}), flush=True)
     wait_status("parity-active", 4)  # downloading: holds the single queue slot
-    print("seed add queued", rpc("torrent-add", {"filename": magnet("parity-queued"), "paused": False}), flush=True)
-    wait_status("parity-queued", 3)  # queuedDL behind parity-active
+    print("seed add queued (paused)", rpc("torrent-add",
+          {"metainfo": metainfo("parity-queued"), "paused": True}), flush=True)
+    qid = [t["id"] for t in torrents() if t["name"] == "parity-queued"][0]
+    print("seed start queued (torrent-start, not start-now)",
+          rpc("torrent-start", {"ids": [qid]}), flush=True)
+    if wait_status("parity-queued", 3, timeout=20, raise_on_timeout=False) is None:
+        # Fallback once: stop, re-assert queue, start again; dumps above show why.
+        print("seed fallback: stop + re-assert queue + torrent-start", flush=True)
+        rpc("torrent-stop", {"ids": [qid]}); time.sleep(1)
+        rpc("session-set", {"download-queue-enabled": True, "download-queue-size": 1,
+                            "queue-stalled-enabled": False})
+        rpc("torrent-start", {"ids": [qid]})
+        wait_status("parity-queued", 3, timeout=30)
     before = {"parity-active_status": status_of("parity-active"),
               "parity-queued_status": status_of("parity-queued")}
+    print("seed torrents", [(t["name"], t["status"], t.get("queuePosition"),
+          t.get("isStalled"), t.get("metadataPercentComplete")) for t in torrents()], flush=True)
     if before != {"parity-active_status": 4, "parity-queued_status": 3}:
         raise RuntimeError(f"seed gate: queue not holding {before}")
     return before
+
 
 def get():
     return {"status": status_of("parity-queued")}

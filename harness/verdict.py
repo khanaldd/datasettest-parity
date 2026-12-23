@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Batch-trans verdict: same logic as harness/verdict.py, batch-trans paths.
-Usage: python3 batch-trans/harness/verdict.py <case> <mode>  (from repo root,
-or set BATCH_TRANS_ROOT). PROVEN only if buggy x3 == wrong, fixed x3 == right,
+"""Batch2 verdict: same logic as harness/verdict.py, batch2 paths.
+Usage: python3 batch2/harness/verdict.py <case> <mode>  (from repo root,
+or set BATCH2_ROOT). PROVEN only if buggy x3 == wrong, fixed x3 == right,
 website == right, and second-route != right (else ROUTE-DEPENDENT)."""
 import json, os, sys
 case, mode = sys.argv[1], sys.argv[2]
-root = os.environ.get("BATCH_TRANS_ROOT", "batch-trans")
+root = os.environ.get("BATCH2_ROOT", "batch2")
 cfg = json.load(open(f"{root}/cases/{case}/case.json"))
 wrong, right = cfg["wrong"], cfg["right"]
 ev = os.environ.get("EVIDENCE_DIR", "evidence")

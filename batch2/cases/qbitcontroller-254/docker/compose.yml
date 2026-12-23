@@ -1,0 +1,11 @@
+# Local prep only - NOT run. Single service, pack pin emmercm/qbittorrent:4.6.7.
+# 4.6.7 temp-password: harness reads docker logs / env, then sets made-up pass.
+services:
+  qbittorrent:
+    image: emmercm/qbittorrent:4.6.7
+    container_name: parity-qbit254
+    environment: ["TZ=Etc/UTC"]
+    ports: ["127.0.0.1:12200:8080"]
+    volumes: ["qbit254-config:/config", "qbit254-downloads:/downloads"]
+    restart: "no"
+volumes: {qbit254-config: {}, qbit254-downloads: {}}

@@ -1,0 +1,9 @@
+{
+  "endpoint": "GET /api/v2/rss/rules (verify torrentContentLayout vs torrentParams.content_layout key at seed 4.6.7)",
+  "field": "parity-rule.torrentContentLayout",
+  "wrong": null,
+  "right": "NoSubfolder",
+  "port": 10310,
+  "status": "NOT YET RUN",
+  "verdict": "READY-A screening only"
+}

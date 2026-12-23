@@ -1,0 +1,8 @@
+{
+  "endpoint": "/api/v1/books/{bookId} (Komga)",
+  "method": "GET",
+  "field": "readProgress.completed + readProgress.page",
+  "right": "readProgress absent or completed=false after mark-unread",
+  "wrong": "readProgress.completed=true, page=last page (unchanged)",
+  "note": "seed completed progress first; NOT YET RUN"
+}

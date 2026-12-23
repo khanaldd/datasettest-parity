@@ -107,8 +107,165 @@ def setup_account(tag):
     r = dump(tag + "-after-setup"); print("AFTER SETUP", texts(r), flush=True)
 
 
+def _add_form_open(r):
+    """True if dump looks like the add-bookmark form, not Search: an
+    EditText plus a form label (URL/Title/Save/...), or 2+ EditTexts."""
+    es = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    if not es:
+        return False
+    t = " ".join(((n.get("text") or "") + " " + (n.get("content-desc") or ""))
+                 for n in nodes(r)).lower()
+    return len(es) >= 2 or any(k in t for k in
+                               ["url", "title", "description", "tags", "save", "add bookmark"])
+
+
+def tap_add_bookmark(tag):
+    """Open the add-bookmark form (pack step 1: 'Tap add bookmark').
+
+    Explore 2026-12-23 (evidence-pinkt-335-explore-51273433134): login and
+    Linkding setup worked, then this step failed -- main screen texts were
+    only 'All Bookmarks', the empty-state lines, and bottom-bar icons
+    Search/Sorting/Sync bookmarks (bounds x~200-515, y~2180-2243, i.e.
+    left-of-centre, so more bottom-bar slots exist to their right); no Add
+    text/desc/rid exists. Fallback ladder, each verified by _add_form_open
+    and backing out of wrong screens:
+      1. labelled Add/New/Create text/desc, then add/fab rid
+      2. unlabelled clickable (or small non-clickable icon) candidates in
+         the right/bottom area -- FAB above the bottom bar first
+      3. overflow ('More options') menu -> Add item
+      4. unlabelled top-bar icons (right side)
+      5. long-press empty state / 'All Bookmarks' -> menu Add item
+      6. coordinate guesses: FAB bottom-right, then bottom-bar slots to
+         the right of the known Search/Sorting/Sync icons
+    CLICKABLES inventory is printed first so the next explore log alone
+    identifies the control even if every fallback misses."""
+    r, cs = print_clickables(tag + "-add-probe")
+    print("UI", tag + "-add", texts(r), flush=True)
+    width = max((bounds_of(n)[2] for n in nodes(r) if bounds_of(n)), default=1080)
+    height = max((bounds_of(n)[3] for n in nodes(r) if bounds_of(n)), default=2400)
+    known = {"Search", "Sorting", "Sync bookmarks"}
+
+    def try_tap(node, what):
+        print("tap add", what, node.get("bounds") if node is not None else "", flush=True)
+        tap_node(node); time.sleep(1.5)
+        r2 = dump(tag + "-add-candidate")
+        print("UI", tag + "-add-candidate", texts(r2), flush=True)
+        if _add_form_open(r2):
+            return True
+        back(); time.sleep(1)
+        return False
+
+    def menu_add(r_menu, what):
+        for lab in ["Add bookmark", "New bookmark", "Create bookmark", "Add", "Create", "New"]:
+            f = [n for n in find(r_menu, substr=lab)
+                 if (n.get("text") or "").strip().lower() == lab.lower()
+                 or (n.get("content-desc") or "").strip().lower() == lab.lower()]
+            if f and try_tap(f[0], what + " menu " + lab):
+                return True
+        return False
+
+    # 1. labelled / rid
+    for lab in ["Add bookmark", "New bookmark", "Create bookmark", "Add", "Create", "New"]:
+        f = find(r, substr=lab)
+        exact = [n for n in f if (n.get("text") or "").strip().lower() == lab.lower()
+                 or (n.get("content-desc") or "").strip().lower() == lab.lower()]
+        if exact or f:
+            print("tap add label", lab, flush=True); tap_node((exact or f)[0]); return
+    for rid in ["add", "fab", "create", "new_bookmark"]:
+        f = [n for n in cs if rid in (n.get("resource-id") or "").lower()]
+        if f:
+            print("tap add rid", rid, flush=True); tap_node(f[0]); return
+
+    def icon_candidates(root, clickables, ymin, ymax):
+        """Small unlabelled nodes in a horizontal band, right half only.
+        Includes non-clickable icons (Compose FAB child may carry no
+        clickable flag; tapping its centre still hits the parent)."""
+        out, seen = [], set()
+        pool = list(clickables) + [n for n in nodes(root)
+                                   if n.get("clickable") != "true"
+                                   and any(c in n.get("class", "")
+                                           for c in ("View", "Image"))]
+        for n in pool:
+            if (n.get("text") or "").strip() or (n.get("content-desc") or "").strip() in known:
+                continue
+            b = bounds_of(n)
+            if not b:
+                continue
+            x1, y1, x2, y2 = b
+            cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+            if cx <= width / 2 or not (ymin <= cy <= ymax):
+                continue
+            if x2 - x1 >= width * 0.9 or x2 - x1 > 260 or y2 - y1 > 260:
+                continue  # container, not an icon/FAB
+            if (int(cx), int(cy)) in seen:
+                continue
+            seen.add((int(cx), int(cy)))
+            out.append(n)
+        return out
+
+    # 2. FAB / bottom-bar unlabelled candidates, FAB (above bar) first
+    cands = icon_candidates(r, cs, height * 0.62, height)
+    cands.sort(key=lambda n: (0 if bounds_of(n)[3] < height * 0.89 else 1,
+                              (bounds_of(n)[2] - bounds_of(n)[0])
+                              * (bounds_of(n)[3] - bounds_of(n)[1])))
+    print("add candidates", [(n.get("content-desc"), n.get("resource-id"),
+                              n.get("class"), n.get("bounds")) for n in cands], flush=True)
+    for n in cands[:4]:
+        if try_tap(n, "candidate"):
+            return
+
+    # 3. overflow menu
+    r, cs = print_clickables(tag + "-add-overflow-probe")
+    over = [n for n in nodes(r) if (n.get("content-desc") or "").strip().lower()
+            in ("more options", "more", "overflow", "menu")]
+    if over:
+        print("tap overflow", over[0].get("bounds"), flush=True)
+        tap_node(over[0]); time.sleep(1.5)
+        r2 = dump(tag + "-add-overflow-menu")
+        print("UI", tag + "-add-overflow-menu", texts(r2), flush=True)
+        if menu_add(r2, "overflow"):
+            return
+        back(); time.sleep(1)
+
+    # 4. unlabelled top-bar icons
+    r, cs = print_clickables(tag + "-add-topbar-probe")
+    for n in icon_candidates(r, cs, 0, height * 0.12)[:4]:
+        if try_tap(n, "topbar candidate"):
+            return
+
+    # 5. long-press empty state / header
+    r = dump(tag + "-add-longpress-probe")
+    for lab in ["No pins in this board", "All Bookmarks"]:
+        f = find(r, substr=lab)
+        if not f:
+            continue
+        x, y = center(f[0])
+        print("long-press", lab, x, y, flush=True)
+        adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "900")
+        time.sleep(1.5)
+        r2 = dump(tag + "-add-longpress-menu")
+        print("UI", tag + "-add-longpress-menu", texts(r2), flush=True)
+        if menu_add(r2, "longpress"):
+            return
+        back(); time.sleep(1)
+        break
+
+    # 6. coordinate guesses: FAB, then bottom-bar slots right of Sync
+    for fx, fy in [(0.88, 0.84), (0.88, 0.90), (0.55, 0.92),
+                   (0.67, 0.92), (0.79, 0.92), (0.91, 0.92)]:
+        x, y = int(width * fx), int(height * fy)
+        print("tap add coordinate guess", x, y, flush=True)
+        adb("shell", "input", "tap", str(x), str(y)); time.sleep(1.5)
+        r2 = dump(tag + "-add-coord")
+        print("UI", tag + "-add-coord", texts(r2), flush=True)
+        if _add_form_open(r2):
+            return
+        back(); time.sleep(1)
+    raise RuntimeError("no add-bookmark control found; see CLICKABLES dump above ui=" + str(texts(r)))
+
+
 def create_bookmark(tag):
-    tap_any(["id/add", "id/fab", "id/add_bookmark"], ["Add bookmark", "Add", "New bookmark"], tag + "-add")
+    tap_add_bookmark(tag)
     time.sleep(1.5)
     set_field(["id/url"], ["URL", "Link"], URL, tag + "-url")
     set_field(["id/title"], ["Title"], TITLE, tag + "-title")

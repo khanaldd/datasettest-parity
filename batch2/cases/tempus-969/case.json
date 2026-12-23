@@ -1,0 +1,35 @@
+{
+  "case": "tempus-969",
+  "tier": "B",
+  "port": 12203,
+  "compose": "batch2/cases/tempus-969/docker/compose.yml",
+  "health": "http://127.0.0.1:12203/",
+  "buggy_apk": {
+    "url": "https://github.com/eddyizm/tempus/releases/download/v4.25.5/app-tempus-release.apk",
+    "size_bytes": 10548174,
+    "version": "4.25.5"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/eddyizm/tempus/releases/download/v4.26.1/app-tempus-release.apk",
+    "size_bytes": 11166912,
+    "version": "4.26.1"
+  },
+  "app_script": "batch2/harness/prove_tempus969.py",
+  "web_script": "batch2/harness/website_tempus969.py",
+  "wrong": {
+    "public": false,
+    "tracks": [
+      "Parity Track 1",
+      "Parity Track 2",
+      "Parity Track 3"
+    ]
+  },
+  "right": {
+    "public": true,
+    "tracks": [
+      "Parity Track 1",
+      "Parity Track 2",
+      "Parity Track 3"
+    ]
+  }
+}

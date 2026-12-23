@@ -1,0 +1,33 @@
+"Torrent Content Layout" dropdown menu is broken
+https://github.com/Bartuzen/qBitController/issues/254
+2026-01-16T17:28:30Z by tp0
+
+### Bug description
+
+The "Don't create subfolder" option shows up like in the second screenshot below after it is selected and the value is not saved correctly.
+
+<img width="1080" height="786" alt="Image" src="https://github.com/user-attachments/assets/4909d5d8-a31a-4f35-b6cb-055ff7ecfb6f" />
+<img width="1080" height="237" alt="Image" src="https://github.com/user-attachments/assets/00f97bfa-f1f0-4995-8bad-bfd145dccf94" />
+
+**Steps to reproduce:**
+
+* tap RSS tab
+* tap the two-arrow icon
+* edit an existing rule or add a new rule
+* change "Torrent Content Layout" to "Don't create subfolder"
+* tap save
+* edit the rule that was just saved and observe that the setting has defaulted to "Use Global Settings".
+
+When I use desktop qBittorrent to export RSS settings into a JSON file after changing the setting in question in qBitController, the `torrentContentLayout` value is `null` (which corresponds to "Use Global Settings").
+
+### qBitController version
+
+2.1.0
+
+### qBittorrent version
+
+4.6.7
+
+### Operating system
+
+Android 16

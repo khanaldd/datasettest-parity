@@ -6,9 +6,10 @@ Explore-first: MODE=explore runs one buggy arm, dumping every screen
 (incl. photo picker) and printing raw API shapes (token never printed).
 Full: buggy x3, fixed x3, second-route (attach image before typing text).
 API seed/check: each arm resets the pinned compose volume (down -v/up),
-signs up the made-up user, mints an access token, then counts attachments
-via GET /api/v1/attachments. Endpoint/body shapes for 0.30.0 are tried in
-order and logged; explore run confirms which shape is real."""
+creates the first made-up user via POST /api/v1/users (Memos 0.30.0 has no
+/api/v1/auth/signup - explore log 404), signs in with passwordCredentials
+for a Bearer accessToken, optionally mints a PAT, then counts attachments
+via GET /api/v1/attachments (paginated)."""
 import os, sys, json, time, struct, subprocess, urllib.request, urllib.error, zlib
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
@@ -69,45 +70,110 @@ def reset_server():
     wait_health()
 
 
+
+def _find_token(d):
+    if isinstance(d, dict):
+        for k in ("accessToken", "personalAccessToken", "access_token", "token"):
+            if isinstance(d.get(k), str) and d[k]:
+                return d[k]
+        for v in d.values():
+            t = _find_token(v)
+            if t:
+                return t
+    return None
+
+
 def ensure_account():
     global _token, _user_id
     if _token:
         return _token
-    code, d, _ = _req("POST", "/api/v1/auth/signup", {"username": USER, "password": PASS})
-    print("signup", code, list(d) if isinstance(d, dict) else str(d)[:200], flush=True)
-    if isinstance(d, dict):
-        _user_id = d.get("id") or d.get("name")
-    for body in [{"passwordCredentials": {"username": USER, "password": PASS}},
-                 {"username": USER, "password": PASS}]:
-        code, d, cookie = _req("POST", "/api/v1/auth/signin", body)
-        print("signin", code, list(d) if isinstance(d, dict) else str(d)[:200],
+    # 1) Create first user (fresh volume per arm). Retry while the freshly
+    #    reset container warms up: health "/" can answer before the API does.
+    bodies = [{"username": USER, "password": PASS},
+              {"username": USER, "password": PASS, "role": "ADMIN", "state": "NORMAL"},
+              {"user": {"username": USER, "password": PASS, "role": "ADMIN", "state": "NORMAL"}}]
+    created = False
+    for attempt in range(30):
+        for body in bodies:
+            try:
+                code, d, _ = _req("POST", "/api/v1/users", body)
+            except Exception as e:
+                print("create-user attempt", attempt, "conn fail", e, flush=True)
+                code, d = 0, ""
+                break
+            print("create-user attempt", attempt, code,
+                  list(d) if isinstance(d, dict) else str(d)[:200], flush=True)
+            if isinstance(d, dict):
+                _user_id = _user_id or d.get("name") or d.get("username")
+            if code in (200, 201) or "already" in str(d).lower():
+                created = True
+                break
+            if code not in (400, 404, 502, 503):
+                break
+        if created:
+            break
+        time.sleep(2)
+    # 2) Sign in: 0.30 shape is passwordCredentials (log-confirmed); the
+    #    response accessToken is a valid Bearer for the attachments check.
+    for attempt in range(15):
+        try:
+            code, d, cookie = _req("POST", "/api/v1/auth/signin",
+                                   {"passwordCredentials": {"username": USER, "password": PASS}})
+        except Exception as e:
+            print("signin attempt", attempt, "conn fail", e, flush=True); time.sleep(2); continue
+        print("signin attempt", attempt, code,
+              list(d) if isinstance(d, dict) else str(d)[:200],
               "cookie" if cookie else "no-cookie", flush=True)
-        if isinstance(d, dict):
-            _user_id = _user_id or d.get("id") or d.get("name")
-            if d.get("accessToken") or d.get("token"):
-                _token = d.get("accessToken") or d.get("token"); return _token
-    # mint a personal access token (name forms vary by version)
-    for who in [str(_user_id), f"users/{_user_id}", USER]:
-        for path, body in [(f"/api/v1/users/{who}/accessTokens", {"description": "parity"}),
-                           (f"/api/v1/{who}/accessTokens", {"description": "parity"})]:
-            code, d, _ = _req("POST", path, body)
-            print("token mint try", path, code, list(d) if isinstance(d, dict) else str(d)[:200], flush=True)
-            if isinstance(d, dict) and (d.get("accessToken") or d.get("token")):
-                _token = d.get("accessToken") or d.get("token"); return _token
-    raise RuntimeError("memos account/token seed failed (see explore log)")
+        if isinstance(d, dict) and isinstance(d.get("user"), dict):
+            _user_id = _user_id or d["user"].get("name") or d["user"].get("username")
+        tok = _find_token(d)
+        if tok:
+            _token = tok
+            break
+        time.sleep(2)
+    if not _token:
+        raise RuntimeError("memos account seed failed: create-user/signin "
+                           "produced no accessToken (see explore log)")
+    # 3) Optional PAT mint (authenticated, correct parent users/{username});
+    #    non-fatal: signin token already authorises the API check, and the
+    #    app arm signs in with username/password first.
+    for path in (f"/api/v1/users/{USER}/accessTokens",
+                 f"/api/v1/users/{USER}/personalAccessTokens"):
+        for body in ({"description": "parity"},
+                     {"personalAccessToken": {"description": "parity"}},
+                     {"accessToken": {"description": "parity"}}):
+            code, d, _ = _req("POST", path, body, token=_token)
+            print("token mint try", path, code,
+                  list(d) if isinstance(d, dict) else str(d)[:200], flush=True)
+            pat = _find_token(d)
+            if code in (200, 201) and pat and pat != _token:
+                _token = pat
+                print("token mint ok via", path, flush=True)
+                return _token
+    print("WARN PAT mint failed on 0.30.0; using signin accessToken for API "
+          "check (app token-field fallback may need explore confirmation)", flush=True)
+    return _token
+
 
 
 def attachments():
     ensure_account()
-    for path in ["/api/v1/attachments?pageSize=100", "/api/v1/attachments"]:
+    rows, page_token = [], ""
+    for page in range(20):
+        path = "/api/v1/attachments?pageSize=100" + (f"&pageToken={page_token}" if page_token else "")
         code, d, _ = _req("GET", path, token=_token)
-        print("attachments try", path, code, list(d) if isinstance(d, dict) else type(d).__name__, flush=True)
-        if code == 200:
-            rows = d if isinstance(d, list) else d.get("attachments") or d.get("data") or []
-            if rows:
-                print("attachment keys", sorted(rows[0].keys()), flush=True)
+        print("attachments try", path, code,
+              list(d) if isinstance(d, dict) else type(d).__name__, flush=True)
+        if code != 200:
+            raise RuntimeError(f"attachments endpoint failed code={code} (see explore log)")
+        batch = d if isinstance(d, list) else d.get("attachments") or d.get("data") or []
+        if batch:
+            print("attachment keys", sorted(batch[0].keys()), flush=True)
+        rows += batch
+        page_token = d.get("nextPageToken") if isinstance(d, dict) else None
+        if not page_token:
             return rows
-    raise RuntimeError("attachments endpoint failed (see explore log)")
+    return rows
 
 
 def seed():

@@ -1,0 +1,8 @@
+URL: https://f-droid.org/repo/com.nextcloud.client_30340190.apk
+Package: com.nextcloud.client
+Version: 3.34.1 (30340190) — last stable before report; inferred buggy version (report left version blank)
+Size: 41377195 bytes (HEAD Content-Length, 2026-12-22; not downloaded)
+Arch: universal F-Droid build; verify x86_64 native libs at download
+Cleartext: usesCleartextTraffic=true + networkSecurityConfig in manifest at stable-3.34.1 (source-checked)
+SHA-256: pending-download
+Signer: NOT VERIFIED (F-Droid signing expected; must match after-APK or fresh-install each run)

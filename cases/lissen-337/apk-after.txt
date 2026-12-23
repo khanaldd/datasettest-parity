@@ -1,0 +1,7 @@
+Download URL: https://github.com/GrakovNe/lissen-android/releases/download/1.9.5/app-release.apk
+Size: 74748549 bytes
+Package: org.grakovne.lissen
+x86_64: single universal APK presumed (no abi splits), verify native libs at download
+Cleartext: exact tag true
+Signer: verify at download
+NOT downloaded.

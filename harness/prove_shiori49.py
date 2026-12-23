@@ -9,9 +9,10 @@ Full: buggy x3, fixed x3, second-route (minimal fields, archive only).
 API seed/check: login -> Bearer token -> GET bookmarks; delete prior
 example.com bookmark each arm. Archive creation is async server-side and
 needs egress to https://example.com/ : poll identical window all arms.
-Account seed order: login existing -> register endpoint -> docker exec
-account-create (help printed first). Which path works on v1.7.2 is an
-explore-run question; failures raise with the attempts logged."""
+Account seed: POST /api/v1/auth/login as parity; if absent, log in as the
+documented first-run owner shiori/gopher (auto-created on a fresh DB since
+1.6.0; v1.7.2 has no register route and no `account` CLI - explore log) and
+create parity via POST /api/v1/accounts, then log in as parity."""
 import os, sys, json, time, subprocess, urllib.request, urllib.error
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
@@ -23,13 +24,16 @@ URL = "https://example.com/"
 PKG = "com.desarrollodroide.pagekeeper"
 CONTAINER = "parity-shiori49"
 _token = None
+_bm_combo = None  # cached (path, session-header?) that worked, explore-logged
 
 
-def _req(method, path, body=None, token=None):
+def _req(method, path, body=None, token=None, session=False):
+    auth = {}
+    if token:
+        auth = {"X-Session-Id": token} if session else {"Authorization": "Bearer " + token}
     req = urllib.request.Request(BASE + path, method=method,
         data=json.dumps(body).encode() if body is not None else None,
-        headers={"Content-Type": "application/json",
-                 **({"Authorization": "Bearer " + token} if token else {})})
+        headers={"Content-Type": "application/json", **auth})
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
             raw = r.read().decode("utf-8", "ignore")
@@ -50,56 +54,77 @@ def _extract_token(d):
     return None
 
 
-def login():
-    global _token
-    if _token:
-        return _token
-    for path, body in [("/api/v1/auth/login", {"username": USER, "password": PASS, "remember_me": True}),
-                       ("/api/v1/auth/login", {"username": USER, "password": PASS}),
-                       ("/api/auth/login", {"username": USER, "password": PASS})]:
-        code, d = _req("POST", path, body)
-        print("login try", path, code, list(d) if isinstance(d, dict) else str(d)[:200], flush=True)
-        _token = _extract_token(d)
-        if _token:
-            return _token
-    return None
+
+def login(user=USER, pw=PASS):
+    """Single real v1.7.2 route; returns token or None (never printed)."""
+    try:
+        code, d = _req("POST", "/api/v1/auth/login",
+                       {"username": user, "password": pw, "remember_me": True})
+    except Exception as e:
+        print("login", user, "conn fail", e, flush=True)
+        return None
+    print("login", user, code, list(d) if isinstance(d, dict) else str(d)[:200], flush=True)
+    return _extract_token(d) if code == 200 else None
 
 
 def ensure_account():
-    if login():
-        return
-    for path in ["/api/v1/auth/register", "/api/v1/auth/signup", "/api/auth/register"]:
-        code, d = _req("POST", path, {"username": USER, "password": PASS})
-        print("register try", path, code, str(d)[:200], flush=True)
-        if login():
-            return
-    # CLI fallback inside the pinned container; print help so explore shows flags
-    for args in [["docker", "exec", CONTAINER, "shiori", "account", "create", "--help"],
-                 ["docker", "exec", CONTAINER, "/usr/local/bin/shiori", "account", "create", "--help"]]:
-        r = subprocess.run(args, capture_output=True, text=True)
-        print("cli help", args[3], r.returncode, (r.stdout + r.stderr)[:2000], flush=True)
-        if r.returncode == 0:
+    global _token
+    if _token:
+        return _token
+    tok = login()
+    if tok:
+        _token = tok
+        return _token
+    # No register endpoint and no `account` CLI in v1.7.2 (log-confirmed).
+    # Fresh DB auto-creates owner shiori/gopher at startup; retry while the
+    # container warms up, then create the made-up parity account via API.
+    admin = None
+    for attempt in range(20):
+        admin = login("shiori", "gopher")
+        if admin:
             break
-    for args in [["docker", "exec", CONTAINER, "shiori", "account", "create", "-u", USER, "-p", PASS],
-                 ["docker", "exec", CONTAINER, "shiori", "account", "create", USER, PASS]]:
-        r = subprocess.run(args, capture_output=True, text=True)
-        print("cli create", r.returncode, (r.stdout + r.stderr)[:500], flush=True)
-        if login():
-            return
-    raise RuntimeError("shiori account seed failed: no login/register/CLI path worked (see explore log)")
+        time.sleep(2)
+    if not admin:
+        raise RuntimeError("shiori seed failed: default first-run owner login "
+                           "never succeeded (see explore log)")
+    for path, session, body in [
+            ("/api/v1/accounts", False, {"username": USER, "password": PASS, "owner": True}),
+            ("/api/v1/accounts", False, {"username": USER, "password": PASS}),
+            ("/api/accounts", True, {"username": USER, "password": PASS, "owner": True})]:
+        code, d = _req("POST", path, body, token=admin, session=session)
+        print("create-account try", path, "session" if session else "bearer", code,
+              list(d) if isinstance(d, dict) else str(d)[:200], flush=True)
+        tok = login()
+        if tok:
+            _token = tok
+            return _token
+    raise RuntimeError("shiori account seed failed: POST accounts did not yield "
+                       "a parity login (see explore log)")
+
 
 
 def bookmarks():
+    global _bm_combo
     ensure_account()
-    for path in ["/api/bookmarks", "/api/v1/bookmarks", "/api/bookmarks?page=1"]:
-        code, d = _req("GET", path, token=login())
-        print("bookmarks try", path, code, type(d).__name__,
-              list(d)[:10] if isinstance(d, dict) else len(d) if isinstance(d, list) else str(d)[:200], flush=True)
+    combos = [_bm_combo] if _bm_combo else [
+        ("/api/bookmarks", False), ("/api/bookmarks", True),
+        ("/api/v1/bookmarks", False), ("/api/v1/bookmarks", True)]
+    for path, session in combos:
+        code, d = _req("GET", path, token=_token, session=session)
+        print("bookmarks try", path, "session" if session else "bearer", code,
+              type(d).__name__,
+              list(d)[:10] if isinstance(d, dict) else len(d) if isinstance(d, list) else str(d)[:200],
+              flush=True)
         if code == 200:
-            rows = d if isinstance(d, list) else d.get("bookmarks") or d.get("data") or d.get("results") or []
-            if rows:
+            _bm_combo = (path, session)
+            rows = d if isinstance(d, list) else \
+                d.get("bookmarks") or d.get("data") or d.get("results") or d.get("message") or []
+            if not isinstance(rows, list):
+                rows = []
+            if rows and isinstance(rows[0], dict):
                 print("bookmark keys", sorted(rows[0].keys()), flush=True)
             return rows
+    _bm_combo = None
     raise RuntimeError("bookmarks endpoint not found (see explore log)")
 
 
@@ -109,17 +134,29 @@ def find_bookmark():
     return hits[0] if hits else None
 
 
+
 def seed():
     ensure_account()
     for _ in range(5):
         b = find_bookmark()
         if not b:
-            break
-        for path in [f"/api/bookmarks/{b['id']}", f"/api/v1/bookmarks/{b['id']}"]:
-            code, d = _req("DELETE", path, token=login())
-            print("delete try", path, code, flush=True)
+            return get()
+        bid = b["id"]
+        for method, path, session, body in [
+                ("DELETE", f"/api/v1/bookmarks/{bid}", False, None),
+                ("DELETE", f"/api/bookmarks/{bid}", False, None),
+                ("DELETE", f"/api/bookmarks/{bid}", True, None),
+                ("DELETE", "/api/bookmarks", True, [bid]),
+                ("DELETE", "/api/bookmarks", False, [bid]),
+                ("DELETE", "/api/v1/bookmarks", False, {"ids": [bid]})]:
+            code, d = _req(method, path, body, token=_token, session=session)
+            print("delete try", path, "session" if session else "bearer", code,
+                  str(d)[:200], flush=True)
             if code in (200, 204):
                 break
+    if find_bookmark():
+        raise RuntimeError("seed gate: prior example.com bookmark could not be "
+                           "deleted (see explore log)")
     return get()
 
 

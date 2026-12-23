@@ -1,5 +1,5 @@
-"""Shared helpers for batch-misc prove harnesses (LOCAL PREP ONLY, not run).
-Pattern: ../../harness/prove_tremotesf53.py. Explore-first: every screen is
+"""Shared helpers for batch2 prove harnesses (LOCAL PREP ONLY, not run).
+Pattern: ../harness/prove_tremotesf53.py. Explore-first: every screen is
 dumped (png+xml) to EVIDENCE_DIR and UI texts printed, so an explore run
 reveals actual labels/resource-ids before a full run is attempted.
 Made-up accounts only; credentials come from env with made-up defaults for
@@ -116,3 +116,21 @@ def toggle_near(label, want_checked, name):
     else:
         raise RuntimeError(f"toggle label not found {label} ui={texts(r)}")
     time.sleep(1.2); dump(name + "-after")
+
+
+def run_main(arm):
+    """Full arms: buggy x3, fixed x3, second-route (buggy, alt route).
+    MODE=explore: one buggy arm, dumps only purpose is label discovery."""
+    import json
+    mode = os.environ.get("MODE", "full")
+    buggy, fixed = os.environ["BUGGY_APK"], os.environ["FIXED_APK"]
+    results = []
+    if mode == "explore":
+        results.append(arm(buggy, "explore-buggy"))
+    else:
+        for i in range(1, 4): results.append(arm(buggy, f"buggy-{i}"))
+        for i in range(1, 4): results.append(arm(fixed, f"fixed-{i}"))
+        results.append(arm(buggy, "second-route", second=True))
+    json.dump(results, open(os.path.join(os.environ.get("EVIDENCE_DIR", "evidence"),
+              "app-results.json"), "w"), indent=2)
+    print(json.dumps(results, indent=2))

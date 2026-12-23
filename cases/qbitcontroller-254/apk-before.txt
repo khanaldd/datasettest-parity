@@ -1,0 +1,6 @@
+URL: https://github.com/Bartuzen/qBitController/releases/download/v2.1.0/qbitcontroller-2.1.0-android.apk
+Package: dev.bartuzen.qbitcontroller
+Version: v2.1.0
+Size: 5968653
+SHA-256: UNKNOWN
+Signer: UNKNOWN verify at approved download

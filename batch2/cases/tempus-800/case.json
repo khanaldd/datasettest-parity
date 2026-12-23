@@ -1,0 +1,39 @@
+{
+  "case": "tempus-800",
+  "tier": "A",
+  "port": 12201,
+  "compose": "batch2/cases/tempus-800/docker/compose.yml",
+  "health": "http://127.0.0.1:12201/",
+  "buggy_apk": {
+    "url": "https://github.com/eddyizm/tempus/releases/download/v4.25.5/app-tempus-release.apk",
+    "size_bytes": 10548174,
+    "version": "4.25.5"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/eddyizm/tempus/releases/download/v4.26.1/app-tempus-release.apk",
+    "size_bytes": 11166912,
+    "version": "4.26.1"
+  },
+  "app_script": "batch2/harness/prove_tempus800.py",
+  "web_script": "batch2/harness/website_tempus800.py",
+  "wrong": {
+    "name": "Parity Edit 800 Renamed",
+    "tracks": [
+      "Parity Track 1",
+      "Parity Track 2",
+      "Parity Track 3",
+      "Parity Track 4",
+      "Parity Track 1",
+      "Parity Track 3",
+      "Parity Track 2"
+    ]
+  },
+  "right": {
+    "name": "Parity Edit 800 Renamed",
+    "tracks": [
+      "Parity Track 1",
+      "Parity Track 3",
+      "Parity Track 2"
+    ]
+  }
+}

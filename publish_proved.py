@@ -40,6 +40,10 @@ if evidence_dir and os.path.isdir(evidence_dir):
     for name in os.listdir(evidence_dir):
         if name.endswith((".json", ".txt")) and os.path.getsize(os.path.join(evidence_dir, name)) < 200000:
             shutil.copy2(os.path.join(evidence_dir, name), os.path.join(ed, name))
+    shots=os.path.join(ed,"screenshots"); os.makedirs(shots,exist_ok=True)
+    for name in sorted(os.listdir(evidence_dir)):
+        if name.endswith(".png") and ("before-save" in name or "after-save" in name or name.startswith("web-")):
+            shutil.copy2(os.path.join(evidence_dir,name),os.path.join(shots,name))
 # INDEX
 idx_path = os.path.join(root, base, "INDEX.md")
 entries = {}

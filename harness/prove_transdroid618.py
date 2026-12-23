@@ -26,7 +26,7 @@ texts + xml/png to evidence so the route can be locked from the dump):
     unavailable the arm fails loudly and verdict stays honest.
 Label and resource-id fallbacks are tried in order at each step.
 """
-import os, sys, json, time, shlex, urllib.request, urllib.parse, http.cookiejar
+import os, sys, json, time, shlex, urllib.request, urllib.parse, urllib.error, http.cookiejar
 sys.path.insert(0, os.path.dirname(__file__))
 from ui import *
 
@@ -40,25 +40,73 @@ USER, PASS = "admin", "adminadmin"  # qBittorrent <=4.6.0 factory default
 _cj = http.cookiejar.CookieJar()
 _op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(_cj))
 
-def api(path, data=None):
+# Explore-run 401 root cause (NOT missing Referer/Origin -- those were sent
+# and matched the Host header -- and NOT a temporary password: 4.4.5/4.6.0
+# predate it, and a wrong password returns HTTP 200 "Fails.", not 401):
+# qBittorrent host-header validation (WebApplication::validateHostHeader)
+# rejects with 401, before auth, any request whose Host-header port differs
+# from the port the WebUI actually listens on in the container. Compose
+# mapped host PORT -> container 8080 with WEBUI_PORT=8080, so
+# Host: 127.0.0.1:PORT (and the app's 10.0.2.2:PORT, and the browser's)
+# always 401'd; even the workflow health GET / returned 401. Compose now
+# sets WEBUI_PORT=PORT and maps PORT:PORT (linuxserver's documented fix).
+# Belt-and-braces for an old compose: login() also tries a container-port
+# header mode (Host/Referer/Origin all :8080 while TCP goes to :PORT);
+# whichever mode logs in is kept for later api() calls, and seed() then
+# disables host-header validation + CSRF so app/browser at :PORT work too.
+CONTAINER_PORT = 8080
+_header_mode = "host-port"
+
+def _headers(mode=None):
+    mode = mode or _header_mode
+    port = PORT if mode == "host-port" else CONTAINER_PORT
+    origin = f"http://127.0.0.1:{port}"
+    h = {"Referer": origin + "/", "Origin": origin}
+    if mode != "host-port":
+        h["Host"] = f"127.0.0.1:{port}"
+    return h
+
+def api(path, data=None, mode=None):
     req = urllib.request.Request(BASE + path,
         data=urllib.parse.urlencode(data).encode() if data is not None else None,
-        headers={"Referer": BASE + "/", "Origin": BASE})
+        headers=_headers(mode))
     with _op.open(req, timeout=20) as r:
         body = r.read().decode(errors="replace")
     try: return json.loads(body)
     except Exception: return body
 
 def login():
+    global _header_mode
+    last = None
     for i in range(30):
-        try:
-            r = api("/api/v2/auth/login", {"username": USER, "password": PASS})
-            print("login", r, flush=True)
-            if "Ok" in str(r): return
-        except Exception as e:
-            print("login wait", i, e, flush=True)
+        for mode in ("host-port", "container-port"):
+            try:
+                r = api("/api/v2/auth/login", {"username": USER, "password": PASS}, mode=mode)
+            except urllib.error.HTTPError as e:
+                body = e.read().decode(errors="replace")[:80]
+                print(f"login try mode={mode} HTTP {e.code} {body!r}", flush=True)
+                last = f"HTTP {e.code} ({mode})"
+                if e.code == 403:
+                    raise RuntimeError("qBittorrent login HTTP 403: IP banned after "
+                                       "failed logins; restart container / wait, do not retry")
+                continue  # 401 = pre-auth host/CSRF validation; try other mode
+            except Exception as e:
+                print("login wait", i, mode, e, flush=True)
+                last = e
+                break  # server not up yet; wait, then retry both modes
+            print("login", mode, r, flush=True)
+            if "Ok" in str(r):
+                _header_mode = mode
+                return
+            # HTTP 200 "Fails." reached auth and credentials were rejected.
+            # Fail fast: retrying only risks an IP ban (403).
+            raise RuntimeError("qBittorrent login rejected ('Fails.'): default "
+                               "admin/adminadmin not accepted -- check container log "
+                               "for a temporary password (4.6.1+) or a non-fresh config volume")
         time.sleep(2)
-    raise RuntimeError("qBittorrent login failed (default admin/adminadmin)")
+    raise RuntimeError(f"qBittorrent login failed after retries; last={last} "
+                       "(401 = host-header/CSRF validation: Host port must match "
+                       "container WEBUI_PORT; see docker/compose.yml)")
 
 def torrents():
     t = api("/api/v2/torrents/info")

@@ -1,0 +1,27 @@
+{
+  "case": "lissen-337",
+  "tier": "B",
+  "port": 12205,
+  "compose": "cases/lissen-337/docker/compose.yml",
+  "health": "http://127.0.0.1:12205/",
+  "buggy_apk": {
+    "url": "https://github.com/GrakovNe/lissen-android/releases/download/1.9.4/app-release.apk",
+    "size_bytes": 74748549,
+    "version": "1.9.4"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/GrakovNe/lissen-android/releases/download/1.9.5/app-release.apk",
+    "size_bytes": 74748549,
+    "version": "1.9.5"
+  },
+  "app_script": "harness/prove_lissen337.py",
+  "web_script": "harness/website_lissen337.py",
+  "wrong": {
+    "finished": false,
+    "at_start": true
+  },
+  "right": {
+    "finished": true,
+    "at_start": false
+  }
+}

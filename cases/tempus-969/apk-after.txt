@@ -1,0 +1,10 @@
+Download URL: https://github.com/eddyizm/tempus/releases/download/v4.26.1/app-tempus-release.apk
+Release: https://github.com/eddyizm/tempus/releases/tag/v4.26.1
+Package: com.eddyizm.tempus (applicationId at tag; verify at download)
+Version name: 4.26.1
+Size: 11166912 bytes (release asset metadata at screening)
+Signer: unknown - verify both APKs same signer at download
+SHA-256: pending-download
+x86_64: universal APK (splits.abi universalApk=true, no abiFilters at tag) - verify native libs at download
+Cleartext: usesCleartextTraffic=true + network_security_config cleartextTrafficPermitted=true at tag (source-verified)
+NOT downloaded (screening only).

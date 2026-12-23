@@ -1,0 +1,8 @@
+{
+  "endpoint": "/api/me/progress/{libraryItemId} (Audiobookshelf)",
+  "method": "GET",
+  "field": "isFinished + currentTime",
+  "right": "isFinished=true, currentTime=duration",
+  "wrong": "isFinished=false, currentTime~=0 (reset on wrap to first chapter)",
+  "note": "NOT YET RUN"
+}

@@ -27,7 +27,7 @@ def rpc(method, args=None):
             raise
     raise RuntimeError("rpc session")
 def seed():
-    rpc("session-set", {"alt-speed-enabled": False, "alt-speed-down": 50, "alt-speed-up": 50}); time.sleep(0.5)
+    rpc("session-set", {"alt-speed-enabled": False, "alt-speed-down": 50, "alt-speed-up": 50, "alt-speed-time-enabled": False}); time.sleep(0.5)  # scheduler off: it would override alt-speed-enabled
     return get()
 def get():
     a = rpc("session-get")["arguments"]

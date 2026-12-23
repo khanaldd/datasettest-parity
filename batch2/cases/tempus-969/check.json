@@ -1,0 +1,12 @@
+{
+  "endpoint": "/rest/getPlaylist.view (Subsonic) or Navidrome API playlist read-back",
+  "method": "GET",
+  "field": "playlist.public",
+  "right": true,
+  "wrong": "false or absent (private) on Navidrome",
+  "note": "also assert entry titles = Track1,Track2,Track3; NOT YET RUN",
+  "verdict": "READY-B",
+  "honest_actions": 7,
+  "resolution": "M1 2026-12-22 READY-B; see ../RESOLUTION-M1-tierB.md",
+  "tier": "B (sub-12 authorized M1)"
+}

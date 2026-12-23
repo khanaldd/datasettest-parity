@@ -88,31 +88,57 @@ def dump_all(name):
 def edits(r):
     return [n for n in nodes(r) if "EditText" in n.get("class", "")]
 
-def type_into(node, value, name):
-    tap_node(node); time.sleep(0.8)
-    adb("shell", "input", "keyevent", "KEYCODE_CTRL_A"); time.sleep(0.3)
-    for _ in range(24):
-        adb("shell", "input", "keyevent", "KEYCODE_DEL")
-    # value has no spaces/shell-specials beyond ://.- which adb input passes through
-    adb("shell", "input", "text", str(value)); time.sleep(0.8)
-    dump_all(name + "-after")
+def type_into(node, value, name, verify=False):
+    """Type value; optionally verify the field afterwards and retry.
+
+    Explore 51273380407: typing port 12110 into the prefilled 9091 field
+    silently landed as 12111, so the app failed to connect to
+    10.0.2.2:12111 (server is on 12110) and the seeded torrent never
+    appeared. Setup fields therefore verify exact text and retry with
+    per-digit keyevents. Not verified: password (masked) and the tracker
+    URL (buggy arm may legitimately rewrite it -- that is the bug)."""
+    rid = node.get("resource-id", "")
+    for attempt in range(3):
+        tap_node(node); time.sleep(0.8)
+        adb("shell", "input", "keyevent", "KEYCODE_MOVE_END"); time.sleep(0.2)
+        adb("shell", "input", "keyevent", "KEYCODE_CTRL_A"); time.sleep(0.3)
+        for _ in range(30):
+            adb("shell", "input", "keyevent", "KEYCODE_DEL")
+        if str(value).isdigit():
+            for ch in str(value):  # keyevents: no input-text coalescing
+                adb("shell", "input", "keyevent", "KEYCODE_" + ch); time.sleep(0.15)
+        else:
+            # value has no spaces/shell-specials beyond ://.- which adb passes
+            adb("shell", "input", "text", str(value))
+        time.sleep(0.8)
+        r = dump_all(name + "-after")
+        if not verify or "password" in rid.lower():
+            return
+        hit = [n for n in edits(r) if n.get("resource-id", "") == rid] if rid else []
+        got = (hit[0].get("text") or "").strip() if hit else None
+        print(f"type_into {name} attempt {attempt}: want {value!r} got {got!r}", flush=True)
+        if got == str(value):
+            return
+        if hit:
+            node = hit[0]
+    raise RuntimeError(f"field {name} would not take {value!r} (last got {got!r})")
 
 def set_field(rid_subs, labels, value, name, positional=None):
     r = dump_all(name + "-probe"); es = edits(r)
     for sub in rid_subs:
         hit = [n for n in es if sub in n.get("resource-id", "").lower()]
         if hit:
-            type_into(hit[0], value, name); return
+            type_into(hit[0], value, name, verify=True); return
     for lab in labels:
         lab_nodes = [n for n in nodes(r) if lab.lower() in (n.get("text", "") + " " + n.get("content-desc", "")).lower()
                      and "EditText" not in n.get("class", "")]
         if lab_nodes and es:
             ly = center(lab_nodes[0])[1]
             target = min(es, key=lambda e: abs(center(e)[1] - ly) + (0 if center(e)[1] >= ly - 10 else 500))
-            type_into(target, value, name); return
+            type_into(target, value, name, verify=True); return
     if positional is not None and len(es) > positional:
         print(f"set_field {name}: POSITIONAL fallback index {positional} of {len(es)}", flush=True)
-        type_into(es[positional], value, name); return
+        type_into(es[positional], value, name, verify=True); return
     raise RuntimeError(f"no field {name} ui={texts(r)}")
 
 def tap_any(rid_subs, labels, name, descs=()):
@@ -148,6 +174,59 @@ def launch(tag):
     if find(r, rid="permission_deny_button"):
         tap_rid("permission_deny_button", tag + "-deny-notif"); time.sleep(2)
 
+def ensure_torrent_list(tag, tries=8):
+    """Wait until the seeded torrent is visible; return that dump root.
+
+    Explore 51273380407 failure shape: after save the app showed
+    'Failed to connect to the server' (wrong port, see type_into), the old
+    code tapped toolbar text 'parity' which opened the navigation drawer
+    (Servers / parity / Filters, all counts 0), the error text vanished
+    behind the drawer so the connection check passed, and open_trackers
+    then failed with 'seeded torrent not in list' on the drawer. Handle
+    each state explicitly: drawer -> tap the parity server row, then the
+    All filter / back to close it; error screen -> tap Retry (twice max,
+    then raise with the detailed error, never proceed); otherwise wait."""
+    retries = 0
+    r = None
+    for i in range(tries):
+        r = dump_all(tag + f"-list-wait{i}")
+        if find(r, substr="Parity Tracker 78"):
+            return r
+        labels = {(n.get("text") or "").strip() for n in nodes(r)}
+        if {"Servers", "Filters"} <= labels:  # navigation drawer open
+            print("ensure: drawer open, tapping parity server row", flush=True)
+            row = [n for n in nodes(r) if (n.get("text") or "").strip() == "parity"
+                   and n.get("resource-id", "").endswith("id/text")]
+            if row:
+                tap_node(row[0]); time.sleep(4)
+            r = dump_all(tag + f"-list-after-server{i}")
+            if find(r, substr="Parity Tracker 78"):
+                return r
+            labels = {(n.get("text") or "").strip() for n in nodes(r)}
+            if {"Servers", "Filters"} <= labels:  # still open: All filter, else close
+                allrow = [n for n in nodes(r) if (n.get("text") or "").strip() == "All"
+                          and n.get("resource-id", "").endswith("id/text")]
+                if allrow:
+                    print("ensure: tapping All filter", flush=True); tap_node(allrow[0])
+                else:
+                    print("ensure: closing drawer with back", flush=True); back()
+                time.sleep(4)
+            continue
+        err = find(r, rid="error_message") or find(r, rid="detailed_error_text")
+        if err or "Failed to connect" in " ".join(labels):
+            detail = " | ".join((n.get("text") or "") for n in
+                                 find(r, rid="detailed_error_text") + err)
+            print("ensure: connection error screen:", detail, flush=True)
+            retry = find(r, rid="retry_button")
+            if retry and retries < 2:
+                retries += 1
+                print(f"ensure: tapping Retry ({retries}/2)", flush=True)
+                tap_node(retry[0]); time.sleep(6); continue
+            raise RuntimeError("server not connected after setup: " + detail
+                               + f" ui={texts(r)}")
+        time.sleep(3)  # still loading / connecting
+    raise RuntimeError(f"seeded torrent not in list after {tries} waits ui={texts(r)}")
+
 def setup_server(tag):
     r = dump_all(tag + "-setup0")
     if not edits(r):
@@ -174,28 +253,23 @@ def setup_server(tag):
         if ("https" in lab or "ssl" in lab) and n.get("checked") == "true":
             print("setup: unchecking https/ssl toggle", lab, flush=True); tap_node(n); time.sleep(1)
     back()  # hide keyboard
-    dump_all(tag + "-before-save-server")
-    tap_any(["save", "done", "ok", "add"], ["Save", "Add", "OK", "Done", "Connect"], tag + "-save-server",
-            descs=["Save", "Done", "Add"])
-    time.sleep(5); r = dump_all(tag + "-after-setup")
-    t = " ".join((x[0] or "") for x in texts(r))
-    if "Parity Tracker 78" not in t:
-        # maybe landed on server list: tap our server, then re-check
-        try:
-            tap_any([], ["parity"], tag + "-open-server"); time.sleep(5)
-            r = dump_all(tag + "-after-open-server")
-            t = " ".join((x[0] or "") for x in texts(r))
-        except Exception as e:
-            print("open-server fallback skipped:", e, flush=True)
-    if any(s in t for s in ["Connection error", "Failed to connect", "Unable to connect", "connection failed"]):
-        raise RuntimeError("connection error after setup (cleartext gate?): " + t)
-    print("AFTER SETUP texts:", t, flush=True)
+    r = dump_all(tag + "-before-save-server")
+    # Hard gate before save: exact host/port (explore landed on port 12111).
+    vals = {n.get("resource-id", "").rsplit("/", 1)[-1]: (n.get("text") or "").strip()
+            for n in edits(r)}
+    print("setup field values:", vals, flush=True)
+    if vals.get("host_edit_text") not in (None, "10.0.2.2") or \
+            vals.get("port_edit_text") not in (None, "12110"):
+        raise RuntimeError(f"setup fields wrong before save: {vals}")
+    tap_any(["ok_button", "save", "done", "ok", "add"], ["Save", "Add", "OK", "Done", "Connect"],
+            tag + "-save-server", descs=["Save", "Done", "Add"])
+    time.sleep(5)
+    r = ensure_torrent_list(tag + "-after-setup")
+    print("AFTER SETUP texts:", " ".join((x[0] or "") for x in texts(r)), flush=True)
 
 def open_trackers(tag, second=False):
-    r = dump_all(tag + "-list")
+    r = ensure_torrent_list(tag)
     torrent = find(r, substr="Parity Tracker 78") or find(r, substr="Parity Tracker")
-    if not torrent:
-        raise RuntimeError(f"seeded torrent not in list ui={texts(r)}")
     if second:
         # second route: long-press torrent -> menu entry for trackers/details
         long_press(torrent[0]); r = dump_all(tag + "-longpress-menu")
