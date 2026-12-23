@@ -60,7 +60,15 @@ with sync_playwright() as p:
                      ["Trackers"], "trackers-tab"):
         print("WARN no Trackers tab clicked; continuing - pane may already show trackers", flush=True)
     pg.wait_for_timeout(1500); dump_dom(pg, "3-trackers")
-    if not click_any(pg, ["button:has-text('Add')", "#tracker-add", "[id*='tracker-add']",
+    print("tracker els", pg.evaluate("""() => [...document.querySelectorAll('[id]')]
+      .filter(e => /tracker/i.test(e.id)).map(e => [e.id, e.tagName, e.innerText])"""), flush=True)
+    clicked = pg.evaluate("""() => {
+      const els = [...document.querySelectorAll('[id]')]
+        .filter(e => /tracker.*add|add.*tracker/i.test(e.id));
+      if (els.length) { els[0].click(); return els[0].id; }
+      return null; }""")
+    print("tracker add js click", clicked, flush=True)
+    if not clicked and not click_any(pg, ["button:has-text('Add')", "#tracker-add", "[id*='tracker-add']",
                           "button[title*='Add']"], ["Add", "Add tracker"], "add-tracker"):
         raise RuntimeError("Add tracker button not found (see web-3-trackers dump)")
     pg.wait_for_timeout(1500); info = dump_dom(pg, "4-add-dialog")
