@@ -131,7 +131,20 @@ def do_task(tag, second=False):
     print("KORE SONG MENU", texts(r)[:20], flush=True)
     dump(tag + "-before-save")
     tap_any([], ["Play"], tag + "-play")
-    time.sleep(4); dump(tag + "-after-save")
+    time.sleep(6); dump(tag + "-after-save")
+    # 51330001320: Play tapped, playlist stayed empty. Poll server;
+    # if still empty, direct tap on song row (play) as second try.
+    for i in range(4):
+        if get().get("playlist"):
+            break
+        time.sleep(5)
+    else:
+        print("kore: playlist empty after menu Play, direct tap row",
+              flush=True)
+        r = dump(tag + "-retry-list")
+        if exact_nodes(r, SONG):
+            try_tap([], [SONG], tag + "-song-direct")
+            time.sleep(6); dump(tag + "-after-save-direct")
 
 def kore_setup(tag):
     # 51294091389: generic setup typed the full URL as server address;
