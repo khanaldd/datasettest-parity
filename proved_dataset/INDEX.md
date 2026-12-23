@@ -12,13 +12,12 @@ Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/.
 |---|---|---|---|---|---|---|
 | element-1757 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51356312125 |
 | kitshn-352 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51336637711 |
-| moememos-399 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51279531639 |
+| moememos-399 | PROVEN | 3/3 | 3/3 | True | 6 | https://github.com/khanaldd/datasettest-parity/actions/runs/51279531639 |
 | openhab-3530 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51330858503 |
-| owncloud-4222 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51378911394 |
-| paperless-mobile-120 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51369677153 |
-| pinkt-335 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51341277842 |
+| paperless-mobile-120 | PROVEN | 3/3 | 3/3 | True | 8 | https://github.com/khanaldd/datasettest-parity/actions/runs/51369677153 |
+| pinkt-335 | PROVEN | 3/3 | 3/3 | True | 10 | https://github.com/khanaldd/datasettest-parity/actions/runs/51341277842 |
 | qbitcontroller-108 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51340119715 |
-| shiori-49 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51343132155 |
+| shiori-49 | PROVEN | 3/3 | 3/3 | True | 10 | https://github.com/khanaldd/datasettest-parity/actions/runs/51343132155 |
 | squeezer-694 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51330356415 |
 | tempus-969 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51368606682 |
 | transdroid-618 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51375615422 |
@@ -29,9 +28,11 @@ Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/.
 | kashcal-292 | PROVEN | 3/3 | 3/3 | True | 11 | https://github.com/khanaldd/datasettest-parity/actions/runs/51435904119 |
 | capy-983 | PROVEN | 3/3 | 3/3 | True | 10 | https://github.com/khanaldd/datasettest-parity/actions/runs/51444142418 |
 
+
+| qbitcontroller-254 | PROVEN | 3/3 | 3/3 | True | 14 | https://github.com/khanaldd/datasettest-parity/actions/runs/51415056531 |
 ## above-15-steps (2)
 
 | case | status | buggy wrong | fixed right | website right | verified steps | run |
 |---|---|---|---|---|---|---|
-| qbitcontroller-254 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51415056531 |
 | tempus-800 | PROVEN | 3/3 | 3/3 | True | 17 | https://github.com/khanaldd/datasettest-parity/actions/runs/51446502158 |
+| owncloud-4222 | PROVEN | 3/3 | 3/3 | True | 18 | https://github.com/khanaldd/datasettest-parity/actions/runs/51378911394 |
