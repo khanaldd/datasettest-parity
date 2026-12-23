@@ -35,30 +35,56 @@ with sync_playwright() as p:
         pg.mouse.click(640,475); pg.wait_for_timeout(500)
         print("ok coords clicked", flush=True)
         pg.wait_for_timeout(2000); dump_dom(pg, "rule-editor")
+        # Rule fields/selects/feeds stay disabled+empty until rule row selected
+        # (51395674860: selects disabled, Apply-to-Feeds empty, Save greyed).
+        pg.mouse.click(315,170); pg.wait_for_timeout(2000)
+        print("dialog inputs", pg.evaluate("""() => [...document.querySelectorAll('input,select,button')]
+          .filter(e=>e.offsetParent!==null)
+          .map(e=>({id:e.id,type:e.type||e.tagName,dis:e.disabled,val:e.value,
+                    x:Math.round(e.getBoundingClientRect().x),y:Math.round(e.getBoundingClientRect().y)}))
+          .filter(e=>e.x>240&&e.y>100)"""), flush=True)
+        dump_dom(pg, "rule-selected")
         # Native coords fills (JS label fill crashes handler)
         for _xy,_val in [((690,198),"parity-release"),((690,225),"sample")]:
             pg.mouse.click(*_xy); pg.wait_for_timeout(400)
             pg.keyboard.type(_val, delay=30); pg.wait_for_timeout(400)
-        print("selects", pg.evaluate("() => [...document.querySelectorAll('select')].map(s=>({id:s.id,opts:[...s.options].map(o=>o.text)}))"), flush=True)
-        for _sel,_lab in [("select","parity-cat")]:
-            pass
-        _sels=pg.locator("select:visible")
-        for _i in range(_sels.count()):
+            print("typed",_val,"values",pg.evaluate(
+              "() => [...document.querySelectorAll('input[type=text]')].filter(e=>e.offsetParent!==null).map(e=>e.value)"),flush=True)
+        for _id,_lab in [("#assignCategoryCombobox","parity-cat"),
+                         ("#contentLayoutCombobox","Don't create subfolder")]:
             try:
-                _opts=_sels.nth(_i).evaluate("s=>[...s.options].map(o=>o.text)")
-                print("select",_i,_opts,flush=True)
-                if "parity-cat" in _opts: _sels.nth(_i).select_option(label="parity-cat")
-                if any("subfolder" in o.lower() for o in _opts):
-                    _tgt=[o for o in _opts if "don" in o.lower() and "subfolder" in o.lower()]
-                    if _tgt: _sels.nth(_i).select_option(label=_tgt[0])
-            except Exception as e: print("select miss",_i,str(e)[:200],flush=True)
+                print(_id,"disabled",pg.locator(_id).evaluate("s=>s.disabled"),flush=True)
+                pg.locator(_id).select_option(label=_lab, timeout=8000)
+                print(_id,"set",_lab,flush=True)
+            except Exception as e: print("select miss",_id,str(e)[:300],flush=True)
         print("feed dom", pg.evaluate("() => document.body.innerText.slice(0,2000)"), flush=True)
-        try: pg.click("text=ParityFeed", timeout=4000)
-        except Exception as e: print("feed click miss",str(e)[:200],flush=True)
+        # Check ParityFeed inside Apply-Rule-to-Feeds box (x>430), not left list.
+        print("feed check", pg.evaluate("""() => {
+          const els=[...document.querySelectorAll('input[type=checkbox],label,span,div,td')];
+          const t=els.filter(e=>e.offsetParent!==null&&e.textContent.trim()==='ParityFeed'
+                                 &&e.getBoundingClientRect().x>430);
+          if(!t.length) return 'not found';
+          const r=t[0].getBoundingClientRect();
+          return {x:Math.round(r.x),y:Math.round(r.y),tag:t[0].tagName}; }"""), flush=True)
+        _fc=pg.evaluate("""() => {
+          const els=[...document.querySelectorAll('label,span,div,td')];
+          const t=els.filter(e=>e.offsetParent!==null&&e.textContent.trim()==='ParityFeed'
+                                 &&e.getBoundingClientRect().x>430);
+          if(!t.length) return null;
+          const r=t[0].getBoundingClientRect();
+          return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)]; }""")
+        if _fc:
+            pg.mouse.click(_fc[0]-25,_fc[1]); pg.wait_for_timeout(800)
+            print("feed coords clicked",_fc,flush=True)
         dump_dom(pg, "filled")
-        click_any(pg, [".ui-dialog button:has-text('Save')",
-                       ".ui-dialog button:has-text('OK')",
-                       "button:has-text('Save')", "button:has-text('Close')"], "save")
+        print("save state", pg.evaluate("""() => [...document.querySelectorAll('button,input')]
+          .filter(e=>e.offsetParent!==null&&((e.textContent||'').trim()==='Save'||e.value==='Save'))
+          .map(e=>({id:e.id,dis:e.disabled,x:Math.round(e.getBoundingClientRect().x),
+                    y:Math.round(e.getBoundingClientRect().y),
+                    w:Math.round(e.getBoundingClientRect().width),
+                    h:Math.round(e.getBoundingClientRect().height)}))"""), flush=True)
+        pg.mouse.click(640,743); pg.wait_for_timeout(1000)
+        print("save coords clicked",flush=True)
         pg.wait_for_timeout(3000); dump_dom(pg, "after")
     b.close()
 after = wait_get() if MODE != "explore" else get()
