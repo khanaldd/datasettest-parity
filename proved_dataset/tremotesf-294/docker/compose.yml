@@ -1,0 +1,10 @@
+# LOCAL PREP ONLY - not run/pushed. Pack port 13400 -> 12111 (unique in batch).
+# Image+digest pinned, reused from tremotesf-292 pack (same server).
+services:
+  transmission:
+    image: linuxserver/transmission:4.0.5-r3-ls240@sha256:f722d66f77ea2b73c4bbb34eb7957e603dd590311efce99c28d465a33f7e7d7a
+    ports: ["127.0.0.1:12111:9091"]
+    environment: ["TZ=Etc/UTC", "PUID=1000", "PGID=1000"]
+    volumes: ["trans294-config:/config", "trans294-downloads:/downloads"]
+    restart: "no"
+volumes: {trans294-config: {}, trans294-downloads: {}}
