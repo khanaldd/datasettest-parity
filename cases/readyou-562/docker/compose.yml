@@ -18,7 +18,7 @@ services:
     volumes: ["freshrss-data:/var/www/FreshRSS/data"]
     restart: "no"
   feed-fixture:
-    image: nginx:1.27.3-alpine
-    volumes: ["./feed:/usr/share/nginx/html:ro"]
+    image: python:3.12-alpine
+    command: ["python3", "-c", "import http.server,email.utils,datetime;\nclass H(http.server.BaseHTTPRequestHandler):\n def do_GET(self):\n  now=datetime.datetime.now(datetime.timezone.utc); items=''.join(f'<item><title>Parity {k}</title><guid>parity-{k.lower()}</guid><link>http://feed-fixture/{k.lower()}</link><pubDate>{email.utils.format_datetime(now-datetime.timedelta(days=d))}</pubDate></item>' for k,d in [('A',2),('B',2),('C',0.02)]); body=f'<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>Parity Feed</title>{items}</channel></rss>'.encode(); self.send_response(200); self.send_header('Content-Type','application/rss+xml'); self.send_header('Content-Length',str(len(body))); self.end_headers(); self.wfile.write(body)\n def log_message(self,*a): pass\nhttp.server.HTTPServer(('0.0.0.0',80),H).serve_forever()"]
     restart: "no"
 volumes: {freshrss-data: {}}
