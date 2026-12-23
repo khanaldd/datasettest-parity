@@ -95,7 +95,13 @@ def do_task(tag, second=False):
             r=dump(tag+"-"+nm); print(nm.upper(),texts(r),flush=True)
             if try_tap([], ["Upload a document from this device","Import","Add document","From file","Choose file","Gallery","Files"], tag+"-"+nm+"-upload") or (nm=="scanner" and try_tap([],["Upload"],tag+"-scanner-upload2")):
                 time.sleep(3); r=dump(tag+"-"+nm+"-picker"); print("PICKER",texts(r),flush=True)
-                try_tap([], [FN,"Kassenbon"], tag+"-pick-file"); time.sleep(4)
+                if not try_tap([], [FN,"Kassenbon"], tag+"-pick-file"):
+                    try_tap([], ["Show roots"], tag+"-roots"); time.sleep(2)
+                    r=dump(tag+"-roots"); print("ROOTS",texts(r),flush=True)
+                    try_tap([], ["Downloads","Download"], tag+"-downloads"); time.sleep(3)
+                    r=dump(tag+"-dl"); print("DL",texts(r),flush=True)
+                    try_tap([], [FN,"Kassenbon"], tag+"-pick-file2")
+                time.sleep(4)
                 r=dump(tag+"-upload-form2"); print("UPLOAD FORM2",texts(r),flush=True)
                 break
     print("VISIBLE-FAULT: record pre-filled title in dump; never self-correct", flush=True)
