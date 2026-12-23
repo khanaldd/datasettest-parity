@@ -102,9 +102,15 @@ def do_task(tag, second=False):
         r = dump(tag + "-library-open"); print("TEMPUS LIBRARY", texts(r), flush=True)
     # 51344887147: Music Library is an artist index, no Playlists.
     # Playlists section is further down the Library page itself.
-    for i in range(8):
+    for i in range(10):
         if exact_nodes(dump(tag + f"-libscroll{i}"), "Playlists"): break
-        adb("shell", "input", "swipe", "300", "2000", "300", "350", "900"); time.sleep(1.5)
+        # Artists carousel traps center swipes; swipe right edge.
+        adb("shell", "input", "swipe", "1040", "1900", "1040", "450", "800"); time.sleep(1.5)
+    if not exact_nodes(dump(tag + "-lib-end"), "Playlists"):
+        try_tap([], ["Home"], tag + "-go-home"); time.sleep(2)
+        for i in range(6):
+            if exact_nodes(dump(tag + f"-homescroll{i}"), "Playlists"): break
+            adb("shell", "input", "swipe", "1040", "1900", "1040", "450", "800"); time.sleep(1.5)
     tap_any([], ["Playlists"], tag + "-playlists")
     time.sleep(2); dump(tag + "-playlists-list")
     tap_any(["fab", "add", "create"], ["New playlist", "Create playlist", "Add", "+"],
