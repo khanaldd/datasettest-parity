@@ -1,0 +1,142 @@
+{
+  "case": "capy-983",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "unread": [
+          "Parity A",
+          "Parity B",
+          "Parity C",
+          "Parity D"
+        ]
+      },
+      "after": {
+        "unread": [
+          "Parity B",
+          "Parity C"
+        ]
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "unread": [
+          "Parity A",
+          "Parity B",
+          "Parity C",
+          "Parity D"
+        ]
+      },
+      "after": {
+        "unread": [
+          "Parity B",
+          "Parity C"
+        ]
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "unread": [
+          "Parity A",
+          "Parity B",
+          "Parity C",
+          "Parity D"
+        ]
+      },
+      "after": {
+        "unread": [
+          "Parity B",
+          "Parity C"
+        ]
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "unread": [
+          "Parity A",
+          "Parity B",
+          "Parity C",
+          "Parity D"
+        ]
+      },
+      "after": {
+        "unread": []
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "unread": [
+          "Parity A",
+          "Parity B",
+          "Parity C",
+          "Parity D"
+        ]
+      },
+      "after": {
+        "unread": []
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "unread": [
+          "Parity A",
+          "Parity B",
+          "Parity C",
+          "Parity D"
+        ]
+      },
+      "after": {
+        "unread": []
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "unread": [
+          "Parity A",
+          "Parity B",
+          "Parity C",
+          "Parity D"
+        ]
+      },
+      "after": {
+        "unread": [
+          "Parity B",
+          "Parity C"
+        ]
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "unread": [
+          "Parity A",
+          "Parity B",
+          "Parity C",
+          "Parity D"
+        ]
+      },
+      "after": {
+        "unread": []
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "unread": [
+        "Parity B",
+        "Parity C"
+      ]
+    }
+  }
+}

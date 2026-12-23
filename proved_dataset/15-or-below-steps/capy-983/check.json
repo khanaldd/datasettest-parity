@@ -1,0 +1,1 @@
+{"endpoint":"/v1/entries?status=unread (filter titles Parity A-D; exact feed id recorded at prove time)","field":"entry status for B and C (A,D control)","method":"GET","note":"NOT YET RUN","right":"A,B,C,D all read (none in unread list)","wrong":"B and C unread, A and D read"}

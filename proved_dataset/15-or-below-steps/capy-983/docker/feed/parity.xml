@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>Parity Feed</title><link>http://feed-fixture/</link><description>Parity</description>
+<item><title>Parity A</title><link>http://feed-fixture/a.html</link><guid>parity-a</guid><pubDate>Mon, 03 Mar 2025 10:00:00 GMT</pubDate><description>Parity A body text for reading.</description></item>
+<item><title>Parity B</title><link>http://feed-fixture/b.html</link><guid>parity-b</guid><pubDate>Sun, 02 Mar 2025 10:00:00 GMT</pubDate><description>Parity B body text for reading.</description></item>
+<item><title>Parity C</title><link>http://feed-fixture/c.html</link><guid>parity-c</guid><pubDate>Sat, 01 Mar 2025 10:00:00 GMT</pubDate><description>Parity C body text for reading.</description></item>
+<item><title>Parity D</title><link>http://feed-fixture/d.html</link><guid>parity-d</guid><pubDate>Fri, 28 Feb 2025 10:00:00 GMT</pubDate><description>Parity D body text for reading.</description></item>
+</channel></rss>
