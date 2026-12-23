@@ -242,11 +242,19 @@ def do_task(tag, second=False):
     open_task(tag + "-open-child", CHILD)
     dump(tag + "-before-save-duplicate")
     if second:
-        adb("shell", "input", "tap", "95", "212"); time.sleep(2)
-        long_press_text(CHILD, tag + "-child-longpress")
-        time.sleep(2); r = dump(tag + "-longpress-menu")
-        print("JTX LP MENU", texts(r), flush=True)
-        tap_any([], ["Duplicate", "Copy"], tag + "-duplicate")
+        # second route: detail More menu first, fallback Create copy
+        adb("shell", "input", "tap", "984", "212"); time.sleep(2)
+        r = dump(tag + "-more-menu")
+        print("JTX MORE MENU", texts(r), flush=True)
+        if not try_tap([], ["Duplicate", "Copy", "Create copy"],
+                       tag + "-duplicate"):
+            adb("shell", "input", "tap", "540", "1200"); time.sleep(1)
+            if not try_tap([], ["Create copy"], tag + "-duplicate2"):
+                adb("shell", "input", "tap", "74", "2238"); time.sleep(2)
+        r = dump(tag + "-copy-menu")
+        print("JTX COPY MENU", texts(r), flush=True)
+        try_tap([], ["Copy as Todo", "Copy as Task", "Todo"],
+                tag + "-copy-as-todo"); time.sleep(3)
     else:
         # detail bottom bar: Create copy icon (74,2238) 51412147555
         if not try_tap([], ["Create copy"], tag + "-duplicate"):
