@@ -80,11 +80,14 @@ def k9_setup(tag, imap_port, smtp_port):
         if exact_nodes(r, "Normal password") and exact_nodes(r, "OAuth 2.0"):
             tap_exact(["Normal password"], tag + "-k9-auth-type"); continue
         if "Your name is required" in t or "Display options" in t:
-            try:
-                set_field(["account_name", "name"], ["Your name"], "Parity",
-                          tag + "-k9-your-name"); hide_kb()
-            except Exception as e:
-                print("k9 your-name miss", e, flush=True)
+            eds = sorted([n for n in nodes(r)
+                          if "EditText" in n.get("class", "")],
+                         key=lambda n: center(n)[1])
+            print("k9 display edits", [(e.get("text"), e.get("bounds"))
+                                       for e in eds], flush=True)
+            if len(eds) > 1:
+                tap_node(eds[1]); time.sleep(0.8)
+                clear_field(); type_value("Parity"); hide_kb()
             tap_exact(["Next", "Done", "Continue"], tag + "-k9-display-next")
             time.sleep(4); continue
         if "special folders" in t:
