@@ -23,7 +23,10 @@ def get():
     for folder in [".ParityTrip","ParityTrip"]:
         code, txt = dav(cu,"PROPFIND",_davroot(cu)+folder+"/",b"<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:getetag/></d:prop></d:propfind>",depth=1)
         out[folder] = {"code": code, "hrefs": hrefs(txt)}
-    print("lespas40 folders", out, flush=True); return out
+    print("lespas40 folders", out, flush=True)
+    href_all = [h for v in out.values() for h in v["hrefs"]]
+    return {"photo_A_present": any("photo-A" in h for h in href_all),
+            "photo_B_present": any("photo-B" in h for h in href_all)}
 def lespas_setup(tag):
     # 51294259612: welcome host field carries an https:// prefix
     # ("Touch prefix to toggle unsecure HTTP"); generic setup typed
@@ -40,12 +43,21 @@ def lespas_setup(tag):
     flat = " ".join((n.get("text") or "") for n in nodes(r))
     if "https://10.0.2.2" in flat or "http://http" in flat:
         raise RuntimeError(f"lespas setup gate: scheme duplication/prefix not toggled ui={texts(r)}")
-    hide_kb()
-    if not try_tap([], ["Next", "Continue", "Connect", "Log in", "Login"], tag + "-host-next"):
+    # 51297443023: try_tap "Next" substring-matched "Nextcloud" in the
+    # welcome prose and never submitted. Exact labels only, else IME enter
+    # while host field focused (do not hide_kb first).
+    r = dump(tag + "-host-submit-probe")
+    submitted = False
+    for lab in ("Next", "Continue", "Connect", "Log in", "Login", "Grant access"):
+        if exact_nodes(r, lab):
+            try_tap([], [lab], tag + "-host-next"); submitted = True; break
+    if not submitted:
+        # refocus host field then enter
+        try_tap(["host"], [], tag + "-host-refocus"); time.sleep(1)
         adb("shell", "input", "keyevent", "KEYCODE_ENTER")
-    time.sleep(5)
+    time.sleep(6)
     # Nextcloud WebView login/grant chain
-    for step in range(8):
+    for step in range(14):
         r = dump(f"{tag}-lespas-login{step}"); r = dismiss_dialogs(r, tag)
         print("LESPAS LOGIN UI", step, texts(r), flush=True)
         if exact_nodes(r, "Grant access"):
@@ -60,10 +72,18 @@ def lespas_setup(tag):
         if exact_nodes(r, "Log in") or exact_nodes(r, "Login"):
             try_tap([], ["Log in", "Login"], tag + "-login-entry")
             time.sleep(5); continue
+        if exact_nodes(r, "Accept & continue"):
+            try_tap([], ["Accept & continue"], tag + "-chrome"); time.sleep(4); continue
         if not texts(r):
             time.sleep(5); continue
+        if exact_nodes(r, "Welcome to Les Pas!"):
+            # still on host form: submit again via enter
+            try_tap(["host"], [], tag + "-host-refocus2"); time.sleep(1)
+            adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(6); continue
         break
     r = dump(tag + "-lespas-ready"); print("LESPAS READY UI", texts(r), flush=True)
+    if exact_nodes(r, "Welcome to Les Pas!"):
+        raise RuntimeError(f"lespas setup gate: still on welcome/host ui={texts(r)}")
 def do_task(tag, second=False):
     try_tap([], ["Remote albums", "Albums", "Remote"], tag+"-remote"); time.sleep(3); dump(tag+"-albums")
     try_tap(["menu","more"], ["Show hidden albums", "Show hidden", "Hidden albums", "More options"], tag+"-show-hidden"); time.sleep(2); dump(tag+"-hidden-shown")
