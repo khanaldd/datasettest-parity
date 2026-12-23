@@ -72,7 +72,7 @@ def do_task(tag, second=False):
     tap_any([], ["Share"], tag + "-share-menu")
     time.sleep(3); dump(tag + "-share-open")
     r = dump(tag+"-share-form"); print("SHARE FORM", texts(r), flush=True)
-    fields = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    fields = [n for n in nodes(r) if "EditText" in n.get("class", "") or "AutoComplete" in n.get("class", "")]
     if fields:
         tap_node(fields[0]); time.sleep(1); clear_field(); type_value(EMAIL); time.sleep(3)
         dump(tag+"-email-typed")
