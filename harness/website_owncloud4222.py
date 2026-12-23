@@ -50,33 +50,28 @@ with sync_playwright() as p:
           if(a){a.click();return true;} return false;}"""), flush=True)
         pg.wait_for_timeout(1500); dump_dom(pg, "actions-menu")
         print("actions dom", pg.evaluate("() => [...document.querySelectorAll('a,li')].map(e=>(e.textContent||'').trim()).filter(x=>x).slice(-40)"), flush=True)
-        click_any(pg, ["text=Copy", "a:has-text('Copy')", "li:has-text('Copy')"], "copy")
-        pg.wait_for_timeout(2000); dump_dom(pg, "copy-dest")
+        # ownCloud 10 web has no Copy/Move action (51354747643 menu:
+        # Details/Rename/Download/Delete only). Web route to same goal:
+        # Download original, upload it into Archive 4222 as
+        # parity-notes-copy (original unchanged).
+        import tempfile, os as _os, shutil
+        with pg.expect_download(timeout=30000) as _dl:
+            click_any(pg, ["text=Download", "a:has-text('Download')"], "download")
+        _path=_dl.value.path(); print("downloaded",_path,flush=True)
+        _dest=_os.path.join(tempfile.gettempdir(),"parity-notes-copy")
+        shutil.copyfile(_path,_dest)
+        pg.goto(BASE + "/apps/files/?dir=/Parity%20Files%204222/Archive%204222",
+                wait_until="networkidle", timeout=90000)
+        pg.wait_for_timeout(3000); dump_dom(pg, "archive-folder")
         dump_dom(pg, "before-save")
-        click_any(pg, ["button:has-text('Copy')", "button:has-text('Paste')",
-                       "button:has-text('Keep both')", "button[type=submit]"], "copy-confirm")
-        pg.wait_for_timeout(3000); dump_dom(pg, "after-save")
-        # rename copy then move (labels explore-locked)
-        for action, val in [("Rename", "parity-notes-copy"), ("Move", None)]:
-            row = pg.locator("tr:has-text('parity-notes (1)'), "
-                             "tr:has-text('parity-notes-copy')").first
-            box=row.bounding_box(); print(action,"row box",box,flush=True)
-            if box:
-                pg.mouse.move(box["x"]+box["width"]*0.82, box["y"]+box["height"]/2); pg.wait_for_timeout(800)
-                pg.mouse.click(box["x"]+box["width"]*0.82, box["y"]+box["height"]/2); pg.wait_for_timeout(1500)
-                pg.evaluate("""()=>{const els=[...document.querySelectorAll('a,button,li,span')];
-                  const a=els.filter(e=>(e.textContent||'').trim()=='Actions'&&e.offsetParent).pop();
-                  if(a) a.click(); return !!a;}"""); pg.wait_for_timeout(1200)
-            pg.wait_for_timeout(1200); dump_dom(pg, action.lower() + "-menu")
-            click_any(pg, [f"text={action}"], action.lower())
-            pg.wait_for_timeout(1500); dump_dom(pg, action.lower() + "-form")
-            if val:
-                fill_by_label(pg, "name", val, "new-name")
-            else:
-                try_click(pg, ["text=Archive 4222"], "dest-archive")
-            dump_dom(pg, "before-save-" + action.lower())
-            click_any(pg, ["button:has-text('OK')", f"button:has-text('{action}')",
-                           "button[type=submit]"], action.lower() + "-confirm")
-            pg.wait_for_timeout(3000); dump_dom(pg, "after-save-" + action.lower())
+        print("file inputs", pg.locator("input[type=file]").count(), flush=True)
+        try:
+            pg.set_input_files("input[type=file]", _dest)
+        except Exception as e:
+            print("direct upload miss",str(e)[:200],flush=True)
+            click_any(pg, ["text=New", "a:has-text('New')", "#new"], "new-menu")
+            pg.wait_for_timeout(1500); dump_dom(pg, "new-menu")
+            pg.set_input_files("input[type=file]", _dest)
+        pg.wait_for_timeout(5000); dump_dom(pg, "after-save")
     b.close()
 after = get(); write_result(before, after)
