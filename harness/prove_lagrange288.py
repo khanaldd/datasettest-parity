@@ -151,6 +151,9 @@ def get():
     # buggy all zero). Max percentage + its fileId = bucket/track.
     code, rows = c.json("GET", "/api/v1/books/1/progress")
     print("lagrange progress rows", code, str(rows)[:1200], flush=True)
+    for path in ("/api/v1/books/1", "/api/v1/books/1/sessions"):
+        code2, d2 = c.json("GET", path)
+        print("lagrange discover", path, code2, str(d2)[:3000], flush=True)
     if code == 200 and isinstance(rows, list) and rows:
         best_row = max(rows, key=lambda r: r.get("percentage") or 0)
         pct = float(best_row.get("percentage") or 0)
