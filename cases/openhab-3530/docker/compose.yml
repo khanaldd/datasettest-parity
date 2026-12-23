@@ -1,17 +1,19 @@
-# Local prep only - NOT run. Pinned image+digest from merged pack; port 12120 assigned for this batch (pack draft port superseded).
-# Item/sitemap/addons seeded as conf files (OH4 item-create API is admin-only);
-# state reset + check via REST API in harness. No credentials anywhere.
+# 51289572245/51289580216/51289588383 fix: container exited(1) at
+# once, REST never came up in 600s. Old layout nested :ro bind mounts
+# (items/sitemaps/addons.cfg) inside a named-volume /openhab/conf;
+# the entrypoint chowns/populates conf+userdata and dies on the
+# read-only submounts. Official layout instead: whole conf tree as a
+# WRITABLE bind (seed/conf, entrypoint fills defaults into it in CI),
+# addons bind, userdata named volume, USER_ID/GROUP_ID = runner uid
+# so bind files are writable by the openhab user it drops to.
 services:
   openhab:
     image: openhab/openhab:4.1.0@sha256:d40567ac1a36914b470e97831ec4537d94215367fccb28fb93fe205e60a84c27
     ports: ["127.0.0.1:12120:8080"]
-    environment: ["TZ=Etc/UTC"]
+    environment: ["TZ=Etc/UTC", "USER_ID=1001", "GROUP_ID=1001", "CRYPTO_POLICY=unlimited"]
     volumes:
-      - "openhab3530-conf:/openhab/conf"
+      - "./seed/conf:/openhab/conf"
+      - "./seed/addons:/openhab/addons"
       - "openhab3530-userdata:/openhab/userdata"
-      - "./seed/items:/openhab/conf/items:ro"
-      - "./seed/sitemaps:/openhab/conf/sitemaps:ro"
-      - "./seed/addons.cfg:/openhab/conf/services/addons.cfg:ro"
-      - "./seed/runtime.cfg:/openhab/conf/services/runtime.cfg:ro"
     restart: "no"
-volumes: {openhab3530-conf: {}, openhab3530-userdata: {}}
+volumes: {openhab3530-userdata: {}}

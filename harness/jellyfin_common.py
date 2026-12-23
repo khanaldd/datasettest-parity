@@ -63,8 +63,10 @@ def auth(port):
     return c, _uid[0]
 
 def find_item(c, uid, name):
+    import urllib.parse
     code, out = c.json("GET",
-        f"/Users/{uid}/Items?Recursive=true&SearchTerm={name}&Fields=UserData,MediaSources")
+        f"/Users/{uid}/Items?Recursive=true&SearchTerm="
+        f"{urllib.parse.quote(name)}&Fields=UserData,MediaSources")
     items = out.get("Items", []) if isinstance(out, dict) else []
     print("find_item", name, code, [(i.get("Id"), i.get("Name")) for i in items],
           flush=True)
@@ -84,3 +86,70 @@ def reset_userdata(c, uid, item_id):
     print("reset played", c.req("DELETE",
           f"/Users/{uid}/PlayedItems/{item_id}")[0], flush=True)
     return userdata(c, uid, item_id)
+
+def generate_fixture(case, duration_s, subtitles=False):
+    """Write Parity Movie.mp4 into cases/<case>/docker/media (bind-mounted
+    /media:ro). 51291982099/51291967080: jf-media was an empty named
+    volume, no library/fixture seed existed at all, so find_item could
+    never succeed even after the SearchTerm quoting fix. 1fps testsrc +
+    silent audio keeps a 20-60min runtime tiny; jellyfin-565 also gets
+    an embedded subtitle stream (its HARD gate)."""
+    import subprocess
+    here = os.path.dirname(os.path.abspath(__file__))
+    d = os.path.join(here, "..", "cases", case, "docker", "media")
+    os.makedirs(d, exist_ok=True)
+    mp4 = os.path.join(d, "Parity Movie.mp4")
+    if os.path.exists(mp4) and os.path.getsize(mp4) > 100000:
+        print("fixture exists", mp4, os.path.getsize(mp4), flush=True)
+        return mp4
+    cmd = ["ffmpeg", "-y", "-f", "lavfi",
+           "-i", f"testsrc=size=320x240:rate=1:duration={duration_s}",
+           "-f", "lavfi", "-i", f"anullsrc=r=44100:cl=stereo:d={duration_s}"]
+    if subtitles:
+        srt = os.path.join(d, "parity.srt")
+        with open(srt, "w") as f:
+            f.write("1\n00:00:01,000 --> 00:19:59,000\nParity subtitle\n")
+        cmd += ["-i", srt]
+    cmd += ["-map", "0:v", "-map", "1:a"]
+    if subtitles:
+        cmd += ["-map", "2:s", "-c:s", "mov_text"]
+    cmd += ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "35",
+            "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", mp4]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    print("ffmpeg fixture", case, duration_s, r.returncode,
+          (r.stderr or "")[-400:], flush=True)
+    if r.returncode != 0 or not os.path.exists(mp4):
+        raise RuntimeError(f"fixture gate: ffmpeg failed for {case} "
+                           "(workflow installs ffmpeg on the runner)")
+    return mp4
+
+def ensure_library(c):
+    code, libs = c.json("GET", "/Library/VirtualFolders")
+    names = [l.get("Name") for l in libs] if isinstance(libs, list) else []
+    print("jf libraries", code, names, flush=True)
+    if "Movies" not in names:
+        code, out = c.json(
+            "POST",
+            "/Library/VirtualFolders?name=Movies&collectionType=movies"
+            "&refreshLibrary=true",
+            {"LibraryOptions": {"EnableRealtimeMonitor": True,
+                                "PathInfos": [{"Path": "/media"}]}})
+        print("jf create library", code, str(out)[:300], flush=True)
+    print("jf refresh", c.req("POST", "/Library/Refresh")[0], flush=True)
+
+def ensure_item(port, case, name, duration_s, subtitles=False, timeout=300):
+    """auth + fixture + library + poll until the item is indexed."""
+    import time
+    generate_fixture(case, duration_s, subtitles=subtitles)
+    c, uid = auth(port)
+    ensure_library(c)
+    t0 = time.time()
+    while True:
+        try:
+            return c, uid, find_item(c, uid, name)
+        except RuntimeError:
+            if time.time() - t0 > timeout:
+                raise
+            print("jf item not indexed yet, refresh+wait", flush=True)
+            c.req("POST", "/Library/Refresh")
+            time.sleep(10)

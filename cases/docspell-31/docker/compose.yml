@@ -16,6 +16,9 @@ services:
       - DOCSPELL_SERVER_BACKEND_JDBC_USER=dbuser
       - DOCSPELL_SERVER_BACKEND_JDBC_PASSWORD=${DOCSPELL_DB_PASSWORD:-parity-madeup-pass-123}
       - DOCSPELL_SERVER_BIND_ADDRESS=0.0.0.0
+      # harness seeds collective/user via open signup (51291863483:
+      # no account existed, /sec/* 403, app has no login form)
+      - DOCSPELL_SERVER_BACKEND_SIGNUP__MODE=open
       - DOCSPELL_SERVER_FULL__TEXT__SEARCH_ENABLED=true
       - DOCSPELL_SERVER_FULL__TEXT__SEARCH_SOLR_URL=http://solr:8983/solr/docspell
     depends_on: [db, solr]

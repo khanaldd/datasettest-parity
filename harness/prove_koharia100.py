@@ -29,33 +29,112 @@ def discover(c):
         print("discover", path, code, str(out)[:700], flush=True)
         out_all[path] = {"code": code, "body": str(out)[:2000]}
     return out_all
-def seed():
-    # Komga claim: first admin via X-Komga-Email/-Password headers, no
-    # body (prove_koharia72 ensure_admin, Komga 1.27.1). 51286803078
-    # seed was unauthenticated 401 discovery; app login user is EMAIL.
+def _auth_client():
     import base64
-    c = auth_client()
+    c = client()
     c.headers["Authorization"] = "Basic " + base64.b64encode(
         f"{EMAIL}:{PASS}".encode()).decode()
-    for i in range(15):
-        code, d = c.json("GET", "/api/v1/users/me")
+    return c
+
+def ensure_admin():
+    # 51291887821: claim POST carried a Basic Authorization header for
+    # the not-yet-existing admin, so Komga 401'd the claim itself in a
+    # 15x loop. Claim must be UNAUTHENTICATED with X-Komga-* headers
+    # (koharia-72 pattern); only /users/me carries Basic auth.
+    for i in range(30):
+        code, d = _auth_client().json("GET", "/api/v1/users/me")
         print("komga me", code, flush=True)
         if code == 200:
-            break
-        code, d = c.req("POST", "/api/v1/claim", None,
+            return
+        code, d = client().req("POST", "/api/v1/claim", None,
                         {"X-Komga-Email": EMAIL, "X-Komga-Password": PASS})
-        print("komga claim", code, str(d)[:200], flush=True)
+        print("komga claim (unauth)", code, str(d)[:200], flush=True)
         time.sleep(2)
-    else:
-        raise RuntimeError("komga claim gate: admin never created")
-    before = discover(c)
-    print("SEED GATE: apply seed.md reset for koharia-100 (made-up account only); "
-          "if seed object absent in discovery above, fix seed route in explore", flush=True)
-    return before
+    raise RuntimeError("komga claim gate: admin never created")
+
+def generate_cbz():
+    import zipfile, struct, zlib
+    def png(rgb):
+        def chunk(tag, data):
+            c = struct.pack(">I", len(data)) + tag + data
+            return c + struct.pack(">I", zlib.crc32(tag + data) & 0xffffffff)
+        w, h = 200, 300
+        raw = b"".join(b"\x00" + bytes(rgb) * w for _ in range(h))
+        return (b"\x89PNG\r\n\x1a\n"
+                + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+    here = os.path.dirname(os.path.abspath(__file__))
+    d = os.path.join(here, "..", "cases", "koharia-100", "docker",
+                     "media", "Parity Series")
+    os.makedirs(d, exist_ok=True)
+    for book in (1, 2):
+        cbz = os.path.join(d, f"Parity Book {book}.cbz")
+        if os.path.exists(cbz) and os.path.getsize(cbz) > 1000:
+            continue
+        with zipfile.ZipFile(cbz, "w") as z:
+            for i in range(1, 7):  # >=6 pages each (seed gate)
+                z.writestr(f"{i:03d}.png",
+                           png((40 + i * 30, 80 + book * 40, 160)))
+        print("generated cbz", cbz, os.path.getsize(cbz), flush=True)
+
+_books = {}
+def ensure_library(timeout=240):
+    generate_cbz()
+    c = _auth_client()
+    code, libs = c.json("GET", "/api/v1/libraries")
+    print("libraries", code, str(libs)[:400], flush=True)
+    lib_id = next((l.get("id") for l in libs if isinstance(l, dict)
+                   and l.get("name") == "Parity Library"), None) \
+        if isinstance(libs, list) else None
+    if not lib_id:
+        code, d = c.json("POST", "/api/v1/libraries",
+                         {"name": "Parity Library", "root": "/media",
+                          "scanInterval": "DISABLED", "hashFiles": True})
+        print("create library", code, str(d)[:400], flush=True)
+        lib_id = d.get("id") if isinstance(d, dict) else None
+    t0 = time.time()
+    while True:
+        if lib_id:
+            print("scan", c.req("POST",
+                  f"/api/v1/libraries/{lib_id}/scan")[0], flush=True)
+        code, d = c.json("GET", "/api/v1/books?size=50")
+        rows = d.get("content", []) if isinstance(d, dict) else []
+        print("books", code, [(b.get("id"), b.get("name")) for b in rows],
+              flush=True)
+        for b in rows:
+            if "Book 1" in (b.get("name") or ""):
+                _books[1] = b.get("id")
+            if "Book 2" in (b.get("name") or ""):
+                _books[2] = b.get("id")
+        if 1 in _books and 2 in _books:
+            return
+        if time.time() - t0 > timeout:
+            raise RuntimeError("komga seed gate: Parity Book 1/2 not "
+                               "indexed after scan (media bind/CBZ)")
+        time.sleep(6)
+
+def seed():
+    ensure_admin()
+    ensure_library()
+    c = _auth_client()
+    for n, bid in sorted(_books.items()):
+        print("reset progress book", n,
+              c.req("DELETE", f"/api/v1/books/{bid}/read-progress")[0],
+              flush=True)
+    return get()
+
 def get():
-    c = auth_client(); after = discover(c)
+    c = _auth_client()
+    out = {}
+    for n, bid in sorted(_books.items()):
+        code, d = c.json("GET", f"/api/v1/books/{bid}")
+        rp = d.get("readProgress") if isinstance(d, dict) else None
+        print(f"book{n} readProgress", code, rp, flush=True)
+        out[f"book{n}_readProgress"] = rp
+        out[f"book{n}_readProgress_page"] = (rp or {}).get("page")
     print("CHECK koharia-100: expect right={'book2_readProgress_page': 4} vs wrong={'book2_readProgress': 'absent/page 0-1'}", flush=True)
-    return after
+    return out
+
 def do_task(tag, second=False):
     for n, (kind, labels) in enumerate(STEPS):
         name = f"{tag}-step{n}-{kind}"

@@ -4,12 +4,18 @@
 services:
   vikunja:
     image: vikunja/vikunja:2.8.0
+    # uid1000 image + root-owned fresh named volumes = permission
+    # denied on /db + files, exited(1) (51289605672/51289613063).
+    # Disposable CI server only: run as root in-container.
+    user: "0:0"
     ports:
       - "127.0.0.1:12301:3456"
     environment:
       VIKUNJA_SERVICE_PUBLICURL: "http://127.0.0.1:12301/"
       VIKUNJA_DATABASE_TYPE: sqlite
       VIKUNJA_DATABASE_PATH: /db/vikunja.db
+      VIKUNJA_SERVICE_SECRET: parity-madeup-secret-1234567890
+      VIKUNJA_SERVICE_ENABLEREGISTRATION: "true"
     volumes:
       - vikunja-db:/db
       - vikunja-files:/app/vikunja/files

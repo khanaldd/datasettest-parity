@@ -206,14 +206,21 @@ def tap_any(rids, labels, name, timeout=6):
     r2 = dismiss_dialogs(r, name)
     if r2 is not r:
         r = dump(name + "-probe2"); print("UI", name, texts(r), flush=True)
+    # Exact rid only first (resource-id == rid or .../rid): substring rid
+    # matching is a trap -- lissen-296 51291896217 submit rid "login"
+    # substring-matched the Settings-gear container [825,1455][972,1581],
+    # so Connect was never tapped and the arm died in Settings. Exact
+    # labels therefore outrank substring-rid hits below.
     for rid in rids:
-        hit = [n for n in find(r, rid=rid) if not _full_screen(n)]
+        hit = [n for n in find(r, rid=rid) if not _full_screen(n)
+               and ((n.get("resource-id") or "").lower() == rid.lower()
+                    or (n.get("resource-id") or "").lower().endswith("/" + rid.lower()))]
         if hit:
             hit.sort(key=lambda n: _area(n))
-            print("tap_any", name, "via rid", rid, hit[0].get("bounds"), flush=True)
+            print("tap_any", name, "via exact-rid", rid,
+                  hit[0].get("resource-id"), hit[0].get("bounds"), flush=True)
             tap_node(hit[0]); time.sleep(1.2); return
-    for phase in ("exact-click", "exact-text", "exact-desc",
-                  "substr-click", "substr-text", "substr-desc"):
+    for phase in ("exact-click", "exact-text", "exact-desc"):
         for lab in labels:
             if phase.startswith("exact"):
                 cand = _exact_nodes(r, lab)
@@ -230,6 +237,26 @@ def tap_any(rids, labels, name, timeout=6):
                 elif phase == "substr-desc":
                     cand = [n for n in cand
                             if lab.lower() in (n.get("content-desc") or "").lower()]
+            if phase.endswith("-click"):
+                cand = [n for n in cand if n.get("clickable") == "true"]
+            if cand:
+                print("tap_any", name, "via", phase, lab,
+                      cand[0].get("bounds"), flush=True)
+                tap_node(cand[0]); time.sleep(1.2); return
+    for rid in rids:  # substring rid only after exact labels (see above)
+        hit = [n for n in find(r, rid=rid) if not _full_screen(n)]
+        if hit:
+            hit.sort(key=lambda n: _area(n))
+            print("tap_any", name, "via substr-rid", rid,
+                  hit[0].get("resource-id"), hit[0].get("bounds"), flush=True)
+            tap_node(hit[0]); time.sleep(1.2); return
+    for phase in ("substr-click", "substr-text", "substr-desc"):
+        for lab in labels:
+            cand = find(r, substr=lab)
+            if phase == "substr-text":
+                cand = [n for n in cand if lab.lower() in (n.get("text") or "").lower()]
+            elif phase == "substr-desc":
+                cand = [n for n in cand if lab.lower() in (n.get("content-desc") or "").lower()]
             if phase.endswith("-click"):
                 cand = [n for n in cand if n.get("clickable") == "true"]
             if cand:

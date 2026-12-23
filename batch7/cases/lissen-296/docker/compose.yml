@@ -4,6 +4,6 @@ services:
   audiobookshelf:
     image: advplyr/audiobookshelf:2.37.1@sha256:10f3490855630aa024ba618b90ba6f58f3d9d7063dd77e1d1e958fdc4ede7c70
     ports: ["127.0.0.1:12704:80"]
-    volumes: ["abs-config:/config","abs-metadata:/metadata","abs-podcasts:/podcasts"]
+    volumes: ["abs-config:/config","abs-metadata:/metadata","./podcasts:/podcasts"]
     restart: "no"
-volumes: {abs-config: {}, abs-metadata: {}, abs-podcasts: {}}
+volumes: {abs-config: {}, abs-metadata: {}}

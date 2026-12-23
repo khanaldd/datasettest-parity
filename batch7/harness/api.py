@@ -1,4 +1,4 @@
-"""Tiny HTTP helper for batch7 seed/check (LOCAL PREP ONLY, not run).
+"""Tiny HTTP helper for batch4 seed/check (LOCAL PREP ONLY, not run).
 Prints status+truncated body for every call (explore-first evidence);
 never prints Authorization values. Made-up accounts only."""
 import json, time, urllib.request, urllib.parse, urllib.error, http.cookiejar
@@ -22,6 +22,10 @@ class Client:
             data = json.dumps(body).encode(); ctype = "application/json"
         h = dict(self.headers); h.update(headers or {})
         if ctype: h.setdefault("Content-Type", ctype)
+        # 51291982099/51291967080: unquoted space in query (SearchTerm=
+        # Parity Movie) -> urllib "URL can't contain control characters",
+        # item lookup silently returned [] and seed gate fired.
+        path = path.replace(" ", "%20")
         r = urllib.request.Request(self.base + path, method=method, data=data, headers=h)
         try:
             with self.opener.open(r, timeout=30) as resp:

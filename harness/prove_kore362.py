@@ -2,7 +2,7 @@
 """kore-362 prove (LOCAL PREP ONLY, not run, NOT PROVEN). Tier B 6.
 Play Parity Song E from search: buggy playlist = random/other songs,
 fixed/website = exactly [Song E]. Playlist cleared before each arm."""
-import os, sys, time, base64
+import os, sys, time, base64, subprocess
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from api import Client, wait_health
@@ -13,21 +13,54 @@ SONG = "Parity Song E"
 
 def rpc(method, params=None):
     c = Client(BASE); wait_health(c, "/", want=(200, 401))
+    # kodi-headless image default web creds are kodi/kodi; parity/PASS
+    # got 401 on every JSON-RPC call (51291989539).
     c.headers["Authorization"] = "Basic " + base64.b64encode(
-        f"{USER}:{PASS}".encode()).decode()
+        b"kodi:kodi").decode()
     code, out = c.json("POST", "/jsonrpc",
                        {"jsonrpc": "2.0", "id": 1, "method": method,
                         "params": params or {}})
     print("rpc", method, code, str(out)[:900], flush=True)
     return out
 
-def seed():
-    songs = rpc("AudioLibrary.GetSongs",
-                {"properties": ["title"], "sort": {"method": "title"}})
-    lst = (songs or {}).get("result", {}).get("songs", [])
-    print("seeded songs", lst, flush=True)
-    if len(lst) < 5:
-        raise RuntimeError("seed gate: >=5 tagged Parity songs + library scan")
+def generate_songs():
+    here = os.path.dirname(os.path.abspath(__file__))
+    d = os.path.join(here, "..", "cases", "kore-362", "docker", "music")
+    os.makedirs(d, exist_ok=True)
+    for i, letter in enumerate("ABCDE", 1):
+        title = f"Parity Song {letter}"
+        mp3 = os.path.join(d, f"{title}.mp3")
+        if os.path.exists(mp3) and os.path.getsize(mp3) > 1000:
+            continue
+        r = subprocess.run(["ffmpeg", "-y", "-f", "lavfi",
+            "-i", f"sine=frequency={440 + i * 40}:duration=5",
+            "-metadata", f"title={title}",
+            "-metadata", "artist=Parity Artist",
+            "-metadata", "album=Parity Album",
+            "-metadata", f"track={i}", mp3],
+            capture_output=True, text=True)
+        print("ffmpeg song", title, r.returncode, (r.stderr or "")[-200:],
+              flush=True)
+        if r.returncode != 0:
+            raise RuntimeError("seed gate: ffmpeg song generation failed")
+
+def seed(timeout=240):
+    generate_songs()
+    rpc("AudioLibrary.Scan", {"directory": "/music/"})
+    t0 = time.time()
+    while True:
+        songs = rpc("AudioLibrary.GetSongs",
+                    {"properties": ["title"], "sort": {"method": "title"}})
+        lst = (songs or {}).get("result", {}).get("songs", [])
+        print("seeded songs", lst, flush=True)
+        if len(lst) >= 5:
+            break
+        if time.time() - t0 > timeout:
+            raise RuntimeError("seed gate: >=5 tagged Parity songs + "
+                               "library scan (see rpc dumps; sources.xml "
+                               "/music + kodi/kodi auth)")
+        time.sleep(8)
+        rpc("AudioLibrary.Scan", {"directory": "/music/"})
     rpc("Playlist.Clear", {"playlistid": 0})
     return get()
 
@@ -52,7 +85,8 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, "org.xbmc.kore")
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL); time.sleep(5); dump(tag + "-ready")
+    setup_server_login(tag, APP_URL, user="kodi", password="kodi")
+    time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(2)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}

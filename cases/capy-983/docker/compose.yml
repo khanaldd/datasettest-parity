@@ -1,3 +1,6 @@
+# 51289597304 fix: db was bind ./db-data containing .gitkeep ->
+# initdb refuses non-empty PGDATA, db+miniflux exited(1). Named
+# volume + pg_isready gate so miniflux migrations wait for db.
 # batch3 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
 services:
   miniflux:
@@ -9,7 +12,9 @@ services:
       ADMIN_USERNAME: parity
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-parity-madeup-pass-123}
     ports: ["127.0.0.1:12305:8080"]
-    depends_on: [db]
+    depends_on:
+      db:
+        condition: service_healthy
     restart: "no"
   db:
     image: postgres:16.4-alpine
@@ -17,9 +22,15 @@ services:
       POSTGRES_USER: miniflux
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-parity-madeup-pass-123}
       POSTGRES_DB: miniflux
-    volumes: ["./db-data:/var/lib/postgresql/data"]
+    volumes: ["capy-db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U miniflux -d miniflux"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
     restart: "no"
   feed-fixture:
     image: nginx:1.27.3-alpine
     volumes: ["./feed:/usr/share/nginx/html:ro"]
     restart: "no"
+volumes: {capy-db: {}}

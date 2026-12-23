@@ -5,6 +5,6 @@ services:
     ports: ["127.0.0.1:12803:8096"]
     environment:
       JELLYFIN_PublishedServerUrl: "http://10.0.2.2:12803"
-    volumes: ["jf-config:/config","jf-cache:/cache","jf-media:/media:ro"]
+    volumes: ["jf-config:/config","jf-cache:/cache","./media:/media:ro"]
     restart: "no"
-volumes: {jf-config: {}, jf-cache: {}, jf-media: {}}
+volumes: {jf-config: {}, jf-cache: {}}

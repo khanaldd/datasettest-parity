@@ -10,7 +10,17 @@ services:
   player:
     image: giof71/squeezelite:stable-alsa@sha256:d70905310c153ddcb33aa130a60ce81a08928cf512f031bc6cac1ed6f2f80cd9
     depends_on: [lms]
-    environment: ["TZ=Etc/UTC"]
+    # 51291997278: player exited(1), LMS players count=0. It had no
+    # server address (UDP discovery does not cross the compose bridge
+    # to lms) and default ALSA output (no /dev/snd in CI). Point it at
+    # lms:3483 explicitly with the null ALSA device + fixed identity.
+    environment:
+      - TZ=Etc/UTC
+      - SQUEEZELITE_SERVER_PORT=lms:3483
+      - SQUEEZELITE_AUDIO_DEVICE=null
+      - SQUEEZELITE_NAME=ParityPlayer
+      - SQUEEZELITE_MAC_ADDRESS=02:00:00:00:06:94
+      - SQUEEZELITE_RATES=44100
     restart: "no"
     # Seed spec: point squeezelite at lms slimproto (3483), null ALSA output, fixed made-up MAC/name ParityPlayer. Exact env/args per image docs at seed time; aux player only, not the oracle.
 volumes: {lms-config: {}, lms-music: {}}

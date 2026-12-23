@@ -5,7 +5,7 @@ buggy Played=true + position>0, fixed/website position=0."""
 import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
-from jellyfin_common import auth, find_item, userdata, reset_userdata
+from jellyfin_common import auth, ensure_item, userdata, reset_userdata
 
 PORT = 12808
 APP_URL = f"http://10.0.2.2:{PORT}"
@@ -14,8 +14,8 @@ WAIT_S = int(os.environ.get("PARITY_WAIT_S", "660"))
 _state = {}
 
 def seed():
-    c, uid = auth(PORT)
-    item = find_item(c, uid, ITEM)
+    # ~60min fixture (load-bearing runtime) + Movies library seed
+    c, uid, item = ensure_item(PORT, "findroid-406", ITEM, 3600)
     _state.update(c=c, uid=uid, item=item["Id"])
     return reset_userdata(c, uid, item["Id"])
 

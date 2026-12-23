@@ -25,6 +25,7 @@ jobs:
           print(f"fixed_url={c['fixed_apk']['url']}"); print(f"fixed_size={c['fixed_apk']['size_bytes']}")
           comp=c.get("companion_apk") or {}
           print(f"companion_url={comp.get('url') or ''}"); print(f"companion_size={comp.get('size_bytes') or ''}")
+          print(f"companion_required={bool(comp or c.get('companion_apk_env'))}")
           PY
       - name: Tools
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; ffmpeg -version | head -1
@@ -36,8 +37,20 @@ jobs:
         run: |
           mkdir -p evidence
           docker compose -f "${{ steps.cfg.outputs.compose }}" up -d
-          for i in $(seq 1 60); do code=$(curl -s -o /dev/null -w "%{http_code}" "${{ steps.cfg.outputs.health }}" || true); echo "$code"; [ "$code" != "000" ] && break; sleep 2; done
-          docker ps
+          # Fail fast with logs if a container exits (capy/vicu/openhab
+          # 51289*: exited(1) at once, harness then burned 300-600s in
+          # wait_health and docker logs were only ls'ed, never printed).
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "${{ steps.cfg.outputs.health }}" || true); echo "health $code"
+            [ "$code" != "000" ] && break
+            if docker ps -a --format '{{.Status}}' | grep -qE '^Exited \([1-9][0-9]*\)'; then
+              echo "::error::container exited during startup"; docker ps -a
+              for c in $(docker ps -aq); do echo "== docker logs $c"; docker logs --tail 200 $c || true; done
+              exit 1
+            fi
+            sleep 2
+          done
+          docker ps -a
       - name: Download APKs and verify
         run: |
           mkdir -p apks evidence
@@ -49,6 +62,7 @@ jobs:
             got=$(stat -c%s apks/$n.apk); echo "$n size got=$got want=$want"
             if [ -z "$want" ] || [ "$want" = "None" ]; then echo "WARN size unpinned for $n (actual $got); pin case.json from this log"; else test "$got" = "$want"; fi
           done
+          if [ "${{ steps.cfg.outputs.companion_required }}" = "True" ] && [ -z "${{ steps.cfg.outputs.companion_url }}" ]; then echo "::warning::companion APK required by case but URL unpinned in case.json (etar/opentasks gate / jellyfin MPV); harness companion gate will fire"; fi
           if [ -n "${{ steps.cfg.outputs.companion_url }}" ]; then
             curl -L --fail -o apks/companion.apk "${{ steps.cfg.outputs.companion_url }}"
             ls -l apks/companion.apk; sha256sum apks/companion.apk | tee evidence/companion-sha256.txt
@@ -105,7 +119,10 @@ jobs:
         run: python3 harness/verdict.py "${{ inputs.case }}" "${{ inputs.mode }}"
       - name: Docker logs
         if: always()
-        run: docker ps -a; for c in $(docker ps -aq); do docker logs $c > evidence/docker-$c.log 2>&1 || true; done; ls -lh evidence | head -50
+        run: |
+          docker ps -a
+          for c in $(docker ps -aq); do docker logs $c > evidence/docker-$c.log 2>&1 || true; echo "== docker logs $c (tail)"; tail -n 200 evidence/docker-$c.log; done
+          ls -lh evidence | head -50
       - uses: actions/upload-artifact@v4
         if: always()
         with:

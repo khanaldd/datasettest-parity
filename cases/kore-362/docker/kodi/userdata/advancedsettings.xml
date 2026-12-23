@@ -1,0 +1,9 @@
+<advancedsettings>
+  <services>
+    <webserver>true</webserver>
+    <webserverport>8080</webserverport>
+    <webserverusername>kodi</webserverusername>
+    <webserverpassword>kodi</webserverpassword>
+    <zeroconf>false</zeroconf>
+  </services>
+</advancedsettings>

@@ -10,6 +10,8 @@ services:
       VIKUNJA_SERVICE_PUBLICURL: "http://127.0.0.1:12302/"
       VIKUNJA_DATABASE_TYPE: sqlite
       VIKUNJA_DATABASE_PATH: /db/vikunja.db
+      VIKUNJA_SERVICE_SECRET: parity-madeup-secret-1234567890
+      VIKUNJA_SERVICE_ENABLEREGISTRATION: "true"
     volumes:
       - vikunja-db:/db
       - vikunja-files:/app/vikunja/files

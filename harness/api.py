@@ -22,6 +22,10 @@ class Client:
             data = json.dumps(body).encode(); ctype = "application/json"
         h = dict(self.headers); h.update(headers or {})
         if ctype: h.setdefault("Content-Type", ctype)
+        # 51291982099/51291967080: unquoted space in query (SearchTerm=
+        # Parity Movie) -> urllib "URL can't contain control characters",
+        # item lookup silently returned [] and seed gate fired.
+        path = path.replace(" ", "%20")
         r = urllib.request.Request(self.base + path, method=method, data=data, headers=h)
         try:
             with self.opener.open(r, timeout=30) as resp:

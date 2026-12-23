@@ -17,13 +17,20 @@ def rpc(player, cmd):
     print("rpc", cmd, code, str(out)[:800], flush=True)
     return out
 
-def player_id():
-    out = rpc("", ["players", "0", "10"])
-    players = (out or {}).get("result", {}).get("players_loop", [])
-    print("players", players, flush=True)
-    if not players:
-        raise RuntimeError("seed gate: no squeezelite player connected to LMS")
-    return players[0].get("playerid")
+def player_id(timeout=120):
+    # Poll: squeezelite registers with LMS asynchronously after compose
+    # up; a single immediate query raced it even once the player ran.
+    t0 = time.time()
+    while True:
+        out = rpc("", ["players", "0", "10"])
+        players = (out or {}).get("result", {}).get("players_loop", [])
+        print("players", players, flush=True)
+        if players:
+            return players[0].get("playerid")
+        if time.time() - t0 > timeout:
+            raise RuntimeError("seed gate: no squeezelite player connected "
+                               "to LMS in 120s (player env/docker logs)")
+        time.sleep(5)
 
 def seed():
     pid = player_id()

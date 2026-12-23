@@ -5,7 +5,7 @@ External MPV: play to 5:00 stop, resume to 6:00 stop. Buggy resume ~11:00
 import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
-from jellyfin_common import auth, find_item, userdata, reset_userdata
+from jellyfin_common import auth, ensure_item, userdata, reset_userdata
 
 PORT = 12803
 APP_URL = f"http://10.0.2.2:{PORT}"
@@ -13,8 +13,9 @@ ITEM = os.environ.get("PARITY_ITEM", "Parity Movie")
 _state = {}
 
 def seed():
-    c, uid = auth(PORT)
-    item = find_item(c, uid, ITEM)
+    # 20min subtitle fixture + Movies library seed (was: empty volume)
+    c, uid, item = ensure_item(PORT, "jellyfin-565", ITEM, 1200,
+                               subtitles=True)
     _state.update(c=c, uid=uid, item=item["Id"])
     return reset_userdata(c, uid, item["Id"])
 
