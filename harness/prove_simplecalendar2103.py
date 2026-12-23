@@ -177,8 +177,11 @@ def _docker_exec(*args, timeout=300):
 
 
 def _calendar_version():
-    code, out = occ(PORT, "app:list")
-    m = re.search(r"-\s*calendar:\s*([0-9][^\s]*)", out)
+    # occ() truncates to last 800 chars; app:list calendar line is lost.
+    # installed_version is a single short value.
+    code, out = occ(PORT, "config:app:get", "calendar",
+                    "installed_version")
+    m = re.search(r"([0-9]+\.[0-9]+\.[0-9]+)", out or "")
     return m.group(1) if m else None
 
 
