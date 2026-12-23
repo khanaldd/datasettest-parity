@@ -4,7 +4,7 @@ Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/.
 
 ## Folders
 - `15-or-below-steps/` — 15 proved cases (15 steps exactly goes here)
-- `above-15-steps/` — 1 proved case (waterfly-795, jtx-1583, tempus-800 in progress)
+- `above-15-steps/` — 2 proved cases (waterfly-795, jtx-1583 in progress)
 
 ## 15-or-below-steps (15)
 
@@ -29,8 +29,9 @@ Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/.
 | kashcal-292 | PROVEN | 3/3 | 3/3 | True | 11 | https://github.com/khanaldd/datasettest-parity/actions/runs/51435904119 |
 | capy-983 | PROVEN | 3/3 | 3/3 | True | 10 | https://github.com/khanaldd/datasettest-parity/actions/runs/51444142418 |
 
-## above-15-steps (1)
+## above-15-steps (2)
 
 | case | status | buggy wrong | fixed right | website right | verified steps | run |
 |---|---|---|---|---|---|---|
 | qbitcontroller-254 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51415056531 |
+| tempus-800 | PROVEN | 3/3 | 3/3 | True | 17 | https://github.com/khanaldd/datasettest-parity/actions/runs/51446502158 |
