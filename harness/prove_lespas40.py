@@ -16,7 +16,7 @@ def seed():
     print("mkcol lespas", dav(cu,"MKCOL",f"/remote.php/dav/files/{USER}/lespas/")[0], flush=True)
     import base64 as _b64
     _jpg = _b64.b64decode("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==")
-    for folder, fn, body in [(".ParityTrip","photo-A.jpg",_jpg+b"PARITY-A"),("ParityTrip","photo-B.jpg",_jpg+b"PARITY-B")]:
+    for folder, fn, body in [("ParityTrip","photo-A.jpg",_jpg+b"PARITY-A")]:
         print("mkcol", folder, dav(cu,"MKCOL",_davroot(cu)+folder+"/")[0], flush=True)
         print("put", fn, dav(cu,"PUT",_davroot(cu)+folder+"/"+fn,body,ctype="image/jpeg")[0], flush=True)
     print("SEED GATE: LesPas remote root may differ (explore: record root in app, re-seed there if PROPFIND/app disagree)", flush=True)
@@ -87,24 +87,42 @@ def lespas_setup(tag):
     r = dump(tag + "-lespas-ready"); print("LESPAS READY UI", texts(r), flush=True)
     if exact_nodes(r, "Welcome to Les Pas!"):
         raise RuntimeError(f"lespas setup gate: still on welcome/host ui={texts(r)}")
+def _seed_visible_b():
+    import base64 as _b64
+    _jpg = _b64.b64decode("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==")
+    cu = nc_client(PORT)
+    print("mkcol visible", dav(cu,"MKCOL",_davroot(cu)+"ParityTrip/")[0], flush=True)
+    print("put B", dav(cu,"PUT",_davroot(cu)+"ParityTrip/photo-B.jpg",_jpg+b"PARITY-B",ctype="image/jpeg")[0], flush=True)
+    print("mid get", get(), flush=True)
+
 def do_task(tag, second=False):
-    time.sleep(4); dump(tag+"-albums")
-    # 51301552655: More options menu has Camera Roll/Search/Unhide/Sort/Settings
-    try_tap([], ["More options"], tag+"-more"); time.sleep(2); dump(tag+"-menu")
-    tap_any([], ["Unhide"], tag+"-unhide-menu"); time.sleep(3); dump(tag+"-hidden-shown")
-    r = dump(tag+"-hidden-probe0")
-    if exact_nodes(r, "Camera Roll"):  # menu still open, Unhide toggles in place
-        back(); time.sleep(3); dump(tag+"-hidden-back")
-    r = dump(tag+"-hidden-probe"); print("HIDDEN UI", texts(r), flush=True)
-    if exact_nodes(r, ".ParityTrip"):
-        long_press_text(".ParityTrip", tag+"-hidden-lp")
-    elif exact_nodes(r, "ParityTrip"):
-        long_press_text("ParityTrip", tag+"-hidden-lp")
-    time.sleep(1.5); dump(tag+"-hidden-menu")
+    time.sleep(6); dump(tag+"-albums")
+    # 51310416551: Unhide greyed - dot-folder seed not recognised as hidden.
+    # Hide the visible album in-app first (renames to .ParityTrip), then
+    # seed a same-named visible album with photo B, refresh, unhide.
+    long_press_text("ParityTrip", tag+"-album-lp"); time.sleep(2)
+    r = dump(tag+"-album-menu"); print("ALBUM MENU", texts(r), flush=True)
+    tap_any([], ["Hide"], tag+"-hide"); time.sleep(5); dump(tag+"-hidden")
+    print("after hide", get(), flush=True)
+    _seed_visible_b()
+    swipe("down", tag+"-refresh1"); time.sleep(6); dump(tag+"-albums2")
+    try_tap([], ["More options"], tag+"-more"); time.sleep(2)
+    r = dump(tag+"-menu"); print("MENU", texts(r), flush=True)
+    tap_any([], ["Unhide"], tag+"-unhide-menu"); time.sleep(3)
+    r = dump(tag+"-hidden-shown"); print("HIDDEN SHOWN", texts(r), flush=True)
+    if exact_nodes(r, "Camera Roll"):
+        back(); time.sleep(3); r = dump(tag+"-hidden-back"); print("HIDDEN BACK", texts(r), flush=True)
     dump(tag+"-before-save")
-    tap_any([], ["Unhide", "Show album", "Show", "Unhide album"], tag+"-unhide"); time.sleep(2); dump(tag+"-unhide-confirm")
-    try_tap([], ["OK", "Confirm", "Yes", "Unhide"], tag+"-confirm"); time.sleep(4); dump(tag+"-after-save")
-    swipe("down", tag+"-refresh"); time.sleep(4); dump(tag+"-synced")
+    # select hidden album if listed, then confirm unhide
+    titles = [n for n in nodes(r) if (n.get("resource-id") or "").endswith(":id/title")]
+    print("titles", [(n.get("text"), n.get("bounds")) for n in titles], flush=True)
+    if len(titles) >= 2:
+        tap_node(titles[-1]); time.sleep(2); dump(tag+"-hidden-selected")
+    elif titles:
+        tap_node(titles[0]); time.sleep(2); dump(tag+"-hidden-selected")
+    try_tap([], ["Unhide", "OK", "Confirm", "Yes", "Show"], tag+"-confirm"); time.sleep(5)
+    dump(tag+"-after-save")
+    swipe("down", tag+"-refresh"); time.sleep(5); dump(tag+"-synced")
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:900], flush=True)
