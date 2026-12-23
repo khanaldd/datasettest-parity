@@ -145,6 +145,13 @@ def click_scope(pg, label, tag):
     """Exact scope button or KILL. This is the kill-check core."""
     editor_dump(pg, tag + "-scope-probe")
     cands = buttons_exact(pg, label)
+    if not cands and label == "Update this and all future":
+        # NC32/Calendar6.6.8 master full editor: "Update entire series"
+        alt = buttons_exact(pg, "Update entire series")
+        if alt:
+            print("SCOPE alias", tag, label, "-> Update entire series",
+                  alt, flush=True)
+            label = "Update entire series"; cands = alt
     print("SCOPE", tag, repr(label), cands, flush=True)
     if not cands:
         raise KillCheck(f"scope button absent: {label!r} at {tag} "
@@ -152,7 +159,7 @@ def click_scope(pg, label, tag):
     SCOPE_SEEN.append(label)
     c = [x for x in cands if x["rx"] >= 320] or cands
     print("SCOPE clicking", tag, label, c[-1], flush=True)
-    if "all future" in label:
+    if "all future" in label or "entire series" in label:
         # mouse.click itself hangs on this button (page busy-loops in
         # handler). Async JS click returns before handler runs.
         pg.evaluate("""(label) => {
@@ -164,7 +171,7 @@ def click_scope(pg, label, tag):
     else:
         pg.mouse.click(c[-1]["x"], c[-1]["y"])
         print("SCOPE clicked", tag, label, flush=True)
-    if "all future" in label:
+    if "all future" in label or "entire series" in label:
         # NC Calendar 6.6.8 page main thread hangs after this click
         # (runs 51431414901/51438796523 stuck >20min in dump_dom
         # evaluate). Do not touch page again; CalDAV poll decides.
