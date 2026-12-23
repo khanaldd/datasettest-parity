@@ -99,6 +99,13 @@ def set_start_datetime(pg, day, hhmm, tag, date=True):
         raise KillCheck(f"{tag}: no time input in editor (inputs={info})")
     _type_into(pg, times[0]["i"], _fmt_time(hhmm, times[0]["value"]),
                tag + "-time")
+    if len(times) > 1:
+        # keep 1h duration: end<start (16:00 start, 15:00 end) hangs
+        # NC Calendar all-future save (run 51431414901 stuck 25min)
+        eh = (int(hhmm.split(":")[0]) + 1) % 24
+        _type_into(pg, times[1]["i"],
+                   _fmt_time(f"{eh:02d}:{hhmm.split(':')[1]}",
+                             times[1]["value"]), tag + "-endtime")
     after = inputs_info(pg, tag + "-after")
     editor_dump(pg, tag + "-datetime-set")
     if date:
@@ -502,6 +509,7 @@ def delete_wednesday(pg):
 
 
 def main():
+    print('website main start', flush=True)
     before = seed()
     print("website before", before, "target Mon", MON, flush=True)
     after = None
@@ -511,6 +519,8 @@ def main():
             ctx = b.new_context(viewport={"width": 1280, "height": 900},
                                 timezone_id="UTC", locale="en-US")
             pg = ctx.new_page()
+            pg.set_default_timeout(45000)
+            pg.set_default_navigation_timeout(90000)
             _PG[0] = pg
             pg.goto(BASE + "/login", wait_until="networkidle",
                     timeout=90000)
