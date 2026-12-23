@@ -89,6 +89,13 @@ with sync_playwright() as p:
             "() => document.body.innerHTML.slice(Math.max(0,document.body.innerHTML.toLowerCase().indexOf('tracker')-200), document.body.innerHTML.toLowerCase().indexOf('tracker')+3000)"), flush=True)
         pg.wait_for_timeout(1500); dump_dom(pg, "3b-context")
         print("context body", pg.inner_text("body")[:2000], flush=True)
+        if not click_any(pg, ["text=Add tracker", "text=Add Tracker"], ["Add tracker"], "ctx1"):
+            pg.mouse.dblclick(900, 400); pg.wait_for_timeout(1000); dump_dom(pg, "3d-dblclick")
+        if not click_any(pg, ["text=Add tracker", "text=Add Tracker"], ["Add tracker"], "ctx2"):
+            pg.evaluate("() => { const e=document.getElementById('inspector_trackers_list'); if(e){e.tabIndex=0; e.focus();} }")
+            pg.keyboard.press("Shift+F10"); pg.wait_for_timeout(1000); dump_dom(pg, "3e-shiftf10")
+        if not click_any(pg, ["text=Add tracker", "text=Add Tracker"], ["Add tracker"], "ctx3"):
+            pg.mouse.click(400, 200, button="right"); pg.wait_for_timeout(1000); dump_dom(pg, "3f-row-context")
         clicked = click_any(pg, ["text=Add tracker", "text=Add Tracker", "text=Add"],
                             ["Add tracker", "Add"], "context-add")
     if not clicked and not click_any(pg, ["button:has-text('Add')", "#tracker-add", "[id*='tracker-add']",
