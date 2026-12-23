@@ -138,30 +138,51 @@ def pick(tag, field_labels, option):
         try_tap([], [option], tag + "-pick"); time.sleep(1.5)
         dump(tag + "-picked")
 
+def _fresh(tag):
+    for i in range(3):
+        adb("shell", "rm", "-f", "/sdcard/w.xml")
+        out = adb("shell", "uiautomator", "dump", "/sdcard/w.xml")
+        print("uiautomator", tag, out.stdout, out.stderr, flush=True)
+        r = dump(tag if i == 0 else f"{tag}-r{i}")
+        if texts(r):
+            return r
+        time.sleep(2)
+    return r
+
 def do_task(tag, second=False):
     tap_any([], ["Inbox"], tag + "-inbox"); time.sleep(3)
     dump(tag + "-inbox-open")
     try_tap([], ["Got it!"], tag + "-got-it"); time.sleep(1.5)
     r=dump(tag+"-doc-probe2"); print("DOC PROBE",texts(r),flush=True)
+    # Explore-lock (51438106571 viewer dump/screencap empty):
+    # long-press inbox card first; use Edit menu if offered.
     hit=[n for n in nodes(r) if TITLE in ((n.get("text") or "")+(n.get("content-desc") or ""))]
+    opened=False
     if hit:
-        _x,_y=center(hit[0]); adb("shell","input","tap","540",str(max(100,_y-150)))
-    else: tap_any([], [TITLE], tag + "-doc")
-    for _w in range(4):
-        time.sleep(4); r=dump(tag + "-doc-open"); print("DOC OPEN",texts(r),flush=True)
-        if texts(r): break
-    # 51435893059: PDF viewer dump/screencap empty (no a11y tree);
-    # toolbar pencil is 2nd icon top-right. Tap by coordinate, then
-    # the edit form should expose semantics. Retry neighbouring x.
-    if not try_tap(["edit"], ["Edit"], tag + "-edit"):
-        for _px in (912, 864, 960):
-            print("edit coord tap", _px, flush=True)
-            adb("shell", "input", "tap", str(_px), "190"); time.sleep(3)
-            r = dump(tag + "-form-probe"); print("FORM PROBE", texts(r), flush=True)
-            if texts(r):
-                break
-    time.sleep(2)
-    r = dump(tag + "-form"); print("FORM", texts(r), flush=True)
+        _x,_y=center(hit[0])
+        adb("shell","input","swipe","540",str(max(100,_y-150)),"540",str(max(100,_y-150)),"900")
+        time.sleep(2); r=_fresh(tag+"-longpress"); print("LONGPRESS",texts(r),flush=True)
+        if try_tap([], ["Edit"], tag+"-edit-menu"):
+            time.sleep(2); opened=True
+        else:
+            back(); time.sleep(1.5)
+    if not opened:
+        r=dump(tag+"-doc-probe3"); print("DOC PROBE3",texts(r),flush=True)
+        hit=[n for n in nodes(r) if TITLE in ((n.get("text") or "")+(n.get("content-desc") or ""))]
+        if hit:
+            _x,_y=center(hit[0]); adb("shell","input","tap","540",str(max(100,_y-150)))
+        else: tap_any([], [TITLE], tag + "-doc")
+        time.sleep(5)
+        print("focus", adb("shell","dumpsys","window","windows").stdout[-2000:], flush=True)
+        r=_fresh(tag+"-doc-open"); print("DOC OPEN",texts(r),flush=True)
+        if not try_tap(["edit"], ["Edit"], tag + "-edit"):
+            for _px,_py in [(912,190),(864,190),(960,190),(1000,190),(912,260)]:
+                print("edit coord tap", _px, _py, flush=True)
+                adb("shell", "input", "tap", str(_px), str(_py)); time.sleep(3)
+                r = _fresh(tag + "-form-probe"); print("FORM PROBE", texts(r), flush=True)
+                if texts(r):
+                    break
+    r = _fresh(tag + "-form"); print("FORM", texts(r), flush=True)
     set_field(["title"], ["Title"], NEW_TITLE, tag + "-title")
     pick(tag + "-corr", ["Correspondent"], "Parity Energy")
     pick(tag + "-type", ["Document type", "Type"], "Invoice")
@@ -185,7 +206,7 @@ def do_task(tag, second=False):
     dump(tag + "-inbox-again")
     dump(tag + "-before-save")
     if second:  # alt route: long-press / menu mark-seen
-        long_press_text(NEW_TITLE, tag + "-longpress")
+        long_press_text(NEW_TITLE, tag + "-longpress2")
         if not try_tap([], ["Mark as seen", "Mark seen", "Seen"],
                        tag + "-mark-menu"):
             swipe("left", tag + "-swipe-fallback")
