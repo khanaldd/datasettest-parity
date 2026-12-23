@@ -183,25 +183,13 @@ def do_task(tag, second=False):
         adb("shell", "input", "swipe", "540", "716", "540", "716", "900")
     time.sleep(3)
     r = _fresh(tag + "-doc-longpress"); print("DOC LONGPRESS", texts(r), flush=True)
-    if not try_tap(["edit"], ["Edit"], tag + "-edit-menu"):
-        # fall back to opening doc (may kill emulator; recorded)
-        if hit:
-            tap_node(hit[0])
-        else:
-            tap_any([], [TITLE], tag + "-doc")
-        time.sleep(4)
-    r = _fresh(tag + "-doc-open"); print("DOC OPEN", texts(r), flush=True)
-    if not try_tap(["edit"], ["Edit"], tag + "-edit"):
-        for _px, _py in [(912, 190), (864, 190), (960, 190), (1000, 190), (912, 260)]:
-            print("edit coord tap", _px, _py, flush=True)
-            adb("shell", "input", "tap", str(_px), str(_py)); time.sleep(3)
-            r = _fresh(tag + "-form-probe"); print("FORM PROBE", texts(r), flush=True)
-            if texts(r):
-                break
-    r = _fresh(tag + "-form"); print("FORM", texts(r), flush=True)
-    set_field(["title"], ["Title"], NEW_TITLE, tag + "-title")
+    # Bulk-edit chips in selection mode (51464646379): Correspondent,
+    # Document Type, Storage Path, ... Opening doc kills emulator, so
+    # edit via chips, then mark seen in Inbox.
     pick(tag + "-corr", ["Correspondent"], "Parity Energy")
-    pick(tag + "-type", ["Document type", "Type"], "Invoice")
+    pick(tag + "-type", ["Document Type"], "Invoice")
+    adb("shell", "input", "swipe", "900", "338", "200", "338", "300")
+    time.sleep(2); r = dump(tag + "-chips2"); print("CHIPS2", texts(r), flush=True)
     pick(tag + "-tags", ["Tags", "Tag"], "household")
     if try_tap([], ["Created", "Created date", "Date"], tag + "-date-open"):
         time.sleep(2); dump(tag + "-date-picker")
@@ -209,24 +197,26 @@ def do_task(tag, second=False):
             set_field(["date"], ["Date", "Created"], "2023-11-01",
                       tag + "-date-typed")
         except Exception as e:
-            print("typed date miss (picker explore-lock)", e, flush=True)
+            print("typed date miss", e, flush=True)
             try_tap([], ["1"], tag + "-date-1")
-        dump(tag + "-before-save-date")
-        try_tap([], ["OK", "Done", "Set"], tag + "-date-ok"); time.sleep(1.5)
+        try_tap([], ["OK", "Done", "Set", "Save"], tag + "-date-ok"); time.sleep(1.5)
     dump(tag + "-before-save-edits")
-    tap_any(["save", "done"], ["Save", "Done"], tag + "-save")
-    time.sleep(5); dump(tag + "-after-save-edits")
-    print(tag, "owner after edit-save (gate)", get(), flush=True)
-    back(); time.sleep(2)
-    tap_any([], ["Inbox"], tag + "-inbox2"); time.sleep(3)
-    dump(tag + "-inbox-again")
+    print(tag, "owner after bulk edits (gate)", get(), flush=True)
+    adb("shell", "input", "tap", "73", "200"); time.sleep(2)  # close selection
+    r0 = dump(tag + "-docs-again")
+    tab = [n for n in nodes(r0) if "Inbox" in (n.get("content-desc") or "")]
+    if tab:
+        tap_node(tab[-1])
+    else:
+        adb("shell", "input", "tap", "972", "2232")
+    time.sleep(3); dump(tag + "-inbox-again")
     dump(tag + "-before-save")
     if second:  # alt route: "All seen" button (long-press killed
         # emulator 51440405595/51442443329)
         if not try_tap([], ["All seen"], tag + "-all-seen"):
             swipe("left", tag + "-swipe-fallback")
     else:  # BUG STEP: swipe left to mark as seen
-        r = dump(tag + "-swipe-probe"); f = find(r, substr=NEW_TITLE)
+        r = dump(tag + "-swipe-probe"); f = find(r, substr=TITLE) or find(r, substr=NEW_TITLE)
         if not f:
             raise RuntimeError(f"inbox doc not found ui={texts(r)}")
         x, y = center(f[0])
