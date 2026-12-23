@@ -70,6 +70,14 @@ def squeezer_setup(tag):
         hit = find(r, rid="server_address")
         if not hit: raise RuntimeError(f"squeezer: no server_address ui={texts(r)}")
         x, y = center(hit[0]); adb("shell", "input", "tap", str(x), str(y + yoff)); time.sleep(0.8)
+        # Focus lands on username (51302804402 focused=true there).
+        # Walk focus up until server_address is focused.
+        for fk in range(4):
+            rr = dump(tag + f"-focus{attempt}-{fk}")
+            foc = [n.get("resource-id") for n in nodes(rr) if n.get("focused") == "true"]
+            print("squeezer focused", foc, flush=True)
+            if any("server_address" in (f or "") for f in foc): break
+            adb("shell", "input", "keyevent", "19"); time.sleep(0.6)  # DPAD_UP
         clear_field(); type_value(f"10.0.2.2:{PORT}"); time.sleep(0.5)
         r = dump(tag + f"-addr-check{attempt}")
         vals = {n.get("resource-id"): n.get("text") for n in nodes(r) if "EditText" in n.get("class", "")}
