@@ -133,7 +133,7 @@ def do_task(tag, second=False):
     set_field(["attendee", "email", "search"], ["Attendee", "Email", "Search"],
               ATTENDEE, tag + "-attendee-email")
     time.sleep(2); dump(tag + "-attendee-suggest")
-    if not try_tap([], [ATTENDEE, "Add"], tag + "-attendee-add"):
+    if not try_tap([], [f'Add "{ATTENDEE}"', "Add"], tag + "-attendee-add"):
         adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(1.5)
         dump(tag + "-attendee-entered")
     hide_kb(); back(); time.sleep(2); dump(tag + "-attendee-back")
