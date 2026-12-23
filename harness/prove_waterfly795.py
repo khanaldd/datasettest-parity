@@ -178,30 +178,23 @@ def do_task(tag, second=False):
     if not second:
         _auto(tag + "-dest", 3, "Destination", "Parity Groceries Store")
         _auto(tag + "-cat", 4, "Category", "Parity Food")
-    # budget field further down; buggy picker empty after source switch
+    # Budget = piggy icon right of Notes row (51406109270)
     hide_kb(); time.sleep(1)
-    budget_idx = None
-    for i in range(6):
-        adb("shell", "input", "swipe", "540", "1900", "540", "500", "700"); time.sleep(1.2)
-        r = dump(tag + f"-budget-probe{i}"); print("BUDGET PROBE", texts(r), flush=True)
-        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
-        print("budget edits", [(n.get("text"), n.get("bounds")) for n in edits], flush=True)
-        for idx, n in enumerate(edits):
-            if not (n.get("text") or "").strip():
-                budget_idx = idx; break
-        if budget_idx is not None:
-            break
-    print("budget_idx", budget_idx, flush=True)
-    if budget_idx is not None:
-        try:
-            _auto(tag + "-budget", budget_idx, "Budget", "Parity Monthly Food")
-        except Exception as e:
-            print("budget pick failed (buggy expected)", e, flush=True)
+    adb("shell", "input", "swipe", "540", "1900", "540", "500", "700"); time.sleep(1.2)
+    r = dump(tag + "-budget-probe"); print("BUDGET PROBE", texts(r), flush=True)
+    adb("shell", "input", "tap", "900", "1690"); time.sleep(2)
+    r = dump(tag + "-budget-picker"); print("BUDGET PICKER", texts(r), flush=True)
+    if exact_nodes(r, "Parity Monthly Food"):
+        try_tap([], ["Parity Monthly Food"], tag + "-budget-pick"); time.sleep(1.5)
+    else:
+        print("budget picker empty/absent (buggy expected)", flush=True)
+        adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(1.5)
+    dump(tag + "-budget-done")
     dump(tag + "-before-save")
     for _ in range(3):
         adb("shell", "input", "swipe", "540", "500", "540", "1700", "700"); time.sleep(1)
     r = dump(tag + "-save-probe"); print("SAVE PROBE", texts(r), flush=True)
-    tap_any(["save", "done"], ["Save", "Submit", "Done"], tag + "-save")
+    adb("shell", "input", "tap", "934", "200"); print("save tap coord", flush=True)
     time.sleep(4); dump(tag + "-after-save")
 
 def waterfly_setup(tag):
