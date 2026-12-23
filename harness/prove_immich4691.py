@@ -93,6 +93,21 @@ def _type_slow(value):
     time.sleep(1)
 
 
+def _type_keys(text):
+    """51463987005: adb input text produced nothing in description
+    field. Real keyevents, once, no correction."""
+    codes = {c: 29 + i for i, c in enumerate("abcdefghijklmnopqrstuvwxyz")}
+    for ch in text:
+        if ch == " ":
+            adb("shell", "input", "keyevent", "62")
+        elif ch.isupper():
+            adb("shell", "input", "keycombination", "59", str(codes[ch.lower()]))
+        else:
+            adb("shell", "input", "keyevent", str(codes[ch]))
+        time.sleep(0.35)
+    time.sleep(1)
+
+
 def describe(tag, idx, text):
     if not try_tap(["info", "details"], ["Info", "Details"], f"{tag}-info{idx}"):
         # 51454103880: info icon top-right unlabeled (1015,200)
@@ -103,7 +118,7 @@ def describe(tag, idx, text):
         # 51461383020: info sheet, "Add description..." at ~(180,1960)
         adb("shell", "input", "tap", "300", "1960")
     time.sleep(1.5); dump(f"{tag}-desc{idx}-empty")
-    _type_slow(text); dump(f"{tag}-desc{idx}-typed")  # once only
+    time.sleep(3); _type_keys(text); dump(f"{tag}-desc{idx}-typed")  # once only
     dump(f"{tag}-desc{idx}-before-save")
     if not try_tap([], ["Done", "Save", "Close", "OK"], f"{tag}-desc{idx}-close"):
         back()
