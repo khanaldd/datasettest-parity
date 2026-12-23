@@ -173,11 +173,12 @@ def lespas_setup(tag, port, user=None):
     r = dump(tag + "-lespas-host2"); flat_t = flat(r)
     if "https://10.0.2.2" in flat_t or "http://http" in flat_t:
         raise RuntimeError(f"lespas setup gate: scheme duplication ui={texts(r)}")
-    hide_kb()
+    # No submit button: IME enter while host focused (lespas-40 route).
     if not try_tap([], ["Next", "Continue", "Connect", "Log in", "Login"],
                    tag + "-lespas-next"):
+        try_tap(["host"], [], tag + "-lespas-refocus"); time.sleep(1)
         adb("shell", "input", "keyevent", "KEYCODE_ENTER")
-    time.sleep(5)
+    time.sleep(6)
     for step in range(10):
         r = dump(f"{tag}-lespas-login{step}"); r = dismiss_dialogs(r, tag)
         print("LESPAS LOGIN UI", step, texts(r)[:14], flush=True)
@@ -197,6 +198,10 @@ def lespas_setup(tag, port, user=None):
         if exact_nodes(r, "Log in") or exact_nodes(r, "Login"):
             try_tap([], ["Log in", "Login"], tag + "-lespas-entry")
             time.sleep(5); continue
+        if "Welcome to Les Pas" in flat(r):
+            try_tap(["host"], [], tag + "-lespas-refocus2"); time.sleep(1)
+            adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+            time.sleep(6); continue
         if not texts(r):
             time.sleep(5); continue
         break
