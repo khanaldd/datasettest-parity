@@ -152,11 +152,12 @@ def do_task(tag, second=False):
         # picker opens March 2026; tap day 26, confirm.
         adb("shell","input","tap","965","726"); time.sleep(3)
         r=dump(tag+"-date-picker"); print("DATE PICKER",texts(r),flush=True)
-        if not try_tap([], ["26"], tag+"-date-26"):
-            # day cells may be desc-labelled with full date
-            hit=[n for n in nodes(r) if "26" in ((n.get("text") or "")+(n.get("content-desc") or "")) and "2026" in ((n.get("text") or "")+(n.get("content-desc") or ""))]
-            print("day26 candidates",[(n.get("text"),n.get("content-desc"),n.get("bounds")) for n in hit],flush=True)
-            if hit: tap_node(hit[0])
+        # 51439942106: substr "26" hit "March 2026" year selector.
+        # Day cell desc is "26, Thursday, March 26, 2026".
+        hit=[n for n in nodes(r) if (n.get("content-desc") or "").startswith("26,")]
+        print("day26 candidates",[(n.get("content-desc"),n.get("bounds")) for n in hit],flush=True)
+        if hit: tap_node(hit[0])
+        else: raise RuntimeError(f"day 26 cell not found ui={texts(r)}")
         time.sleep(1.5); dump(tag+"-date-picked")
         try_tap([], ["OK", "Done", "Set", "Confirm"], tag+"-date-ok"); time.sleep(1.5)
         r=dump(tag+"-date-after-picker"); print("DATE AFTER PICKER",texts(r),flush=True)
