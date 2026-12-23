@@ -63,7 +63,7 @@ def tasks_setup(tag):
         if exact_nodes(r, "More options"):
             try_tap([], ["More options"], tag + f"-walk{step}-more"); time.sleep(2); continue
         # drawer: swipe from left edge
-        back(); time.sleep(1)  # close overflow menu if open
+        adb("shell", "input", "tap", "200", "1400"); time.sleep(1)  # close menu, back exits app
         adb("shell", "input", "swipe", "0", "1200", "900", "1200", "600"); time.sleep(2)
         r = dump(tag + f"-walk{step}-drawer"); print("TASKS DRAWER", texts(r), flush=True)
         if not any(exact_nodes(r, lab) for lab in ("Settings", "Accounts", "Add account")):
