@@ -76,12 +76,23 @@ def _try_picker_swipe(tag, r):
         time.sleep(1); dump(tag + f"-picker-swipe{i}")
     return True
 
+def _try_increment(tag, r):
+    # dialog opens at 50 (51308629035); button below input = value+1
+    for i in range(22):
+        r = dump(tag + f"-inc{i}")
+        vals = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("numberpicker_input")]
+        cur = int(vals[0].get("text", "50")) if vals else 50 + i
+        if cur >= 72: break
+        btn = [n for n in nodes(r) if n.get("text", "").strip() == str(cur + 1)
+               and "Button" in n.get("class", "")]
+        if not btn: return False
+        tap_node(btn[0]); time.sleep(0.7)
+    dump(tag + "-inc-done"); return True
+
 def do_task(tag, second=False):
     r = _open_dialog(tag)
-    order = ([("typed", _try_typed), ("picker-swipe", _try_picker_swipe),
-              ("plus", _try_plus), ("picker-keys", _try_picker_keys)] if second else
-             [("picker-keys", _try_picker_keys), ("plus", _try_plus),
-              ("typed", _try_typed), ("picker-swipe", _try_picker_swipe)])
+    order = ([("increment", _try_increment)] if second else
+             [("typed", _try_typed), ("increment", _try_increment)])
     for name, fn in order:
         r = dump(tag + "-dialog-try-" + name)
         if fn(tag, r):
