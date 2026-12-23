@@ -1,67 +1,126 @@
 #!/usr/bin/env python3
-"""owncloud-1842 prove (LOCAL PREP ONLY, not run, NOT PROVEN). Tier B per INDEX.
-Wrong: {'share_password_auth': 'Hello accepted, Hello&World rejected'} Right: {'share_password_auth': 'Hello&World accepted, Hello rejected'}
-Seed/check: API discovery on ['/ocs/v1.php/apps/files_sharing/api/v1/shares', '/index.php/apps/files/'] (raw printed, reset same object
-each arm per docker/seed.md; seed gates raise, no UI-only proof).
-Gate: FLAG archive filename pattern verify exact URL/size/signer; ownCloud 9.1.1 internal port/env/admin seed verify, sharing enabled, & allowed; auth check both passwords, never log beyond made-up fixture."""
-import os, sys, time
+"""owncloud-1842: public-link password Hello&World sent unencoded by
+buggy 2.1.2 (server stores Hello); fixed 2.3.0/website store full.
+Seed: WebDAV file parity-share-1842.txt, delete prior shares.
+Check: OCS share token + public-link password auth both passwords."""
+import os, sys, time, base64, re
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
+# TeamD: ANR dialog ("X isn't responding", aerr_wait) ate qbit108 full
+# 51299026755 / opentasks829 51299088243. Patch common.dismiss_dialogs
+# (used by launch/tap_any/set_field/setup) to tap Wait first.
+import common as _common
+_orig_dismiss_dialogs = _common.dismiss_dialogs
+def _dismiss_anr(r, tag, rounds=5):
+    for _i in range(3):
+        hit = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("aerr_wait")]
+        if not hit:
+            break
+        print("dismissing ANR dialog via Wait at", tag, flush=True)
+        tap_node(hit[0]); time.sleep(3); r = dump(tag + "-anr-wait")
+    return _orig_dismiss_dialogs(r, tag, rounds=rounds)
+_common.dismiss_dialogs = _dismiss_anr
 from api import Client, wait_health
 PORT = 12709
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 PKG = 'com.owncloud.android'
-ENDPOINTS = ['/ocs/v1.php/apps/files_sharing/api/v1/shares', '/index.php/apps/files/']
-STEPS = [('tap', ['parity-share-1842.txt']), ('tap', ['Share', 'Share link', 'Public link']), ('tap', ['Password', 'Password protection']), ('field', ['Password', 'Hello&World']), ('save', [])]
-_token = None
+FN = "parity-share-1842.txt"
+_creds = None
 def client():
-    c = Client(BASE); wait_health(c, "/", want=(200, 302, 401, 403, 404)); return c
-def auth_client():
-    global _token
-    c = client()
-    if _token: c.headers["Authorization"] = f"Bearer {_token}"
-    return c
-def discover(c):
-    out_all = {}
-    for path in ENDPOINTS:
-        code, out = c.json("GET", path)
-        print("discover", path, code, str(out)[:700], flush=True)
-        out_all[path] = {"code": code, "body": str(out)[:2000]}
-    return out_all
+    global _creds
+    c = Client(BASE); wait_health(c, "/", want=(200, 302, 401, 403, 404))
+    if _creds:
+        c.headers["Authorization"] = "Basic " + base64.b64encode(
+            f"{_creds[0]}:{_creds[1]}".encode()).decode()
+        c.headers["OCS-APIRequest"] = "true"
+        return c
+    for user, pw in [(USER, PASS), ("admin", "admin"), ("admin", PASS)]:
+        cc = Client(BASE)
+        cc.headers["Authorization"] = "Basic " + base64.b64encode(
+            f"{user}:{pw}".encode()).decode()
+        cc.headers["OCS-APIRequest"] = "true"
+        code, txt = cc.req("GET", "/ocs/v1.php/cloud/user?format=json")
+        print("owncloud auth try", user, code, str(txt)[:200], flush=True)
+        if code == 200 and user in str(txt):
+            _creds = (user, pw); return cc
+    raise RuntimeError("seed gate: ownCloud admin auth failed for parity/admin defaults (compose env ignored by 9.1.1?)")
+def _shares(c):
+    code, d = c.json("GET", "/ocs/v1.php/apps/files_sharing/api/v1/shares?format=json&path=/" + FN)
+    data = ((d.get("ocs") or {}).get("data")) if isinstance(d, dict) else None
+    print("shares", code, str(data)[:600], flush=True)
+    return data if isinstance(data, list) else []
 def seed():
-    # Reset/seed same object each arm per cases/owncloud-1842/docker/seed.md.
-    # Explore run locks exact seed route/shape; do not fabricate success.
-    c = auth_client(); before = discover(c)
-    print("SEED GATE: apply seed.md reset for owncloud-1842 (made-up account only); "
-          "if seed object absent in discovery above, fix seed route in explore", flush=True)
-    return before
+    c = client(); user = _creds[0]
+    for sh in _shares(c):
+        if isinstance(sh, dict) and sh.get("id"):
+            print("delete share", sh["id"], c.req("DELETE",
+                f"/ocs/v1.php/apps/files_sharing/api/v1/shares/{sh['id']}?format=json")[0], flush=True)
+    code, txt = c.req("PUT", f"/remote.php/dav/files/{user}/{FN}",
+                      b"parity share 1842\n", {"Content-Type": "text/plain"})
+    print("webdav put", code, str(txt)[:200], flush=True)
+    if code not in (200, 201, 204):
+        # old ownCloud DAV path
+        code, txt = c.req("PUT", f"/remote.php/webdav/{FN}",
+                          b"parity share 1842\n", {"Content-Type": "text/plain"})
+        print("webdav put alt", code, str(txt)[:200], flush=True)
+    return get()
+def _auth_ok(token, pw):
+    c = Client(BASE)
+    # ownCloud public link password form POSTs to /s/<token>/authenticate
+    for path in (f"/index.php/s/{token}/authenticate", f"/s/{token}/authenticate"):
+        code, txt = c.req("POST", path, {"password": pw}, form=True)
+        print("public auth", path, code, str(txt)[:300], flush=True)
+        if FN in str(txt) or "Download" in str(txt):
+            return True
+        if code in (200, 302) and "password" not in str(txt).lower():
+            return True
+    return False
 def get():
-    c = auth_client(); after = discover(c)
-    print("CHECK owncloud-1842: expect right={'share_password_auth': 'Hello&World accepted, Hello rejected'} vs wrong={'share_password_auth': 'Hello accepted, Hello&World rejected'}", flush=True)
-    return after
+    c = client(); shares = _shares(c)
+    link = [s for s in shares if isinstance(s, dict) and s.get("token")]
+    if not link:
+        return {"share_password_auth": "no share"}
+    token = link[-1]["token"]
+    full = _auth_ok(token, "Hello&World"); trunc = _auth_ok(token, "Hello")
+    print("auth full/trunc", full, trunc, flush=True)
+    if full and not trunc:
+        return {"share_password_auth": "Hello&World accepted, Hello rejected"}
+    if trunc and not full:
+        return {"share_password_auth": "Hello accepted, Hello&World rejected"}
+    return {"share_password_auth": f"full={full} trunc={trunc}"}
 def do_task(tag, second=False):
-    for n, (kind, labels) in enumerate(STEPS):
-        name = f"{tag}-step{n}-{kind}"
-        if kind == "tap":
-            if second and n == 0:  # alt route: scroll first
-                swipe("up", name + "-alt-scroll")
-            tap_any([], labels, name); time.sleep(2); dump(name + "-after")
-        elif kind == "field":
-            dump(tag + "-before-save")
-            set_field([labels[0].lower()], labels[:1], labels[1], name); hide_kb()
-        elif kind == "swipe_up":
-            swipe("up", name)
-        elif kind == "save":
-            dump(tag + "-before-save")
-            try_tap(["save", "done", "confirm"], ["Save", "Done", "Confirm", "Add", "OK", "Back"], name)
-            time.sleep(3); dump(tag + "-after-save")
+    # long-press file -> Share -> public link -> password Hello&World
+    r = dump(tag + "-home"); print("HOME", texts(r), flush=True)
+    try:
+        long_press_text(FN, tag + "-longpress")
+    except Exception as e:
+        print("longpress miss, tap file", e, flush=True)
+        tap_any([], [FN], tag + "-file")
+    time.sleep(2); dump(tag + "-menu")
+    tap_any([], ["Share", "Share link", "Public link"], tag + "-share")
+    time.sleep(2); dump(tag + "-share-screen")
+    if not try_tap([], ["Share link", "Public link", "Create link",
+                        "Create public link"], tag + "-create-link"):
+        dump(tag + "-link-probe")
+    time.sleep(2); dump(tag + "-link-screen")
+    if not try_tap([], ["Password", "Password protection",
+                        "Protect with password"], tag + "-password-toggle"):
+        dump(tag + "-password-probe")
+    time.sleep(1.5); dump(tag + "-password-screen")
+    dump(tag + "-before-save")
+    set_field(["password"], ["Password"], "Hello&World", tag + "-password")
+    hide_kb(); dump(tag + "-before-save2")
+    tap_any(["save", "done", "confirm", "ok"],
+            ["Save", "Done", "Confirm", "Add", "OK"], tag + "-save")
+    time.sleep(4); dump(tag + "-after-save")
 def arm(apk, tag, second=False):
-    before = seed(); print(tag, "before", str(before)[:800], flush=True)
+    before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL); time.sleep(5); dump(tag + "-ready")
+    setup_server_login(tag, APP_URL, user=_creds[0], password=_creds[1])
+    time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
-    after = get(); print(tag, "after", str(after)[:800], flush=True)
+    after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
 if __name__ == "__main__":
     run_main(arm)
