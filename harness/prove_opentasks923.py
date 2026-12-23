@@ -163,6 +163,12 @@ def _davx5_setup(tag, app_url, user=None, password=None, extra_fields=()):
         flat=" ".join((n.get("text") or "")+(n.get("content-desc") or "") for n in nodes(r))
         if "Login with URL" not in flat: break
         time.sleep(4)
+    # Account-name screen -> Create account -> collections
+    for i in range(8):
+        r=dump(tag+f"-davx5-acct{i}"); print("DAVX5 ACCT",texts(r),flush=True)
+        if try_tap([], ["Create account","Create","Next","Finish","Done"], tag+f"-davx5-create{i}"):
+            time.sleep(5); continue
+        break
     return True
 _nc.setup_server_login = _davx5_setup
 
