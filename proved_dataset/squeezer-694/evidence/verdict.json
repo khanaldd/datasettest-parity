@@ -1,0 +1,87 @@
+{
+  "case": "squeezer-694",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "alarm_time_s": null
+      },
+      "after": {
+        "alarm_time_s": 540
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "alarm_time_s": null
+      },
+      "after": {
+        "alarm_time_s": 540
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "alarm_time_s": null
+      },
+      "after": {
+        "alarm_time_s": 540
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "alarm_time_s": null
+      },
+      "after": {
+        "alarm_time_s": 32400
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "alarm_time_s": null
+      },
+      "after": {
+        "alarm_time_s": 32400
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "alarm_time_s": null
+      },
+      "after": {
+        "alarm_time_s": 32400
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "alarm_time_s": null
+      },
+      "after": {
+        "alarm_time_s": 540
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "alarm_time_s": null
+      },
+      "after": {
+        "alarm_time_s": 32400
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "alarm_time_s": 540
+    }
+  }
+}
