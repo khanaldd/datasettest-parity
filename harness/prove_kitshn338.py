@@ -7,45 +7,15 @@ import os, sys, time, re, json
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from api import Client, wait_health
+from teamB_common import tandoor_seed_user_space, dismiss_anr
 PORT, PKG = 12914, "de.kitshn.android"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 
 _client, _token = None, None
 def _seed_user_space():
-    # 51294242264: /api-token-auth/ 400, no user/space existed.
-    # Create made-up user + space with Tandoor's own helper
-    # (cookbook.helper.permission_helper.create_space_for_user);
-    # credentials via container env, never printed.
-    import subprocess
     compose = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                           "..", "cases", "kitshn-338", "docker",
-                           "compose.yml")
-    script = (
-        "import os;"
-        "from django.contrib.auth.models import Group, User;"
-        "from django_scopes import scopes_disabled;"
-        "ctx = scopes_disabled(); ctx.__enter__();"
-        "[Group.objects.get_or_create(name=n) for n in ('guest','user','admin')];"
-        "u, _ = User.objects.get_or_create(username=os.environ.get('PARITY_USER','parity'));"
-        "u.set_password(os.environ.get('PARITY_PASS','parity-madeup-pass-123'));"
-        "u.is_staff = True; u.is_superuser = True; u.save();"
-        "from cookbook.models import UserSpace;"
-        "print('userspace exists', UserSpace.objects.filter(user=u).exists());"
-        "exec(\"if not UserSpace.objects.filter(user=u).exists():\\n"
-        "    from cookbook.helper.permission_helper import create_space_for_user\\n"
-        "    create_space_for_user(u, name='Parity Space')\");"
-        "print('kitshn seed ok')")
-    env = dict(os.environ); env["PARITY_USER"] = USER; env["PARITY_PASS"] = PASS
-    try:
-        r = subprocess.run(["docker", "compose", "-f", compose, "exec",
-                            "-T", "-e", "PARITY_USER", "-e", "PARITY_PASS",
-                            "web", "python", "manage.py", "shell", "-c",
-                            script], capture_output=True, text=True,
-                           timeout=180, env=env)
-        print("kitshn seed rc", r.returncode, (r.stdout or "")[-400:],
-              (r.stderr or "")[-400:], flush=True)
-    except Exception as e:
-        print("kitshn seed ERR", repr(e), flush=True)
+                           "..", "cases", "kitshn-338", "docker", "compose.yml")
+    return tandoor_seed_user_space(compose)
 def client():
     global _client, _token
     if _client: return _client
@@ -81,7 +51,19 @@ def get():
     for r in _list(c, "/api/shopping-list-entry/"):
         if isinstance(r, dict) and ("olive" in json.dumps(r).lower() or "oil" in json.dumps(r).lower()):
             out.append(r)
-    print("shopping olive", json.dumps(out)[:1200], flush=True); return {"entries": out}
+    print("shopping olive", json.dumps(out)[:1600], flush=True)
+    if not out:
+        return {"food_unit": "absent"}
+    e = out[0]
+    def nm(v):
+        return v.get("name") if isinstance(v, dict) else v
+    food, unit, amount = nm(e.get("food")), nm(e.get("unit")), e.get("amount")
+    print("kitshn338 parsed", food, unit, amount, flush=True)
+    if food == "olive oil" and unit == "tbsp" and float(amount or 0) == 2:
+        return {"food": "olive oil", "unit": "tbsp", "amount": 2}
+    if food == "oil" and unit == "olive":
+        return {"food_unit": "oil / olive (split)"}
+    return {"food": food, "unit": unit, "amount": amount}
 def do_task(tag, second=False):
     tap_any([], ["Shopping", "Shopping list"], tag+"-shopping"); time.sleep(3); dump(tag+"-shopping-list")
     tap_any(["add","fab"], ["Add", "New entry", "Add entry", "+"], tag+"-add"); time.sleep(2); dump(tag+"-entry-form")
@@ -101,7 +83,7 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:900], flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL)
+    dismiss_anr(tag); setup_server_login(tag, APP_URL)
     time.sleep(5); r = dump(tag + "-ready"); print("READY UI", texts(r), flush=True)
     if find(r, substr="Login failed"):
         raise RuntimeError(f"setup gate: kitshn login failed ui={texts(r)}")
