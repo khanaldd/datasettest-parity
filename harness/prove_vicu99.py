@@ -46,7 +46,17 @@ def get():
 
 def pick_due(tag, day_offset, hhmm_label, typed):
     r = dump(tag + "-due-probe"); print("VICU99 DUE PROBE", texts(r), flush=True)
-    if not try_tap(["due", "date", "when"], ["Due date", "Date", "When", "Due", "Tomorrow"],
+    # 51446553741: substr 'When' matched the Save button. Tap the due
+    # chip itself (text contains a date) before any label fallback.
+    chips = [n for n in nodes(r)
+             if ("Tomorrow," in (n.get("text") or "")
+                 or "Dec " in (n.get("text") or ""))
+             and "CheckBox" not in n.get("class", "")
+             and "EditText" not in n.get("class", "")]
+    if chips:
+        print("due chip tap", chips[-1].get("text"), chips[-1].get("bounds"), flush=True)
+        tap_node(chips[-1])
+    elif not try_tap([], ["Due date", "Date", "When", "Due"],
                    tag + "-due-open"):
         # reopened detail: due value chip e.g. "Tomorrow, 9:00 AM"
         cands = [n for n in nodes(r) if "Tomorrow" in (n.get("text") or "")
