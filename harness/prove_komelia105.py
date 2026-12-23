@@ -133,12 +133,12 @@ def do_task(tag, second=False):
     time.sleep(3); dump(tag + "-reader-p1")
     # Immersive "Got it" overlay blocks page turns (51381712651:
     # fixed also null). Dismiss before swiping.
-    adb("shell","input","tap","860","660"); time.sleep(2)  # Got it coords
+    adb("shell","input","swipe","540","0","540","700","300"); time.sleep(1); adb("shell","input","tap","860","660"); time.sleep(2)  # Got it coords
     dump(tag + "-before-save")
     swipe("left", tag + "-next-p2"); time.sleep(2)       # book1 page 2
-    adb("shell","input","tap","860","660"); time.sleep(1)
+    adb("shell","input","swipe","540","0","540","700","300"); time.sleep(1); adb("shell","input","tap","860","660"); time.sleep(1)
     swipe("left", tag + "-next-book2p1"); time.sleep(3)  # switches book2 p1 (bug)
-    adb("shell","input","tap","860","660"); time.sleep(1)
+    adb("shell","input","swipe","540","0","540","700","300"); time.sleep(1); adb("shell","input","tap","860","660"); time.sleep(1)
     dump(tag + "-reader-book2")
     if second:  # alt: exit via back twice instead of reader close control
         adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(2)
