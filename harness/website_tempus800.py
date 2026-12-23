@@ -23,7 +23,8 @@ with sync_playwright() as p:
     if MODE != "explore":
         click_any(pg, [f"text={NAMES[0]}"], "open-playlist")
         pg.wait_for_timeout(2500); dump_dom(pg, "playlist")
-        try_click(pg, ["button:has-text('Edit')", "[aria-label*='edit' i]"], "edit")
+        pg.mouse.click(1230, 365); pg.wait_for_timeout(1500); dump_dom(pg, "overflow")
+        try_click(pg, ["text=Edit", "button:has-text('Edit')", "[aria-label*='edit' i]"], "edit")
         pg.wait_for_timeout(1500); dump_dom(pg, "editor")
         try:
             fill_by_label(pg, "name", NAMES[1], "rename")
@@ -33,9 +34,14 @@ with sync_playwright() as p:
                 pg.locator("input").first.fill(NAMES[1], timeout=4000)
             except Exception as e2:
                 print("rename input miss", e2, flush=True)
-        row4 = pg.locator(f"tr:has-text('{TRACKS[3]}'), li:has-text('{TRACKS[3]}')").first
+        # save rename first if dialog open
+        try_click(pg, ["button:has-text('Save')"], "rename-save"); pg.wait_for_timeout(2000)
+        row4 = pg.locator(f"tr:has-text('{TRACKS[3]}')").first
         try:
-            row4.locator("button").last.click(timeout=4000)
+            row4.locator("input[type=checkbox]").first.check(timeout=4000)
+            pg.wait_for_timeout(1000); dump_dom(pg, "track4-checked")
+            try_click(pg, ["text=Remove from playlist", "button:has-text('Remove')",
+                           "[aria-label*='remove' i]"], "remove-track4")
             print("removed Track4", flush=True)
         except Exception as e:
             print("remove Track4 miss", str(e)[:200], flush=True)
