@@ -26,7 +26,17 @@ with sync_playwright() as p:
         try_click(pg, ["button:has-text('Add')", "a:has-text('Add')",
                        "[aria-label*='add' i]"], "add")
         pg.wait_for_timeout(2000); dump_dom(pg, "add-form")
-        out = pg.evaluate("""() => {
+        # Grocy modal is an iframe (51464959303: page inputs only)
+        fr = pg
+        for f in pg.frames:
+            try:
+                n = f.evaluate("() => document.querySelectorAll('input').length")
+                print("frame", f.url, "inputs", n, flush=True)
+                if "shoppinglist" in f.url and f != pg.main_frame:
+                    fr = f
+            except Exception as e:
+                print("frame probe miss", e, flush=True)
+        out = fr.evaluate("""() => {
           const vis = e => e.offsetParent !== null;
           const ins = [...document.querySelectorAll('input,textarea,select')]
             .filter(vis);
@@ -35,7 +45,7 @@ with sync_playwright() as p:
         }""")
         print("modal inputs", out, flush=True)
         # Product autocomplete + amount by known grocy ids, JS fallback
-        filled = pg.evaluate("""() => {
+        filled = fr.evaluate("""() => {
           const set = (el, v) => { if (!el) return false;
             el.focus(); el.value = v;
             el.dispatchEvent(new Event('input',{bubbles:true}));
@@ -59,7 +69,7 @@ with sync_playwright() as p:
                        ".autocomplete-suggestion"], "create-suggestion")
         pg.wait_for_timeout(2000); dump_dom(pg, "after-suggestion")
         dump_dom(pg, "before-save")
-        saved = pg.evaluate("""() => {
+        saved = fr.evaluate("""() => {
           const btns = [...document.querySelectorAll('button')]
             .filter(e => e.offsetParent !== null);
           const info = btns.map(e => ({t:e.textContent.trim(), id:e.id}));
@@ -73,10 +83,23 @@ with sync_playwright() as p:
         # product-create form may follow: location/unit selects + save
         if try_click(pg, ["text=Create new product"], "create-product"):
             pg.wait_for_timeout(2000); dump_dom(pg, "product-form")
-        select_by_option(pg, "Pantry", "location")
-        select_by_option(pg, "Piece", "unit")
+        for pat in ("Pantry", "Piece"):
+            out = fr.evaluate("""(pat) => {
+              for (const sel of document.querySelectorAll('select')) {
+                const i = [...sel.options].findIndex(
+                  o => o.text.trim() === pat);
+                if (i >= 0) { sel.selectedIndex = i;
+                  sel.dispatchEvent(new Event('change',{bubbles:true}));
+                  return {id: sel.id, chosen: pat}; }
+              }
+              return {chosen: null,
+                seen: [...document.querySelectorAll('select')]
+                  .map(s => ({id:s.id,
+                    opts:[...s.options].map(o=>o.text.trim())}))};
+            }""", pat)
+            print("frame select", pat, out, flush=True)
         dump_dom(pg, "before-save2")
-        saved2 = pg.evaluate("""() => {
+        saved2 = fr.evaluate("""() => {
           const btns = [...document.querySelectorAll('button')]
             .filter(e => e.offsetParent !== null);
           const save = btns.find(e => /save/i.test(e.textContent)
