@@ -509,7 +509,7 @@ def setup_server_login(tag, app_url, user=None, password=None, extra_fields=()):
                 time.sleep(5); continue
             hide_kb()
             advanced = False
-            for lab in ["Sign in with password", "Username and password",
+            for lab in ["Grant access", "Sign in with password", "Username and password",
                         "Next", "Test server connection", "Continue",
                         "Connect", "Log in", "Login", "Sign in",
                         "Log in with Nextcloud", "Use another account"]:  # vicu-98 card before title
