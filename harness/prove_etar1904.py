@@ -66,6 +66,10 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     companion(tag)
     pkg = install_discover(apk, tag, "ws.xsoh.etar")
+    for perm in ("READ_CALENDAR", "WRITE_CALENDAR", "READ_CONTACTS",
+                 "POST_NOTIFICATIONS"):
+        adb("shell", "pm", "grant", pkg,
+            f"android.permission.{perm}")
     launch(pkg, tag); time.sleep(3); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(3)
     after = get(); print(tag, "after", after, flush=True)

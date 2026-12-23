@@ -76,10 +76,13 @@ def setup_davx5(tag, app_url, collections=()):
         t = " ".join((x[0] or "") for x in texts(r))
         if i >= 4 and ("Login with URL" in t or ("Base URL" in t and _edits(r))):
             raise RuntimeError(f"davx5 login gate: still on login form ui={texts(r)}")
+        # account-name screen (51307583306): Finish creates account
+        if exact_nodes(r, "Finish"):
+            tap_any([], ["Finish"], tag + "-davx5-finish")
+            time.sleep(3); continue
         # account / collection list reached?
         if any(k in t for k in ("CALDAV", "CARDDAV", "Collections",
-                                "Account", "Sync", "Personal",
-                                "parity1366", "parity1583")):
+                                "Personal", "parity1366", "parity1583")):
             break
     # enable collections: tap row/checkbox for each named collection.
     # Tabs (CALDAV) may need selecting first for calendar/task lists.
