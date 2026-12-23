@@ -64,10 +64,11 @@ def client():
     return _c
 def ensure(c, path, payload):
     code, d = c.json("GET", path)
+    key = "name" if "name" in payload else "tag"
     for r in (d.get("data") or []) if isinstance(d, dict) else []:
-        if (r.get("attributes") or {}).get("name") == payload["name"]: return r["id"]
+        if (r.get("attributes") or {}).get(key) == payload[key]: return r["id"]
     code, d = c.json("POST", path, payload)
-    print("ensure", path, payload["name"], code, flush=True)
+    print("ensure", path, payload[key], code, flush=True)
     return (d.get("data") or {}).get("id") if isinstance(d, dict) else None
 def seed():
     c = client(); import datetime
