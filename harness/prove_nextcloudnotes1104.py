@@ -54,6 +54,8 @@ def arm(apk, tag, second=False):
         print("NOTES CHOOSE", step, texts(r), flush=True)
         if exact_nodes(r, "CHOOSE ACCOUNT") or exact_nodes(r, "Choose account"):
             try_tap([], ["CHOOSE ACCOUNT", "Choose account"], tag+"-choose"); time.sleep(3); continue
+        if exact_nodes(r, "Allow"):
+            try_tap([], ["Allow"], tag+"-allow"); time.sleep(4); continue
         if exact_nodes(r, "OK") and any("@" in (n.get("text") or "") for n in nodes(r)):
             for n in nodes(r):
                 if "@" in (n.get("text") or ""):
