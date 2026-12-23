@@ -50,7 +50,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(2000); dump_dom(pg, "2-add-dialog")
     filled = pg.evaluate("""(magnet) => {
       const els=[...document.querySelectorAll('textarea,input[type=text],input:not([type])')];
-      const el=els.find(e=>/url|magnet|link/i.test(e.id+' '+e.name+' '+(e.placeholder||'')))||els[0];
+      const el=els.find(e=>e.tagName==='TEXTAREA' && (e.offsetWidth||e.offsetHeight))||els.find(e=>/url|magnet|link/i.test(e.id+' '+e.name+' '+(e.placeholder||'')))||els[0];
       if(!el) return null;
       el.focus(); el.value=magnet;
       el.dispatchEvent(new Event('input',{bubbles:true}));
