@@ -73,7 +73,11 @@ def do_task(tag, second=False):
     if not try_tap(["fab", "add", "create", "new_conversation"], ["New conversation", "Create", "+"], tag + "-new"):
         # FAB icon bottom-right, no text/desc in dump (51301673906)
         adb("shell","input","tap","964","2220"); time.sleep(2)
-    dump(tag + "-new-form")
+    for i in range(6):
+        r = dump(tag + "-new-form")
+        print("NEW FORM", texts(r), flush=True)
+        if len(texts(r)) > 2: break
+        time.sleep(3)
     try_tap([], ["Group conversation", "Group"], tag + "-group"); time.sleep(1.5)
     set_field(["name", "title"], ["Name", "Conversation name"],
               "Timetable Parity2280", tag + "-name")
