@@ -62,6 +62,32 @@ def pick_due(tag, day_offset, hhmm_label, typed):
     tap_any([], ["Done", "OK", "Confirm", "Save", "Set"], tag + "-picker-done")
     time.sleep(2); dump(tag + "-due-set")
 
+
+def vicu_setup(tag):
+    """51299125060: generic submit tapped the 'Sign In' TITLE (y952), not
+    the button (y1550). Drive the known flow, tap lowest exact Sign In."""
+    r = dump(tag + "-setup0"); print("VICU SETUP UI", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag)
+    set_field(["server", "url"], ["Server URL", "Server"], APP_URL, tag + "-server")
+    hide_kb(); tap_any([], ["Continue"], tag + "-continue"); time.sleep(3)
+    r = dump(tag + "-auth-choice"); print("VICU AUTH UI", texts(r), flush=True)
+    if exact_nodes(r, "Sign in with password"):
+        tap_any([], ["Sign in with password"], tag + "-pw-choice"); time.sleep(2)
+    set_field(["username", "user"], ["Username"], USER, tag + "-user")
+    set_field(["password"], ["Password"], PASS, tag + "-pass")
+    hide_kb(); time.sleep(1)
+    r = dump(tag + "-setup-filled"); print("VICU FILLED UI", texts(r), flush=True)
+    cands = exact_nodes(r, "Sign In") or exact_nodes(r, "Sign in")
+    if not cands:
+        raise RuntimeError(f"vicu setup: no Sign In button ui={texts(r)}")
+    cands.sort(key=lambda n: center(n)[1])
+    print("vicu submit tap lowest Sign In", cands[-1].get("bounds"), flush=True)
+    tap_node(cands[-1]); time.sleep(6)
+    r = dump(tag + "-after-setup"); print("VICU AFTER SETUP", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag)
+    if exact_nodes(r, "Sign In") and find(r, substr="Username"):
+        raise RuntimeError(f"vicu setup gate: still on sign-in ui={texts(r)}")
+
 def do_task(tag, second=False):
     tap_any([], ["Parity Project"], tag + "-project"); time.sleep(2); dump(tag + "-project-open")
     tap_any(["fab", "add", "create"], ["New task", "Add task", "Create task", "+"], tag + "-new-task")
@@ -92,7 +118,7 @@ def do_task(tag, second=False):
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag)
-    launch(pkg, tag); setup_server_login(tag, APP_URL); do_task(tag, second=second)
+    launch(pkg, tag); vicu_setup(tag); do_task(tag, second=second)
     time.sleep(3)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
