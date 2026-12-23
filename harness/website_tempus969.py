@@ -44,7 +44,11 @@ with sync_playwright() as p:
             print("aria add miss", str(e)[:200], flush=True)
         if added or try_click(pg, ["button:has-text('Add to playlist')"], "add-selected"):
             pg.wait_for_timeout(1500); dump_dom(pg, "chooser")
-            pg.locator(f"button:has-text('{NAME}')").last.click(timeout=5000)
+            try:
+                pg.locator("[role='dialog'] input[type='checkbox']").first.check(timeout=5000)
+            except Exception as e:
+                print("dialog checkbox miss", str(e)[:160], flush=True)
+                pg.locator(f"label:has-text('{NAME}')").last.click(timeout=5000)
             print("chose playlist in dialog", flush=True); pg.wait_for_timeout(1000)
             dump_dom(pg, "chooser-picked")
             try_click(pg, ["button:text-is('Add')", "button:has-text('Add')"], "chooser-add")
