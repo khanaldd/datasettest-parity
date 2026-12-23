@@ -36,35 +36,35 @@ def wait_get(timeout=40):
     return get()
 
 def setup_account(tag):
-    # Explore 51278335543/44238 (800+969): 'Update available' dialog
-    # (Remind me later = button2) stacked over the first screen and
-    # every field tap missed against it. common.launch() now dismisses
-    # it; dismiss again here in case it appears after the permission
-    # prompt, and after login. Never tap Download now/Support me.
+    """51302781721: Add opens Add-server dialog with rids server_name/
+    username/password/server_text_view(Server URL)/local/low_security.
+    Generic setup put URL in server_name, Server URL empty, Save never
+    tapped. Fill by rid, check Low security, tap Save (button1)."""
     r = dump(tag + "-setup0"); print("SETUP UI", texts(r), flush=True)
-    # Round4 51280930198: notification -> update -> 'Battery
-    # Optimizations' (Don't ask again/Ignore/Disable) stacked; the
-    # battery dialog blocked the server field. Dismiss whole chain.
     r = dismiss_dialogs(r, tag)
-    print("SETUP UI", texts(r), flush=True)
-    if not [n for n in nodes(r) if "EditText" in n.get("class", "")]:
-        # 51300774137: Subsonic servers list, Add is desc/rid action_add.
-        if try_tap(["action_add"], ["Add", "Add server", "Add account", "Login", "Sign in"], tag + "-add"):
-            time.sleep(2)
-            r = dump(tag + "-setup1")
-            dismiss_dialogs(r, tag)
-    set_field(["server", "url", "host", "address"],
-              ["Server address", "Server URL", "Server", "URL", "Host", "Address"],
-              ND.app_url, tag + "-server")
-    set_field(["username", "user"], ["Username", "Login", "User"], USER, tag + "-user")
-    set_field(["password"], ["Password"], PASS, tag + "-pass")
+    if not find(r, rid="server_text_view"):
+        tap_any(["action_add"], ["Add", "Add server"], tag + "-add"); time.sleep(2)
+        r = dump(tag + "-dialog"); print("TEMPUS DIALOG", texts(r), flush=True)
+        r = dismiss_dialogs(r, tag)
+    set_field_by_rid("server_name_text_view", "parity", tag + "-name")
+    set_field_by_rid("username_text_view", USER, tag + "-user")
+    set_field_by_rid("password_text_view", PASS, tag + "-pass")
+    set_field_by_rid("server_text_view", ND.app_url, tag + "-server")
     hide_kb()
-    tap_any(["login", "connect", "save"], ["Connect", "Log in", "Login", "Save", "Sign in"],
-            tag + "-login")
-    time.sleep(6)
+    r = dump(tag + "-filled"); print("TEMPUS FILLED", texts(r), flush=True)
+    low = find(r, rid="low_security_checkbox")
+    if low and low[0].get("checked") != "true":
+        tap_node(low[0]); time.sleep(1); dump(tag + "-lowsec")
+    tap_any(["button1"], ["Save"], tag + "-save"); time.sleep(7)
     r = dump(tag + "-after-setup"); print("AFTER SETUP", texts(r), flush=True)
-    r = dismiss_dialogs(r, tag)
-    print("AFTER SETUP2", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag); print("AFTER SETUP2", texts(r), flush=True)
+    if find(r, rid="server_text_view"):
+        raise RuntimeError(f"tempus setup gate: still on Add server dialog ui={texts(r)}")
+    # select the saved server row if list shown
+    if find(r, substr="parity") and not find(r, substr="Playlists"):
+        try_tap([], ["parity"], tag + "-pick-server"); time.sleep(5)
+        r = dump(tag + "-server-open"); print("TEMPUS SERVER OPEN", texts(r), flush=True)
+        dismiss_dialogs(r, tag)
 
 def drag_track_above(moving, target, tag):
     r = dump(tag + "-drag-probe"); print("DRAG UI", texts(r), flush=True)
