@@ -405,9 +405,16 @@ def do_task(tag, second=False):
         # Second route: in-app + add-by-URL paste (51352974433 file://
         # intent never left Transdroid, browser link route dead).
         print("route: in-app add by URL", flush=True)
-        adb("shell", "input", "tap", "955", "2190"); time.sleep(2)
+        # No FAB in this UI (51359771064): Add is under More options.
+        try:
+            tap_any(["More options"], tag + "-more-options")
+        except Exception as e:
+            print("more options miss", e, flush=True)
+            adb("shell", "input", "tap", "1027", "201")
+        time.sleep(2)
         r = show(tag + "-fab-menu"); print("FAB MENU", texts(r), flush=True)
-        for lab in ["Add torrent", "Add by URL", "Add URL", "URL", "Magnet link", "Add"]:
+        for lab in ["Add torrent", "Add by URL", "Add URL", "Add torrent by URL",
+                    "URL", "Magnet link", "Add"]:
             try:
                 tap_any([lab], tag + "-fab-" + lab.lower().replace(" ", "-")); break
             except Exception as e:
