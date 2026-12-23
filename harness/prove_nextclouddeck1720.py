@@ -71,12 +71,17 @@ def do_task(tag, second=False):
     elif exact_nodes(r, "Manage accounts"):
         back(); time.sleep(3); dump(tag+"-drawer-closed")
     # 51449189560 fixed-1: empty board screen, sync lag; wait for board/card
-    for _w in range(18):
+    for _w in range(36):
         r = dump(tag+"-board-probe"); print("BOARD PROBE", _w, texts(r), flush=True)
         if exact_nodes(r, "Parity Card 1720") or exact_nodes(r, "Parity Board 1720"):
             break
         if exact_nodes(r, "Manage accounts"):
             back(); time.sleep(3); continue
+        if _w in (8, 20):
+            swipe("down", tag+"-board-refresh")
+        if _w == 14:
+            try_tap([], ["Open navigation drawer"], tag+"-drawer-open")
+            time.sleep(3); dump(tag+"-drawer-list")
         time.sleep(5)
     if exact_nodes(r, "Enter search term"):
         back(); time.sleep(2); r = dump(tag+"-board-probe2")
