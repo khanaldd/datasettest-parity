@@ -86,6 +86,27 @@ def k9_setup(tag, imap_port, smtp_port):
         if exact_nodes(r, "Add an email account"):
             tap_exact(["Add an email account"], tag + "-k9-add-email"); continue
         edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        if edits and (exact_nodes(r, "Server*") or exact_nodes(r, "Server")) \
+                and exact_nodes(r, "Authentication") \
+                and not exact_nodes(r, "Protocol"):
+            eds = sorted(edits, key=lambda n: center(n)[1])
+            print("k9 smtp edits", [(e.get("text"), e.get("bounds"))
+                                    for e in eds], flush=True)
+            tap_node(eds[1]); time.sleep(2)
+            tap_exact(["None", "No encryption"], tag + "-k9-smtp-sec-none")
+            time.sleep(2)
+            for idx, val in [(5, PASS), (0, "10.0.2.2"),
+                             (2, str(smtp_port)), (4, USER)]:
+                rr = dump(tag + f"-k9-smtp-fill{idx}")
+                eds2 = sorted([n for n in nodes(rr)
+                               if "EditText" in n.get("class", "")],
+                              key=lambda n: center(n)[1])
+                if idx < len(eds2):
+                    tap_node(eds2[idx]); time.sleep(0.8)
+                    clear_field(); type_value(val); hide_kb(); time.sleep(1)
+            if tap_exact(["Next", "Done", "Continue"], tag + "-k9-smtp-next"):
+                time.sleep(6); continue
+            break
         if edits and exact_nodes(r, "Protocol") and exact_nodes(r, "Server"):
             # Manual form positional (51320299563): protocol,server,
             # security,port,auth,username,password(scroll).
