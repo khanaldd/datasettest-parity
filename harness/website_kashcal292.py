@@ -39,7 +39,8 @@ with sync_playwright() as p:
           if (el) el.click(); }""")
         pg.wait_for_timeout(5000); dump_dom(pg, "after-save-create")
         pg.reload(wait_until="networkidle"); pg.wait_for_timeout(4000)
-        dump_dom(pg, "after-reload")
+        try_click(pg, ["[aria-label='Close']"], "wizard-close2")
+        pg.wait_for_timeout(2000); dump_dom(pg, "after-reload")
         pg.evaluate("""() => { const els=[...document.querySelectorAll('*')];
           const el=els.find(e=>e.textContent.trim()=='Room 1');
           if (el) el.click(); }""")
