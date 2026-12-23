@@ -108,23 +108,36 @@ def do_task(tag, second=False):
         dump(tag + "-time-set")
         try_tap([], ["OK", "Done", "Set", "Confirm"], tag + "-time-ok"); time.sleep(2)
     r = dump(tag + "-due-chip"); print("DUE CHIP", texts(r), flush=True)
-    # Detail route for hand-typed date/time text (quick sheet has none)
+    # Save, reopen: existing-task due picker dialog has the hand-typed
+    # Date and time field (new-task detail does not, 51383836033).
     try_tap([], ["Show all details"], tag + "-show-details"); time.sleep(2)
-    r = dump(tag + "-detail"); print("VICU98 DETAIL", texts(r), flush=True)
+    dump(tag + "-detail")
+    try_tap([], ["Add"], tag + "-add-first"); time.sleep(4)
+    r = dump(tag + "-reopen-probe"); print("REOPEN PROBE", texts(r), flush=True)
+    rows = [n for n in exact_nodes(r, TITLE) if "CheckBox" not in n.get("class", "")]
+    if not rows:
+        try_tap([], ["Open menu"], tag + "-reopen-menu"); time.sleep(2)
+        r = dump(tag + "-reopen-menu-open")
+        if exact_nodes(r, "Parity Project"):
+            tap_any([], ["Parity Project"], tag + "-reopen-project"); time.sleep(2)
+        r = dump(tag + "-reopen-rows")
+        rows = [n for n in exact_nodes(r, TITLE) if "CheckBox" not in n.get("class", "")]
+    if not rows: raise RuntimeError(f"vicu98 reopen row not found ui={texts(r)}")
+    tap_node(rows[0]); time.sleep(2)
+    r = dump(tag + "-reopened"); print("VICU98 REOPENED", texts(r), flush=True)
+    cands = [n for n in nodes(r) if "Tomorrow" in (n.get("text") or "")
+             and "CheckBox" not in n.get("class", "")]
+    if cands: tap_node(cands[-1]); time.sleep(2)
+    else: try_tap(["due","date","when"], ["Due date","Date","When","Due"], tag + "-due-open"); time.sleep(2)
     r = dump(tag + "-due-picker"); print("DUE PICKER", texts(r), flush=True)
     for i in range(4):
         if try_tap([], ["Pick a date...", "Pick a date…", "Pick a date"], tag + "-pick-date"):
             break
-        swipe("up", tag + f"-detail-scroll{i}"); time.sleep(1.5)
+        adb("shell", "input", "swipe", "540", "2150", "540", "800", "400"); time.sleep(1.5)
         r = dump(tag + f"-detail-scroll{i}-after"); print("DETAIL SCROLL", texts(r), flush=True)
     time.sleep(2); r = dump(tag + "-calendar"); print("VICU98 CALENDAR", texts(r), flush=True)
-    edits = []
-    for i in range(5):
-        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")
-                 and ("Tomorrow" in (n.get("text") or "") or "Dec" in (n.get("text") or ""))]
-        if edits: break
-        adb("shell", "input", "swipe", "540", "2150", "540", "800", "400"); time.sleep(1.5)
-        r = dump(tag + f"-cal-scroll{i}-after"); print("CAL SCROLL", texts(r), flush=True)
+    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")
+             and TITLE not in (n.get("text") or "")]
     print("vicu98 date edits", [(n.get("text"), n.get("bounds")) for n in edits], flush=True)
     if not edits:
         raise RuntimeError(f"vicu98 date/time text field not found ui={texts(r)}")
