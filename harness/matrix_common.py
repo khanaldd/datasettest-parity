@@ -115,9 +115,18 @@ def setup_matrix(tag, app_url, room_name):
                 print("mx server field miss", e, flush=True)
                 tap_node(edits[0]); _t.sleep(0.8)
                 clear_field(); type_value(app_url)
-            hide_kb()
-            try_tap([], ["Continue", "Next", "Connect", "Sign in",
-                         "Log in", "Done", "OK"], tag + "-mx-server-next")
+            hide_kb(); _t.sleep(2)
+            r2 = dump(tag + "-mx-server-filled")
+            print("MX SERVER FILLED", texts(r2), flush=True)
+            radios = [n for n in nodes(r2)
+                      if "RadioButton" in n.get("class", "")
+                      and app_url in (n.get("content-desc") or "")]
+            if radios:
+                x, y = center(radios[0])
+                adb("shell", "input", "tap", str(x), str(y))
+            else:
+                try_tap([], ["Continue", "Next", "Connect", "Sign in",
+                             "Log in", "Done", "OK"], tag + "-mx-server-next")
             _t.sleep(4); continue
         if edits and "password" in flat.lower():
             # username may be a plain field; fill user then pass
