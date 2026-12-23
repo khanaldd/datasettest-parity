@@ -27,7 +27,8 @@ with sync_playwright() as p:
         break
     if MODE != "explore":
         click_any(pg, ["a:text-is('Parity Board 1720')", "text='Parity Board 1720'"], "board"); pg.wait_for_timeout(3000)
-        click_any(pg, ["text='Parity Card 1720'"], "card"); pg.wait_for_timeout(2500); dump_dom(pg, "card")
+        pg.locator("text='Parity Card 1720'").first.click(position={"x": 60, "y": 55})
+        pg.wait_for_timeout(2500); dump_dom(pg, "card")
         for item in ["Buy milk", "Buy eggs"]:
             check_by_label(pg, item, True, "tick-"+item)
             try_click(pg, [f"label:has-text('{item}')", f"text={item}"], "tick-click-"+item)
