@@ -272,13 +272,18 @@ def do_task(tag, second=False):
                 # tap day 15 if visible, confirm; dumps show month/year controls.
                 try_tap([], ["15"], tag + "-day15")
                 tap_any([], ["OK", "Done", "Set"], tag + "-date-ok")
+    # View only radio is at top; do it before scrolling (51462155437)
+    if not try_tap([], ["View only"], tag + "-viewonly-first"):
+        print("view-only first miss", flush=True)
     if second:  # alt order: toggles, expiry, label
         toggles_step(); expiry_step(); label_step()
     else:
         label_step(); expiry_step(); toggles_step()
-    back(); dump(tag + "-before-save")
+    dump(tag + "-before-save")
     # NOTE: download-limit field deliberately untouched (bug step is save).
-    tap_any(["save", "done", "next"], ["Save", "Done", "Next", "Apply"], tag + "-save")
+    if not try_tap([], ["Share and copy link", "Apply", "Save"], tag + "-save"):
+        swipe("up", tag + "-save-scroll"); time.sleep(1.5)
+        tap_any([], ["Share and copy link", "Apply", "Save"], tag + "-save2")
     time.sleep(4); dump(tag + "-after-save")
 
 def arm(apk, tag, second=False):
