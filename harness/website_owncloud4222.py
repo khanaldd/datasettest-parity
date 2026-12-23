@@ -40,7 +40,12 @@ with sync_playwright() as p:
             pg.mouse.click(box["x"]+box["width"]*0.82, box["y"]+box["height"]/2); pg.wait_for_timeout(1500)
         print("menu dom", pg.evaluate("() => [...document.querySelectorAll('a,li')].map(e=>(e.textContent||'').trim()).filter(x=>x).slice(0,60)"), flush=True)
         pg.wait_for_timeout(1500); dump_dom(pg, "file-menu")
-        click_any(pg, ["text=Copy", "button:has-text('Copy')"], "copy")
+        print("actions click", pg.evaluate("""()=>{const els=[...document.querySelectorAll('a,button,li,span')];
+          const a=els.filter(e=>(e.textContent||'').trim()=='Actions'&&e.offsetParent).pop();
+          if(a){a.click();return true;} return false;}"""), flush=True)
+        pg.wait_for_timeout(1500); dump_dom(pg, "actions-menu")
+        print("actions dom", pg.evaluate("() => [...document.querySelectorAll('a,li')].map(e=>(e.textContent||'').trim()).filter(x=>x).slice(-40)"), flush=True)
+        click_any(pg, ["text=Copy", "a:has-text('Copy')", "li:has-text('Copy')"], "copy")
         pg.wait_for_timeout(2000); dump_dom(pg, "copy-dest")
         dump_dom(pg, "before-save")
         click_any(pg, ["button:has-text('Copy')", "button:has-text('Paste')",
@@ -50,8 +55,13 @@ with sync_playwright() as p:
         for action, val in [("Rename", "parity-notes-copy"), ("Move", None)]:
             row = pg.locator("tr:has-text('parity-notes (1)'), "
                              "tr:has-text('parity-notes-copy')").first
-            try: row.click(button="right", timeout=4000)
-            except Exception as e: print(action, "row miss", str(e)[:160], flush=True)
+            box=row.bounding_box(); print(action,"row box",box,flush=True)
+            if box:
+                pg.mouse.move(box["x"]+box["width"]*0.82, box["y"]+box["height"]/2); pg.wait_for_timeout(800)
+                pg.mouse.click(box["x"]+box["width"]*0.82, box["y"]+box["height"]/2); pg.wait_for_timeout(1500)
+                pg.evaluate("""()=>{const els=[...document.querySelectorAll('a,button,li,span')];
+                  const a=els.filter(e=>(e.textContent||'').trim()=='Actions'&&e.offsetParent).pop();
+                  if(a) a.click(); return !!a;}"""); pg.wait_for_timeout(1200)
             pg.wait_for_timeout(1200); dump_dom(pg, action.lower() + "-menu")
             click_any(pg, [f"text={action}"], action.lower())
             pg.wait_for_timeout(1500); dump_dom(pg, action.lower() + "-form")
