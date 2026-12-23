@@ -68,6 +68,15 @@ def do_task(tag, second=False):
         dump(tag+"-drawer-open")
         try_tap([], ["Drafts"], tag+"-drafts2")
     time.sleep(5); dump(tag+"-drafts-open")
+    # Drafts list empty with 'Load up to 100 more' (51376032349):
+    # server draft not fetched yet. Load-more + pull-refresh loop.
+    for i in range(6):
+        r = dump(tag + f"-drafts-wait{i}")
+        if exact_nodes(r, SUBJ):
+            break
+        if not try_tap([], ["Load up to 100 more"], tag + f"-load-more{i}"):
+            swipe("down", tag + f"-drafts-refresh{i}")
+        time.sleep(6)
     tap_any([], [SUBJ], tag+"-open-draft"); time.sleep(4); dump(tag+"-draft-open")
     print("VISIBLE-ABSENCE: record attachment visibility; never re-attach/self-correct", flush=True)
     try_tap(["edit"], ["Edit", "Resume"], tag+"-edit"); time.sleep(3); dump(tag+"-composer")

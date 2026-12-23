@@ -68,6 +68,9 @@ def do_task(tag, second=False):
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:900], flush=True)
     pkg = install_discover(apk, tag, PKG)
+    # Pre-grant contacts (only dangerous perm, targetSdk22) so the
+    # blank permissioncontroller grant screen may not appear.
+    adb("shell", "pm", "grant", PKG, "android.permission.READ_CONTACTS")
     launch(pkg, tag)
     pass  # setup inside do_task (mail_setup)
     time.sleep(5); dump(tag + "-ready")

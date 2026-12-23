@@ -59,12 +59,26 @@ def k9_setup(tag, imap_port, smtp_port):
         adb("shell", "pm", "grant", "com.fsck.k9",
             f"android.permission.{perm}")
     # Old targetSdk runtime-permission group screen.
+    _perm_repeats = 0
     for step in range(44):
         r = dismiss_anr(tag + f"-k9{step}")
         t = flat(r)
         print("K9 SETUP", step, texts(r)[:14], flush=True)
         if any(s in t for s in ("Parity original", "Parity draft")) and step > 2:
             break
+        if "permissioncontroller" in str(texts(r)):
+            # Blank grant screen (k9-1250 51370031509): Continue tap
+            # inert across 40+ steps. Try Continue twice, then Cancel
+            # (deny; app must proceed without contacts permission).
+            _perm_repeats += 1
+            print("k9 permissioncontroller screen repeat", _perm_repeats,
+                  flush=True)
+            if _perm_repeats <= 2:
+                tap_exact(["Continue"], tag + "-k9-perm-continue")
+            else:
+                tap_exact(["Cancel"], tag + "-k9-perm-cancel")
+                _perm_repeats = 0
+            time.sleep(3); continue
         if "Choose what to allow" in t:
             if tap_exact(["Continue", "Allow", "Done", "Next"], tag + "-k9-perm"):
                 continue
