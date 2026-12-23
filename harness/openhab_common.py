@@ -135,6 +135,10 @@ def setup_server(tag, port, widget_label):
             # 51301504067: back() from Edit server looped Unsaved dialog
             save = [n for n in nodes(r) if (n.get("text") or "") == "Save"]
             if save: tap_node(save[0]); time.sleep(3); continue
+        if _exact(r, "Edit server") and _exact(r, "Local") and _exact(r, "Not set"):
+            # URL was typed somewhere else / dialog cancelled; redo Local
+            url_done = False
+            tap_node(_exact(r, "Local")[0]); time.sleep(2); continue
         if _exact(r, "Edit server") and url_done:
             save = [n for n in nodes(r) if (n.get("content-desc") or "") == "Save"
                     or (n.get("resource-id") or "").endswith("/save")]
