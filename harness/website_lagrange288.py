@@ -50,16 +50,14 @@ with sync_playwright() as p:
         print("book js click", out, flush=True)
         pg.wait_for_timeout(3000)
         pg.wait_for_timeout(3000); dump_dom(pg, "book")
-        click_any(pg, ["button:has-text('Play')", "[aria-label*='play' i]"], "play")
-        pg.wait_for_timeout(3000); dump_dom(pg, "playing")
-        # seek to ~80% via range input if present, else track 4 entry
-        if not try_click(pg, ["text=Track 4", "text=track04"], "track4"):
-            pg.evaluate("""() => { const r=document.querySelector('input[type=range]');
-              if(r){ r.value=r.max*0.8; r.dispatchEvent(new Event('input',{bubbles:true}));
-                     r.dispatchEvent(new Event('change',{bubbles:true})); } }""")
-        pg.wait_for_timeout(4000); dump_dom(pg, "seeked")
+        # 51462022359: player opens directly; icon-only controls.
+        # Play/pause center ~(640,695), seek bar y~602 x448-832.
+        pg.mouse.click(640, 695); pg.wait_for_timeout(3000)
+        dump_dom(pg, "playing")
+        pg.mouse.click(760, 602); pg.wait_for_timeout(4000)
+        dump_dom(pg, "seeked")
         dump_dom(pg, "before-save")
-        click_any(pg, ["button:has-text('Pause')", "[aria-label*='pause' i]"], "pause")
-        pg.wait_for_timeout(6000); dump_dom(pg, "after-save")
+        pg.mouse.click(640, 695); pg.wait_for_timeout(6000)
+        dump_dom(pg, "after-save")
     b.close()
 after = get(); write_result(before, after)
