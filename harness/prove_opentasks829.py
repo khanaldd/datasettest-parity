@@ -30,7 +30,11 @@ def _dismiss_anr(r, tag, rounds=5):
             break
         print("dismissing ANR dialog", title, "via", rid, "at", tag, flush=True)
         tap_node(hit[0]); time.sleep(4); r = dump(tag + "-anr-wait")
-    return _orig_dismiss_dialogs(r, tag, rounds=rounds)
+    try:
+        return _orig_dismiss_dialogs(r, tag, rounds=rounds)
+    except Exception as e:
+        print("dismiss race ignored", e, flush=True)
+        return r
 _common.dismiss_dialogs = _dismiss_anr
 import nc_common as _nc
 from nc_common import (nc_client, ensure_user, enable_app, mkcalendar,
@@ -117,13 +121,13 @@ def arm(apk, tag, second=False):
 # setup_server_login hunted fields there. Tap URL+username first.
 _orig_nc_setup = _nc.setup_server_login
 def _davx5_setup(tag, app_url, user=None, password=None, extra_fields=()):
-    for step in range(6):
+    for step in range(12):
         r = dump(tag + f"-davx5-probe{step}"); print("DAVX5 UI", texts(r), flush=True)
         if any("Login with URL and user name" in (n.get("text") or "") for n in nodes(r)):
             tap_any([], ["Login with URL and user name"], tag + "-davx5-generic")
             time.sleep(2); dump(tag + "-davx5-form"); break
         acted=False
-        for lab in ["Next","Get started","Continue","Skip","Done","Allow"]:
+        for lab in ["Next","Add account","Get started","Continue","Skip","Done","Allow"]:
             hit=[n for n in nodes(r) if (n.get("text") or "")==lab or (n.get("content-desc") or "")==lab]
             if hit: tap_node(hit[0]); time.sleep(2); acted=True; break
         if not acted: break
