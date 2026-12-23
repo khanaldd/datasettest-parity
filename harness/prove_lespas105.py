@@ -168,6 +168,7 @@ def do_task(tag, second=False):
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
+    push_fixtures()  # early: MediaStore indexing during setup
     pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
     lespas_setup(tag, PORT); time.sleep(6); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
