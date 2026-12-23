@@ -95,10 +95,18 @@ def vicu_setup(tag):
 
 def do_task(tag, second=False):
     r = dump(tag + "-home"); print("VICU HOME", texts(r), flush=True)
-    if not exact_nodes(r, "Parity Project"):
+    if exact_nodes(r, "Not now"):
+        try_tap([], ["Not now"], tag + "-not-now"); time.sleep(2)
+        r = dump(tag + "-home2"); print("VICU HOME2", texts(r), flush=True)
+    # Parity Project was chosen as Inbox at setup; menu lists Inbox.
+    if not exact_nodes(r, "Parity Project") and not exact_nodes(r, "Inbox is empty"):
         try_tap([], ["Open menu"], tag + "-open-menu"); time.sleep(2)
         r = dump(tag + "-menu"); print("VICU MENU", texts(r), flush=True)
-    tap_any([], ["Parity Project"], tag + "-project"); time.sleep(2); dump(tag + "-project-open")
+        if exact_nodes(r, "Parity Project"):
+            tap_any([], ["Parity Project"], tag + "-project")
+        elif exact_nodes(r, "Inbox"):
+            tap_any([], ["Inbox"], tag + "-project")
+        time.sleep(2); dump(tag + "-project-open")
     tap_any(["fab", "add", "create"], ["New task", "Add task", "Create task", "+"], tag + "-new-task")
     time.sleep(2); dump(tag + "-task-form")
     set_field(["title", "name"], ["Title", "Task name", "Name"], TITLE, tag + "-title")
