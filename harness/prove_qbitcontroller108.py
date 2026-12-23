@@ -256,10 +256,26 @@ def install(apk):
     adb("shell", "pm", "clear", PKG)
 
 def launch(tag):
-    adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
-    time.sleep(4); r = show(tag + "-launch")
-    if dismiss_permission(r, tag + "-launch"):
-        show(tag + "-after-deny")
+    # 51322981195: monkey returned but app never foregrounded (launcher
+    # dump, add-server hunt failed). Retry wake/keyguard + explicit
+    # MAIN/LAUNCHER intent alternating with monkey, like common.launch.
+    for i in range(4):
+        if i % 2 == 0:
+            adb("shell", "monkey", "-p", PKG, "-c",
+                "android.intent.category.LAUNCHER", "1")
+        else:
+            adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+            adb("shell", "wm", "dismiss-keyguard")
+            adb("shell", "am", "start", "-a", "android.intent.action.MAIN",
+                "-c", "android.intent.category.LAUNCHER", "-p", PKG)
+        time.sleep(4); r = show(tag + f"-launch{i}")
+        if dismiss_permission(r, tag + "-launch"):
+            r = show(tag + "-after-deny")
+        rids = " ".join((n.get("resource-id") or "") for n in nodes(r))
+        if "nexuslauncher" not in rids and "com.android.launcher" not in rids:
+            return
+        print(f"launch: still on launcher retry {i+1}", flush=True)
+    raise RuntimeError(f"launch gate: {PKG} never foregrounded ui={texts(r)}")
 
 def setup_server(tag):
     r = show(tag + "-setup0")
