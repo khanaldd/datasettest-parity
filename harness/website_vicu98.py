@@ -21,7 +21,12 @@ with sync_playwright() as p:
         try_click(pg, ["text=Parity Project"], "project")
         pg.wait_for_timeout(2000); dump_dom(pg, "project")
         fill_by_label(pg, "task|title|add", TITLE, "title")
-        pg.keyboard.press("Enter"); pg.wait_for_timeout(2500); dump_dom(pg, "created")
+        # 51437801886: Enter does not create; click + ADD.
+        if not try_click(pg, ["button:has-text('ADD')", "button:has-text('Add')"], "add-task"):
+            pg.keyboard.press("Enter")
+        pg.wait_for_timeout(3000); dump_dom(pg, "created")
+        pg.reload(wait_until="networkidle"); pg.wait_for_timeout(2500)
+        dump_dom(pg, "reloaded")
         pg.reload(wait_until="networkidle"); pg.wait_for_timeout(2500); dump_dom(pg, "reloaded")
         click_any(pg, [f"text={TITLE}", f"a:has-text('{TITLE}')", f"button:has-text('{TITLE}')"], "open-task")
         pg.wait_for_timeout(2000); dump_dom(pg, "task-detail")
