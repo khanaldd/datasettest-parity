@@ -71,7 +71,12 @@ def do_task(tag, second=False):
         if menus: tap_node(menus[0]); time.sleep(2)
         else: long_press_text("Parity card 204", tag+"-card-lp"); time.sleep(1.5)
         r = dump(tag+"-card-menu"); print("CARD MENU", texts(r), flush=True)
-        if try_tap([], ["Move card", "Move", "Move to stack", "Move to another stack"], tag+"-move"):
+        back(); time.sleep(1)
+        tap_any([], ["Parity card 204"], tag+"-open-card2"); time.sleep(3)
+        r = dump(tag+"-card-detail2"); print("CARD DETAIL", texts(r), flush=True)
+        try_tap([], ["More options"], tag+"-detail-more"); time.sleep(2)
+        r = dump(tag+"-detail-menu"); print("DETAIL MENU", texts(r), flush=True)
+        if try_tap([], ["Move card", "Move", "Move to stack", "Move to another stack", "Move to"], tag+"-move"):
             time.sleep(2); dump(tag+"-move-dialog"); dump(tag+"-before-save")
             tap_any([], ["Stack B"], tag+"-pick-stack-b"); time.sleep(4); dump(tag+"-after-save")
             return
