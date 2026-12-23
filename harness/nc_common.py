@@ -169,6 +169,97 @@ def companion_login(tag, port, pkg="com.nextcloud.client"):
     time.sleep(4); dump(tag + "-companion-ready")
     return True
 
+def deck_choose_account(tag, port):
+    """Deck 'Choose account' SSO flow (round5 deck-1720 51284003318 /
+    deck-1887 51284035421: arm went straight to the board tap while
+    still on 'Welcome to Nextcloud Deck' + Choose account
+    (id/add_button); COMPANION_APK was also unset in the workflow,
+    so no Files account existed to pick).
+
+    Walk the flow screen by screen, dumping each: Choose account ->
+    pick the companion account row (parity / 10.0.2.2) if present,
+    else Add account -> server URL field if shown -> browser SSO
+    user/pass -> Log in -> Grant access. Stops when the welcome /
+    choose-account screen is gone. Raises a named gate (with UI)
+    if it cannot get past sign-in, instead of a board tap miss."""
+    app_url = f"http://10.0.2.2:{port}"
+    for step in range(14):
+        r = dump(f"{tag}-deck-sso{step}")
+        r = dismiss_dialogs(r, tag)
+        t = " ".join((x[0] or "") + " " + (x[1] or "") for x in texts(r))
+        print("DECK SSO", step, texts(r), flush=True)
+        if "Welcome to Nextcloud Deck" not in t \
+                and "Choose account" not in t \
+                and not find(r, rid="add_button"):
+            # Past sign-in (board list / empty state / syncing).
+            if step == 0:
+                print("deck: already signed in, no Choose account",
+                      flush=True)
+            time.sleep(3); dump(tag + "-deck-ready")
+            return True
+        # 1) Welcome screen button.
+        if find(r, rid="add_button") or exact_nodes(r, "Choose account"):
+            tap_any(["add_button"], ["Choose account"],
+                    tag + "-choose-account")
+            time.sleep(3); continue
+        # 2) Account picker: companion account row.
+        picked = False
+        for lab in (USER, "parity", app_url, "10.0.2.2"):
+            hit = [n for n in nodes(r)
+                   if lab.lower() in ((n.get("text") or "") + " " +
+                                      (n.get("content-desc") or "")).lower()
+                   and "choose" not in (n.get("text") or "").lower()]
+            if hit:
+                print("deck: picking account row", lab, flush=True)
+                tap_node(hit[0]); time.sleep(4); picked = True; break
+        if picked:
+            continue
+        # 3) Server URL field (direct login variant).
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        if edits and any(k in t.lower() for k in
+                         ("server", "url", "address", "nextcloud")) \
+                and "password" not in t.lower():
+            try:
+                set_field(["server", "url", "host", "address"],
+                          ["Server address", "Server URL", "Server",
+                           "URL", "Address"], app_url, tag + "-deck-server")
+                hide_kb()
+                try_tap([], ["Next", "Connect", "Continue", "Log in",
+                             "Login"], tag + "-deck-server-next")
+                time.sleep(5); continue
+            except Exception as e:
+                print("deck server field miss", e, flush=True)
+        # 4) Browser SSO credentials.
+        if "password" in t.lower() and edits:
+            try:
+                set_field(["username", "user", "email"],
+                          ["Username", "User name", "Email"],
+                          USER, tag + "-deck-user")
+            except Exception as e:
+                print("deck user field miss", e, flush=True)
+            set_field(["password"], ["Password"], PASS, tag + "-deck-pass")
+            hide_kb()
+            tap_any(["login"], ["Log in", "Login", "Sign in"],
+                    tag + "-deck-login")
+            time.sleep(5); continue
+        # 5) Add-account / grant / continue buttons.
+        acted = False
+        for lab in ("Add account", "Grant access", "Allow",
+                    "Continue", "Log in", "Login", "OK"):
+            if exact_nodes(r, lab):
+                print("deck: tapping", lab, flush=True)
+                try_tap([], [lab], tag + "-deck-" + lab.lower().replace(" ", "-"))
+                time.sleep(4); acted = True; break
+        if acted:
+            continue
+        raise RuntimeError(
+            f"deck SSO gate: stuck at step {step} (companion account "
+            f"missing? COMPANION_APK={'set' if os.environ.get('COMPANION_APK') else 'UNSET'}) "
+            f"ui={texts(r)}")
+    r = dump(tag + "-deck-sso-timeout")
+    raise RuntimeError(f"deck SSO gate: still on sign-in after walk "
+                       f"ui={texts(r)}")
+
 def find_id(obj, title):
     """Recursively find dict with title/name==title, return its id."""
     if isinstance(obj, dict):

@@ -133,9 +133,7 @@ def type_into(node, value, name, verify=False):
     for attempt in range(3):
         tap_node(node); time.sleep(0.8)
         adb("shell", "input", "keyevent", "KEYCODE_MOVE_END"); time.sleep(0.2)
-        adb("shell", "input", "keyevent", "KEYCODE_CTRL_A"); time.sleep(0.3)
-        for _ in range(30):
-            adb("shell", "input", "keyevent", "KEYCODE_DEL")
+        clear_field()  # round5: CTRL_A was a no-op, DEL count spliced
         if str(value).isdigit():
             for ch in str(value):  # keyevents: no input-text coalescing
                 adb("shell", "input", "keyevent", "KEYCODE_" + ch); time.sleep(0.15)

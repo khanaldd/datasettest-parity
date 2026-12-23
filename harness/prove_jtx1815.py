@@ -87,8 +87,41 @@ def sync_davx5(tag):
     dump(tag + "-synced")
 
 def do_task(tag, second=False):
-    tap_any([], [SRC, "parity-src"], tag + "-src"); time.sleep(3)
-    dump(tag + "-src-open")
+    # Round5 jtx-1815 51284011850: app opened on Journals with the
+    # navigation drawer showing only the Local collection (DAVx5
+    # COMPANION_APK unset, nothing synced), and the arm died on
+    # 'no tap target explore-buggy-src'. Navigate properly: Tasks
+    # tab first, close the drawer, poll for the synced collection
+    # OR the seed task itself; if neither appears, raise the named
+    # companion/sync gate with the UI instead of a tap miss.
+    r = dump(tag + "-home")
+    print("JTX HOME", texts(r), flush=True)
+    if exact_nodes(r, "Tasks"):
+        try_tap([], ["Tasks"], tag + "-tasks-tab"); time.sleep(2)
+    r = dump(tag + "-tasks")
+    if find(r, desc="Close navigation drawer"):
+        back(); time.sleep(1.5); r = dump(tag + "-drawer-closed")
+    print("JTX TASKS", texts(r), flush=True)
+    found = None
+    for i in range(6):
+        r = dump(f"{tag}-src-probe{i}")
+        t = " ".join((x[0] or "") for x in texts(r))
+        if SRC in t:
+            found = SRC; break
+        if "Parity seed task 1815" in t:
+            found = "Parity seed task 1815"; break
+        if i == 1:
+            try_tap([], ["Sync", "Refresh"], tag + "-sync")
+        time.sleep(5)
+    if not found:
+        raise RuntimeError(
+            f"jtx gate: neither {SRC} collection nor seed task synced "
+            f"(DAVx5 companion account missing? COMPANION_APK="
+            f"{'set' if os.environ.get('COMPANION_APK') else 'UNSET'}) "
+            f"ui={texts(r)}")
+    if found == SRC:
+        tap_any([], [SRC, "parity-src"], tag + "-src"); time.sleep(3)
+        dump(tag + "-src-open")
     tap_any([], ["Parity seed task 1815"], tag + "-task"); time.sleep(2)
     dump(tag + "-task-open")
     tap_any(["edit"], ["Edit"], tag + "-edit"); time.sleep(2); dump(tag + "-form")

@@ -1,4 +1,4 @@
-import subprocess, time, re, xml.etree.ElementTree as ET, os
+import subprocess, time, re, shlex, xml.etree.ElementTree as ET, os
 EVID=os.environ.get("EVIDENCE_DIR","evidence"); os.makedirs(EVID,exist_ok=True)
 def sh(*a,check=False):
     r=subprocess.run(a,capture_output=True,text=True)
@@ -43,6 +43,27 @@ def tap_desc(substr,name="tapd",timeout=15):
         time.sleep(1)
     raise RuntimeError(f"desc not found: {substr}")
 def texts(root): return [(n.get("text"),n.get("content-desc"),n.get("resource-id"),n.get("class"),n.get("bounds")) for n in nodes(root) if n.get("text") or n.get("content-desc")]
+def clear_field():
+    """Clear the focused field completely (round5 splice fix).
+
+    Old code sent KEYCODE_CTRL_A (not a real keycode: no select-all
+    happened) then only 12-16 KEYCODE_DEL, so typing the username
+    into the still-focused server-URL field spliced it into the URL
+    (immich-26280 51284043751: 'http://parity@example.invalid04';
+    talk-2280/4248: 'http://10parity', then the password spliced in
+    turn). Real select-all is keycombination CTRL_LEFT(113)+A(29);
+    belt-and-braces: MOVE_END + 120 DEL + MOVE_HOME + 40 FWD_DEL in
+    ONE device-shell call, so cursor position cannot matter."""
+    adb("shell","input","keycombination","113","29"); time.sleep(0.3)
+    dels="; ".join(["input keyevent 67"]*120)
+    fwds="; ".join(["input keyevent 112"]*40)
+    adb("shell",f"input keyevent 67; input keyevent 123; {dels}; "
+                 f"input keyevent 122; {fwds}")
+    time.sleep(0.5)
+def type_value(value):
+    """adb input text with device-shell quoting + %s space escape."""
+    v=str(value).replace("%","%%").replace(" ","%s")
+    adb("shell",f"input text {shlex.quote(v)}"); time.sleep(0.8)
 def set_field_by_label(label,value,name):
     """Find EditText near label text (same row-ish / following in doc order), tap, select-all, type."""
     r=dump(name); ns=nodes(r)
@@ -58,9 +79,7 @@ def set_field_by_label(label,value,name):
     if target is None and edits: target=edits[0]
     if target is None: raise RuntimeError(f"no EditText for {label}")
     tap_node(target); time.sleep(0.8)
-    adb("shell","input","keyevent","KEYCODE_CTRL_A"); time.sleep(0.3)
-    for _ in range(12): adb("shell","input","keyevent","KEYCODE_DEL")
-    adb("shell","input","text",str(value)); time.sleep(0.8)
+    clear_field(); type_value(value)
     dump(name+"-after")
 def back(): adb("shell","input","keyevent","KEYCODE_BACK"); time.sleep(1.2)
 def hide_kb(): adb("shell","input","keyevent","KEYCODE_BACK"); time.sleep(0.8)
@@ -75,6 +94,4 @@ def set_field_by_rid(rid,value,name):
     r=dump(name); f=find(r,rid=rid)
     if not f: raise RuntimeError(f"field rid not found {rid} ui={texts(r)}")
     tap_node(f[0]); time.sleep(0.8)
-    adb("shell","input","keyevent","KEYCODE_CTRL_A"); time.sleep(0.3)
-    for _ in range(16): adb("shell","input","keyevent","KEYCODE_DEL")
-    adb("shell","input","text",str(value)); time.sleep(0.8); dump(name+"-after")
+    clear_field(); type_value(value); dump(name+"-after")

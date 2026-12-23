@@ -108,8 +108,7 @@ def _edits(root):
 
 def _type_into(node, value, name):
     tap_node(node); time.sleep(0.8)
-    adb("shell", "input", "keyevent", "KEYCODE_CTRL_A"); time.sleep(0.3)
-    for _ in range(40): adb("shell", "input", "keyevent", "KEYCODE_DEL")
+    clear_field()  # round5: CTRL_A was a no-op, DEL count spliced
     # input text: escape spaces/specials; URL has ://. only, safe unescaped except /
     adb("shell", "input", "text", value.replace(" ", "%s")); time.sleep(0.8)
     dump(name + "-typed")

@@ -208,8 +208,7 @@ def type_into(labels, value, tag, rids=()):
             raise RuntimeError(f"no EditText in dialog {tag} ui={texts(r)}")
         target = edits[0]
         tap_node(target); time.sleep(0.8)
-        adb("shell", "input", "keyevent", "KEYCODE_CTRL_A"); time.sleep(0.3)
-        for _ in range(20): adb("shell", "input", "keyevent", "KEYCODE_DEL")
+        clear_field()  # round5: CTRL_A was a no-op, DEL count spliced
         adb("shell", f"input text {shlex.quote(str(value))}"); time.sleep(0.8)
         show(tag + "-dialog-filled")
         back()  # hide keyboard so the dialog buttons are reachable
@@ -222,8 +221,7 @@ def type_into(labels, value, tag, rids=()):
         show(tag + "-after")
         return
     tap_node(target); time.sleep(0.8)
-    adb("shell", "input", "keyevent", "KEYCODE_CTRL_A"); time.sleep(0.3)
-    for _ in range(20): adb("shell", "input", "keyevent", "KEYCODE_DEL")
+    clear_field()  # round5: CTRL_A was a no-op, DEL count spliced
     adb("shell", f"input text {shlex.quote(str(value))}"); time.sleep(0.8)
     show(tag + "-after")
 
@@ -300,10 +298,16 @@ def setup_server(tag):
     for step in range(8):
         if [n for n in nodes(r) if "EditText" in n.get("class", "")]:
             break
-        # Preference-row form (Name/Host/Port rows, no EditText yet):
+        # Preference-row form (Name/Host rows, no EditText yet):
         # type_into() opens each row's dialog, so stop walking here.
+        # Round5 51283979077: actual form is Name / Server type /
+        # 'IP or host name' / User name / Password / Secret token /
+        # Advanced settings -- NO Port row (it lives under Advanced
+        # or defaults by type), so requiring Name+Host+Port never
+        # fired and the walk raised 'no route' ON the form.
         t = " ".join([(x[0] or "") for x in texts(r)])
-        if all(s in t for s in ("Name", "Host", "Port")):
+        if "Name" in t and any(s in t for s in
+                               ("IP or host name", "Host", "Server type")):
             print("setup: preference-row form detected", flush=True)
             break
         sig = tuple(texts(r))
@@ -334,7 +338,31 @@ def setup_server(tag):
     type_into(["IP or host name", "Host name", "Host", "Address", "IP", "Server", "URL"],
               "10.0.2.2", tag + "-host",
               rids=["host", "address", "ip", "server", "url"])
-    type_into(["Port"], str(PORT), tag + "-port", rids=["port"])
+    # Port row may be absent on the main form (round5): hunt it
+    # under Advanced settings, else proceed -- qBittorrent type
+    # default port is wrong for our mapped PORT, so if neither the
+    # row nor Advanced yields a Port field, fail loudly rather
+    # than silently connecting to the default.
+    r = show(tag + "-port-probe")
+    t = " ".join([(x[0] or "") for x in texts(r)])
+    if "Port" not in t and "Advanced settings" in t:
+        tap_any(["Advanced settings"], tag + "-advanced")
+        time.sleep(1.5); r = show(tag + "-advanced-open")
+        t = " ".join([(x[0] or "") for x in texts(r)])
+        if "Port" in t:
+            type_into(["Port"], str(PORT), tag + "-port", rids=["port"])
+            back(); time.sleep(1); show(tag + "-advanced-back")
+        else:
+            back(); time.sleep(1)
+            raise RuntimeError(
+                f"setup gate: no Port field on form or Advanced "
+                f"settings (need {PORT}) ui={texts(r)}")
+    elif "Port" in t:
+        type_into(["Port"], str(PORT), tag + "-port", rids=["port"])
+    else:
+        raise RuntimeError(
+            f"setup gate: no Port field and no Advanced settings "
+            f"(need {PORT}) ui={texts(r)}")
     type_into(["Username", "User name", "User"], USER, tag + "-user",
               rids=["username", "user"])
     type_into(["Password"], PASS, tag + "-pass", rids=["password"])

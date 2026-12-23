@@ -138,11 +138,71 @@ def do_task(tag, second=False):
     try_tap([], ["Sync", "Refresh"], tag + "-sync"); time.sleep(4)
     dump(tag + "-synced")
 
+def setup_account(tag):
+    """KashCal account route (round5 kashcal-340 51284051063: first
+    run shows an 'Apple Calendar? Connect / Not Now' sheet, then the
+    calendar home with NO server/user/pass fields; generic setup
+    missed every field and died tapping submit). Dismiss the sheet,
+    then walk Open drawer / More menu -> Settings/Accounts ->
+    Add account/CalDAV/Nextcloud, dumping every screen, until an
+    EditText form appears; only then hand to setup_server_login.
+    Exact labels only, each label tried once per screen signature
+    so the walk cannot loop on a title."""
+    r = dump(tag + "-kash-home")
+    r = dismiss_dialogs(r, tag)
+    print("KASHCAL HOME", texts(r), flush=True)
+    if exact_nodes(r, "Not Now"):
+        try_tap([], ["Not Now"], tag + "-not-now"); time.sleep(2)
+    tried = {}
+    for step in range(8):
+        r = dump(f"{tag}-kash-route{step}")
+        r = dismiss_dialogs(r, tag)
+        print("KASHCAL ROUTE", step, texts(r), flush=True)
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        t = " ".join((x[0] or "") for x in texts(r)).lower()
+        if edits and any(k in t for k in ("server", "caldav", "url",
+                                          "username", "password",
+                                          "account", "nextcloud")):
+            print("kashcal: account form reached at step", step, flush=True)
+            break
+        sig = tuple(texts(r))
+        done = tried.setdefault(sig, set())
+        acted = False
+        for lab in ("Add account", "Add CalDAV account", "CalDAV",
+                    "Nextcloud", "Accounts", "Account", "Sync",
+                    "Settings", "Connect account", "Connect"):
+            if lab in done:
+                continue
+            if exact_nodes(r, lab):
+                done.add(lab)
+                print("kashcal: route tap", lab, flush=True)
+                try_tap([], [lab], tag + "-kash-" + lab.lower().replace(" ", "-"))
+                time.sleep(2.5); acted = True; break
+        if acted:
+            continue
+        for desc in ("Open drawer", "More menu", "More options",
+                     "Settings"):
+            if desc in done:
+                continue
+            hit = [n for n in nodes(r)
+                   if (n.get("content-desc") or "") == desc]
+            if hit:
+                done.add(desc)
+                print("kashcal: route tap desc", desc, flush=True)
+                tap_node(hit[0]); time.sleep(2.5); acted = True; break
+        if not acted:
+            raise RuntimeError(
+                f"kashcal gate: no route to account form at step {step} "
+                f"ui={texts(r)}")
+    else:
+        raise RuntimeError("kashcal gate: account form never appeared")
+    setup_server_login(tag, APP_URL, user=ORG)
+
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL, user=ORG)
+    setup_account(tag)
     time.sleep(4); dump(tag + "-synced-setup")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)

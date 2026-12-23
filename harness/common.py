@@ -102,11 +102,53 @@ def install(pkg, apk):
     adb("shell", "pm", "clear", pkg)
 
 
+def _is_launcher(r):
+    """True if the dump is the Android home/launcher, not the app
+    (owncloud-4222 full 51284949288: monkey returned but the app
+    never foregrounded; setup then hunted fields on the home
+    screen). Nexus/Pixel launcher rids or a bare 'Home' root."""
+    for n in nodes(r):
+        rid = n.get("resource-id") or ""
+        if "nexuslauncher" in rid or rid.startswith("com.android.launcher"):
+            return True
+    import re as _re
+    for n in nodes(r):
+        if (n.get("content-desc") or "") != "Home":
+            continue
+        m = _re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds") or "")
+        # Launcher workspace root is near-full-screen; an in-app
+        # 'Home' tab/button is a small bottom-nav item.
+        if m and int(m.group(3)) - int(m.group(1)) > 800 \
+                and int(m.group(4)) - int(m.group(2)) > 1200:
+            return True
+    return False
+
 def launch(pkg, tag):
     adb("shell", "monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1")
     time.sleep(4)
     r = dump(tag + "-launch")
     print("LAUNCH UI", texts(r), flush=True)
+    # Launcher relaunch retry: wake/dismiss keyguard, then alternate
+    # explicit MAIN/LAUNCHER intent and monkey, re-dumping each time.
+    for i in range(3):
+        if not _is_launcher(r):
+            break
+        print(f"launch: still on launcher for {pkg}, relaunch retry {i+1}",
+              flush=True)
+        adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+        adb("shell", "wm", "dismiss-keyguard")
+        if i % 2 == 0:
+            adb("shell", "am", "start", "-a", "android.intent.action.MAIN",
+                "-c", "android.intent.category.LAUNCHER", "-p", pkg)
+        else:
+            adb("shell", "monkey", "-p", pkg, "-c",
+                "android.intent.category.LAUNCHER", "1")
+        time.sleep(4)
+        r = dump(f"{tag}-launch-retry{i+1}")
+        print("LAUNCH RETRY UI", texts(r), flush=True)
+    if _is_launcher(r):
+        raise RuntimeError(f"launch gate: {pkg} never foregrounded "
+                           f"(still launcher) ui={texts(r)}")
     # Stacked first-run dialogs (permission -> update -> battery, tempus
     # round4): dismiss the whole chain, not just the first prompt.
     r = dismiss_dialogs(r, tag)
@@ -171,7 +213,7 @@ def set_field(rids, labels, val, name):
     r2 = dismiss_dialogs(r, name)
     if r2 is not r:
         r = dump(name + "-probe2"); print("UI", name, texts(r), flush=True)
-    for attempt in range(2):
+    for attempt in range(3):
         done = False
         for rid in rids:
             if find(r, rid=rid):
@@ -193,12 +235,27 @@ def set_field(rids, labels, val, name):
         print("FIELD CHECK", name, "want",
               f"<{len(str(val))} chars>" if secret else repr(str(val)),
               "got", f"<{len(got)} chars>" if secret else repr(got), flush=True)
-        if str(val) in vals or (got and set(got) <= {"\u2022", "*"}):
+        # Accept exact, masked bullets, case-folded (email/user), and
+        # URL scheme/trailing-slash normalization. Anything else is a
+        # splice or a dropped/transformed value: retry the clear+type,
+        # then RAISE. Round5 immich/talk: the old code returned
+        # silently on mismatch, so the password was typed into the
+        # server-URL field and submitted.
+        v = str(val)
+        variants = {v, v.lower(), v.rstrip("/") + "/", v.rstrip("/")}
+        if v.startswith("http://"):
+            variants.add("https://" + v[len("http://"):])
+        if any(x in variants or x.lower() in variants for x in vals) \
+                or (got and set(got) <= {"\u2022", "*"}):
             return
-        if attempt == 0 and not any(vals):
-            print("FIELD CHECK empty after typing, retry", name, flush=True)
-            continue
-        return  # non-empty mismatch: caller gates/dumps decide, do not loop
+        print("FIELD CHECK mismatch, retry", name, "attempt", attempt,
+              flush=True)
+        r = dump(name + "-retry-probe")
+    raise RuntimeError(
+        f"field check failed {name}: want "
+        f"{'<secret>' if secret else repr(str(val))} got "
+        f"{f'<{len(got)} chars>' if secret else repr(got)} "
+        f"(splice/transform; refusing to submit)")
 
 
 def scroll_to(substr, name, tries=5):
@@ -292,7 +349,7 @@ def swipe(direction, name):
     r=dump(name); print("SWIPE",direction,name,texts(r),flush=True); return r
 
 def type_text(val, name):
-    adb("shell","input","text",str(val).replace(" ","%s")); time.sleep(0.8); dump(name+"-typed")
+    type_value(val); dump(name+"-typed")
 
 def setup_server_login(tag, app_url, user=None, password=None, extra_fields=()):
     """Generic server+user+pass setup with label/rid fallbacks, dumps each step.
@@ -316,21 +373,91 @@ def setup_server_login(tag, app_url, user=None, password=None, extra_fields=()):
         try_tap(["enter_manually"],["Enter data manually"],tag+"-manual")
         time.sleep(2); r=dump(tag+"-manual"); print("MANUAL UI",texts(r),flush=True)
         r=dismiss_dialogs(r,tag)
+    filled = {}
     try:
         set_field(["server","url","host","address"],["Server address","Server URL","Server","URL","Host","Address"],app_url,tag+"-server")
+        filled["server"] = True
     except Exception as e: print("server field miss",e,flush=True)
     for rids,labels,val,name in extra_fields:
-        try: set_field(rids,labels,val,tag+"-"+name)
+        try:
+            set_field(rids,labels,val,tag+"-"+name); filled[name] = True
         except Exception as e: print("extra field miss",name,e,flush=True)
+    # Stepwise login (round5 immich-26280 / talk-2280/4248): the
+    # first screen has ONLY the server field + Next (immich) or
+    # 'Test server connection' (talk). The old code typed user/pass
+    # into that same field (splice) and submitted. Advance until
+    # credential fields actually exist: >=2 EditTexts, or a
+    # Username/Email/Password label/rid. Talk/Files SSO then opens
+    # a browser login (Log in -> user/pass -> Grant access).
+    def _creds_present(rr):
+        edits = [n for n in nodes(rr) if "EditText" in n.get("class", "")]
+        if len(edits) >= 2:
+            return True
+        if any(_exact_nodes(rr, lab) for lab in
+               ("Username", "User name", "Password", "Email",
+                "E-mail", "Email address")):
+            return True
+        return any(k in (n.get("resource-id") or "").lower()
+                   for n in nodes(rr)
+                   for k in ("username", "password", "email"))
+    if filled.get("server"):
+        for step in range(4):
+            r = dump(f"{tag}-creds-probe{step}")
+            r = dismiss_dialogs(r, tag)
+            print("CREDS PROBE", step, texts(r), flush=True)
+            if _creds_present(r):
+                break
+            hide_kb()
+            advanced = False
+            for lab in ["Next", "Test server connection", "Continue",
+                        "Connect", "Log in", "Login", "Sign in",
+                        "Log in with Nextcloud", "Use another account"]:
+                if _exact_nodes(r, lab):
+                    print("setup: advancing via", lab, flush=True)
+                    try_tap([], [lab], tag + "-advance")
+                    time.sleep(5); advanced = True; break
+            if not advanced:
+                print("setup: no advance button, credential fields absent",
+                      flush=True)
+                break
     for rids,labels,val,name in [(["username","user","email","login"],["Username","User name","Email","User","Login"],user,"user"),
                                  (["password"],["Password"],password,"pass")]:
-        try: set_field(rids,labels,val,tag+"-"+name)
+        # Never type credentials into a lone server field: if the
+        # advance loop left a single EditText holding the URL and no
+        # credential label, set_field's label fallback would splice.
+        r = dump(tag + f"-{name}-gate")
+        if filled.get("server") and not _creds_present(r) \
+                and name == "user":
+            print("setup: credential gate, no user/pass fields ui=",
+                  texts(r), flush=True)
+            break
+        try:
+            set_field(rids,labels,val,tag+"-"+name); filled[name] = True
         except Exception as e: print(name,"field miss",e,flush=True)
+    # KashCal-340 round5: no fields at all on the calendar home, yet
+    # the old code still tapped 'submit' and died with 'no tap
+    # target submit'. Fail with the real reason + UI instead.
+    if not filled:
+        r = dump(tag + "-no-route")
+        raise RuntimeError(f"setup gate: no server/user/pass field found "
+                           f"(no route to account form) ui={texts(r)}")
+    if filled.get("server") and not filled.get("user") \
+            and not any(k not in ("server",) for k in filled):
+        r = dump(tag + "-no-creds")
+        raise RuntimeError(f"setup gate: server filled but credential "
+                           f"fields never appeared ui={texts(r)}")
     hide_kb(); dump(tag+"-setup-filled")
     tap_any(["login","connect","save","done","next"],["Log in","Login","Sign in","Connect","Save","Done","Next","Continue"],tag+"-submit")
     time.sleep(6); r=dump(tag+"-after-setup"); print("AFTER SETUP",texts(r),flush=True)
     r=dismiss_dialogs(r,tag); print("AFTER SETUP2",texts(r),flush=True)
-    for lab in ["Grant access","Allow","Continue","OK","Skip","Not now"]:
-        rr=dump(tag+"-post-probe")
-        if find(rr,substr=lab): try_tap([],[lab],tag+"-post"); time.sleep(2)
+    # SSO grant chain may stack (Grant access -> Allow -> Continue).
+    for _round in range(3):
+        acted = False
+        for lab in ["Grant access","Allow","Continue","OK","Skip","Not now"]:
+            rr=dump(tag+"-post-probe")
+            if _exact_nodes(rr, lab):
+                try_tap([],[lab],tag+"-post"); time.sleep(2); acted = True
+                break
+        if not acted:
+            break
     dump(tag+"-ready")

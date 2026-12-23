@@ -5,7 +5,7 @@ FLAG: fixed APK URL vc1025005 vs stated 1.24.5 (see case.json). Companion SSO.""
 import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
-from nc_common import nc_client, enable_app, companion_login, find_id, find_card
+from nc_common import nc_client, enable_app, companion_login, deck_choose_account, find_id, find_card
 
 PORT, PKG = 12402, "it.niedermann.nextcloud.deck"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -96,6 +96,7 @@ def arm(apk, tag, second=False):
         raise RuntimeError(f"seed gate: checklist not seeded unchecked: {before}")
     companion_login(tag, PORT)
     pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
+    deck_choose_account(tag, PORT)  # round5: Choose account SSO first
     time.sleep(4); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(5)
     after = get(); print(tag, "after", after, flush=True)

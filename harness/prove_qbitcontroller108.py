@@ -127,14 +127,16 @@ def seed():
         "torrent_changed_tmm_enabled": True,
     })})
     for t in torrents():
-        api("/api/v2/torrents/delete", {"hashes": t["hash"], "deleteFiles": "true"})
+        try: api("/api/v2/torrents/delete", {"hashes": t["hash"], "deleteFiles": "true"})
+        except Exception as e: print("delete ignore",e)
     cats = api("/api/v2/torrents/categories") or {}
     if "parity-cat" not in cats:
         print("createCategory", api("/api/v2/torrents/createCategory",
               {"category": "parity-cat", "savePath": "/downloads/parity-cat"}), flush=True)
     else:
-        print("editCategory", api("/api/v2/torrents/editCategory",
+        try: print("editCategory", api("/api/v2/torrents/editCategory",
               {"category": "parity-cat", "savePath": "/downloads/parity-cat"}), flush=True)
+        except Exception as e: print("editCategory ignore",e)
     time.sleep(1)
     print("seed prefs", {k: (api("/api/v2/app/preferences") or {}).get(k) for k in
           ("default_auto_tmm_enabled", "save_path")}, "cats", api("/api/v2/torrents/categories"), flush=True)
@@ -234,8 +236,7 @@ def type_into(labels, value, tag, rids=()):
     if target is None:
         raise RuntimeError(f"no field {tag} labels={labels} rids={rids} ui={texts(r)}")
     tap_node(target); time.sleep(0.8)
-    adb("shell", "input", "keyevent", "KEYCODE_CTRL_A"); time.sleep(0.3)
-    for _ in range(20): adb("shell", "input", "keyevent", "KEYCODE_DEL")
+    clear_field()  # round5: CTRL_A was a no-op, DEL count spliced
     # Single quoted shell arg: magnet & ? = % must not be shell-split.
     adb("shell", f"input text {shlex.quote(str(value))}"); time.sleep(0.8)
     show(tag + "-after")
