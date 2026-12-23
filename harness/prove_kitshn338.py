@@ -7,7 +7,7 @@ import os, sys, time, re, json
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from api import Client, wait_health
-from teamB_common import tandoor_seed_user_space, dismiss_anr
+from teamB_common import tandoor_seed_user_space, dismiss_anr, tap_exact
 PORT, PKG = 12914, "de.kitshn.android"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 
@@ -22,15 +22,21 @@ def client():
     c = Client(BASE); wait_health(c, "/", want=(200,302,401,403,404))
     def _try_token():
         global _token
-        code, out = c.json("POST", "/api-token-auth/", {"username": USER, "password": PASS})
+        import urllib.request as _u, json as _j
+        _req = _u.Request(BASE + "/api-token-auth/", data=_j.dumps({"username": USER, "password": PASS}).encode(), headers={"Content-Type": "application/json"}, method="POST")
+        try:
+            with _u.urlopen(_req, timeout=30) as _r:
+                code = _r.status; out = _j.loads(_r.read() or b"{}")
+        except Exception as _e:
+            code = getattr(_e, "code", 0); out = {}
         _token = out.get("token") if isinstance(out, dict) else None
-        print("tandoor token", code, "ok" if _token else str(out)[:240], flush=True)
+        print("tandoor token", code, "ok" if _token else "fail", flush=True)
         return bool(_token)
     if not _try_token():
         _seed_user_space()
         if not _try_token():
             raise RuntimeError("seed gate: Tandoor user/space seed failed, token auth still 400 (51294242264); do not launch app into login-failed screen")
-    c.headers["Authorization"] = "Token " + _token  # memory only
+    c.headers["Authorization"] = "Bearer " + _token  # memory only
     _client = c; return c
 def _list(c, path):
     code, d = c.json("GET", path)
@@ -65,6 +71,14 @@ def get():
         return {"food_unit": "oil / olive (split)"}
     return {"food": food, "unit": unit, "amount": amount}
 def do_task(tag, second=False):
+    for i in range(6):  # welcome onboarding Next (desc) 51301687953
+        r = dump(tag + f"-onboard{i}")
+        if exact_nodes(r, "Shopping") or exact_nodes(r, "Shopping list"):
+            break
+        if not tap_exact(["Next", "Continue", "Done", "Skip"], tag + "-onboard-next"):
+            break
+        time.sleep(2)
+    dump(tag + "-home")
     tap_any([], ["Shopping", "Shopping list"], tag+"-shopping"); time.sleep(3); dump(tag+"-shopping-list")
     tap_any(["add","fab"], ["Add", "New entry", "Add entry", "+"], tag+"-add"); time.sleep(2); dump(tag+"-entry-form")
     set_field(["food","ingredient","name"], ["Food", "Ingredient", "Name"], "olive oil", tag+"-food")
