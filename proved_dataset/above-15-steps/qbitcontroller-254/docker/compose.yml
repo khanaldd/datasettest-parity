@@ -1,0 +1,16 @@
+# Single service, pack pin emmercm/qbittorrent:4.6.7 (reporter server).
+# Auth: 4.6.1+ has no admin/adminadmin default; with no password set it
+# prints a random temporary password to the container log each start.
+# ./config/qBittorrent.conf seeds a made-up WebUI password hash (admin /
+# harness made-up default) so login is deterministic; harness falls back
+# to parsing the docker-log temporary password if config is replaced.
+# Loopback only; made-up accounts only.
+services:
+  qbittorrent:
+    image: emmercm/qbittorrent:4.6.7
+    container_name: parity-qbit254
+    environment: ["TZ=Etc/UTC"]
+    ports: ["127.0.0.1:12200:8080"]
+    volumes: ["./config:/config", "qbit254-downloads:/downloads"]
+    restart: "no"
+volumes: {qbit254-downloads: {}}
