@@ -272,7 +272,8 @@ def do_task(tag, second=False):
         print("feed toggle miss, tapping feed row", e, flush=True)
         tap_any([], ["ParityFeed"], tag + "-feed-row")
     back(); dump(tag + "-before-save")
-    tap_any(["save", "fab", "done"], ["Save", "OK", "Done"], tag + "-save")
+    if not try_tap(["save", "fab", "done"], ["Save Rule", "Save", "OK", "Done"], tag + "-save"):
+        print("save not present; rule may already be in list", flush=True)
     time.sleep(4); dump(tag + "-after-save")
 
 def arm(apk, tag, second=False):
