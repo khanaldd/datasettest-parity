@@ -140,7 +140,10 @@ def do_task(tag, second=False):
     if exact_nodes(r, "Copy selected tasks?"):
         try_tap([], ["OK"], tag + "-copy-ok"); time.sleep(3)
     r = dump(tag + "-after-copy"); print("AFTER COPY", texts(r), flush=True)
-    long_press_text("Parity parent", tag + "-longpress-copy"); time.sleep(2)
+    parents = exact_nodes(r, "Parity parent")
+    print("tasks1407 parents", len(parents), flush=True)
+    x, y = center(parents[-1])  # the copy, not the original
+    adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "900"); time.sleep(2)
     r = dump(tag + "-move-menu"); print("MOVE MENU", texts(r), flush=True)
     if not try_tap([], ["Move", "Move to list", "Move to"], tag + "-move"):
         try_tap([], ["More options"], tag + "-move-more"); time.sleep(2)
