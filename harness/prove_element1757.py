@@ -29,7 +29,6 @@ def get():
 
 def do_task(tag, second=False):
     adb("shell", "input", "tap", "400", "440"); time.sleep(3); dump(tag + "-room-open")
-    try_tap([], ["Later", "Dismiss", "Not now"], tag + "-verify-dismiss")
     adb("shell", "input", "swipe", "540", "1800", "540", "800", "400")
     time.sleep(2); dump(tag + "-room-scrolled")
     long_press_text(SEEDED, tag + "-seeded-lp")
