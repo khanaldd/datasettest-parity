@@ -28,15 +28,12 @@ with sync_playwright() as p:
         pg.mouse.click(1200, 205); pg.wait_for_timeout(1500)
         pg.wait_for_timeout(1500); dump_dom(pg, "editor")
         try:
-            fill_by_label(pg, "name", NAMES[1], "rename")
+            pg.locator(f"input[value='{NAMES[0]}']").first.fill(NAMES[1], timeout=4000)
+            print("renamed input", flush=True)
         except Exception as e:
             print("rename miss", e, flush=True)
-            try:
-                pg.locator("input").first.fill(NAMES[1], timeout=4000)
-            except Exception as e2:
-                print("rename input miss", e2, flush=True)
         # save rename first if dialog open
-        try_click(pg, ["button:has-text('Save')"], "rename-save"); pg.wait_for_timeout(2000)
+        pg.mouse.click(315, 455); pg.wait_for_timeout(2500)
         dump_dom(pg, "after-rename")
         try_click(pg, [f"text={NAMES[1]}", f"text={NAMES[0]}"], "reopen-playlist")
         pg.wait_for_timeout(2500); dump_dom(pg, "reopened")
