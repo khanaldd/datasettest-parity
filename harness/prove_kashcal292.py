@@ -70,11 +70,6 @@ def do_task(tag, second=False):
     time.sleep(2); dump(tag + "-form")
     set_field(["title", "summary"], ["Title", "Event title"], "Room 1",
               tag + "-title")
-    try:
-        set_field(["note", "description"], ["Note", "Description", "Notes"],
-                  "Old note 292", tag + "-note")
-    except Exception as e:
-        print("note miss", e, flush=True)
     set_field(["title", "summary"], ["Title", "Event title"], "Room 1",
               tag + "-title2"); hide_kb()
     choose_calendar(tag + "-create", CALS[0])
@@ -94,11 +89,6 @@ def do_task(tag, second=False):
         choose_calendar(tag + "-move", CALS[1])
         set_field(["title", "summary"], ["Title", "Event title"], "Room 2",
                   tag + "-retitle")
-    try:
-        set_field(["note", "description"], ["Note", "Description", "Notes"],
-                  "Edited note 292", tag + "-note2")
-    except Exception as e:
-        print("note2 miss", e, flush=True)
     dump(tag + "-before-save")
     tap_any(["save", "done"], ["Save", "Done"], tag + "-save")  # BUG STEP
     time.sleep(6); dump(tag + "-after-save")
