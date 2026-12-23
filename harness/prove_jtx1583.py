@@ -180,17 +180,34 @@ def sync(tag):
     swipe("down", tag + "-refresh"); time.sleep(8)
     dump(tag + "-synced")
 
+def _hits(r, title):
+    return [n for n in exact_nodes(r, title)
+            if "EditText" not in n.get("class", "")
+            and center(n)[1] > 300]
+
 def open_task(tag, title, nth=0):
     ensure_jtx(tag)
     r = dump(tag + "-open0")
-    hits = exact_nodes(r, title)
-    if len(hits) <= nth:
-        # child nested under parent in list: use Search tasks
-        adb("shell", "input", "tap", "540", "212"); time.sleep(2)
-        clear_field(); type_value(title); time.sleep(3)
-        r = dump(tag + "-search")
-        print("JTX SEARCH", title, texts(r), flush=True)
-        hits = exact_nodes(r, title)
+    hits = _hits(r, title)
+    if len(hits) <= nth and title == CHILD:
+        # child nested under parent: open parent, tap subtask
+        ph = _hits(r, PARENT)
+        if not ph:
+            adb("shell", "input", "tap", "540", "212"); time.sleep(2)
+            clear_field(); type_value(PARENT); hide_kb(); time.sleep(3)
+            r = dump(tag + "-search-parent")
+            print("JTX SEARCH PARENT", texts(r), flush=True)
+            ph = _hits(r, PARENT)
+        if ph:
+            x, y = center(ph[0])
+            adb("shell", "input", "tap", str(x), str(y)); time.sleep(3)
+            for i in range(4):
+                r = dump(f"{tag}-parent-detail{i}")
+                print("JTX PARENT DETAIL", i, texts(r), flush=True)
+                hits = _hits(r, title)
+                if len(hits) > nth:
+                    break
+                swipe("up", f"{tag}-pd-swipe{i}"); time.sleep(1.5)
     if len(hits) <= nth:
         raise RuntimeError(f"jtx open gate {title} hits={len(hits)} ui={texts(r)}")
     x, y = center(hits[nth])
