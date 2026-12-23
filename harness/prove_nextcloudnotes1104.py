@@ -6,7 +6,7 @@ Made-up accounts only; tokens in memory, never printed."""
 import os, sys, time, re, json
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
-from nc_common import nc_client, ensure_user, enable_app, dav, hrefs, companion_login
+from nc_common import nc_client, ensure_user, enable_app, dav, hrefs, companion_login, ensure_trusted_and_app
 PORT, PKG = 12903, "it.niedermann.owncloud.notes"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 
@@ -15,6 +15,7 @@ def seed():
     c = nc_client(PORT, "parityadmin"); ensure_user(c, USER)
     if not enable_app(nc_client(PORT, "parityadmin"), "notes"):
         print("SEED GATE: install Notes server Notes 3.6.4 via occ, occ app:list verify, abort if different", flush=True)
+    ensure_trusted_and_app(PORT, "notes")
     cu = nc_client(PORT)
     code, notes = cu.json("GET", "/index.php/apps/notes/api/v1/notes")
     for n in notes if isinstance(notes, list) else []:
@@ -22,6 +23,7 @@ def seed():
             print("delete prior note", n.get("id"), cu.req("DELETE", f"/index.php/apps/notes/api/v1/notes/{n.get('id')}")[0], flush=True)
     return get()
 def get():
+    ensure_trusted_and_app(PORT, "notes")
     cu = nc_client(PORT)
     code, notes = cu.json("GET", "/index.php/apps/notes/api/v1/notes")
     rows = [{"id": n.get("id"), "title": n.get("title"), "content": str(n.get("content"))[:120]} for n in notes if isinstance(n, dict)] if isinstance(notes, list) else []
@@ -52,6 +54,11 @@ def arm(apk, tag, second=False):
         print("NOTES CHOOSE", step, texts(r), flush=True)
         if exact_nodes(r, "CHOOSE ACCOUNT") or exact_nodes(r, "Choose account"):
             try_tap([], ["CHOOSE ACCOUNT", "Choose account"], tag+"-choose"); time.sleep(3); continue
+        if exact_nodes(r, "OK") and any("@" in (n.get("text") or "") for n in nodes(r)):
+            for n in nodes(r):
+                if "@" in (n.get("text") or ""):
+                    tap_node(n); time.sleep(1); break
+            try_tap([], ["OK"], tag+"-choose-ok"); time.sleep(4); continue
         picked = False
         for lab in (USER, "parity", "10.0.2.2"):
             hit = [n for n in nodes(r) if lab.lower() in ((n.get("text") or "")+" "+(n.get("content-desc") or "")).lower() and "choose" not in (n.get("text") or "").lower() and "welcome" not in (n.get("text") or "").lower()]
