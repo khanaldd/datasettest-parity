@@ -78,8 +78,20 @@ def get():
     return {"playlist": "random/other songs != [Parity Song E]"}
 
 def do_task(tag, second=False):
-    try_tap([], ["Music"], tag + "-music"); time.sleep(2); dump(tag + "-music-open")
-    tap_any(["search"], ["Search"], tag + "-search"); time.sleep(1)
+    try_tap([], ["Music"], tag + "-music"); time.sleep(3)
+    r = dump(tag + "-music-open"); print("KORE MUSIC UI", texts(r)[:20], flush=True)
+    if not try_tap(["search"], ["Search"], tag + "-search"):
+        # No search affordance: browse Songs list directly.
+        try_tap([], ["Songs", "All songs", "Library"], tag + "-songs")
+        time.sleep(3); r = dump(tag + "-songs-open")
+        print("KORE SONGS UI", texts(r)[:20], flush=True)
+        if exact_nodes(r, SONG):
+            long_press_text(SONG, tag + "-song-lp"); dump(tag + "-before-save")
+            tap_any([], ["Play"], tag + "-play"); time.sleep(4)
+            dump(tag + "-after-save"); return
+        if not try_tap(["search"], ["Search"], tag + "-search2"):
+            raise RuntimeError(f"kore gate: no search/songs route ui={texts(r)}")
+    time.sleep(1)
     set_field(["search", "query"], ["Search"], SONG, tag + "-query")
     time.sleep(3); dump(tag + "-results")
     long_press_text(SONG, tag + "-song-lp")
