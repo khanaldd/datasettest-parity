@@ -36,8 +36,13 @@ with sync_playwright() as p:
                 try_click(pg, [f"text={NAME}"], f"choose-{t[-1]}")
                 pg.wait_for_timeout(1500)
         dump_dom(pg, "selected")
-        if try_click(pg, ["button:has-text('Add to playlist')",
-                          "[aria-label*='add to playlist' i]"], "add-selected"):
+        added = False
+        try:
+            pg.locator("button[aria-label='Add to Playlist']").last.click(timeout=5000)
+            added = True; print("clicked Add to Playlist aria (selected)", flush=True)
+        except Exception as e:
+            print("aria add miss", str(e)[:200], flush=True)
+        if added or try_click(pg, ["button:has-text('Add to playlist')"], "add-selected"):
             pg.wait_for_timeout(1500); dump_dom(pg, "chooser")
             click_any(pg, [f"text={NAME}"], "choose-playlist")
             pg.wait_for_timeout(2000)
