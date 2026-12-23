@@ -190,7 +190,7 @@ def paperless_setup(tag):
                for n in nodes(r)) and not [n for n in nodes(r) if "EditText" in n.get("class", "")]:
             try_tap([], [lab], tag + "-entry"); time.sleep(2); break
     set_field(["server", "url", "host", "address"],
-              ["Server address", "Server URL", "Server", "URL", "Host"], APP_URL + "/", tag + "-server")
+              ["Server address", "Server URL", "Server", "URL", "Host"], APP_URL, tag + "-server")
     time.sleep(6)
     hide_kb()
     if try_tap([], ["Test connection", "Test Connection"], tag + "-test-conn"):
@@ -212,6 +212,12 @@ def paperless_setup(tag):
         if not try_tap([], ["Sign In","Sign in","Continue","Next"], tag+"-advance"): break
         time.sleep(4); r=dump(tag+"-creds-adv"); print("CREDS ADV",texts(r),flush=True)
     edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    if len(edits)<2 and not any((n.get("text") or "") in ("Username","Password") for n in nodes(r)):
+        # Sign In disabled: tap server field, IME done, retry advance
+        if edits: tap_node(edits[0]); time.sleep(1)
+        adb("shell","input","keyevent","66"); time.sleep(3)
+        r=dump(tag+"-creds-adv2"); print("CREDS ADV2",texts(r),flush=True)
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
     labelled = any((n.get("text") or "") in ("Username", "Password")
                    or (n.get("content-desc") or "") in ("Username", "Password")
                    for n in nodes(r))
