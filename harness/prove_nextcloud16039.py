@@ -83,6 +83,12 @@ def remaining_of(share):
             for i, v in enumerate(o):
                 walk(v, f"{prefix}{i}.")
     walk(share)
+    # attributes: [{scope:downloadlimit,key:limit|count,value:N}]
+    attrs = share.get("attributes")
+    if isinstance(attrs, list):
+        for a in attrs:
+            if isinstance(a, dict) and a.get("scope") == "downloadlimit":
+                found["attr." + str(a.get("key"))] = a.get("value")
     print("limit-ish fields", found, "share keys", sorted(share.keys()), flush=True)
     print("share attributes raw", json.dumps(share.get("attributes"))[:1600], flush=True)
     # Prefer explicit remaining, else limit-count pairs.
