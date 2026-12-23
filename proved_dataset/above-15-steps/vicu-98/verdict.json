@@ -1,0 +1,121 @@
+{
+  "case": "vicu-98",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "title": "Parity Vicu 98",
+        "due_offset_days": null,
+        "due_time": null
+      },
+      "after": {
+        "title": "Parity Vicu 98",
+        "due_offset_days": 1,
+        "due_time": null
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "title": "Parity Vicu 98",
+        "due_offset_days": null,
+        "due_time": null
+      },
+      "after": {
+        "title": "Parity Vicu 98",
+        "due_offset_days": 1,
+        "due_time": null
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "title": "Parity Vicu 98",
+        "due_offset_days": null,
+        "due_time": null
+      },
+      "after": {
+        "title": "Parity Vicu 98",
+        "due_offset_days": 1,
+        "due_time": null
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "title": "Parity Vicu 98",
+        "due_offset_days": null,
+        "due_time": null
+      },
+      "after": {
+        "title": "Parity Vicu 98",
+        "due_offset_days": 1,
+        "due_time": "13:05"
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "title": "Parity Vicu 98",
+        "due_offset_days": null,
+        "due_time": null
+      },
+      "after": {
+        "title": "Parity Vicu 98",
+        "due_offset_days": 1,
+        "due_time": "13:05"
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "title": "Parity Vicu 98",
+        "due_offset_days": null,
+        "due_time": null
+      },
+      "after": {
+        "title": "Parity Vicu 98",
+        "due_offset_days": 1,
+        "due_time": "13:05"
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "title": "Parity Vicu 98",
+        "due_offset_days": null,
+        "due_time": null
+      },
+      "after": {
+        "title": "Parity Vicu 98",
+        "due_offset_days": 1,
+        "due_time": null
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "title": "Parity Vicu 98",
+        "due_offset_days": null,
+        "due_time": null
+      },
+      "after": {
+        "title": "Parity Vicu 98",
+        "due_offset_days": 1,
+        "due_time": "13:05"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "title": "Parity Vicu 98",
+      "due_offset_days": 1,
+      "due_time": null
+    }
+  }
+}
