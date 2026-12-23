@@ -16,8 +16,9 @@ with sync_playwright() as p:
     pg.goto(BASE + "/apps/calendar/", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(6000); dump_dom(pg, "calendar")
     if MODE != "explore":
-        click_any(pg, ["button:has-text('New event')",
-                       "[aria-label*='new event' i]"], "new-event")
+        click_any(pg, ["[aria-label='Create new event']",
+                       "button:has-text('New event')",
+                       "button:has-text('Event')"], "new-event")
         pg.wait_for_timeout(3000); dump_dom(pg, "event-form")
         fill_by_label(pg, "title", "Room 1", "title")
         try: fill_by_label(pg, "description|note", "Old note 292", "note")
