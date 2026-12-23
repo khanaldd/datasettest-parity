@@ -44,7 +44,10 @@ with sync_playwright() as p:
             print("aria add miss", str(e)[:200], flush=True)
         if added or try_click(pg, ["button:has-text('Add to playlist')"], "add-selected"):
             pg.wait_for_timeout(1500); dump_dom(pg, "chooser")
-            click_any(pg, [f"text={NAME}"], "choose-playlist")
+            pg.locator(f"button:has-text('{NAME}')").last.click(timeout=5000)
+            print("chose playlist in dialog", flush=True); pg.wait_for_timeout(1000)
+            dump_dom(pg, "chooser-picked")
+            try_click(pg, ["button:text-is('Add')", "button:has-text('Add')"], "chooser-add")
             pg.wait_for_timeout(2000)
         try_click(pg, ["a:has-text('Playlists')", "text=Playlists"], "playlists")
         pg.wait_for_timeout(2000)
