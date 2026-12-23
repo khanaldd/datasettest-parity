@@ -43,8 +43,12 @@ def play_stop(tag, seek_label):
     r = dump(tag + "-item-open"); print("ITEM OPEN", texts(r), flush=True)
     # detail Play icon (365,1210) 51309760095 screenshot
     adb("shell", "input", "tap", "365", "1210")
-    time.sleep(6)
-    dump(tag + "-playing")  # external MPV foreground (explore-lock controls)
+    time.sleep(4)
+    r = dump(tag + "-chooser"); print("JF CHOOSER", texts(r), flush=True)
+    if exact_nodes(r, "Open with"):
+        adb("shell", "input", "tap", "165", "1925"); time.sleep(1)
+        adb("shell", "input", "tap", "742", "2245"); time.sleep(5)
+    dump(tag + "-playing")
     # seek via MPV UI to target, play briefly, back/stop
     try_tap([], [seek_label], tag + "-seek")
     time.sleep(5); dump(tag + "-before-save")
