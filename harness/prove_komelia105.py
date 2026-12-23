@@ -95,7 +95,18 @@ def do_task(tag, second=False):
         tap_any([], ["Library", "Libraries", "Parity"], tag + "-library")
         time.sleep(2); dump(tag + "-libraries")
     tap_any([], [SERIES, "Parity Series"], tag + "-series"); time.sleep(2)
-    dump(tag + "-series-detail")
+    r = dump(tag + "-series-detail")
+    if exact_nodes(r, "Parity Book 2") and not exact_nodes(r, "Parity Book 1"):
+        # On-deck card opened Book 2 detail directly (51310863418).
+        back(); time.sleep(2); dump(tag + "-back-home")
+        # Series title in header / library tab route
+        if not try_tap([], [SERIES], tag + "-series2"):
+            try_tap([], ["Libraries", "Library"], tag + "-libraries2")
+            time.sleep(2); dump(tag + "-libraries2-open")
+            try_tap([], ["Parity"], tag + "-library-parity"); time.sleep(2)
+            dump(tag + "-library-open")
+            try_tap([], [SERIES, "Parity Series"], tag + "-series3")
+            time.sleep(2); dump(tag + "-series3-open")
     tap_any([], ["Parity Book 1", "Book 1"], tag + "-book1"); time.sleep(2)
     dump(tag + "-book1-detail")
     tap_any([], ["Read", "Continue reading", "Start reading"], tag + "-read")
