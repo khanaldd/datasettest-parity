@@ -1,0 +1,115 @@
+{
+  "case": "openhab-1658",
+  "mode": "full",
+  "status": "NOT_PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "method": "drag-80-to-45",
+      "before": {
+        "hue": 120,
+        "saturation": 100
+      },
+      "before_raw": "120,100,80",
+      "after": {
+        "hue": 120,
+        "saturation": 100
+      },
+      "after_raw": "120,100,43.0"
+    },
+    {
+      "tag": "buggy-2",
+      "method": "drag-80-to-45",
+      "before": {
+        "hue": 120,
+        "saturation": 100
+      },
+      "before_raw": "120,100,80",
+      "after": {
+        "hue": 120,
+        "saturation": 100
+      },
+      "after_raw": "120,100,43.0"
+    },
+    {
+      "tag": "buggy-3",
+      "method": "drag-80-to-45",
+      "before": {
+        "hue": 120,
+        "saturation": 100
+      },
+      "before_raw": "120,100,80",
+      "after": {
+        "hue": 120,
+        "saturation": 100
+      },
+      "after_raw": "120,100,43.0"
+    },
+    {
+      "tag": "fixed-1",
+      "method": "drag-80-to-45",
+      "before": {
+        "hue": 120,
+        "saturation": 100
+      },
+      "before_raw": "120,100,80",
+      "after": {
+        "hue": 120,
+        "saturation": 100
+      },
+      "after_raw": "120,100,43"
+    },
+    {
+      "tag": "fixed-2",
+      "method": "drag-80-to-45",
+      "before": {
+        "hue": 120,
+        "saturation": 100
+      },
+      "before_raw": "120,100,80",
+      "after": {
+        "hue": 120,
+        "saturation": 100
+      },
+      "after_raw": "120,100,43"
+    },
+    {
+      "tag": "fixed-3",
+      "method": "drag-80-to-45",
+      "before": {
+        "hue": 120,
+        "saturation": 100
+      },
+      "before_raw": "120,100,80",
+      "after": {
+        "hue": 120,
+        "saturation": 100
+      },
+      "after_raw": "120,100,43"
+    },
+    {
+      "tag": "second-route",
+      "method": "tap-45pct(second-route)",
+      "before": {
+        "hue": 120,
+        "saturation": 100
+      },
+      "before_raw": "120,100,80",
+      "after": {
+        "hue": 120,
+        "saturation": 100
+      },
+      "after_raw": "120,100,43.0"
+    }
+  ],
+  "website-result.json_error": "[Errno 2] No such file or directory: 'evidence/website-result.json'",
+  "counts": {
+    "buggy_wrong": "0/3",
+    "fixed_right": "3/3",
+    "website_right": false,
+    "second_route_after": {
+      "hue": 120,
+      "saturation": 100
+    }
+  }
+}
