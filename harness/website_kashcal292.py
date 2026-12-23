@@ -18,9 +18,9 @@ with sync_playwright() as p:
     try_click(pg, ["[aria-label='Close']"], "first-run-close")
     pg.wait_for_timeout(2000); dump_dom(pg, "calendar2")
     if MODE != "explore":
-        click_any(pg, ["[aria-label='Create new event']",
-                       "button:has-text('New event')",
-                       "button:has-text('Event')"], "new-event")
+        pg.evaluate("""() => { const el=document.querySelector(
+          "[aria-label='Create new event']"); if (el) el.click(); }""")
+        pg.wait_for_timeout(2000); dump_dom(pg, "new-event-clicked")
         pg.wait_for_timeout(3000); dump_dom(pg, "event-form")
         fill_by_label(pg, "title", "Room 1", "title")
         try: fill_by_label(pg, "description|note", "Old note 292", "note")
