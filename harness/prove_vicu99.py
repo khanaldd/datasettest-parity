@@ -113,14 +113,14 @@ def do_task(tag, second=False):
     d1 = datetime.date.today() + datetime.timedelta(days=1)
     pick_due(tag + "-first", 1, "9:00", d1.strftime("Tomorrow, %b %-d, 9:00 a.m."))
     # reminders -> at due time
-    tap_any(["reminder"], ["Reminders", "Reminder", "Add reminder"], tag + "-reminders")
+    tap_any(["reminder"], ["Remind", "Reminders", "Reminder", "Add reminder"], tag + "-reminders")
     time.sleep(2); r = dump(tag + "-reminder-sheet"); print("REMINDERS", texts(r), flush=True)
     tap_any([], ["At due time", "At due date", "When due", "At time of due date"],
             tag + "-reminder-at-due")
     time.sleep(1.5); dump(tag + "-reminder-set")
     try_tap([], ["Done", "OK", "Save"], tag + "-reminder-done")
     dump(tag + "-before-save")
-    tap_any(["save", "done"], ["Save", "Create", "Done", "Add"], tag + "-save")
+    try_tap(["save", "done"], ["Save task", "Save", "Create", "Done", "Add"], tag + "-save")
     time.sleep(4); dump(tag + "-after-save")
     # reopen and move due (BUG STEP)
     tap_any([], [TITLE], tag + "-reopen"); time.sleep(2); dump(tag + "-reopened")
@@ -129,7 +129,7 @@ def do_task(tag, second=False):
     d2 = datetime.date.today() + datetime.timedelta(days=2)
     pick_due(tag + "-second", 2, "10:30", d2.strftime("%b %-d, 10:30 a.m."))
     dump(tag + "-before-save2")
-    tap_any(["save", "done"], ["Save", "Done", "Update"], tag + "-save2")
+    try_tap(["save", "done"], ["Save task", "Save", "Done", "Update"], tag + "-save2")
     time.sleep(4); dump(tag + "-after-save2")
 
 def arm(apk, tag, second=False):
