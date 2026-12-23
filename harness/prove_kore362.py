@@ -78,7 +78,14 @@ def get():
     return {"playlist": "random/other songs != [Parity Song E]"}
 
 def do_task(tag, second=False):
-    try_tap([], ["Music"], tag + "-music"); time.sleep(3)
+    r0 = dump(tag + "-drawer-probe")
+    drawer_music = [n for n in nodes(r0) if (n.get("text") or "") == "Music"
+                    and "drawer" in (n.get("resource-id") or "")]
+    if drawer_music:
+        tap_node(drawer_music[0]); print("kore drawer Music tapped", flush=True)
+    else:
+        try_tap([], ["Music"], tag + "-music")
+    time.sleep(3)
     r = dump(tag + "-music-open"); print("KORE MUSIC UI", texts(r)[:20], flush=True)
     if not try_tap(["search"], ["Search"], tag + "-search"):
         # No search affordance: browse Songs list directly.
