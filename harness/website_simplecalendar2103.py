@@ -1,0 +1,457 @@
+#!/usr/bin/env python3
+"""simplecalendar-2103 website arm = HARD KILL-CHECK (ready-to-prove,
+NOT run, NOT PROVEN). Dispatch mode=website FIRST, before any APK arm.
+
+Same sequence as the app journey in Nextcloud Calendar web at pinned
+Calendar 5.5.24 (seed enforces pin): create Mon-Fri 14:00 series
+'pick up kids from school', Tue occurrence -> 17:00
+'Update this occurrence', Wed occurrence -> 'Delete this occurrence',
+Mon (first/master) occurrence -> 16:00 'Update this and all future'
+(no 'all events' button in NC web; master-anchored this-and-all-future
+is the equivalent -- Thu anchor splits the series, leaves Mon 14:00,
+and is NOT the right-data). CalDAV GET readback via prove script get().
+
+KILL conditions (screening ledger S1): scope button absent, Tue/Wed
+16:00 recreated, EXDATE/RECURRENCE-ID unshifted, series split, or any
+final state != RIGHT. On kill: print KILL-CHECK FAILED, write
+evidence/kill-check.json + website-result.json, exit nonzero. Do not
+run buggy/fixed arms after a kill; no API-oracle substitution.
+TZ UTC (browser + NC user + emulator). Locale en-US for exact labels."""
+import json, os, re, sys
+sys.path.insert(0, os.path.dirname(__file__))
+from prove_simplecalendar2103 import (seed, get, BASE, TITLE, RIGHT,
+                                      MON, TUE, WED)
+from common import USER, PASS
+from web_common import *  # noqa: F401,F403  (MODE, EVID, dump_dom, ...)
+from nc_cal_b2 import (close_wizard, editor_dump, click_text,
+                       try_click_text, click_button, pick_calendar,
+                       close_toasts)
+from playwright.sync_api import sync_playwright
+
+SCOPE_SEEN = []
+
+
+class KillCheck(Exception):
+    pass
+
+
+def inputs_info(pg, tag):
+    info = pg.evaluate("""() => [...document.querySelectorAll('input')]
+      .map((e,i)=>{const r=e.getBoundingClientRect();
+        return {i, type:e.type, value:e.value, ph:e.placeholder||'',
+          aria:e.getAttribute('aria-label')||'', name:e.name||'',
+          x:Math.round(r.x), y:Math.round(r.y),
+          w:Math.round(r.width), h:Math.round(r.height)};})
+      .filter(e=>e.w>0 && e.h>0)""")
+    print("INPUTS", tag, json.dumps(info)[:4000], flush=True)
+    return info
+
+
+def _type_into(pg, idx, val, tag):
+    loc = pg.locator("input").nth(idx)
+    loc.click(timeout=5000)
+    pg.keyboard.press("Control+A")
+    pg.keyboard.type(val, delay=40)
+    pg.keyboard.press("Tab")
+    pg.wait_for_timeout(800)
+    print("typed", tag, idx, repr(val), flush=True)
+
+
+def _fmt_date(day, sample):
+    if re.match(r"\d{4}-\d{2}-\d{2}", sample or ""):
+        return day.isoformat()
+    if re.match(r"\d{1,2}\.\d{1,2}\.\d{4}", sample or ""):
+        return day.strftime("%d.%m.%Y")
+    return day.strftime("%m/%d/%Y")  # en-US default
+
+
+def _fmt_time(hhmm, sample):
+    h, m = (int(x) for x in hhmm.split(":"))
+    if sample and re.search(r"[AP]M", sample, re.I):
+        ap = "PM" if h >= 12 else "AM"
+        return f"{h % 12 or 12}:{m:02d} {ap}"
+    return hhmm
+
+
+def set_start_datetime(pg, day, hhmm, tag, date=True):
+    """First date input + first time input in the editor = start.
+    Format detected from existing values; verified by re-read."""
+    info = inputs_info(pg, tag + "-before")
+    dates = [e for e in info if e["type"] == "date"
+             or re.search(r"\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}-\d{2}-\d{2}",
+                          e["value"] or "")]
+    times = [e for e in info if e["type"] == "time"
+             or re.fullmatch(r"\d{1,2}:\d{2}(\s*[AP]M)?",
+                             (e["value"] or "").strip())]
+    print("datetime fields", tag, "dates", dates, "times", times,
+          flush=True)
+    if date:
+        if not dates:
+            raise KillCheck(f"{tag}: no date input in editor "
+                            f"(inputs={info})")
+        _type_into(pg, dates[0]["i"], _fmt_date(day, dates[0]["value"]),
+                   tag + "-date")
+    if not times:
+        raise KillCheck(f"{tag}: no time input in editor (inputs={info})")
+    _type_into(pg, times[0]["i"], _fmt_time(hhmm, times[0]["value"]),
+               tag + "-time")
+    inputs_info(pg, tag + "-after")
+    editor_dump(pg, tag + "-datetime-set")
+
+
+def buttons_exact(pg, label):
+    return pg.evaluate("""(label) => [...document.querySelectorAll(
+      'button,[role=button],[role=menuitem],a')]
+      .filter(e=>e.textContent.trim()===label ||
+        (e.getAttribute('aria-label')||'')===label)
+      .map(e=>{const r=e.getBoundingClientRect();
+        return {x:r.x+r.width/2, y:r.y+r.height/2, rx:r.x, ry:r.y,
+          w:r.width, h:r.height,
+          cls:(e.className||'').toString().slice(0,80)};})
+      .filter(c=>c.w>0 && c.h>0)""", label)
+
+
+def click_scope(pg, label, tag):
+    """Exact scope button or KILL. This is the kill-check core."""
+    editor_dump(pg, tag + "-scope-probe")
+    cands = buttons_exact(pg, label)
+    print("SCOPE", tag, repr(label), cands, flush=True)
+    if not cands:
+        raise KillCheck(f"scope button absent: {label!r} at {tag} "
+                        f"(Calendar 5.5.24 pin; see DOM/editor dumps)")
+    SCOPE_SEEN.append(label)
+    c = [x for x in cands if x["rx"] >= 320] or cands
+    pg.mouse.click(c[-1]["x"], c[-1]["y"])
+    pg.wait_for_timeout(3500)
+    dump_dom(pg, tag + "-scope-clicked")
+    close_wizard(pg, tag + "-wizard")
+
+
+def goto_week(pg, tag):
+    for url in (f"{BASE}/apps/calendar/timeGridWeek/{MON.isoformat()}",
+                f"{BASE}/apps/calendar/dayGridMonth/{MON.isoformat()}",
+                f"{BASE}/apps/calendar/"):
+        pg.goto(url, wait_until="networkidle", timeout=90000)
+        pg.wait_for_timeout(4000)
+        close_wizard(pg, tag + "-wizard")
+        dump_dom(pg, tag + "-week")
+        print("goto_week", tag, url, "landed", pg.url, flush=True)
+        if "timeGridWeek" in pg.url or url.endswith("/apps/calendar/"):
+            return url
+    return None
+
+
+def occurrence_rects(pg, tag):
+    rects = pg.evaluate("""(title) => {
+      const out=[];
+      for (const e of document.querySelectorAll('*')) {
+        const t=(e.textContent||'').trim();
+        const aria=e.getAttribute && (e.getAttribute('aria-label')||'');
+        if (t!==title && !aria.startsWith(title)) continue;
+        const r=e.getBoundingClientRect();
+        if (r.width>0 && r.height>0 && r.x>=300)
+          out.push({x:r.x+r.width/2, y:r.y+r.height/2, rx:r.x, ry:r.y,
+            w:r.width, h:r.height, tag:e.tagName,
+            cls:(e.className||'').toString().slice(0,80), aria});
+      }
+      return out; }""", TITLE)
+    # dedupe nested matches at (nearly) same position, keep smallest
+    rects.sort(key=lambda c: (round(c["rx"]), round(c["ry"]),
+                              c["w"] * c["h"]))
+    dedup = []
+    for c in rects:
+        if any(abs(c["x"] - d["x"]) < 30 and abs(c["y"] - d["y"]) < 30
+               for d in dedup):
+            continue
+        dedup.append(c)
+    dedup.sort(key=lambda c: (c["rx"], c["ry"]))  # Mon..Fri left->right
+    print("OCCURRENCES", tag, json.dumps(dedup)[:3000], flush=True)
+    return dedup
+
+
+def open_occurrence(pg, nth, tag, expect_min=1):
+    goto_week(pg, tag)
+    rects = occurrence_rects(pg, tag)
+    if len(rects) < expect_min or nth >= len(rects):
+        raise KillCheck(f"{tag}: occurrence nth={nth} not visible, "
+                        f"{len(rects)} rects (week view/date route; "
+                        f"see dumps) rects={rects}")
+    c = rects[nth]
+    pg.mouse.click(c["x"], c["y"])
+    pg.wait_for_timeout(3000)
+    editor_dump(pg, tag + "-popover")
+    close_toasts(pg)
+
+
+def poll_state(want, tag, tries=6):
+    state = None
+    for i in range(tries):
+        state = get()
+        print("poll", tag, i, state, "want", want, flush=True)
+        if state == want:
+            return state
+        pg_wait(3000)
+    raise KillCheck(f"{tag}: CalDAV state {state} != expected {want} "
+                    f"(raw ICS in simplecalendar2103-state.json)")
+
+
+_PG = [None]
+
+
+def pg_wait(ms):
+    if _PG[0] is not None:
+        _PG[0].wait_for_timeout(ms)
+
+
+def set_repeat_mon_fri(pg, tag):
+    """Repeat select -> Custom... -> Mon-Fri checkboxes -> confirm.
+    Absent custom/weekday route = kill (website cannot do same task
+    as specified; parent decides re-pin, no silent substitute)."""
+    selects = pg.evaluate("""() => [...document.querySelectorAll('select')]
+      .map((s,i)=>({i, value:s.value,
+        opts:[...s.options].map(o=>o.text.trim())}))""")
+    print("SELECTS", tag, json.dumps(selects)[:3000], flush=True)
+    chosen = None
+    for s in selects:
+        for opt in s["opts"]:
+            if re.search(r"custom", opt, re.I):
+                chosen = (s["i"], opt)
+                break
+        if chosen:
+            break
+    if not chosen:
+        for s in selects:
+            for opt in s["opts"]:
+                if re.search(r"weekly", opt, re.I):
+                    chosen = (s["i"], opt)
+                    break
+            if chosen:
+                break
+    if not chosen:
+        raise KillCheck(f"{tag}: no Custom/Weekly repeat select "
+                        f"(selects={selects})")
+    print("repeat select", tag, chosen, flush=True)
+    pg.locator("select").nth(chosen[0]).select_option(label=chosen[1])
+    pg.wait_for_timeout(2500)
+    editor_dump(pg, tag + "-repeat-open")
+    # weekday checkboxes (modal or inline): click labels Mon-Fri if
+    # their checkbox is unchecked; Sat/Sun must stay unchecked.
+    for day in ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"):
+        info = pg.evaluate("""(day) => {
+          const els=[...document.querySelectorAll(
+            'label,button,[role=checkbox],[role=option],li,span,div')];
+          const cands=els.filter(e=>e.children.length<=2 &&
+            e.textContent.trim()===day).map(e=>{
+              const r=e.getBoundingClientRect();
+              const box=e.querySelector('input[type=checkbox]') ||
+                (e.htmlFor && document.getElementById(e.htmlFor));
+              return {x:r.x+r.width/2, y:r.y+r.height/2, rx:r.x,
+                ry:r.y, w:r.width, h:r.height,
+                checked: box ? box.checked :
+                  e.getAttribute('aria-checked')};})
+            .filter(c=>c.w>0 && c.h>0 && c.rx>=320 && c.ry>120);
+          return cands; }""", day)
+        print("weekday", tag, day, info, flush=True)
+        want = day not in ("Sat", "Sun")
+        if not info:
+            if want:
+                raise KillCheck(f"{tag}: weekday selector {day!r} absent "
+                                f"in repeat UI (see editor dump)")
+            continue
+        c = info[-1]
+        is_checked = c["checked"] is True or c["checked"] == "true"
+        if is_checked != want:
+            pg.mouse.click(c["x"], c["y"])
+            pg.wait_for_timeout(900)
+            editor_dump(pg, f"{tag}-weekday-{day}")
+    # confirm repeat modal if present (Done/Confirm/OK, not editor Save)
+    for lab in ("Done", "Confirm", "OK"):
+        if buttons_exact(pg, lab):
+            try:
+                click_button(pg, [lab], tag + "-repeat-confirm")
+                pg.wait_for_timeout(2000)
+                break
+            except Exception as e:
+                print("repeat confirm miss", lab, e, flush=True)
+    editor_dump(pg, tag + "-repeat-done")
+
+
+def create_series(pg):
+    goto_week(pg, "create")
+    clicked = None
+    for sel in ("[aria-label='Create new event']",
+                "button:has-text('New event')",
+                "[aria-label*='New event' i]"):
+        try:
+            pg.click(sel, timeout=5000)
+            clicked = sel
+            break
+        except Exception as e:
+            print("new-event click miss", sel, str(e)[:160], flush=True)
+    if not clicked:
+        raise KillCheck("create: New event button not found (see dumps)")
+    pg.wait_for_timeout(3000)
+    editor_dump(pg, "create-form")
+    close_toasts(pg)
+    try:
+        fill_by_label(pg, "title", TITLE, "title")
+    except Exception as e:
+        print("title fill_by_label miss", e, flush=True)
+        fill_any(pg, ["input[placeholder*='title' i]",
+                      "input[aria-label*='title' i]"], TITLE, "title2")
+    pg.wait_for_timeout(1000)
+    editor_dump(pg, "create-titled")
+    # calendar must be Personal (get() reads personal collection)
+    body = pg.evaluate("() => document.body.innerText")
+    if "Personal" not in body:
+        print("WARN Personal not visible in editor; trying pick",
+              flush=True)
+        try:
+            pick_calendar(pg, "Calendar", "Personal", "cal")
+        except Exception as e:
+            print("calendar pick miss (default may still be Personal; "
+                  "intermediate poll decides)", e, flush=True)
+    # full editor holds repeat + scope buttons
+    try:
+        click_button(pg, ["More details"], "more-details")
+        pg.wait_for_timeout(3000)
+        editor_dump(pg, "create-full-editor")
+    except Exception as e:
+        print("more details miss (simple editor may suffice)", e,
+              flush=True)
+    set_start_datetime(pg, MON, "14:00", "create")
+    set_repeat_mon_fri(pg, "create")
+    editor_dump(pg, "before-save-create")
+    click_button(pg, ["Save", "Create", "Update"], "save-create")
+    pg.wait_for_timeout(5000)
+    dump_dom(pg, "after-save-create")
+    poll_state({"occurrences":
+                "Mon 14:00 Tue 14:00 Wed 14:00 Thu 14:00 Fri 14:00"},
+               "after-create")
+
+
+def edit_occurrence(pg, nth, hhmm, scope_label, tag, want):
+    open_occurrence(pg, nth, tag, expect_min=nth + 1)
+    # popover -> Edit (full/simple editor); may already be editor
+    if not inputs_info(pg, tag + "-popover-inputs"):
+        click_button(pg, ["Edit"], tag + "-edit")
+        pg.wait_for_timeout(3000)
+        editor_dump(pg, tag + "-editor")
+    set_start_datetime(pg, MON, hhmm, tag, date=False)
+    if buttons_exact(pg, scope_label):
+        click_scope(pg, scope_label, tag)
+    else:
+        # Save first, scope dialog may follow; else kill in click_scope
+        print("scope not in editor, trying Save then scope", tag,
+              flush=True)
+        try:
+            click_button(pg, ["Save", "Update"], tag + "-save")
+            pg.wait_for_timeout(3000)
+            editor_dump(pg, tag + "-after-save")
+        except Exception as e:
+            print("save miss before scope", tag, e, flush=True)
+        click_scope(pg, scope_label, tag)
+    poll_state(want, tag)
+
+
+def delete_wednesday(pg):
+    tag = "wed-delete"
+    open_occurrence(pg, 2, tag, expect_min=5)
+    label = "Delete this occurrence"
+    if not buttons_exact(pg, label):
+        # actions/overflow menu in popover or full editor
+        for aria in ("Actions", "More actions", "More options",
+                     "Open actions menu"):
+            try:
+                click_button(pg, [aria], tag + "-menu")
+                pg.wait_for_timeout(2000)
+                editor_dump(pg, tag + "-menu-open")
+                break
+            except Exception:
+                continue
+    if not buttons_exact(pg, label):
+        # Delete button first, scope dialog after
+        try:
+            click_button(pg, ["Delete"], tag + "-delete")
+            pg.wait_for_timeout(2500)
+            editor_dump(pg, tag + "-after-delete")
+        except Exception as e:
+            print("delete button miss", e, flush=True)
+    click_scope(pg, label, tag)
+    # confirm dialog if any (exact Delete/OK, not the scope label)
+    for lab in ("Delete", "OK", "Confirm"):
+        cands = [c for c in buttons_exact(pg, lab) if c["rx"] >= 320]
+        if cands:
+            print("delete confirm", lab, cands, flush=True)
+            pg.mouse.click(cands[-1]["x"], cands[-1]["y"])
+            pg.wait_for_timeout(3000)
+            break
+    dump_dom(pg, "after-wed-delete")
+    poll_state({"occurrences":
+                "Mon 14:00 Tue 17:00 Thu 14:00 Fri 14:00"}, tag)
+
+
+def main():
+    before = seed()
+    print("website before", before, "target Mon", MON, flush=True)
+    after = None
+    try:
+        with sync_playwright() as p:
+            b = p.chromium.launch(headless=True)
+            ctx = b.new_context(viewport={"width": 1280, "height": 900},
+                                timezone_id="UTC", locale="en-US")
+            pg = ctx.new_page()
+            _PG[0] = pg
+            pg.goto(BASE + "/login", wait_until="networkidle",
+                    timeout=90000)
+            pg.wait_for_timeout(3000)
+            login_generic(pg, USER, PASS, "web-login")
+            pg.goto(BASE + "/apps/calendar/", wait_until="networkidle",
+                    timeout=90000)
+            pg.wait_for_timeout(6000)
+            dump_dom(pg, "calendar")
+            close_wizard(pg)
+            dump_dom(pg, "calendar2")
+            if MODE == "explore":
+                goto_week(pg, "explore")
+                print("explore only: dumps done, no kill-check",
+                      flush=True)
+            else:
+                create_series(pg)
+                # Tue nth=1 (Mon Tue Wed Thu Fri at 14:00)
+                edit_occurrence(
+                    pg, 1, "17:00", "Update this occurrence", "tue-edit",
+                    {"occurrences":
+                     "Mon 14:00 Tue 17:00 Wed 14:00 Thu 14:00 Fri 14:00"})
+                delete_wednesday(pg)
+                # Mon nth=0, master-anchored all/future (critical)
+                edit_occurrence(
+                    pg, 0, "16:00", "Update this and all future",
+                    "mon-series-edit", RIGHT)
+            b.close()
+        after = get()
+        print("website after", after, "right", RIGHT, flush=True)
+        if MODE != "explore" and after != RIGHT:
+            raise KillCheck(f"final CalDAV state {after} != right "
+                            f"{RIGHT}")
+    except KillCheck as e:
+        after = get()
+        print("KILL-CHECK FAILED:", e, flush=True)
+        print("KILL-CHECK FAILED after-state", after,
+              "scope buttons seen", SCOPE_SEEN, flush=True)
+        os.makedirs(EVID, exist_ok=True)
+        json.dump({"status": "KILL-CHECK FAILED", "reason": str(e),
+                   "before": before, "after": after, "right": RIGHT,
+                   "scope_buttons_seen": SCOPE_SEEN,
+                   "target_monday": str(MON)},
+                  open(f"{EVID}/kill-check.json", "w"), indent=2)
+        write_result(before, after)
+        sys.exit(1)
+    write_result(before, after)
+    if MODE != "explore":
+        print("KILL-CHECK PASSED: website state == right", after,
+              flush=True)
+
+
+if __name__ == "__main__":
+    main()

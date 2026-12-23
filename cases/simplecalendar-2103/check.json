@@ -1,0 +1,11 @@
+{
+  "case": "simplecalendar-2103",
+  "endpoint": "CalDAV GET /remote.php/dav/calendars/{user}/personal/*.ics (all VEVENT components with SUMMARY 'pick up kids from school')",
+  "extra_ports": [],
+  "field": "expanded Mon-Fri occurrences of target week from master RRULE BYDAY=MO,TU,WE,TH,FR + EXDATE + RECURRENCE-ID exception(s); raw ICS + parsed detail logged to evidence/simplecalendar2103-state.json",
+  "port": 10300,
+  "right": "Mon 16:00 Tue 17:00 Thu 16:00 Fri 16:00 (master Mon 16:00 BYDAY MO-FR, EXDATE Wed 16:00, exception RECURRENCE-ID Tue 16:00 DTSTART Tue 17:00, no Tue/Wed 16:00 occurrence)",
+  "status": "READY-A ready-to-prove NOT PROVEN - website kill-check first, not yet run",
+  "tier": "A",
+  "wrong": "Mon 16:00 Tue 16:00 Tue 17:00 Wed 16:00 Thu 16:00 Fri 16:00 (Tue/Wed 16:00 recreated; EXDATE/exception lost or left unshifted at 14:00)"
+}

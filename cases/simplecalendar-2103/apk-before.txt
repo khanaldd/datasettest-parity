@@ -1,0 +1,10 @@
+APK BEFORE — simplecalendar-2103 (ready-to-prove, NOT PROVEN)
+Package: com.simplemobiletools.calendar.pro
+Version: 6.21.9 (reported buggy, last before fix PR #2093)
+URL: https://github.com/SimpleMobileTools/Simple-Calendar/releases/download/6.21.9/calendar-fdroid-release.apk
+Size: 9698181 bytes (GitHub release asset metadata, NOT downloaded)
+Signer/SHA-256/x86_64-universal: UNVERIFIED — verify in-runner at download.
+Companion: DAVx5 4.4.3.2-ose via COMPANION_APK
+  URL: https://github.com/bitfireAT/davx5-ose/releases/download/v4.4.3.2-ose/davx5-ose-4.4.3.2-ose-release.apk
+  Size: 16308448 bytes (release metadata; cleartext=true at exact tag,
+  screening-verified). Signer/SHA-256/native libs UNVERIFIED at download.
