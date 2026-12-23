@@ -105,6 +105,7 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     if before["task_in"] != ["List 1"]:
         raise RuntimeError(f"seed gate: task not only in List 1: {before}")
+    pkg = install_discover(apk, tag, PKG)
     if not companion_login(tag, PORT, pkg="at.bitfire.davdroid"):
         raise RuntimeError("companion gate: COMPANION_APK=DAVx5 "
                            "4.4.3.2-ose required (workflow downloads it)")
@@ -127,7 +128,6 @@ def arm(apk, tag, second=False):
             _x,_y=center(_hit[0]); adb("shell","input","tap","970",str(_y)); print("enable switch",disp,_y,flush=True)
         else: print("collection not found",disp,flush=True)
         time.sleep(1)
-    pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag); time.sleep(3); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(3)
     after = get(); print(tag, "after", after, flush=True)
@@ -179,8 +179,8 @@ def _davx5_setup(tag, app_url, user=None, password=None, extra_fields=()):
         if try_tap([], ["Create account","Create","Next","Finish","Done"], tag+f"-davx5-create{i}"):
             time.sleep(5); continue
         break
-    for perm in ("READ_CALENDAR","WRITE_CALENDAR","READ_CONTACTS","WRITE_CONTACTS","GET_ACCOUNTS","POST_NOTIFICATIONS"):
-        adb("shell","pm","grant","at.bitfire.davdroid",f"android.permission.{perm}")
+    for perm in ("READ_CALENDAR","WRITE_CALENDAR","READ_CONTACTS","WRITE_CONTACTS","GET_ACCOUNTS","POST_NOTIFICATIONS","org.dmfs.permission.READ_TASKS","org.dmfs.permission.WRITE_TASKS"):
+        adb("shell","pm","grant","at.bitfire.davdroid",perm if "." in perm[4:] else f"android.permission.{perm}")
     return True
 _nc.setup_server_login = _davx5_setup
 
