@@ -21,6 +21,6 @@ services:
       POSTGRES_USER: bookorbit
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-parity-madeup-pass-123}
       POSTGRES_DB: bookorbit
-    volumes: ["pgdata:/var/lib/postgresql/data"]
+    volumes: ["pgdata:/var/lib/postgresql"]
     restart: "no"
 volumes: {bookorbit-data: {}, pgdata: {}}
