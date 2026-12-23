@@ -12,6 +12,7 @@ import os, sys, time, re, json, subprocess
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from api import Client, wait_health
+from teamB_common import dismiss_anr
 
 PORT, PKG = 12306, "com.vangeaux.lagrange"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -22,7 +23,7 @@ _c = None
 def fixture():
     here = os.path.dirname(os.path.abspath(__file__))
     book = os.path.join(here, "..", "cases", "lagrange-288", "docker",
-                        "books", "Parity Test Book")
+                        "books", "Parity Author", "Parity Test Book")
     os.makedirs(book, exist_ok=True)
     for i in range(1, 5):
         path = os.path.join(book, f"track0{i}.mp3")
@@ -45,9 +46,13 @@ def client():
     if _c:
         return _c
     fixture()
-    c = Client(BASE); wait_health(c, "/")
+    c = Client(BASE); wait_health(c, "/", timeout=600, want=(200,302,401,403,404))
     # setup/login discovery: print every shape (explore-lock)
     for path, body in [
+            ("/api/v1/auth/setup", {"email": EMAIL, "username": USER, "password": PASS,
+                                 "bootstrapToken": BOOT, "token": BOOT}),
+            ("/api/v1/setup", {"email": EMAIL, "username": USER, "password": PASS,
+                                 "bootstrapToken": BOOT}),
             ("/api/auth/setup", {"email": EMAIL, "username": USER, "password": PASS,
                                  "bootstrapToken": BOOT, "token": BOOT}),
             ("/api/setup", {"email": EMAIL, "password": PASS, "token": BOOT}),
@@ -55,7 +60,9 @@ def client():
         code, d = c.json("POST", path, body)
         print("setup attempt", path, code, flush=True)
     tok = None
-    for path, body in [("/api/auth/login", {"email": EMAIL, "password": PASS}),
+    for path, body in [("/api/v1/auth/login", {"email": EMAIL, "password": PASS}),
+                       ("/api/v1/auth/login", {"username": USER, "password": PASS}),
+                       ("/api/auth/login", {"email": EMAIL, "password": PASS}),
                        ("/api/auth/login", {"username": USER, "password": PASS}),
                        ("/api/login", {"email": EMAIL, "password": PASS})]:
         code, d = c.json("POST", path, body)
@@ -76,14 +83,29 @@ def client():
 def discover(c):
     """Candidate library/book/progress endpoints; return merged JSON text."""
     texts = []
-    for path in ["/api/libraries", "/api/books", "/api/audiobooks",
+    for path in ["/api/v1/libraries", "/api/v1/books", "/api/v1/audiobooks",
+                 "/api/libraries", "/api/books", "/api/audiobooks",
                  "/api/library/books", "/api/users/me/progress",
-                 "/api/progress", "/api/me/progress", "/api/docs"]:
+                 "/api/progress", "/api/me/progress", "/api/docs",
+                 "/api/v1/users/me", "/api/v1/health"]:
         code, txt = c.req("GET", path)
         if code == 200:
             texts.append((path, txt))
-    for path in ["/api/libraries/scan", "/api/library/scan", "/api/scan"]:
-        c.json("POST", path, {})
+    # create library over /books if none, then scan variants
+    code, libs = c.json("GET", "/api/v1/libraries")
+    print("libraries v1", code, str(libs)[:600], flush=True)
+    rows = libs if isinstance(libs, list) else (libs.get("data") or libs.get("items") or []) if isinstance(libs, dict) else []
+    if not rows:
+        for body in [{"name": "Parity Library", "root": "/books", "path": "/books",
+                      "type": "AUDIOBOOK", "contentType": "AUDIOBOOK",
+                      "scanMode": "FOLDER_AS_BOOK"},
+                     {"name": "Parity Library", "folders": ["/books"]}]:
+            code, out = c.json("POST", "/api/v1/libraries", body)
+            print("create library", code, str(out)[:600], flush=True)
+            if code in (200, 201): break
+    for path in ["/api/v1/libraries/scan", "/api/libraries/scan",
+                 "/api/library/scan", "/api/scan"]:
+        print("scan try", path, c.json("POST", path, {})[0], flush=True)
     return texts
 
 def seed():
@@ -147,7 +169,7 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL, user=EMAIL)
+    dismiss_anr(tag); setup_server_login(tag, APP_URL, user=EMAIL)
     do_task(tag, second=second); time.sleep(5)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
