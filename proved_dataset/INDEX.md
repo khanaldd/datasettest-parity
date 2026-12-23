@@ -8,26 +8,27 @@ Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/.
 
 ## 15-or-below-steps (15)
 
-| case | status | buggy wrong | fixed right | website right | run |
-|---|---|---|---|---|---|
-| element-1757 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51356312125 |
-| kitshn-352 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51336637711 |
-| moememos-399 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51279531639 |
-| openhab-3530 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51330858503 |
-| owncloud-4222 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51378911394 |
-| paperless-mobile-120 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51369677153 |
-| pinkt-335 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51341277842 |
-| qbitcontroller-108 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51340119715 |
-| shiori-49 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51343132155 |
-| squeezer-694 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51330356415 |
-| tempus-969 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51368606682 |
-| transdroid-618 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51375615422 |
-| tremotesf-292 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51267232257 |
-| tremotesf-294 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51316967447 |
-| tremotesf-53 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51275826351 |
+| case | status | buggy wrong | fixed right | website right | verified steps | run |
+|---|---|---|---|---|---|---|
+| element-1757 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51356312125 |
+| kitshn-352 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51336637711 |
+| moememos-399 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51279531639 |
+| openhab-3530 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51330858503 |
+| owncloud-4222 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51378911394 |
+| paperless-mobile-120 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51369677153 |
+| pinkt-335 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51341277842 |
+| qbitcontroller-108 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51340119715 |
+| shiori-49 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51343132155 |
+| squeezer-694 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51330356415 |
+| tempus-969 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51368606682 |
+| transdroid-618 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51375615422 |
+| tremotesf-292 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51267232257 |
+| tremotesf-294 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51316967447 |
+| tremotesf-53 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51275826351 |
+| kashcal-363 | PROVEN | 3/3 | 3/3 | True | 12 | https://github.com/khanaldd/datasettest-parity/actions/runs/51435929805 |
 
 ## above-15-steps (1)
 
-| case | status | buggy wrong | fixed right | website right | run |
-|---|---|---|---|---|---|
-| qbitcontroller-254 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51415056531 |
+| case | status | buggy wrong | fixed right | website right | verified steps | run |
+|---|---|---|---|---|---|---|
+| qbitcontroller-254 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51415056531 |
