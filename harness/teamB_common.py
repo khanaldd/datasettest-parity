@@ -69,6 +69,8 @@ def k9_setup(tag, imap_port, smtp_port):
                 "android.intent.category.LAUNCHER", "1"); time.sleep(4); continue
         if exact_nodes(r, "Get started"):
             tap_exact(["Get started"], tag + "-k9-start"); continue
+        if exact_nodes(r, "Configure manually"):
+            tap_exact(["Configure manually"], tag + "-k9-manual-cfg"); continue
         if exact_nodes(r, "Account type") and exact_nodes(r, "IMAP"):
             tap_exact(["IMAP"], tag + "-k9-imap-type"); continue
         if exact_nodes(r, "Add an email account"):
@@ -156,6 +158,14 @@ def kashcal_setup(tag, app_url, user=None):
     else:
         raise RuntimeError("kashcal gate: account form never appeared")
     setup_server_login(tag, app_url, user=user)
+    for i in range(4):
+        r = dump(tag + f"-kash-done{i}")
+        print("KASHCAL AFTER", i, texts(r)[:12], flush=True)
+        if tap_exact(["Done"], tag + "-kash-done"):
+            time.sleep(3); continue
+        if "Accounts" in flat(r) or "Connected" in flat(r):
+            back(); time.sleep(2); continue
+        break
 
 def lespas_setup(tag, port, user=None):
     """LesPas welcome: https:// prefix toggle, host:port only, then
@@ -179,7 +189,7 @@ def lespas_setup(tag, port, user=None):
         try_tap(["host"], [], tag + "-lespas-refocus"); time.sleep(1)
         adb("shell", "input", "keyevent", "KEYCODE_ENTER")
     time.sleep(6)
-    for step in range(10):
+    for step in range(16):
         r = dump(f"{tag}-lespas-login{step}"); r = dismiss_dialogs(r, tag)
         print("LESPAS LOGIN UI", step, texts(r)[:14], flush=True)
         if exact_nodes(r, "Grant access"):
@@ -202,7 +212,8 @@ def lespas_setup(tag, port, user=None):
             try_tap(["host"], [], tag + "-lespas-refocus2"); time.sleep(1)
             adb("shell", "input", "keyevent", "KEYCODE_ENTER")
             time.sleep(6); continue
-        if not texts(r):
+        if not texts(r) or "a safe home for all your data" in flat(r) \
+                or "WebView" in str(texts(r)):
             time.sleep(5); continue
         break
     r = dump(tag + "-lespas-ready")
@@ -319,9 +330,11 @@ def koharia_onboarding(tag):
         if [n for n in nodes(r) if "EditText" in n.get("class", "")]:
             return r
         if "documentsui" in str(texts(r)) or "use this folder" in t:
-            # SAF picker: root unusable; open a real folder then confirm.
-            if tap_exact(["Use this folder", "USE THIS FOLDER"],
-                         tag + "-koh-use-folder"):
+            # SAF picker: root unusable (Use-this-folder disabled there,
+            # 51308179246); open a real folder first, then confirm.
+            if "use this folder" in t and "t use this folder" not in t \
+                    and tap_exact(["Use this folder", "USE THIS FOLDER"],
+                                  tag + "-koh-use-folder"):
                 time.sleep(3)
                 tap_exact(["Allow", "ALLOW"], tag + "-koh-allow")
                 time.sleep(3); continue
@@ -346,11 +359,7 @@ def koharia_onboarding(tag):
                 if "Select a folder" not in flat(r2):
                     continue
             tap_exact(["Select a folder"], tag + "-koh-folder")
-            time.sleep(3)
-            for lab in ("Use this folder", "Allow", "Select", "OK"):
-                if tap_exact([lab], tag + "-koh-folder-confirm"):
-                    time.sleep(3); break
-            continue
+            time.sleep(3); continue
         if tap_exact(["Next", "Continue", "Done", "Skip", "Dismiss"],
                      tag + "-koh-advance"):
             continue
@@ -359,8 +368,8 @@ def koharia_onboarding(tag):
 
 def dismiss_update(tag):
     r = dump(tag + "-upd-probe")
-    if "New version is available" in flat(r):
-        tap_exact(["Dismiss", "Not now", "Later"], tag + "-upd-dismiss")
+    if "New version is available" in flat(r) or "is available" in flat(r):
+        tap_exact(["Dismiss", "Not now", "Later", "Ignore", "Skip"], tag + "-upd-dismiss")
 
 
 def kitshn_onboarding(tag):
