@@ -87,12 +87,12 @@ def seed():
     # Empty album hidden in app (51313936451): seed dummy image in album
     try:
         import base64 as _b64
-        _jpg=_b64.b64decode("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCABAAEADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODo1Njc4OTpw//EABQBAQAAAAAAAAAAAAAAAAAAAAD/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCwAA8A/9k=")
+        _jpg=_b64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=")
         _cats=ws(c,"pwg.categories.getList")
         _rows=((((_cats.get("result") or {}).get("categories")) if isinstance(_cats,dict) else None) or [])
         _cid=next((r.get("id") for r in _rows if isinstance(r,dict) and r.get("name")=="Parity Album"),1)
         _b="----parityseed"
-        _body=(f"--{_b}\r\nContent-Disposition: form-data; name=\"method\"\r\n\r\npwg.images.addSimple\r\n--{_b}\r\nContent-Disposition: form-data; name=\"category\"\r\n\r\n{_cid}\r\n--{_b}\r\nContent-Disposition: form-data; name=\"name\"\r\n\r\nSeed Dummy\r\n--{_b}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"seed.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n").encode()+_jpg+(f"\r\n--{_b}--\r\n").encode()
+        _body=(f"--{_b}\r\nContent-Disposition: form-data; name=\"method\"\r\n\r\npwg.images.addSimple\r\n--{_b}\r\nContent-Disposition: form-data; name=\"category\"\r\n\r\n{_cid}\r\n--{_b}\r\nContent-Disposition: form-data; name=\"name\"\r\n\r\nSeed Dummy\r\n--{_b}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"seed.png\"\r\nContent-Type: image/png\r\n\r\n").encode()+_jpg+(f"\r\n--{_b}--\r\n").encode()
         print("seed dummy image",c.req("POST","/ws.php?format=json",_body,{"Content-Type":f"multipart/form-data; boundary={_b}"})[0],flush=True)
     except Exception as e: print("seed dummy miss",e,flush=True)
     d = ws(c, "pwg.images.search", query="Parity")
@@ -106,12 +106,12 @@ def get():
     # Empty album hidden in app (51313936451): seed dummy image in album
     try:
         import base64 as _b64
-        _jpg=_b64.b64decode("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCABAAEADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODo1Njc4OTpw//EABQBAQAAAAAAAAAAAAAAAAAAAAD/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCwAA8A/9k=")
+        _jpg=_b64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=")
         _cats=ws(c,"pwg.categories.getList")
         _rows=((((_cats.get("result") or {}).get("categories")) if isinstance(_cats,dict) else None) or [])
         _cid=next((r.get("id") for r in _rows if isinstance(r,dict) and r.get("name")=="Parity Album"),1)
         _b="----parityseed"
-        _body=(f"--{_b}\r\nContent-Disposition: form-data; name=\"method\"\r\n\r\npwg.images.addSimple\r\n--{_b}\r\nContent-Disposition: form-data; name=\"category\"\r\n\r\n{_cid}\r\n--{_b}\r\nContent-Disposition: form-data; name=\"name\"\r\n\r\nSeed Dummy\r\n--{_b}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"seed.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n").encode()+_jpg+(f"\r\n--{_b}--\r\n").encode()
+        _body=(f"--{_b}\r\nContent-Disposition: form-data; name=\"method\"\r\n\r\npwg.images.addSimple\r\n--{_b}\r\nContent-Disposition: form-data; name=\"category\"\r\n\r\n{_cid}\r\n--{_b}\r\nContent-Disposition: form-data; name=\"name\"\r\n\r\nSeed Dummy\r\n--{_b}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"seed.png\"\r\nContent-Type: image/png\r\n\r\n").encode()+_jpg+(f"\r\n--{_b}--\r\n").encode()
         print("seed dummy image",c.req("POST","/ws.php?format=json",_body,{"Content-Type":f"multipart/form-data; boundary={_b}"})[0],flush=True)
     except Exception as e: print("seed dummy miss",e,flush=True)
     d = ws(c, "pwg.images.search", query="Parity")
