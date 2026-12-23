@@ -16,6 +16,11 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3000); dump_dom(pg, "landing")
     try: login_generic(pg, USER, PASS, "web-login")
     except Exception as e: print("login miss (explore)", e, flush=True)
+    # Tandoor welcome onboarding blocks routes (51320159193).
+    for _ in range(3):
+        if try_click(pg, ["button:has-text('Skip')", "text=Skip"], "welcome-skip"):
+            pg.wait_for_timeout(2000); dump_dom(pg, "after-skip"); break
+        pg.wait_for_timeout(1000)
     if MODE != "explore":
         try_click(pg, ["text=Shopping List", "text=Shopping"], "shopping"); dump_dom(pg, "shopping")
         try_click(pg, ["button:has-text('Add')", "[aria-label*='Add' i]"], "add"); dump_dom(pg, "form")
