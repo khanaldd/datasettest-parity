@@ -3,10 +3,10 @@
 Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/.
 
 ## Folders
-- `15-or-below-steps/` — 15 proved cases (15 steps exactly goes here)
+- `15-or-below-steps/` — 18 proved cases (15 steps exactly goes here)
 - `above-15-steps/` — 2 proved cases (waterfly-795, jtx-1583 in progress)
 
-## 15-or-below-steps (15)
+## 15-or-below-steps (18)
 
 | case | status | buggy wrong | fixed right | website right | verified steps | run |
 |---|---|---|---|---|---|---|
