@@ -84,27 +84,49 @@ def do_task(tag, second=False):
     time.sleep(2); dump(tag + "-task-form")
     tomorrow = datetime.date.today() + datetime.timedelta(days=1)
     typed = tomorrow.strftime("Tomorrow, %b %-d, 1:05 p.m.")
-    # BUG STEP: hand-typed due text in quick-add title (51311853813:
-    # typing it into detail overwrote title). Parser should extract
-    # tomorrow 13:05; buggy drops the time.
+    # Exact reported route: title only, picker tomorrow + custom time,
+    # reopen date/time text, hand-type it, Done, Save. Quick-add route
+    # gave wrong on BOTH buggy and fixed (51358326091).
     r = dump(tag + "-title-probe")
     edits = [n for n in nodes(r) if n.get("class") == "android.widget.EditText"]
     if edits: tap_node(edits[0]); time.sleep(1)
-    # Slow chunked typing: one-shot adb text mangled title in 51333363893
-    # ("Parity Vicu 9 Tomorrow...8") as the parser live-edits the field.
-    for attempt in range(3):
-        if attempt:
-            tap_node(edits[0]); time.sleep(0.8); clear_field(); time.sleep(0.8)
-        for chunk in [TITLE, " " + typed]:
-            for word in chunk.split(" "):
-                if word:
-                    adb("shell", "input", "text", word.replace(" ", "%s"))
-                adb("shell", "input", "text", "%s"); time.sleep(0.7)
-        time.sleep(2); r = dump(tag + "-title-typed"); print("VICU98 TYPED UI", texts(r), flush=True)
-        vals = [(n.get("text") or "") for n in nodes(r) if n.get("class") == "android.widget.EditText"]
-        if any(v.startswith(TITLE) and "1:05" in v for v in vals):
-            break
-        print("vicu98 typed mangled, retry", attempt, vals, flush=True)
+    for word in TITLE.split(" "):
+        adb("shell", "input", "text", word); adb("shell", "input", "text", "%s"); time.sleep(0.7)
+    time.sleep(1); r = dump(tag + "-title-typed"); print("VICU98 TITLE UI", texts(r), flush=True)
+    hide_kb(); time.sleep(1)
+    tap_any([], ["When"], tag + "-when-open"); time.sleep(2)
+    r = dump(tag + "-when-sheet"); print("WHEN SHEET", texts(r), flush=True)
+    try_tap([], ["Tomorrow"], tag + "-tomorrow"); time.sleep(1.5)
+    r = dump(tag + "-tomorrow-picked"); print("TOMORROW PICKED", texts(r), flush=True)
+    if try_tap([], ["Custom", "Other time…", "Other time"], tag + "-custom-time"):
+        time.sleep(2); r = dump(tag + "-time-picker"); print("TIME PICKER", texts(r), flush=True)
+        try:
+            set_field(["time"], ["Time"], "1:05", tag + "-time-typed")
+        except Exception as e:
+            print("time typed miss", e, flush=True)
+            try_tap([], ["1"], tag + "-hour1"); time.sleep(1); dump(tag + "-minute-probe")
+            try_tap([], ["05", "5"], tag + "-min05"); time.sleep(1)
+        try_tap([], ["PM", "p.m."], tag + "-pm")
+        dump(tag + "-time-set")
+        try_tap([], ["OK", "Done", "Set", "Confirm"], tag + "-time-ok"); time.sleep(2)
+    r = dump(tag + "-picker-done-probe"); print("PICKER DONE PROBE", texts(r), flush=True)
+    try_tap([], ["Done"], tag + "-picker-done"); time.sleep(2)
+    r = dump(tag + "-due-chip"); print("DUE CHIP", texts(r), flush=True)
+    # Reopen date/time and hand-type (BUG STEP)
+    cands = [n for n in nodes(r) if "Tomorrow" in (n.get("text") or "")
+             and "CheckBox" not in n.get("class", "")]
+    if cands: tap_node(cands[-1]); time.sleep(2)
+    else: try_tap([], ["When"], tag + "-when-reopen"); time.sleep(2)
+    r = dump(tag + "-when-reopened"); print("WHEN REOPENED", texts(r), flush=True)
+    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    print("vicu98 date edits", [(n.get("text"), n.get("bounds")) for n in edits], flush=True)
+    if edits:
+        tap_node(edits[0]); time.sleep(1); clear_field()
+        for word in typed.split(" "):
+            adb("shell", "input", "text", word); adb("shell", "input", "text", "%s"); time.sleep(0.6)
+        time.sleep(1.5); dump(tag + "-date-typed")
+    try_tap([], ["Done", "OK", "Confirm"], tag + "-date-done"); time.sleep(2)
+    dump(tag + "-due-final")
     dump(tag + "-before-save")
     try_tap([], ["Save task", "Save", "Create", "Done", "Add"], tag + "-save")
     time.sleep(4); dump(tag + "-after-save")
