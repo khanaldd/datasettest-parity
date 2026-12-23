@@ -86,6 +86,8 @@ def k9_setup(tag, imap_port, smtp_port):
                 (["SMTP server", "Outgoing server"], "10.0.2.2", "smtp-host"),
                 (["Username", "User name"], USER, "user"),
                 (["Password"], PASS, "pass"),
+                (["Give this account a name"], "Parity", "acct-name"),
+                (["Type your name"], "Parity", "your-name"),
             ], tag + f"-k9{step}")
             # Port field: label Port with IMAP/SMTP context on screen.
             r2 = dump(tag + f"-k9{step}-portprobe")
@@ -194,6 +196,9 @@ def lespas_setup(tag, port, user=None):
     for step in range(16):
         r = dump(f"{tag}-lespas-login{step}"); r = dismiss_dialogs(r, tag)
         print("LESPAS LOGIN UI", step, texts(r)[:14], flush=True)
+        if exact_nodes(r, "Set your home folder"):
+            tap_exact(["SET", "Set"], tag + "-lespas-home-set")
+            time.sleep(5); continue
         if exact_nodes(r, "Grant access"):
             try_tap([], ["Grant access"], tag + "-lespas-grant")
             time.sleep(4); continue
@@ -248,12 +253,23 @@ def davx5_setup(tag, app_url, collections=()):
             tap_exact(["Login with URL and user name"], tag + "-dav-entry")
             tap_exact(["Continue"], tag + "-dav-continue"); continue
         if edits or "Base URL" in t:
-            fill_present([
-                (["Base URL", "Server address", "URL"], app_url, "url"),
-                (["User name", "Username", "Email"], USER, "user"),
-                (["Password"], PASS, "pass"),
-                (["Account name"], "Parity DAV", "acct"),
-            ], tag + f"-dav{step}")
+            if "Base URL" in t:
+                # Positional: label-nearest put USER in URL field
+                # (51308104773). EditTexts in y order = url,user,pass.
+                rr = dump(tag + f"-dav{step}-form")
+                eds = sorted([n for n in nodes(rr)
+                              if "EditText" in n.get("class", "")],
+                             key=lambda n: center(n)[1])
+                print("davx5 edits", [(e.get("text"), e.get("bounds"))
+                                      for e in eds], flush=True)
+                for node, val in zip(eds, [app_url, USER, PASS]):
+                    tap_node(node); time.sleep(0.8)
+                    clear_field(); type_value(val); hide_kb()
+                dump(tag + f"-dav{step}-filled")
+            else:
+                fill_present([
+                    (["Account name"], "Parity DAV", "acct"),
+                ], tag + f"-dav{step}")
             if tap_exact(["LOGIN", "Log in", "Login", "Next", "Create account",
                           "Done", "Finish"], tag + "-dav-next"):
                 time.sleep(6); continue
