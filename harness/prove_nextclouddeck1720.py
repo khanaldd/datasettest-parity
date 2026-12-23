@@ -59,8 +59,9 @@ def get():
     if not card:
         print("card not found", str(stacks)[:1500], flush=True)
         return {"description": None}
-    return {"description": card.get("description"), "duedate": card.get("duedate"),
-            "labels": [l.get("title") for l in card.get("labels", []) if isinstance(l, dict)]}
+    print("card raw", card.get("description"), card.get("duedate"),
+          [l.get("title") for l in card.get("labels", []) if isinstance(l, dict)], flush=True)
+    return {"description": card.get("description")}
 
 def do_task(tag, second=False):
     tap_any([], ["Parity Board 1720"], tag + "-board"); time.sleep(3)
