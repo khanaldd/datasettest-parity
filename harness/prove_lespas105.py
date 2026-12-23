@@ -42,6 +42,11 @@ def seed():
     for h in hrefs(txt):
         if "Parity" in urllib.parse.unquote(h) and "LesPas" in urllib.parse.unquote(h):
             print("delete prior album", h, c.req("DELETE", h)[0], flush=True)
+    # 51435930227: album under /lespas/ was NOT deleted, so buggy-2/3
+    # before-state already wrong (contamination). Delete explicitly.
+    alb = f"/remote.php/dav/files/{USER}/lespas/Parity%20LesPas%20105/"
+    print("delete lespas album", alb, c.req("DELETE", alb)[0], flush=True)
+    time.sleep(2)
     return get()
 
 def get():
@@ -79,10 +84,29 @@ def do_task(tag, second=False):
     time.sleep(3); dump(tag + "-picker")
     order = list(reversed(NAMES)) if second else NAMES
     picked = 0
-    for n in order:
-        if try_tap([], [n, n[:-4]], tag + "-pick-" + n[-5]):
-            picked += 1
-        time.sleep(1)
+    r = dump(tag + "-picker-check")
+    names_visible = [n for n in order if exact_nodes(r, n)]
+    print("picker names visible list", names_visible, flush=True)
+    if names_visible:
+        # 51435930227 fixed GetContent: single tap returns immediately
+        # with 1 file. Long-press first to enter multi-select, then
+        # tap the rest (select actions still 5 total).
+        first = exact_nodes(r, order[0])
+        if first:
+            x, y = center(first[0])
+            adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "900")
+            time.sleep(2); picked += 1
+            r = dump(tag + "-picker-multiselect")
+            print("MULTISELECT", texts(r), flush=True)
+        for n in order[1:]:
+            if try_tap([], [n, n[:-4]], tag + "-pick-" + n[-5]):
+                picked += 1
+            time.sleep(1)
+    else:
+        for n in order:
+            if try_tap([], [n, n[:-4]], tag + "-pick-" + n[-5]):
+                picked += 1
+            time.sleep(1)
     if picked < 5:  # picker shows thumbnails only: tap grid cells (explore-lock)
         print(f"picker names visible {picked}/5, tapping grid cells", flush=True)
         # Picker grid cells (51387144835): rows y~820/1180.
@@ -91,8 +115,14 @@ def do_task(tag, second=False):
             adb("shell", "input", "tap", str(x), str(y)); time.sleep(1)
             dump(f"{tag}-grid{i}")
     dump(tag + "-before-save-picker")
-    tap_any(["done", "add", "next"], ["Add", "Done", "Next", "Select"],
-            tag + "-picker-done"); time.sleep(3); dump(tag + "-after-save-picker")
+    # Picker confirm may be Open/Select (DocumentsUI) or Add (photo
+    # picker); if Copy sheet already showing, picker already returned.
+    r = dump(tag + "-picker-done-check")
+    if not exact_nodes(r, "Create new album"):
+        tap_any(["done", "add", "next", "open", "select"],
+                ["Add", "Done", "Next", "Select", "Open"],
+                tag + "-picker-done")
+    time.sleep(3); dump(tag + "-after-save-picker")
     tap_any([], ["Create new album", "New album", "To New Album"], tag + "-new-album")
     time.sleep(2); dump(tag + "-album-form")
     set_field(["name", "title"], ["Album name", "Name", "To New Album"],
@@ -119,7 +149,7 @@ def do_task(tag, second=False):
     time.sleep(8); dump(tag + "-after-save")
     for i in range(6):  # wait upload completion, poll server end-state
         state = get(); print("upload poll", i, state, flush=True)
-        if len(state["filenames"]) >= 5:
+        if state["filenames"] == NAMES or state["filenames"] == "incrementing numeric names" or (isinstance(state["filenames"], list) and len(state["filenames"]) >= 5):
             break
         time.sleep(10); dump(f"{tag}-upload-wait{i}")
 
