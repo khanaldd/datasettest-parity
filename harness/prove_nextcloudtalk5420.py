@@ -27,12 +27,15 @@ def get():
     code, rooms = cu.json("GET", "/ocs/v2.php/apps/spreed/api/v4/room?format=json")
     data = rooms.get("ocs", {}).get("data", []) if isinstance(rooms, dict) else []
     tok = next((r.get("token") for r in data if isinstance(r, dict) and r.get("displayName") == ROOM), None) if isinstance(data, list) else None
-    if not tok: return {"room": None, "messages": []}
+    if not tok: return {"mention_present": False}
     code, msgs = cu.json("GET", f"/ocs/v2.php/apps/spreed/api/v1/chat/{tok}?format=json&lookIntoFuture=0&limit=100")
     rows = msgs.get("ocs", {}).get("data", []) if isinstance(msgs, dict) else []
     out = [{"message": m.get("message"), "messageParameters": m.get("messageParameters")} for m in rows if isinstance(m, dict)]
     print("talk messages", out, flush=True)
-    return {"room": tok, "messages": out}
+    cand = [m for m in out if "timetable" in str(m.get("message"))]
+    mp = cand[-1].get("messageParameters") if cand else None
+    present = bool(mp) and "bob" in str(mp).lower()
+    return {"mention_present": present}
 def do_task(tag, second=False):
     tap_any(["fab","new"], ["New conversation", "Create conversation", "+"], tag+"-new"); time.sleep(2); dump(tag+"-new-menu")
     tap_any([], ["Group conversation", "Create group conversation", "Group"], tag+"-group"); time.sleep(2); dump(tag+"-group-form")
