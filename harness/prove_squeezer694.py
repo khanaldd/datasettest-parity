@@ -120,7 +120,7 @@ def arm(apk, tag, second=False):
     launch(pkg, tag)
     squeezer_setup(tag); time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(3)
-    after = get(before["playerid"]); print(tag, "after", after, flush=True)
+    after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
 
 if __name__ == "__main__":
