@@ -190,7 +190,8 @@ def paperless_setup(tag):
                for n in nodes(r)) and not [n for n in nodes(r) if "EditText" in n.get("class", "")]:
             try_tap([], [lab], tag + "-entry"); time.sleep(2); break
     set_field(["server", "url", "host", "address"],
-              ["Server address", "Server URL", "Server", "URL", "Host"], APP_URL, tag + "-server")
+              ["Server address", "Server URL", "Server", "URL", "Host"], APP_URL + "/", tag + "-server")
+    time.sleep(6)
     hide_kb()
     if try_tap([], ["Test connection", "Test Connection"], tag + "-test-conn"):
         time.sleep(6); r = dump(tag + "-test-result"); print("TEST CONN", texts(r), flush=True)
