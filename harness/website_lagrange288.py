@@ -17,7 +17,19 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3000); login_generic(pg, USER, LPASS, "web-login")
     dump_dom(pg, "home")
     if MODE != "explore":
-        click_any(pg, ["text=Parity Test Book"], "book")
+        # 51457950114: onboarding tour overlay; dismiss, open library.
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(1000)
+        for i in range(3):
+            if not try_click(pg, ["button:has-text('Next')"], f"tour-next{i}"):
+                break
+            pg.wait_for_timeout(800)
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(1000)
+        dump_dom(pg, "tour-done")
+        if try_click(pg, ["text=Parity Library"], "library"):
+            pg.wait_for_timeout(5000); dump_dom(pg, "library")
+        if not try_click(pg, ["text=Parity Test Book"], "book"):
+            pg.goto(BASE + "/books/1", wait_until="networkidle", timeout=90000)
+            pg.wait_for_timeout(3000); dump_dom(pg, "book-direct")
         pg.wait_for_timeout(3000); dump_dom(pg, "book")
         click_any(pg, ["button:has-text('Play')", "[aria-label*='play' i]"], "play")
         pg.wait_for_timeout(3000); dump_dom(pg, "playing")
