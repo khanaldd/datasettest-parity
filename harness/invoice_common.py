@@ -117,7 +117,15 @@ def setup_invoice(tag, app_url):
     for val, y, name in [(EMAIL, 870, "email"), (PASS, 1025, "pass"),
                          (app_url, 1335, "url")]:
         adb("shell", "input", "tap", "540", str(y)); _t.sleep(1)
-        clear_field(); type_value(val); _t.sleep(0.5)
+        clear_field()
+        if "@" in val:  # 663 app drops @ via input text
+            a, b = val.split("@", 1)
+            type_value(a)
+            adb("shell", "input", "keyevent", "77")  # KEYCODE_AT
+            type_value(b)
+        else:
+            type_value(val)
+        _t.sleep(0.5)
         dump(tag + f"-inv-{name}-typed")
     hide_kb()
     r = dump(tag + "-inv-filled"); print("INV FILLED", texts(r), flush=True)
