@@ -79,36 +79,64 @@ with sync_playwright() as p:
           return {info, clicked: !!save};
         }""")
         print("save click", saved, flush=True)
-        pg.wait_for_timeout(3500); dump_dom(pg, "after-save")
-        # product-create form may follow: location/unit selects + save
-        if try_click(pg, ["text=Create new product"], "create-product"):
-            pg.wait_for_timeout(2000); dump_dom(pg, "product-form")
-        for pat in ("Pantry", "Piece"):
-            out = fr.evaluate("""(pat) => {
-              for (const sel of document.querySelectorAll('select')) {
-                const i = [...sel.options].findIndex(
-                  o => o.text.trim() === pat);
-                if (i >= 0) { sel.selectedIndex = i;
-                  sel.dispatchEvent(new Event('change',{bubbles:true}));
-                  return {id: sel.id, chosen: pat}; }
-              }
-              return {chosen: null,
-                seen: [...document.querySelectorAll('select')]
-                  .map(s => ({id:s.id,
-                    opts:[...s.options].map(o=>o.text.trim())}))};
-            }""", pat)
-            print("frame select", pat, out, flush=True)
-        dump_dom(pg, "before-save2")
-        saved2 = fr.evaluate("""() => {
+        pg.wait_for_timeout(2500); dump_dom(pg, "after-save")
+        # 51466257248: unknown-input dialog in frame: Add as new product
+        out = fr.evaluate("""() => {
           const btns = [...document.querySelectorAll('button')]
             .filter(e => e.offsetParent !== null);
-          const save = btns.find(e => /save/i.test(e.textContent)
-            || /save/i.test(e.id));
-          if (save) { save.scrollIntoView(); save.click(); }
-          return {clicked: !!save,
-                  info: btns.map(e => ({t:e.textContent.trim(), id:e.id}))};
+          const b = btns.find(e => e.textContent.includes('Add as new product')
+            && !e.textContent.includes('prefill'));
+          if (b) b.click();
+          return {clicked: !!b,
+                  info: btns.map(e => e.textContent.trim())};
         }""")
-        print("save2 click", saved2, flush=True)
+        print("add-new-product click", out, flush=True)
+        pg.wait_for_timeout(3000); dump_dom(pg, "product-form")
+        # product form may be a new frame; select Pantry/Piece + save
+        # in every frame that offers them, then save the item again.
+        for f in pg.frames:
+            try:
+                print("frame2", f.url, flush=True)
+                for pat in ("Pantry", "Piece"):
+                    out = f.evaluate("""(pat) => {
+                      for (const sel of document.querySelectorAll('select')) {
+                        const i = [...sel.options].findIndex(
+                          o => o.text.trim() === pat);
+                        if (i >= 0) { sel.selectedIndex = i;
+                          sel.dispatchEvent(new Event('change',{bubbles:true}));
+                          return {id: sel.id, chosen: pat}; }
+                      }
+                      return {chosen: null};
+                    }""", pat)
+                    print("frame select", f.url, pat, out, flush=True)
+            except Exception as e:
+                print("frame2 miss", e, flush=True)
+        dump_dom(pg, "before-save2")
+        for f in pg.frames:
+            try:
+                out = f.evaluate("""() => {
+                  const btns = [...document.querySelectorAll('button')]
+                    .filter(e => e.offsetParent !== null);
+                  const save = btns.find(e => /save/i.test(e.textContent)
+                    || /save/i.test(e.id));
+                  if (save) { save.scrollIntoView(); save.click(); }
+                  return {clicked: !!save,
+                          info: btns.map(e => e.textContent.trim())};
+                }""")
+                print("save2 click", f.url, out, flush=True)
+            except Exception as e:
+                print("save2 miss", e, flush=True)
         pg.wait_for_timeout(3500); dump_dom(pg, "after-save2")
+        # back on item form: save shopping list item
+        try:
+            out = fr.evaluate("""() => {
+              const b = document.querySelector('#save-shoppinglist-button');
+              if (b) { b.scrollIntoView(); b.click(); }
+              return {clicked: !!b};
+            }""")
+            print("item save click", out, flush=True)
+        except Exception as e:
+            print("item save miss", e, flush=True)
+        pg.wait_for_timeout(3500); dump_dom(pg, "after-save3")
     b.close()
 after = get(); write_result(before, after)
