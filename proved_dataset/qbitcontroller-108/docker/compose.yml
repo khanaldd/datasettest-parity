@@ -1,0 +1,16 @@
+# Pinned image tag from pack (linuxserver/qbittorrent:4.6.0, bug needs 4.6.0).
+# qBittorrent 4.6.0 predates temp-password (4.6.1): default admin/adminadmin,
+# used as made-up test account only. NOT run locally; for prove workflow.
+# WEBUI_PORT must equal the host port and both mapping sides must match:
+# qBittorrent host-header validation 401s (pre-auth) when the Host-header
+# port differs from its listening port (explore run: 12100 -> 8080 gave
+# login 401 for harness, app and browser alike). Linuxserver documents
+# WEBUI_PORT + same-port mapping as the fix for this CSRF/port issue.
+services:
+  qbittorrent:
+    image: linuxserver/qbittorrent:4.6.0
+    environment: ["TZ=Etc/UTC", "PUID=1000", "PGID=1000", "WEBUI_PORT=12100"]
+    ports: ["127.0.0.1:12100:12100"]
+    volumes: ["qbittorrent108-config:/config", "qbittorrent108-downloads:/downloads"]
+    restart: "no"
+volumes: {qbittorrent108-config: {}, qbittorrent108-downloads: {}}
