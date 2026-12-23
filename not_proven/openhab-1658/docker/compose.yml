@@ -1,0 +1,19 @@
+# 51289572245/51289580216/51289588383 fix: container exited(1) at
+# once, REST never came up in 600s. Old layout nested :ro bind mounts
+# (items/sitemaps/addons.cfg) inside a named-volume /openhab/conf;
+# the entrypoint chowns/populates conf+userdata and dies on the
+# read-only submounts. Official layout instead: whole conf tree as a
+# WRITABLE bind (seed/conf, entrypoint fills defaults into it in CI),
+# addons bind, userdata named volume, USER_ID/GROUP_ID = runner uid
+# so bind files are writable by the openhab user it drops to.
+services:
+  openhab:
+    image: openhab/openhab:2.4.0@sha256:8135031d19722acb51e6a1f0647e6b717cc1cce88cfa8db2eca3cea43ac6d6ef
+    ports: ["127.0.0.1:12121:8080"]
+    environment: ["TZ=Etc/UTC", "USER_ID=1001", "GROUP_ID=1001", "CRYPTO_POLICY=unlimited"]
+    volumes:
+      - "./seed/conf:/openhab/conf"
+      - "./seed/addons:/openhab/addons"
+      - "openhab1658-userdata:/openhab/userdata"
+    restart: "no"
+volumes: {openhab1658-userdata: {}}
