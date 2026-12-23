@@ -231,11 +231,15 @@ def tap_start_now(tag, allow_overflow=True):
             # several x offsets until the menu actually closes.
             for xoff in (700, 812, 620, 950):
                 print("tap Start Now from overflow", hit.get("bounds"), "x", xoff, flush=True)
-                adb("shell", "input", "tap", str(xoff), str(center(hit)[1])); time.sleep(2)
+                adb("shell", "input", "swipe", str(xoff), str(center(hit)[1]), str(xoff), str(center(hit)[1]), "120"); time.sleep(2)
                 r2 = dump_all(tag + "-after-start-now")
                 if _start_now_node(r2) is None:
                     return
                 hit = _start_now_node(r2)
+            for keys in (["19","19","66"],["20","66"],["66"]):
+                for k in keys: adb("shell", "input", "keyevent", k); time.sleep(0.5)
+                time.sleep(2); r2 = dump_all(tag + "-after-start-now-keys")
+                if _start_now_node(r2) is None: return
             raise RuntimeError("Start Now menu item tap never closed menu")
     raise RuntimeError(f"'Start Now' not in overflow menu ui={texts(r)}")
 
