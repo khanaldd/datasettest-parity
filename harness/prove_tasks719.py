@@ -41,6 +41,55 @@ def get():
             print("vtodo", out, flush=True); return out
     return {"percent_complete": None}
 
+
+def tasks_setup(tag):
+    """51300750439: Tasks opens on My Tasks (local), no account form.
+    Walk More options -> Settings -> Accounts/Add CalDAV, dumping each
+    screen, until a server/user/pass form appears; then fill it."""
+    for step in range(12):
+        r = dump(tag + f"-walk{step}"); r = dismiss_dialogs(r, tag)
+        print("TASKS WALK", step, texts(r), flush=True)
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        t = " ".join((x[0] or "") + " " + (x[1] or "") for x in texts(r))
+        if len(edits) >= 2 and any(k in t.lower() for k in ("server", "url", "username", "password", "caldav")):
+            break
+        acted = False
+        for lab in ["CalDAV", "Add account", "Accounts", "Account", "Settings",
+                    "Add CalDAV account", "Sign in", "Log in"]:
+            if exact_nodes(r, lab):
+                print("tasks walk tap", lab, flush=True)
+                try_tap([], [lab], tag + f"-walk{step}-tap"); time.sleep(2.5); acted = True; break
+        if acted: continue
+        if exact_nodes(r, "More options"):
+            try_tap([], ["More options"], tag + f"-walk{step}-more"); time.sleep(2); continue
+        # drawer: swipe from left edge
+        adb("shell", "input", "swipe", "10", "1200", "700", "1200", "300"); time.sleep(2)
+        r = dump(tag + f"-walk{step}-drawer"); print("TASKS DRAWER", texts(r), flush=True)
+        if not any(exact_nodes(r, lab) for lab in ("Settings", "Accounts", "Add account")):
+            raise RuntimeError(f"tasks setup gate: no route to account form ui={texts(r)}")
+    else:
+        raise RuntimeError("tasks setup gate: account form never appeared")
+    # Fill form: server URL first if present, then user, then pass.
+    try:
+        set_field(["server", "url", "host", "address"],
+                  ["Server URL", "Server", "URL", "Host", "Address"],
+                  APP_URL + "/remote.php/dav/", tag + "-server")
+    except Exception as e:
+        print("tasks server field miss, trying bare URL", e, flush=True)
+        set_field(["server", "url"], ["Server"], APP_URL, tag + "-server2")
+    set_field(["username", "user", "email"], ["Username", "User name", "Email"], USER, tag + "-user")
+    set_field(["password"], ["Password"], PASS, tag + "-pass")
+    hide_kb(); dump(tag + "-setup-filled")
+    tap_any(["login", "connect", "save", "done", "next"],
+            ["Log in", "Login", "Sign in", "Connect", "Save", "Done", "Next", "Add account"],
+            tag + "-submit")
+    time.sleep(8); r = dump(tag + "-after-setup"); print("TASKS AFTER SETUP", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag)
+    for lab in ["OK", "Allow", "Continue", "Skip", "Done"]:
+        if exact_nodes(r, lab):
+            try_tap([], [lab], tag + "-post"); time.sleep(3); r = dump(tag + "-post2"); break
+    print("TASKS READY UI", texts(r), flush=True)
+
 def do_task(tag, second=False):
     # open synced list / seeded task (labels explore-locked, era UI)
     if try_tap([], ["Parity719"], tag + "-list"):
@@ -66,7 +115,7 @@ def do_task(tag, second=False):
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
-    setup_server_login(tag, APP_URL); time.sleep(6); dump(tag + "-ready")
+    tasks_setup(tag); time.sleep(6); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
