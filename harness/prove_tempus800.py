@@ -104,7 +104,7 @@ def do_task(tag, second=False):
     # Playlists section is further down the Library page itself.
     for i in range(8):
         if exact_nodes(dump(tag + f"-libscroll{i}"), "Playlists"): break
-        adb("shell", "input", "swipe", "540", "1800", "540", "600", "400"); time.sleep(1.5)
+        adb("shell", "input", "swipe", "300", "2000", "300", "350", "900"); time.sleep(1.5)
     tap_any([], ["Playlists"], tag + "-playlists")
     time.sleep(2); dump(tag + "-playlists-list")
     tap_any(["fab", "add", "create"], ["New playlist", "Create playlist", "Add", "+"],
