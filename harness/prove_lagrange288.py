@@ -12,7 +12,7 @@ import os, sys, time, re, json, subprocess
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from api import Client, wait_health
-from teamB_common import dismiss_anr, dismiss_update
+from teamB_common import dismiss_anr, dismiss_update, tap_exact, flat
 
 PORT, PKG = 12306, "com.vangeaux.lagrange"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -165,11 +165,28 @@ def do_task(tag, second=False):
     time.sleep(6); dump(tag + "-after-save")  # sync wait
     back(); time.sleep(2); dump(tag + "-book-after")
 
+def lagrange_setup(tag):
+    dismiss_anr(tag); dismiss_update(tag)
+    r = dump(tag + "-lag-setup0"); print("LAG SETUP0", texts(r)[:14], flush=True)
+    # Server URL is a desc-labelled field; generic setup filled name w/ pass.
+    hit = [n for n in nodes(r)
+           if (n.get("content-desc") or "") == "BookOrbit server URL"]
+    if hit:
+        tap_node(hit[0]); time.sleep(1.5)
+        adb("shell", "input", "text", APP_URL)
+        time.sleep(1); hide_kb(); dump(tag + "-lag-url-filled")
+        tap_exact(["Continue", "Connect", "Next"], tag + "-lag-continue")
+        time.sleep(5)
+    r = dump(tag + "-lag-login"); print("LAG LOGIN", texts(r)[:16], flush=True)
+    if [n for n in nodes(r) if "EditText" in n.get("class", "")]:
+        setup_server_login(tag, APP_URL, user=EMAIL)
+    r = dump(tag + "-lag-ready"); print("LAG READY", texts(r)[:16], flush=True)
+
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
-    dismiss_anr(tag); dismiss_update(tag); setup_server_login(tag, APP_URL, user=EMAIL)
+    lagrange_setup(tag)
     do_task(tag, second=second); time.sleep(5)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
