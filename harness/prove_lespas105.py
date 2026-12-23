@@ -95,9 +95,8 @@ def do_task(tag, second=False):
     set_field(["name", "title"], ["Album name", "Name", "To New Album"],
               "Parity LesPas 105", tag + "-album-name")
     try_tap([], ["Remote album"], tag + "-remote-check"); time.sleep(1.5)
-    dump(tag + "-before-save")
-    tap_any(["create", "confirm", "done", "save"],
-            ["Create", "Confirm", "Done", "Save", "OK"], tag + "-create")
+    hide_kb(); time.sleep(1.5); dump(tag + "-before-save")
+    tap_any([], ["Create", "Confirm", "Done", "Save", "OK"], tag + "-create")
     time.sleep(8); dump(tag + "-after-save")
     for i in range(6):  # wait upload completion, poll server end-state
         state = get(); print("upload poll", i, state, flush=True)
