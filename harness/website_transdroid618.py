@@ -48,13 +48,30 @@ with sync_playwright() as p:
     click_any(pg, ["#downloadButton", "button[title*='Add Torrent Link']",
                    "[title*='torrent link' i]", "text=Add Torrent Link"], "add-link")
     pg.wait_for_timeout(2000); dump_dom(pg, "2-add-dialog")
-    # 51342855331: dialog textarea visible; JS value+dispatch crashed in
-    # qBittorrent/Mootools (indexOf undefined). Use real fill/keyboard.
-    pg.fill("textarea:visible", MAGNET, timeout=10000)
-    print("magnet filled via pg.fill textarea:visible", flush=True)
+    # 51342855331 JS dispatch crashed (Mootools); 51350261151 textarea
+    # not in main frame -> dialog is an iframe. Fill in whichever frame
+    # owns a visible textarea, click its Download button.
+    print("frames", [f.url for f in pg.frames], flush=True)
+    target = None
+    for f in pg.frames:
+        try:
+            if f.locator("textarea:visible").count():
+                target = f; break
+        except Exception as e:
+            print("frame probe miss", f.url, str(e)[:120], flush=True)
+    if target is None:
+        raise RuntimeError(f"no frame with visible textarea frames={[f.url for f in pg.frames]}")
+    print("magnet frame", target.url, flush=True)
+    target.fill("textarea:visible", MAGNET, timeout=10000)
+    print("magnet filled via frame fill", flush=True)
     dump_dom(pg, "3-filled")
-    click_any(pg, ["button:text-is('Download')", "button:has-text('Download')",
-                   "input[value='Download']", ".ui-dialog button:has-text('OK')"], "confirm")
+    try:
+        target.click("button:text-is('Download')", timeout=5000)
+        print("clicked confirm in frame", flush=True)
+    except Exception as e:
+        print("frame download click miss", str(e)[:200], flush=True)
+        click_any(pg, ["button:text-is('Download')", "button:has-text('Download')",
+                       "input[value='Download']"], "confirm")
     pg.wait_for_timeout(3000); dump_dom(pg, "4-after")
     b.close()
 after = wait_get(); print("website after", after, flush=True)
