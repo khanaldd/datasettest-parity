@@ -82,12 +82,14 @@ def sync(tag):
 def do_task(tag, second=False):
     try_tap([], ["Tasks"], tag + "-tasks-tab"); time.sleep(3)
     dump(tag + "-tasks")
-    if not try_tap([], [COLL], tag + "-coll"):
-        try_tap([], ["Local"], tag + "-coll-chip"); time.sleep(2)
-        dump(tag + "-coll-picker")
-        tap_any([], [COLL], tag + "-coll2"); time.sleep(3); dump(tag + "-coll-open")
-    tap_any(["add", "fab", "create"], ["Add task", "New task", "+", "Add"],
-            tag + "-add"); time.sleep(2); dump(tag + "-form")
+    # FAB (955,2225) 51315410503 screenshot; collection chosen in editor
+    adb("shell", "input", "tap", "955", "2225"); time.sleep(3)
+    r = dump(tag + "-form"); print("JTX FORM", texts(r), flush=True)
+    if try_tap([], ["Local"], tag + "-coll-field"):
+        time.sleep(2); r = dump(tag + "-coll-picker")
+        print("JTX COLL PICKER", texts(r), flush=True)
+        try_tap([], [COLL], tag + "-coll-pick"); time.sleep(2)
+        dump(tag + "-coll-picked")
     set_field(["title", "summary"], ["Title", "Summary"], TITLE, tag + "-title")
     try:
         set_field(["description"], ["Description"], "All-day task 1366",
