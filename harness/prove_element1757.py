@@ -28,6 +28,8 @@ def get():
     return {"formatted_body_suffix": out[-1] if out else None}
 
 def do_task(tag, second=False):
+    adb("shell", "input", "tap", "400", "440"); time.sleep(3)
+    dump(tag + "-room-first")
     for _ in range(2):
         if try_tap([], ["Skip"], tag + "-verify-skip"):
             time.sleep(2)
