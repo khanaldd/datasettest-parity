@@ -7,30 +7,12 @@ import os, sys, time, re, json
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from api import Client, wait_health
+from teamB_common import k9_setup, dismiss_anr
 PORT, PKG = 12917, "com.fsck.k9"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 
 def mail_setup(tag, second=False):
-    # account setup excluded from action count; plain IMAP/SMTP security None
-    r = dump(tag+"-setup0"); print("SETUP UI", texts(r), flush=True)
-    for lab in ["Set up a new account", "Add account", "Next", "Manual setup", "Manual"]:
-        if find(r, substr=lab):
-            try_tap([], [lab], tag+"-entry"); time.sleep(2); break
-    dump(tag+"-setup1")
-    for labs, val, name in [(["Email address","Email"], "parity@example.invalid", "email"),
-                            (["Password"], PASS, "pass"),
-                            (["IMAP server","Incoming server","Server"], "10.0.2.2", "imap-host"),
-                            (["Port"], str(PORT), "imap-port"),
-                            (["Username","User name"], USER, "user"),
-                            (["SMTP server","Outgoing server"], "10.0.2.2", "smtp-host")]:
-        try: set_field([], labs, val, tag+"-"+name); hide_kb()
-        except Exception as e: print("setup field miss", name, e, flush=True)
-        dump(tag+"-setup-"+name)
-    for lab in ["None", "No encryption", "Security: None"]:
-        try_tap([], [lab], tag+"-security-none"); time.sleep(1)
-    for lab in ["Next", "Done", "Save", "Finish"]:
-        if try_tap([], [lab], tag+"-setup-next"): time.sleep(4); dump(tag+"-setup-after-"+lab.lower())
-    dump(tag+"-ready")
+    k9_setup(tag, 12917, 12919)
 
 import imaplib, base64
 SUBJ = "Parity draft 954"
@@ -74,7 +56,11 @@ def get():
         typ, f = m.fetch(num, "(FLAGS RFC822.SIZE BODYSTRUCTURE)")
         out.append(str(f)[:2000])
     m.logout(); print("drafts", out, flush=True)
-    return {"drafts": out, "attachment_present": any("parity954" in x or "octet-stream" in x for x in out)}
+    if not out:
+        return {"attachment": "unknown"}
+    return {"attachment": "present" if any(
+        "parity954" in x or "octet-stream" in x for x in out)
+        else "absent, size collapses"}
 def do_task(tag, second=False):
     mail_setup(tag, second)
     try_tap([], ["Drafts"], tag+"-drafts"); time.sleep(5); dump(tag+"-drafts-open")
