@@ -10,6 +10,7 @@ import os, sys, json, time, zipfile, struct, zlib, base64
 import urllib.request, urllib.parse, urllib.error
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
+from teamB_common import dismiss_anr
 
 PORT, PKG = 12204, "app.koharia"
 BASE = f"http://127.0.0.1:{PORT}"
@@ -142,7 +143,7 @@ def seed():
     return g
 
 def setup_account(tag):
-    r = dump(tag + "-setup0"); print("SETUP UI", texts(r), flush=True)
+    r = dismiss_anr(tag); print("SETUP UI", texts(r), flush=True)
     if not [n for n in nodes(r) if "EditText" in n.get("class", "")]:
         if try_tap([], ["Add server", "Add"], tag + "-add"):
             time.sleep(2)
