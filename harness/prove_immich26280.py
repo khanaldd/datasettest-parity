@@ -152,6 +152,13 @@ def _dump_anr(tag, tries=4):
         if not find(r, substr="isn't responding"):
             return r
         print("ANR at", tag, "wait", i, flush=True)
+        # Launcher/SystemUI ANR: Close app unblocks (51458597066)
+        title = " ".join((n.get("text") or "") for n in nodes(r))
+        if "Launcher" in title or "System UI" in title:
+            close = exact_nodes(r, "Close app")
+            if close:
+                tap_node(close[0]); time.sleep(10)
+                r = dump(f"{tag}-anr-close{i}"); continue
         wait = exact_nodes(r, "Wait")
         if wait:
             tap_node(wait[0])
