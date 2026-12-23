@@ -16,8 +16,12 @@ def client():
     global _client
     if _client: return _client
     c = Client(BASE); wait_health(c, "/api/server/ping", want=(200, 404))
-    c.json("POST", "/api/auth/admin-sign-up", {"email": EMAIL, "password": PASS, "name": "Parity"})
-    code, out = c.json("POST", "/api/auth/login", {"email": EMAIL, "password": PASS})
+    code, out = 0, {}
+    for _try in range(24):  # signup retry: proxy 500s until server ready
+        c.json("POST", "/api/auth/admin-sign-up", {"email": EMAIL, "password": PASS, "name": "Parity"})
+        code, out = c.json("POST", "/api/auth/login", {"email": EMAIL, "password": PASS})
+        if isinstance(out, dict) and out.get("accessToken"): break
+        print("immich auth retry", _try, code, flush=True); time.sleep(5)
     tok = out.get("accessToken") if isinstance(out, dict) else None
     if not tok: raise RuntimeError(f"immich login gate {code} {str(out)[:300]}")
     c.headers["Authorization"] = "Bearer " + tok  # memory only

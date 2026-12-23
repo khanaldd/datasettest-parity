@@ -103,7 +103,15 @@ def seed():
                 if s.get("abbrev") == "parity" or s.get("name") == "parity"),
                None)
     if not src:
+        full = {"id": "", "abbrev": "parity", "description": "parity",
+                "counter": 0, "enabled": True, "priority": "normal",
+                "folder": None, "fileFilter": None, "language": None,
+                "created": 0}
         bodies = [
+            {"source": full, "tags": []},
+            {"source": {**full, "folder": "", "fileFilter": "",
+                        "language": ""}, "tags": []},
+            full,
             {"source": {"abbrev": "parity", "enabled": True,
                         "priority": "normal"}, "tags": []},
             {"source": {"name": "parity", "abbrev": "parity",

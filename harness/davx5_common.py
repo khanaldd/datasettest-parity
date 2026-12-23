@@ -31,8 +31,12 @@ def setup_davx5(tag, app_url, collections=()):
                           or "Password" in t):
             break
         acted = False
-        for lab in ["Login with URL and user name", "Add account",
-                    "Get started", "Continue", "Next"]:
+        # 51301785749 screenshot: radio preselected, Continue button
+        # at bottom advances; tapping the radio label does nothing.
+        labs = (["Continue"] if "Generic login" in t else []) + \
+            ["Login with URL and user name", "Add account",
+             "Get started", "Continue", "Next"]
+        for lab in labs:
             if exact_nodes(r, lab):
                 try_tap([], [lab], tag + "-davx5-entry")
                 time.sleep(2); acted = True; break

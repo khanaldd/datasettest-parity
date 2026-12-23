@@ -7,7 +7,7 @@ services:
     environment: ["SYNAPSE_SERVER_NAME=parity.local", "SYNAPSE_REPORT_STATS=no", "TZ=Etc/UTC"]
     volumes: ["synapse-data:/data"]
     entrypoint: ["/bin/sh", "-c"]
-    command: ["if [ ! -f /data/homeserver.yaml ]; then /start.py generate && printf 'enable_registration: true\nenable_registration_without_verification: true\n' >> /data/homeserver.yaml; fi; ls -l /data"]
+    command: ["if [ ! -f /data/homeserver.yaml ]; then /start.py generate; fi; sed -i 's/^enable_registration:.*/enable_registration: true/' /data/homeserver.yaml; grep -q '^enable_registration:' /data/homeserver.yaml || printf 'enable_registration: true\n' >> /data/homeserver.yaml; sed -i 's/^enable_registration_without_verification:.*/enable_registration_without_verification: true/' /data/homeserver.yaml; grep -q '^enable_registration_without_verification:' /data/homeserver.yaml || printf 'enable_registration_without_verification: true\n' >> /data/homeserver.yaml; grep -E '^enable_registration' /data/homeserver.yaml; ls -l /data"]
     restart: "no"
   synapse:
     image: matrixdotorg/synapse:v1.167.1@sha256:7349ce7195d8154b9aa1ba683cbae695d94b8eae172819bd3b372b94f2eb0550

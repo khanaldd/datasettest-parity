@@ -15,7 +15,8 @@ services:
       DB_DATABASE: ninja
       DB_USERNAME: ninja
       DB_PASSWORD: "parity-madeup-pass-123"
-    depends_on: [db]
+    depends_on:
+      db: {condition: service_healthy}
     restart: "no"
   db:
     image: mariadb:11.4
@@ -25,5 +26,11 @@ services:
       MARIADB_PASSWORD: "parity-madeup-pass-123"
       MARIADB_ROOT_PASSWORD: "parity-madeup-root-123"
     volumes: ["ninja-db:/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
     restart: "no"
 volumes: {ninja-db: {}}

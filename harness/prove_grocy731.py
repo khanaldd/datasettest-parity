@@ -155,12 +155,54 @@ def setup_grocy(tag):
     r = dump(tag + "-after-server"); print("AFTER SERVER UI", texts(r), flush=True)
     labels = " ".join((n.get("text") or "") for n in nodes(r)).lower()
     if "api key" in labels or "api-key" in labels:
+        # 51301707746: api_keys entity not exposed via REST; the form
+        # itself has HTTP radio + 'Create key' button. Use those.
+        if exact_nodes(r, "HTTP"):
+            tap_any([], ["HTTP"], tag + "-http-radio"); time.sleep(1)
+            r = dump(tag + "-http-on"); print("HTTP ON", texts(r), flush=True)
+            # re-fill server as host:port if scheme got stripped/kept
+            cur = [n.get("text") for n in nodes(r)
+                   if "server_url" in (n.get("resource-id") or "")]
+            print("server field now", cur, flush=True)
+            if not cur or "10.0.2.2" not in str(cur):
+                set_field(["server_url"], ["Server URL"], APP_URL,
+                          tag + "-server2")
         key = ensure_api_key()
-        if not key:
-            raise RuntimeError("grocy manual form needs API key but "
-                               "ensure_api_key() got none (see api_keys log)")
-        set_field(["api_key", "apikey", "key"], ["API key", "API-Key", "Key"],
-                  key, tag + "-apikey")
+        if key:
+            set_field(["api_key", "apikey", "key"],
+                      ["API key", "API-Key", "Key"], key, tag + "-apikey")
+        elif exact_nodes(dump(tag + "-pre-create"), "Create key"):
+            tap_any([], ["Create key"], tag + "-create-key"); time.sleep(3)
+            r = dump(tag + "-create-key-open")
+            print("CREATE KEY UI", texts(r), flush=True)
+            r = dismiss_dialogs(r, tag)
+            # web login form inside app/Chrome: admin/admin made-up
+            for lab, val in [("Username", "admin"), ("User name", "admin"),
+                             ("Password", "admin")]:
+                if exact_nodes(r, lab):
+                    try:
+                        set_field([lab.lower()], [lab], val,
+                                  tag + "-ck-" + lab.lower())
+                    except Exception as e:
+                        print("ck field miss", lab, e, flush=True)
+            r = dump(tag + "-ck-filled"); print("CK FILLED", texts(r), flush=True)
+            for btn in ["Login", "Log in", "Sign in", "Create", "Save",
+                        "Add", "Generate", "OK"]:
+                if exact_nodes(r, btn):
+                    tap_any([], [btn], tag + "-ck-submit"); break
+            time.sleep(4); r = dump(tag + "-ck-after")
+            print("CK AFTER", texts(r), flush=True)
+            # key may auto-fill api_key field; never print its value
+            filled = [n for n in nodes(r)
+                      if "api_key" in (n.get("resource-id") or "")
+                      and (n.get("text") or "") not in ("", "Valid API key")]
+            print("api_key field filled:", bool(filled), flush=True)
+            if not filled and exact_nodes(r, "Valid API key"):
+                raise RuntimeError("grocy Create key did not fill API key; "
+                                   f"ui={texts(r)}")
+        else:
+            raise RuntimeError("grocy manual form needs API key, no REST "
+                               "key and no Create key button")
     if "username" in labels or "user name" in labels:
         set_field(["username", "user"], ["Username", "User name", "User"],
                   "admin", tag + "-user")

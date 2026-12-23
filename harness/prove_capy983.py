@@ -172,30 +172,46 @@ def get():
     return {"unread": unread}
 
 def do_task(tag, second=False):
-    # 1 drawer, 2 category, 3 feed, 4 Unread (gate: must genuinely occur)
-    if not try_tap(["drawer", "menu", "navigation"], ["Open navigation drawer", "Menu"],
-                   tag + "-drawer"):
-        swipe("right", tag + "-drawer-swipe")
-    time.sleep(2); r = dump(tag + "-drawer-open"); print("DRAWER", texts(r), flush=True)
-    tap_any([], ["Parity"], tag + "-category")
-    time.sleep(2); dump(tag + "-category-open")
-    tap_any([], ["Parity Feed", "Parity"], tag + "-feed")
-    time.sleep(3); r = dump(tag + "-feed-open"); print("FEED", texts(r), flush=True)
-    tap_any([], ["Unread"], tag + "-unread-filter")
-    time.sleep(2); r = dump(tag + "-unread"); print("UNREAD LIST order", texts(r), flush=True)
-    # 5 tap A, 6-10 swipe B,C,back B,C,D (reporter sequence)
+    # 51301629782 actual UI: home = 'All' article list A-D. Top-left
+    # 'All' opens the drawer/filter. Never tap 'Parity Feed' text in
+    # an article (opens feed site in Chrome).
+    tap_any([], ["All"], tag + "-drawer")
+    time.sleep(2); r = dump(tag + "-drawer-open")
+    print("DRAWER", texts(r), flush=True)
+    # category then feed then Unread, each only if genuinely present
+    for lab, name in [("Parity", "category"), ("Parity Feed", "feed"),
+                      ("Unread", "unread-filter")]:
+        r = dump(tag + f"-{name}-probe")
+        print("NAV PROBE", name, texts(r), flush=True)
+        if exact_nodes(r, lab):
+            tap_any([], [lab], tag + "-" + name)
+            time.sleep(2); r = dump(tag + f"-{name}-open")
+            print("NAV OPEN", name, texts(r), flush=True)
+            # if a drawer is still open after category, feed row may
+            # need the drawer reopened via All/top-left
+            if name == "category" and not exact_nodes(r, "Parity Feed") \
+                    and exact_nodes(r, "All"):
+                tap_any([], ["All"], tag + "-drawer2"); time.sleep(2)
+                dump(tag + "-drawer2-open")
+        else:
+            print(f"NAV MISS {name}: {lab!r} not present (tier-A gate "
+                  f"record)", flush=True)
+    r = dump(tag + "-list")
+    print("LIST order", texts(r), flush=True)
+    if not exact_nodes(r, "Parity A"):
+        raise RuntimeError(f"capy list gate: Parity A not in list ui={texts(r)}")
     tap_any([], ["Parity A"], tag + "-article-a")
-    time.sleep(2); dump(tag + "-article-a-open")
+    time.sleep(2); r = dump(tag + "-article-a-open")
+    print("ARTICLE A", texts(r), flush=True)
     seq = [("left", "b"), ("left", "c"), ("right", "b-review"),
            ("left", "c-review"), ("left", "d")]
-    if second:  # alt route: same re-view via back/forward buttons if present
-        seq = [("left", "b"), ("left", "c"), ("right", "b-review"),
-               ("left", "c-review"), ("left", "d")]
     for direction, name in seq:
         swipe(direction, tag + f"-swipe-{name}")
-    back(); time.sleep(2); dump(tag + "-before-save")  # before refresh/sync
-    swipe("down", tag + "-refresh")  # 12 pull-to-refresh (BUG STEP sync)
-    time.sleep(4); dump(tag + "-after-save")
+        time.sleep(1); r = dump(tag + f"-article-{name}")
+        print("ARTICLE", name, texts(r), flush=True)
+    back(); time.sleep(2); dump(tag + "-before-save")
+    swipe("down", tag + "-refresh")
+    time.sleep(5); dump(tag + "-after-save")
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
