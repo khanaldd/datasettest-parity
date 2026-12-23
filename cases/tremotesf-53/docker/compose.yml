@@ -1,0 +1,11 @@
+# Draft only - NOT run. Adapted from merged pack (port 9597 -> 12001, unique vs
+# tremotesf-292 pilot on 12000 for possible parallel matrix; no auth env, as 292).
+# Image/tag + amd64 digest from pack bug.md (Transmission 3.00 contemporary).
+services:
+  transmission:
+    image: linuxserver/transmission:3.00-r5-ls132@sha256:1aafb299b6ceaebc1fdf3fce6915b35dc71b9f056448c8a429d65d0175a7affa
+    ports: ["127.0.0.1:12001:9091"]
+    environment: ["TZ=Etc/UTC", "PUID=1000", "PGID=1000"]
+    volumes: ["transmission53-config:/config", "transmission53-downloads:/downloads"]
+    restart: "no"
+volumes: {transmission53-config: {}, transmission53-downloads: {}}

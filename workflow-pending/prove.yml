@@ -14,26 +14,34 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+      - name: Case config
+        id: cfg
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          c=json.load(open("cases/${{ inputs.case }}/case.json"))
+          for k in ["compose","health","app_script","web_script"]: print(f"{k}={c[k]}")
+          print(f"buggy_url={c['buggy_apk']['url']}"); print(f"buggy_size={c['buggy_apk']['size_bytes']}")
+          print(f"fixed_url={c['fixed_apk']['url']}"); print(f"fixed_size={c['fixed_apk']['size_bytes']}")
+          PY
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          ls -l /dev/kvm || true
-      - name: Start Transmission (pinned)
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; ls -l /dev/kvm || true
+      - name: Start server (pinned compose)
         run: |
           mkdir -p evidence
-          docker compose -f cases/tremotesf-292/docker/compose.yml up -d
-          for i in $(seq 1 60); do curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:12000/transmission/web/ && break || true; sleep 2; done
-          docker ps; docker logs $(docker ps -q) || true
+          docker compose -f "${{ steps.cfg.outputs.compose }}" up -d
+          for i in $(seq 1 60); do code=$(curl -s -o /dev/null -w "%{http_code}" "${{ steps.cfg.outputs.health }}" || true); echo "$code"; [ "$code" != "000" ] && break; sleep 2; done
+          docker ps
       - name: Download APKs and verify
         run: |
           mkdir -p apks evidence
-          curl -L --fail -o apks/buggy.apk https://github.com/equeim/tremotesf-android/releases/download/2.10.2/app-fdroid-release.apk
-          curl -L --fail -o apks/fixed.apk https://github.com/equeim/tremotesf-android/releases/download/2.11.0/app-fdroid-release.apk
+          curl -L --fail -o apks/buggy.apk "${{ steps.cfg.outputs.buggy_url }}"
+          curl -L --fail -o apks/fixed.apk "${{ steps.cfg.outputs.fixed_url }}"
           ls -l apks; sha256sum apks/*.apk | tee evidence/apk-sha256.txt
-          test "$(stat -c%s apks/buggy.apk)" = "3772724"
-          test "$(stat -c%s apks/fixed.apk)" = "3585155"
+          test "$(stat -c%s apks/buggy.apk)" = "${{ steps.cfg.outputs.buggy_size }}"
+          test "$(stat -c%s apks/fixed.apk)" = "${{ steps.cfg.outputs.fixed_size }}"
           python3 - <<'PY'
           import zipfile,json
           out={}
@@ -42,7 +50,7 @@ jobs:
               out[n]={"libs":[x for x in names if x.startswith("lib/")],"has_manifest":"AndroidManifest.xml" in names}
           print(out); json.dump(out,open("evidence/apk-contents.json","w"),indent=2)
           PY
-          APKSIGNER=$(find $ANDROID_HOME/build-tools -name apksigner | sort | tail -1); echo $APKSIGNER
+          APKSIGNER=$(find $ANDROID_HOME/build-tools -name apksigner | sort | tail -1)
           $APKSIGNER verify --print-certs apks/buggy.apk | tee evidence/buggy-signer.txt || true
           $APKSIGNER verify --print-certs apks/fixed.apk | tee evidence/fixed-signer.txt || true
           AAPT=$(find $ANDROID_HOME/build-tools -name aapt | sort | tail -1)
@@ -73,43 +81,20 @@ jobs:
           script: |
             adb devices
             adb shell getprop ro.product.cpu.abi
-            python3 harness/prove_tremotesf292.py
+            python3 ${{ steps.cfg.outputs.app_script }}
       - name: Website arm
         if: inputs.mode == 'full' || inputs.mode == 'website'
         env:
           EVIDENCE_DIR: ${{ github.workspace }}/evidence
-        run: python3 harness/website_tremotesf292.py
+        run: python3 ${{ steps.cfg.outputs.web_script }}
       - name: Verdict
         if: always()
-        run: |
-          python3 - <<'PY'
-          import json,os
-          ev="evidence"; verdict={"case":"tremotesf-292","mode":"${{ inputs.mode }}","status":"NOT_PROVEN","runs":[]}
-          try:
-              app=json.load(open(f"{ev}/app-results.json")); verdict["runs"]+=app
-          except Exception as e: verdict["app_error"]=str(e)
-          try:
-              web=json.load(open(f"{ev}/website-result.json")); verdict["runs"].append(web)
-          except Exception as e: verdict["web_error"]=str(e)
-          def is_wrong(r): return r["after"]=={"down":222,"up":60,"enabled":True}
-          def is_right(r): return r["after"]=={"down":111,"up":222,"enabled":True}
-          buggy=[r for r in verdict["runs"] if r["tag"].startswith("buggy-")]
-          fixed=[r for r in verdict["runs"] if r["tag"].startswith("fixed-")]
-          web=[r for r in verdict["runs"] if r["tag"]=="website"]
-          second=[r for r in verdict["runs"] if r["tag"]=="second-route"]
-          verdict["counts"]={"buggy_wrong":f"{sum(is_wrong(r) for r in buggy)}/{len(buggy)}","fixed_right":f"{sum(is_right(r) for r in fixed)}/{len(fixed)}","website_right":bool(web and is_right(web[0])),"second_route_after":second[0]["after"] if second else None}
-          if len(buggy)==3 and all(is_wrong(r) for r in buggy) and len(fixed)==3 and all(is_right(r) for r in fixed) and web and is_right(web[0]):
-              verdict["status"]="PROVEN" if second and is_wrong(second[0]) or (second and second[0]["after"]!={"down":111,"up":222,"enabled":True}) else "ROUTE-DEPENDENT"
-              # second route reversed order: buggy expected down=111 (upload writes down=222 then download writes down=111) up=60 -> not right, bug shows differently
-          print(json.dumps(verdict,indent=2)); json.dump(verdict,open(f"{ev}/verdict.json","w"),indent=2)
-          open(os.environ["GITHUB_STEP_SUMMARY"],"a").write("```json\n"+json.dumps(verdict,indent=2)+"\n```\n")
-          PY
+        run: python3 harness/verdict.py "${{ inputs.case }}" "${{ inputs.mode }}"
       - name: Docker logs
         if: always()
-        run: docker compose -f cases/tremotesf-292/docker/compose.yml logs > evidence/docker.log 2>&1 || true
+        run: docker ps -a; for c in $(docker ps -aq); do docker logs $c > evidence/docker-$c.log 2>&1 || true; done; ls -lh evidence | head -50
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: evidence-${{ inputs.case }}-${{ inputs.mode }}-${{ github.run_id }}
-          path: evidence/
-          retention-days: 30
+          path: evidence

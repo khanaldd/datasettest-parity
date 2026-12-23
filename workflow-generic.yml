@@ -1,0 +1,100 @@
+name: prove
+on:
+  workflow_dispatch:
+    inputs:
+      case:
+        type: string
+        default: tremotesf-292
+      mode:
+        type: string
+        default: explore
+jobs:
+  prove:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Case config
+        id: cfg
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          c=json.load(open("cases/${{ inputs.case }}/case.json"))
+          for k in ["compose","health","app_script","web_script"]: print(f"{k}={c[k]}")
+          print(f"buggy_url={c['buggy_apk']['url']}"); print(f"buggy_size={c['buggy_apk']['size_bytes']}")
+          print(f"fixed_url={c['fixed_apk']['url']}"); print(f"fixed_size={c['fixed_apk']['size_bytes']}")
+          PY
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; ls -l /dev/kvm || true
+      - name: Start server (pinned compose)
+        run: |
+          mkdir -p evidence
+          docker compose -f "${{ steps.cfg.outputs.compose }}" up -d
+          for i in $(seq 1 60); do code=$(curl -s -o /dev/null -w "%{http_code}" "${{ steps.cfg.outputs.health }}" || true); echo "$code"; [ "$code" != "000" ] && break; sleep 2; done
+          docker ps
+      - name: Download APKs and verify
+        run: |
+          mkdir -p apks evidence
+          curl -L --fail -o apks/buggy.apk "${{ steps.cfg.outputs.buggy_url }}"
+          curl -L --fail -o apks/fixed.apk "${{ steps.cfg.outputs.fixed_url }}"
+          ls -l apks; sha256sum apks/*.apk | tee evidence/apk-sha256.txt
+          test "$(stat -c%s apks/buggy.apk)" = "${{ steps.cfg.outputs.buggy_size }}"
+          test "$(stat -c%s apks/fixed.apk)" = "${{ steps.cfg.outputs.fixed_size }}"
+          python3 - <<'PY'
+          import zipfile,json
+          out={}
+          for n in ["buggy","fixed"]:
+              z=zipfile.ZipFile(f"apks/{n}.apk"); names=z.namelist()
+              out[n]={"libs":[x for x in names if x.startswith("lib/")],"has_manifest":"AndroidManifest.xml" in names}
+          print(out); json.dump(out,open("evidence/apk-contents.json","w"),indent=2)
+          PY
+          APKSIGNER=$(find $ANDROID_HOME/build-tools -name apksigner | sort | tail -1)
+          $APKSIGNER verify --print-certs apks/buggy.apk | tee evidence/buggy-signer.txt || true
+          $APKSIGNER verify --print-certs apks/fixed.apk | tee evidence/fixed-signer.txt || true
+          AAPT=$(find $ANDROID_HOME/build-tools -name aapt | sort | tail -1)
+          $AAPT dump badging apks/buggy.apk | head -5 | tee evidence/buggy-badging.txt
+          $AAPT dump badging apks/fixed.apk | head -5 | tee evidence/fixed-badging.txt
+      - name: Install Playwright chromium
+        if: inputs.mode == 'full' || inputs.mode == 'website'
+        run: |
+          pip install -q playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Emulator prove
+        if: inputs.mode != 'website'
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          MODE: ${{ inputs.mode }}
+          BUGGY_APK: ${{ github.workspace }}/apks/buggy.apk
+          FIXED_APK: ${{ github.workspace }}/apks/fixed.apk
+          EVIDENCE_DIR: ${{ github.workspace }}/evidence
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 2
+          ram-size: 4096M
+          emulator-boot-timeout: 600
+          disable-animations: true
+          script: |
+            adb devices
+            adb shell getprop ro.product.cpu.abi
+            python3 ${{ steps.cfg.outputs.app_script }}
+      - name: Website arm
+        if: inputs.mode == 'full' || inputs.mode == 'website'
+        env:
+          EVIDENCE_DIR: ${{ github.workspace }}/evidence
+        run: python3 ${{ steps.cfg.outputs.web_script }}
+      - name: Verdict
+        if: always()
+        run: python3 harness/verdict.py "${{ inputs.case }}" "${{ inputs.mode }}"
+      - name: Docker logs
+        if: always()
+        run: docker ps -a; for c in $(docker ps -aq); do docker logs $c > evidence/docker-$c.log 2>&1 || true; done; ls -lh evidence | head -50
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-${{ inputs.case }}-${{ inputs.mode }}-${{ github.run_id }}
+          path: evidence
