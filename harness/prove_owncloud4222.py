@@ -88,7 +88,8 @@ def do_task(tag, second=False):
     if any("File already exists" in (n.get("text") or "") for n in nodes(r)):
         # 51299053000: both arms show conflict dialog; KEEP BOTH is the
         # bug step (buggy extensionless copy then fails, fixed creates (1))
-        tap_any([], ["KEEP BOTH", "Keep both"], tag + "-keep-both")
+        kb = [n for n in nodes(r) if (n.get("text") or "") == "KEEP BOTH"]
+        tap_node(kb[0])  # not tap_any: its dialog-dismiss taps SKIP here
         time.sleep(4); r = dump(tag + "-after-keep-both")
         print("AFTER KEEP BOTH", texts(r), flush=True)
     print("AFTER COPY UI (buggy: error, no copy)", texts(r), flush=True)
