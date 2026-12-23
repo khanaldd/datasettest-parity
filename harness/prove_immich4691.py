@@ -84,13 +84,22 @@ def get():
     print("raw assets", out, flush=True)
     return {"descriptions": [o["description"] for o in out]}
 
+def _type_slow(value):
+    """51448958940: adb input text dropped chars (parit@xample).
+    Char-by-char at human speed; still typed once, no correction."""
+    for ch in str(value):
+        adb("shell", "input", "text", "%s" if ch == " " else ch)
+        time.sleep(0.35)
+    time.sleep(1)
+
+
 def describe(tag, idx, text):
     tap_any(["info", "details"], ["Info", "Details"], f"{tag}-info{idx}")
     time.sleep(2); dump(f"{tag}-info{idx}-open")
     tap_any(["description"], ["Description", "Add a description"],
             f"{tag}-desc{idx}-field")
     time.sleep(1.5); dump(f"{tag}-desc{idx}-empty")
-    type_text(text, f"{tag}-desc{idx}")  # once only; no correction
+    _type_slow(text); dump(f"{tag}-desc{idx}-typed")  # once only
     dump(f"{tag}-desc{idx}-before-save")
     if not try_tap([], ["Done", "Save", "Close", "OK"], f"{tag}-desc{idx}-close"):
         back()
@@ -159,7 +168,7 @@ def setup_4691(tag):
         tap_node(edits[0]); time.sleep(1)
     else:
         adb("shell", "input", "tap", "540", "1016"); time.sleep(1)
-    type_value(APP_URL); time.sleep(2)
+    _type_slow(APP_URL); time.sleep(2)
     dump(tag + "-server-typed")
     # 51441106020: keyboard shifts Next up; coord tap missed and
     # email went into server field. Hide kb, tap Next node/coords,
@@ -181,11 +190,11 @@ def setup_4691(tag):
         if exact_nodes(r, "Login") or not exact_nodes(r, "Next"):
             break
     adb("shell", "input", "tap", "540", "960"); time.sleep(1.5)
-    clear_field(); type_value(EMAIL); time.sleep(1)
+    clear_field(); _type_slow(EMAIL); time.sleep(1)
     dump(tag + "-email-typed")
     adb("shell", "input", "keyevent", "KEYCODE_TAB"); time.sleep(1)
     dump(tag + "-pass-focus")
-    type_value(PASS); time.sleep(1)
+    _type_slow(PASS); time.sleep(1)
     dump(tag + "-creds-filled")
     adb("shell", "input", "tap", "540", "1345"); time.sleep(6)
     for i in range(16):
@@ -199,7 +208,7 @@ def setup_4691(tag):
             return r
         if exact_nodes(r, "Login") and i in (5, 10):
             adb("shell", "input", "tap", "540", "1345"); time.sleep(4); continue
-        if i > 3 and not exact_nodes(r, "Login") and not exact_nodes(r, "Next"):
+        if i > 3 and texts(r) and not exact_nodes(r, "Login") and not exact_nodes(r, "Next"):
             return r
         time.sleep(4)
     raise RuntimeError(f"4691 login gate ui={texts(r)}")
