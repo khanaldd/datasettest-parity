@@ -66,6 +66,8 @@ def _fmt_date(day, sample):
         return day.isoformat()
     if re.match(r"\d{1,2}\.\d{1,2}\.\d{4}", sample or ""):
         return day.strftime("%d.%m.%Y")
+    if re.match(r"[A-Z][a-z]{2} \d{1,2}, \d{4}", sample or ""):
+        return day.strftime("%b %-d, %Y")
     return day.strftime("%m/%d/%Y")  # en-US default
 
 
@@ -82,9 +84,12 @@ def set_start_datetime(pg, day, hhmm, tag, date=True):
     Format detected from existing values; verified by re-read."""
     info = inputs_info(pg, tag + "-before")
     dates = [e for e in info if e["type"] == "date"
-             or re.search(r"\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}-\d{2}-\d{2}",
+             or "date" in (e.get("aria") or "").lower()
+             and e["x"] >= 200
+             or re.search(r"\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}-\d{2}-\d{2}|[A-Z][a-z]{2} \d{1,2}, \d{4}",
                           e["value"] or "")]
     times = [e for e in info if e["type"] == "time"
+             or "time" in (e.get("aria") or "").lower() and e["x"] >= 200
              or re.fullmatch(r"\d{1,2}:\d{2}(\s*[AP]M)?",
                              (e["value"] or "").strip())]
     print("datetime fields", tag, "dates", dates, "times", times,
