@@ -7,6 +7,7 @@ import os, sys, time, re, urllib.parse
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from nc_common import nc_client, enable_app, dav, hrefs
+from teamB_common import davx5_setup, dismiss_anr
 
 PORT, PKG = 12406, "at.techbee.jtx"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -79,7 +80,14 @@ def get():
                 if UID in ics or "Parity" in ics:
                     found = _parse(ics)
         result[name] = found
-    return result
+    print("jtx raw state", result, flush=True)
+    dst = result.get(DST)
+    if not dst:
+        return {"CREATED": None}
+    created = dst.get("CREATED") or ""
+    if created.startswith("20200101"):
+        return {"CREATED": "2020-01-01T00:00:00Z"}
+    return {"CREATED": "reset to move/sync time"}
 
 def sync_davx5(tag):
     if try_tap([], ["Sync", "Refresh"], tag + "-sync"):
@@ -174,11 +182,8 @@ def arm(apk, tag, second=False):
     if comp:
         install_discover(comp, tag + "-davx5", "at.bitfire.davdroid")
         launch("at.bitfire.davdroid", tag + "-davx5")
-        setup_server_login(tag + "-davx5", APP_URL + "/remote.php/dav")
-        time.sleep(4); dump(tag + "-davx5-ready")
-        for name in (SRC, DST):
-            try_tap([], [name], tag + "-davx5-enable-" + name)
-        sync_davx5(tag + "-davx5")
+        davx5_setup(tag + "-davx5", APP_URL + "/remote.php/dav",
+                    collections=(SRC, DST))
     else:
         print("COMPANION GATE: COMPANION_APK (DAVx5) not set", flush=True)
     pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
