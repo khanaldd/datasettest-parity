@@ -130,13 +130,65 @@ def do_task(tag, second=False):
         back(); time.sleep(1.5)
     dump(tag + "-before-save"); dump(tag + "-after-save")
 
+def setup_4691(tag):
+    """51435916845: v1.83 server field typed OK but set_field check
+    read '' (Flutter semantics), retries then typed URL into Email
+    on the auto-advanced Login screen. Tolerant flow: tap server
+    EditText, type URL once (no clear on fresh field), accept either
+    Next button or already-on-Login, then creds by Login-relative
+    coords with email cleared first."""
+    r = dump(tag + "-setup0"); print("SETUP4691", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag)
+    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    if edits:
+        tap_node(edits[0]); time.sleep(1)
+    else:
+        adb("shell", "input", "tap", "540", "1016"); time.sleep(1)
+    type_value(APP_URL); time.sleep(3)
+    r = dump(tag + "-server-typed"); print("SERVER TYPED", texts(r), flush=True)
+    if not exact_nodes(r, "Login"):
+        hide_kb(); time.sleep(1)
+        r = dump(tag + "-server-filled"); print("SERVER FILLED", texts(r), flush=True)
+        if exact_nodes(r, "Next"):
+            x, y = center(exact_nodes(r, "Next")[0])
+            adb("shell", "input", "tap", str(x), str(y))
+        time.sleep(5)
+        r = dump(tag + "-creds"); print("CREDS", texts(r), flush=True)
+    login = exact_nodes(r, "Login")
+    if not login:
+        raise RuntimeError(f"4691 creds gate: no Login ui={texts(r)}")
+    ly = center(login[0])[1]
+    print("login centre y", ly, flush=True)
+    # Email ~347px above Login (immich_common), Password ~175 above.
+    adb("shell", "input", "tap", "540", str(ly - 347)); time.sleep(1.5)
+    clear_field(); type_value(EMAIL); time.sleep(1)
+    dump(tag + "-email-typed")
+    adb("shell", "input", "keyevent", "KEYCODE_TAB"); time.sleep(1)
+    dump(tag + "-pass-focus")
+    type_value(PASS); time.sleep(1)
+    hide_kb(); time.sleep(1)
+    r = dump(tag + "-creds-filled"); print("CREDS FILLED", texts(r), flush=True)
+    tap_any([], ["Login"], tag + "-login")
+    for i in range(16):
+        time.sleep(4)
+        r = dump(f"{tag}-after-login{i}"); r = dismiss_dialogs(r, tag)
+        print("AFTER LOGIN", i, texts(r), flush=True)
+        t = " ".join((x[0] or "") + " " + (x[1] or "") for x in texts(r))
+        if "Invalid Email" in t or "Incorrect" in t:
+            raise RuntimeError(f"4691 login rejected ui={texts(r)}")
+        if exact_nodes(r, "Login") and i in (5, 10):
+            tap_any([], ["Login"], tag + "-login-retry"); continue
+        if not exact_nodes(r, "Login"):
+            return r
+    raise RuntimeError(f"4691 login gate: still on login ui={texts(r)}")
+
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG)
     for perm in ("READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO",
                  "READ_EXTERNAL_STORAGE", "POST_NOTIFICATIONS"):
         adb("shell", "pm", "grant", pkg, f"android.permission.{perm}"); launch(pkg, tag)
-    setup_immich(tag, APP_URL, EMAIL); time.sleep(6)
+    setup_4691(tag); time.sleep(6)
     dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
