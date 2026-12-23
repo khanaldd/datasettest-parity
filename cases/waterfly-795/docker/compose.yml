@@ -9,7 +9,7 @@ services:
       APP_ENV: production
       APP_DEBUG: "false"
       # Exactly 32 chars, generated at validation time, e.g. head -c 32 /dev/urandom | base64 | head -c 32
-      APP_KEY: "${APP_KEY:-paritymadeupkey1234567890abcdef}"
+      APP_KEY: "${APP_KEY:-paritymadeupkey1234567890abcdefg}"
       SITE_OWNER: "${SITE_OWNER:-parity@example.invalid}"
       TZ: UTC
       DEFAULT_LANGUAGE: en_US
