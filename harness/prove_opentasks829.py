@@ -109,6 +109,18 @@ def arm(apk, tag, second=False):
         raise RuntimeError("companion gate: COMPANION_APK=DAVx5 "
                            "4.4.3.2-ose required (workflow downloads it)")
     for disp in ("List 1", "List 2"):  # enable collections in DAVx5
+        _r=dump(tag+"-davx5-perm0"); print("PERM0",texts(_r),flush=True)
+        if try_tap([],["Manage permissions"],tag+"-manage-perm"):
+            time.sleep(2)
+            for _i in range(6):
+                _r=dump(tag+f"-perm{_i}"); print("PERM",texts(_r),flush=True)
+                if try_tap([],["Allow","Allow all","ALLOW","Grant"],tag+f"-allow{_i}"):
+                    time.sleep(1.5); continue
+                # system settings toggles: tap switches right side
+                _sw=[n for n in nodes(_r) if n.get("checkable")=="true" and n.get("checked")!="true"]
+                if _sw: tap_node(_sw[0]); time.sleep(1.5); continue
+                break
+            back(); time.sleep(2)
         _r=dump(tag+"-davx5-coll"); print("COLLECTIONS",texts(_r),flush=True)
         _hit=[n for n in nodes(_r) if (n.get("text") or "")==disp]
         if _hit:
