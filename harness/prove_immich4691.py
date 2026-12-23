@@ -94,7 +94,9 @@ def _type_slow(value):
 
 
 def describe(tag, idx, text):
-    tap_any(["info", "details"], ["Info", "Details"], f"{tag}-info{idx}")
+    if not try_tap(["info", "details"], ["Info", "Details"], f"{tag}-info{idx}"):
+        # 51454103880: info icon top-right unlabeled (1015,200)
+        adb("shell", "input", "tap", "1015", "200")
     time.sleep(2); dump(f"{tag}-info{idx}-open")
     tap_any(["description"], ["Description", "Add a description"],
             f"{tag}-desc{idx}-field")
