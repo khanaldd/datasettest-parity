@@ -503,6 +503,28 @@ def koharia_setup(tag, app_url, email):
                 [n for n in nodes(r) if "EditText" in n.get("class", "")]:
             tap_exact(["Add server"], tag + "-koh-add-server")
             time.sleep(3); continue
+        if exact_nodes(r, "Server address"):
+            for row, val, nm in [("Server address", app_url, "url"),
+                                 ("Username", email, "user"),
+                                 ("Password", PASS, "pass")]:
+                if not tap_exact([row], tag + "-koh-row-" + nm):
+                    continue
+                time.sleep(2); r2 = dump(tag + "-koh-dialog-" + nm)
+                print("KOHARIA DIALOG", nm, texts(r2)[:12], flush=True)
+                eds = [n for n in nodes(r2)
+                       if "EditText" in n.get("class", "")]
+                if eds:
+                    tap_node(eds[0]); time.sleep(0.8)
+                    clear_field(); type_value(val); hide_kb()
+                tap_exact(["OK", "Save", "Done"], tag + "-koh-dialog-ok")
+                time.sleep(2)
+            r3 = dump(tag + "-koh-after-rows")
+            print("KOHARIA AFTER ROWS", texts(r3)[:16], flush=True)
+            swipe("up", tag + "-koh-rows-scroll"); time.sleep(1.5)
+            if tap_exact(["Add connection", "Add", "Save", "Connect",
+                          "Done"], tag + "-koh-connect"):
+                time.sleep(6); continue
+            back(); time.sleep(3); continue
         edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
         if edits and "Name" in t:
             # Dialog: Name field first, URL below (keyboard may cover).
