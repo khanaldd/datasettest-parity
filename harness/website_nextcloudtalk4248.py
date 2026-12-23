@@ -29,7 +29,7 @@ with sync_playwright() as p:
         break
     if MODE != "explore":
         click_any(pg, [f"text={ROOM}"], "room"); pg.wait_for_timeout(4000); dump_dom(pg, "room")
-        pg.locator("text=Write a message").first.click(timeout=8000)
+        pg.locator("div[contenteditable='true']").last.click(timeout=8000)
         pg.keyboard.type(MSG)
         dump_dom(pg, "before-save-message")
         pg.keyboard.press("Enter")
