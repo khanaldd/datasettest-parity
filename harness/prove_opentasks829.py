@@ -139,8 +139,25 @@ def _davx5_setup(tag, app_url, user=None, password=None, extra_fields=()):
             hit=[n for n in nodes(r) if (n.get("text") or "")==lab or (n.get("content-desc") or "")==lab]
             if hit: tap_node(hit[0]); time.sleep(2); acted=True; break
         if not acted: break
-    return _orig_nc_setup(tag, app_url, user=user, password=password,
-                          extra_fields=extra_fields)
+    # Positional fill: generic set_field matched title "Login with URL
+    # and user name" and typed username into Base URL (51325230155).
+    r=dump(tag+"-davx5-fields"); print("DAVX5 FIELDS",texts(r),flush=True)
+    edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
+    edits.sort(key=lambda n:center(n)[1])
+    print("davx5 edits",len(edits),flush=True)
+    vals=[app_url,user or USER,password or PASS]
+    for node,val,nm in zip(edits,vals,["url","user","pass"]):
+        tap_node(node); time.sleep(0.8); clear_field()
+        adb("shell","input","text",str(val).replace(" ","%s")); time.sleep(0.8)
+        dump(tag+"-davx5-"+nm)
+    hide_kb(); time.sleep(1)
+    tap_any([],["Login"],tag+"-davx5-login"); time.sleep(8)
+    for i in range(6):
+        r=dump(tag+f"-davx5-after{i}"); print("DAVX5 AFTER",texts(r),flush=True)
+        flat=" ".join((n.get("text") or "")+(n.get("content-desc") or "") for n in nodes(r))
+        if "Login with URL" not in flat: break
+        time.sleep(4)
+    return True
 _nc.setup_server_login = _davx5_setup
 
 if __name__ == "__main__":
