@@ -7,6 +7,21 @@ Gate: Fever integration enable route + feed-fixture fetch at explore."""
 import os, sys, time, base64
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
+
+# TeamD: ANR dialog ("X isn't responding", aerr_wait) ate qbit108 full
+# 51299026755 / opentasks829 51299088243. Patch common.dismiss_dialogs
+# (used by launch/tap_any/set_field/setup) to tap Wait first.
+import common as _common
+_orig_dismiss_dialogs = _common.dismiss_dialogs
+def _dismiss_anr(r, tag, rounds=5):
+    for _i in range(3):
+        hit = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("aerr_wait")]
+        if not hit:
+            break
+        print("dismissing ANR dialog via Wait at", tag, flush=True)
+        tap_node(hit[0]); time.sleep(3); r = dump(tag + "-anr-wait")
+    return _orig_dismiss_dialogs(r, tag, rounds=rounds)
+_common.dismiss_dialogs = _dismiss_anr
 from api import Client, wait_health
 
 PORT, PKG = 12507, "me.ash.reader"
@@ -62,15 +77,15 @@ def seed():
     print("refresh", c.req("PUT", f"/v1/feeds/{_feed}/refresh")[0],
           flush=True)
     time.sleep(3)
-    state = get()
-    ids = [e["id"] for e in state["entries"]]
+    state = _entries()
+    ids = [e["id"] for e in state]
     if len(ids) < 3:
         raise RuntimeError(f"seed gate: entries {state}")
     print("reset unread", c.json("PUT", "/v1/entries",
           {"entry_ids": ids, "status": "unread"})[0], flush=True)
     return get()
 
-def get():
+def _entries():
     c = client()
     code, out = c.json(
         "GET", f"/v1/entries?feed_id={_feed}&limit=50") if _feed else (0, {})
@@ -78,7 +93,17 @@ def get():
     entries = [{"id": e.get("id"), "title": e.get("title"),
                 "status": e.get("status")} for e in rows
                if (e.get("title") or "").startswith("Parity")]
-    return {"entries": sorted(entries, key=lambda e: e["title"] or "")}
+    return sorted(entries, key=lambda e: e["title"] or "")
+
+def get():
+    entries = _entries(); print("readyou398 entries", entries, flush=True)
+    st = [e["status"] for e in entries if e["title"] in
+          ("Parity A", "Parity B", "Parity C")]
+    if len(st) == 3 and all(s == "read" for s in st):
+        return {"entries": "Parity A/B/C read"}
+    if len(st) == 3 and all(s == "unread" for s in st):
+        return {"entries": "Parity A/B/C unread"}
+    return {"entries": f"Parity statuses {st}"}
 
 def do_task(tag, second=False):
     if not try_tap([], ["Feeds", "Groups", "Subscriptions"], tag + "-feeds"):
