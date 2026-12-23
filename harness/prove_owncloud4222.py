@@ -69,7 +69,14 @@ def get():
             "copy_path": "Archive 4222/parity-notes-copy"}
 
 def menu_action(tag, item, action):
-    long_press_text(item, tag + "-longpress")
+    r = dump(tag + "-longpress-probe")
+    exact = [n for n in nodes(r) if (n.get("text") or "") == item]
+    if exact:
+        x, y = center(exact[0])
+        adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "900")
+        time.sleep(2); dump(tag + "-longpress")
+    else:
+        long_press_text(item, tag + "-longpress")
     if not try_tap(["overflow", "more"], ["More", "⋮"], tag + "-overflow"):
         dump(tag + "-menu-probe")
     tap_any([], [action], tag + "-" + action.lower())
