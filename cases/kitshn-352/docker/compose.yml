@@ -24,6 +24,7 @@ services:
       POSTGRES_USER: tandoor_test
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-parity-madeup-pass-123}"
       ALLOWED_HOSTS: "*"
+      ENABLE_SIGNUP: "1"
     volumes: [staticfiles:/opt/recipes/staticfiles, mediafiles:/opt/recipes/mediafiles]
 volumes: {db_data: {}, staticfiles: {}, mediafiles: {}}
 # Seed (proof time, made-up accounts only): user+space; foods salt/water ignore_shopping=true,
