@@ -48,18 +48,12 @@ with sync_playwright() as p:
     click_any(pg, ["#downloadButton", "button[title*='Add Torrent Link']",
                    "[title*='torrent link' i]", "text=Add Torrent Link"], "add-link")
     pg.wait_for_timeout(2000); dump_dom(pg, "2-add-dialog")
-    filled = pg.evaluate("""(magnet) => {
-      const els=[...document.querySelectorAll('textarea,input[type=text],input:not([type])')];
-      const el=els.find(e=>e.tagName==='TEXTAREA' && (e.offsetWidth||e.offsetHeight))||els.find(e=>/url|magnet|link/i.test(e.id+' '+e.name+' '+(e.placeholder||'')))||els[0];
-      if(!el) return null;
-      el.focus(); el.value=magnet;
-      el.dispatchEvent(new Event('input',{bubbles:true}));
-      el.dispatchEvent(new Event('change',{bubbles:true}));
-      return {id:el.id,name:el.name};
-    }""", MAGNET)
-    print("magnet filled", filled, flush=True)
+    # 51342855331: dialog textarea visible; JS value+dispatch crashed in
+    # qBittorrent/Mootools (indexOf undefined). Use real fill/keyboard.
+    pg.fill("textarea:visible", MAGNET, timeout=10000)
+    print("magnet filled via pg.fill textarea:visible", flush=True)
     dump_dom(pg, "3-filled")
-    click_any(pg, ["button:has-text('Download')", "button:has-text('Add')",
+    click_any(pg, ["button:text-is('Download')", "button:has-text('Download')",
                    "input[value='Download']", ".ui-dialog button:has-text('OK')"], "confirm")
     pg.wait_for_timeout(3000); dump_dom(pg, "4-after")
     b.close()
