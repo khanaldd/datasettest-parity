@@ -82,7 +82,7 @@ def drag_track_above(moving, target, tag):
     x1, y1 = center(fm[0]); x2, y2 = center(ft[0])
     # Long-press then drag to just above target row (handle may be at right edge;
     # try row centre first, explore dump shows handles for locking).
-    adb("shell", "input", "swipe", "900", str(y1), "900", str(max(y2 - 40, 0)), "1500")
+    adb("shell", "input", "swipe", "900", str(y1), "900", str(max(y2 - 80, 0)), "3000")
     time.sleep(1.5); dump(tag + "-drag-after")
 
 def remove_track(title, tag):
