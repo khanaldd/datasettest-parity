@@ -136,16 +136,12 @@ def do_task(tag, second=False):
     time.sleep(3)
     r = dump(tag + "-playlist-open"); print("PLAYLIST OPEN", texts(r), flush=True)
     dump(tag + "-before-save")
-    if second:
-        if not try_tap([], ["Edit", "Edit playlist", "Edit details"], tag + "-edit-inside"):
-            tap_any(["more","overflow"], ["More options"], tag + "-overflow")
-            time.sleep(1.5); dump(tag + "-edit-menu")
-            tap_any([], ["Edit", "Edit playlist", "Edit details"], tag + "-edit-menu-pick")
-    else:
-        if not try_tap(["more","overflow"], ["More options"], tag + "-overflow"):
-            long_press_text(NAMES[0], tag + "-longpress")
-        time.sleep(1.5); r = dump(tag + "-edit-menu"); print("EDIT MENU", texts(r), flush=True)
-        tap_any([], ["Edit", "Edit playlist", "Edit details"], tag + "-edit")
+    # both routes: overflow -> Edit playlist (second-route edit-inside
+    # tapped nothing, 51423194433)
+    if not try_tap(["more","overflow"], ["More options"], tag + "-overflow"):
+        long_press_text(NAMES[0], tag + "-longpress")
+    time.sleep(1.5); r = dump(tag + "-edit-menu"); print("EDIT MENU", texts(r), flush=True)
+    tap_any([], ["Edit playlist", "Edit", "Edit details"], tag + "-edit")
     time.sleep(2); r = dump(tag + "-editor"); print("EDITOR", texts(r), flush=True)
     try:
         set_field(["name", "title"], ["Name", "Playlist name", "Title"], NAMES[1], tag + "-rename")
