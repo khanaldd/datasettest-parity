@@ -83,9 +83,14 @@ def do_task(tag, second=False):
     time.sleep(3); dump(tag + "-email-typed")
     dump(tag + "-before-save")
     # BUG STEP: tap the email share option that pops up
-    if not try_tap([], [EMAIL, "Send link via email", "Share via email",
+    r = dump(tag+"-suggest"); print("SUGGEST", texts(r), flush=True)
+    sugg = [n for n in nodes(r) if EMAIL in (n.get("text") or "")
+            and "search_src_text" not in (n.get("resource-id") or "")]
+    if sugg:
+        tap_node(sugg[0])
+    elif not try_tap([], ["Send link via email", "Share via email",
                         "Email link"], tag + "-email-option"):
-        tap_any([], ["parity2"], tag + "-user-option")
+        adb("shell","input","keyevent","KEYCODE_ENTER")
     time.sleep(4); dump(tag + "-after-save")
     try_tap([], ["OK", "Done", "Close"], tag + "-share-done")
     time.sleep(2); dump(tag + "-settled")
