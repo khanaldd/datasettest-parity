@@ -97,7 +97,15 @@ def do_task(tag, second=False):
     try_tap([], ["Remote album"], tag + "-remote-check"); time.sleep(1.5)
     hide_kb(); time.sleep(1.5); swipe("up", tag + "-album-scroll")
     time.sleep(1.5); dump(tag + "-before-save")
-    tap_any([], ["Create", "Confirm", "Done", "Save", "OK"], tag + "-create")
+    if not try_tap([], ["Create", "Confirm", "Done", "Save", "OK"],
+                   tag + "-create"):
+        # Sheet buttons below fold: drag sheet up, then bottom-right.
+        adb("shell", "input", "swipe", "540", "1600", "540", "600", "400")
+        time.sleep(2); dump(tag + "-album-sheet-up")
+        if not try_tap([], ["Create", "Confirm", "Done", "Save", "OK"],
+                       tag + "-create2"):
+            adb("shell", "input", "tap", "900", "2250"); time.sleep(2)
+            dump(tag + "-create-coord")
     time.sleep(8); dump(tag + "-after-save")
     for i in range(6):  # wait upload completion, poll server end-state
         state = get(); print("upload poll", i, state, flush=True)
