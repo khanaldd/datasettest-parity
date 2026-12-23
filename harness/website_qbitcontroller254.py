@@ -28,11 +28,11 @@ with sync_playwright() as p:
         pg.wait_for_timeout(1500); dump_dom(pg, "rule-dialog")
         # Rule-name prompt dialog first in stock WebUI, then editor dialog.
         # New rule name dialog (51349401932 screenshot)
-        print("rule name fill", pg.evaluate("""()=>{const ins=[...document.querySelectorAll('input')].filter(e=>e.offsetParent&&e.type=='text');
-          const el=ins[ins.length-1]; if(el){el.focus(); el.value='parity-rule';
-          el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true}));}
-          return ins.map(e=>e.id);}"""), flush=True)
-        pg.keyboard.type(""); pg.wait_for_timeout(500)
+        # Native fill: JS value+change crashes handler (51357874692)
+        _ins=pg.locator("input[type=text]:visible")
+        print("visible text inputs",_ins.count(),flush=True)
+        _ins.nth(_ins.count()-1).fill("parity-rule", timeout=5000)
+        pg.wait_for_timeout(500)
         click_any(pg, ["button:has-text('OK')"], "rule-create")
         pg.wait_for_timeout(2000); dump_dom(pg, "rule-editor")
         check_by_label(pg, "enable", True, "enabled")
