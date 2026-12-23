@@ -40,7 +40,11 @@ def _dismiss_anr(r, tag, rounds=5):
             break
         print("dismissing ANR dialog", title, "via", rid, "at", tag, flush=True)
         tap_node(hit[0]); time.sleep(4); r = dump(tag + "-anr-wait")
-    return _orig_dismiss_dialogs(r, tag, rounds=rounds)
+    try:
+        return _orig_dismiss_dialogs(r, tag, rounds=rounds)
+    except Exception as e:
+        print("dismiss race ignored", e, flush=True)
+        return r
 _common.dismiss_dialogs = _dismiss_anr
 
 PORT = 12200
