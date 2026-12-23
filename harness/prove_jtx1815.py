@@ -186,7 +186,12 @@ def arm(apk, tag, second=False):
                     collections=(SRC, DST))
     else:
         print("COMPANION GATE: COMPANION_APK (DAVx5) not set", flush=True)
-    pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
+    pkg = install_discover(apk, tag, PKG)
+    for perm in ("READ_CALENDAR", "WRITE_CALENDAR", "READ_CONTACTS",
+                 "WRITE_CONTACTS", "POST_NOTIFICATIONS", "GET_ACCOUNTS",
+                 "READ_EXTERNAL_STORAGE"):
+        adb("shell", "pm", "grant", pkg, f"android.permission.{perm}")
+    launch(pkg, tag)
     time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
