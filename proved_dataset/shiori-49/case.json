@@ -1,0 +1,27 @@
+{
+  "case": "shiori-49",
+  "tier": "B",
+  "port": 12131,
+  "compose": "cases/shiori-49/docker/compose.yml",
+  "health": "http://127.0.0.1:12131/",
+  "buggy_apk": {
+    "url": "https://github.com/DesarrolloAntonio/Shiori-Android-Client/releases/download/v1.50.10/Shiori.v1.50.10.apk",
+    "size_bytes": 15877516,
+    "version": "1.50.10"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/DesarrolloAntonio/Shiori-Android-Client/releases/download/v1.50.20/Shiori.v1.50.20.apk",
+    "size_bytes": 15877516,
+    "version": "1.50.20"
+  },
+  "app_script": "harness/prove_shiori49.py",
+  "web_script": "harness/website_shiori49.py",
+  "wrong": {
+    "hasArchive": false,
+    "present": true
+  },
+  "right": {
+    "hasArchive": true,
+    "present": true
+  }
+}
