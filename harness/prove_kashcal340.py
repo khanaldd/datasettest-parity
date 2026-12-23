@@ -118,11 +118,9 @@ def do_task(tag, second=False):
     if try_tap([], ["Calendar"], tag + "-calendar-open"):
         time.sleep(1.5); dump(tag + "-calendars")
         try_tap([], ["Parity340", "Personal"], tag + "-calendar-pick")
-    tomorrow = datetime.date.today() + datetime.timedelta(days=1)
-    pick_time(tag + "-start", "Start", "10:00")
-    pick_time(tag + "-end", "End", "11:00")
-    print("event date target tomorrow", tomorrow, "(picker date explore-lock)",
-          flush=True)
+    # Default start/end rows are datetime text (51310803381); keep defaults.
+    hide_kb(); swipe("up", tag + "-form-scroll"); time.sleep(2)
+    dump(tag + "-form-scrolled")
     # attendees
     tap_any([], ["Attendees", "Add attendees", "Invite"], tag + "-attendees")
     time.sleep(2); dump(tag + "-attendee-form")
@@ -132,7 +130,14 @@ def do_task(tag, second=False):
     if not try_tap([], [ATTENDEE, "Add"], tag + "-attendee-add"):
         adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(1.5)
         dump(tag + "-attendee-entered")
-    hide_kb(); dump(tag + "-before-save")
+    hide_kb()
+    try:  # note field may have overwritten title (51310803381)
+        swipe("down", tag + "-form-top"); time.sleep(1.5)
+        set_field(["title", "name"], ["Title", "Event title", "Name"], TITLE,
+                  tag + "-title2"); hide_kb()
+    except Exception as e:
+        print("title re-set miss", e, flush=True)
+    dump(tag + "-before-save")
     tap_any(["save", "done"], ["Save", "Done", "Create"], tag + "-save")
     time.sleep(5); dump(tag + "-after-save")
     # sync trigger if present
