@@ -198,6 +198,14 @@ def deck_choose_account(tag, port):
                       flush=True)
             time.sleep(3); dump(tag + "-deck-ready")
             return True
+        # 0) Account picker dialog with OK (deck-204/notes 51304615111)
+        if exact_nodes(r, "OK") and any("@" in (n.get("text") or "") for n in nodes(r)):
+            for n in nodes(r):
+                if "@" in (n.get("text") or ""):
+                    tap_node(n); time.sleep(1); break
+            try_tap([], ["OK"], tag+"-choose-ok"); time.sleep(4); continue
+        if exact_nodes(r, "Allow"):
+            try_tap([], ["Allow"], tag+"-allow"); time.sleep(4); continue
         # 1) Welcome screen button.
         if find(r, rid="add_button") or exact_nodes(r, "Choose account"):
             tap_any(["add_button"], ["Choose account"],
