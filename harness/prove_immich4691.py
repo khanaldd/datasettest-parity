@@ -134,7 +134,7 @@ def _fresh_dump(tag):
     """uiautomator dump can fail silently leaving stale /sdcard/w.xml
     (51438430183: screenshot Login, xml still Next screen). Remove
     first, retry, so stale tree is never trusted."""
-    for i in range(4):
+    for i in range(2):
         adb("shell", "rm", "-f", "/sdcard/w.xml")
         r = dump(tag if i == 0 else f"{tag}-r{i}")
         if texts(r):
@@ -156,8 +156,25 @@ def setup_4691(tag):
         adb("shell", "input", "tap", "540", "1016"); time.sleep(1)
     type_value(APP_URL); time.sleep(2)
     dump(tag + "-server-typed")
-    adb("shell", "input", "tap", "639", "1210"); time.sleep(6)
-    r = _fresh_dump(tag + "-creds"); print("CREDS", texts(r), flush=True)
+    # 51441106020: keyboard shifts Next up; coord tap missed and
+    # email went into server field. Hide kb, tap Next node/coords,
+    # verify Next screen gone, retry once.
+    for attempt in range(3):
+        hide_kb(); time.sleep(1)
+        r = _fresh_dump(tag + f"-server-filled{attempt}")
+        print("SERVER FILLED", attempt, texts(r), flush=True)
+        nxt = exact_nodes(r, "Next")
+        if nxt:
+            x, y = center(nxt[0]); adb("shell", "input", "tap", str(x), str(y))
+        elif exact_nodes(r, "Login"):
+            break
+        else:
+            adb("shell", "input", "tap", "639", "1210")
+        time.sleep(6)
+        r = _fresh_dump(tag + f"-creds{attempt}")
+        print("CREDS", attempt, texts(r), flush=True)
+        if exact_nodes(r, "Login") or not exact_nodes(r, "Next"):
+            break
     adb("shell", "input", "tap", "540", "960"); time.sleep(1.5)
     clear_field(); type_value(EMAIL); time.sleep(1)
     dump(tag + "-email-typed")

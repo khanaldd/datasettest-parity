@@ -154,18 +154,7 @@ def do_task(tag, second=False):
     dump(tag + "-inbox-open")
     try_tap([], ["Got it!"], tag + "-got-it"); time.sleep(1.5)
     r=dump(tag+"-doc-probe2"); print("DOC PROBE",texts(r),flush=True)
-    # Explore-lock (51438106571 viewer dump/screencap empty):
-    # long-press inbox card first; use Edit menu if offered.
-    hit=[n for n in nodes(r) if TITLE in ((n.get("text") or "")+(n.get("content-desc") or ""))]
     opened=False
-    if hit:
-        _x,_y=center(hit[0])
-        adb("shell","input","swipe","540",str(max(100,_y-150)),"540",str(max(100,_y-150)),"900")
-        time.sleep(2); r=_fresh(tag+"-longpress"); print("LONGPRESS",texts(r),flush=True)
-        if try_tap([], ["Edit"], tag+"-edit-menu"):
-            time.sleep(2); opened=True
-        else:
-            back(); time.sleep(1.5)
     if not opened:
         r=dump(tag+"-doc-probe3"); print("DOC PROBE3",texts(r),flush=True)
         hit=[n for n in nodes(r) if TITLE in ((n.get("text") or "")+(n.get("content-desc") or ""))]
