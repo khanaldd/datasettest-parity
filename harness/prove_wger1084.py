@@ -128,8 +128,13 @@ def wger_setup(tag):
         raise RuntimeError(f"wger setup gate: still on login ui={texts(r)}")
 
 def do_task(tag, second=False):
-    tap_any([], ["Parity Routine 1084", "Workout", "Routines", "Training"],
-            tag + "-routine"); time.sleep(3); dump(tag + "-routine-detail")
+    r = dump(tag + "-dashboard"); print("WGER DASH", texts(r), flush=True)
+    if exact_nodes(r, "Go to detail page"):
+        tap_any([], ["Go to detail page"], tag + "-routine")
+    else:
+        tap_any([], ["Parity Routine 1084", "Workout", "Routines", "Training"],
+                tag + "-routine")
+    time.sleep(3); r = dump(tag + "-routine-detail"); print("WGER ROUTINE", texts(r), flush=True)
     for i in (1, 2):
         # open exercise i (labels unknown until explore: tap first rows)
         r = dump(f"{tag}-ex{i}-probe"); print("UI ex", texts(r), flush=True)
