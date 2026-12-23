@@ -9,6 +9,7 @@ import os, sys, time, re, base64, urllib.parse, datetime
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from api import Client, wait_health
+from teamB_common import kashcal_setup
 
 PORT, PKG = 12307, "org.onekash.kashcal"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -202,7 +203,7 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
-    setup_account(tag)
+    kashcal_setup(tag, APP_URL, user=ORG)
     time.sleep(4); dump(tag + "-synced-setup")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
