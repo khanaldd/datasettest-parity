@@ -1,0 +1,25 @@
+Title: Moving cards to another column sets the due time to 0:00
+Link: https://github.com/stefan-niedermann/nextcloud-deck/issues/204
+Opened: 2019-11-05
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+**Describe the bug**
+When moving a card with due date to another column the time is changed to 0:00
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Create or choose a card with due date and time > 0
+2. Move it to another column
+3. See the time is now 0:00
+
+**Expected behavior**
+The time should not change.
+
+**Smartphone:**
+ - Device: LG G5
+ - Android-Version: 8
+
+**App version**
+0.0.12 (F-Droid)
+----------------------------------------------------------------

@@ -1,77 +1,90 @@
 #!/usr/bin/env python3
-"""opentasks-829 prove (LOCAL PREP ONLY, not run, NOT PROVEN). Tier B 7.
-Move task List1->List2 (OpenTasks editor + DAVx5 sync): buggy task in BOTH
-lists after sync, fixed/website only List2. Poll end-state ~2min."""
+"""opentasks-829 prove. Tier B.
+Wrong: task in List 1+List 2 after move. Right: List 2 only.
+Fix 51286820024: old stub seed was unauthenticated discovery (401/404)
+and setup_server_login hunted fields on OpenTasks' local-only home.
+OpenTasks has no server login: seed NC CalDAV (List 1/List 2 VTODO +
+Parity task in List 1), DAVx5 companion syncs, move in OpenTasks,
+force sync, read back both calendars. NOT PROVEN."""
 import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from nc_common import (nc_client, ensure_user, enable_app, mkcalendar,
-                       all_ics, delete_matching, dav)
+                       all_ics, delete_matching, ics_field, put_ics,
+                       companion_login)
 
-PORT = 12802
+PORT, PKG = 12708, "org.dmfs.tasks"
 APP_URL = f"http://10.0.2.2:{PORT}"
-TITLE, UID = "Parity task 829", "parity-829@parity.local"
-CALS = ["list-1", "list-2"]
+TITLE, UID = "Parity task", "parity829"
+LISTS = [("parity-list1", "List 1"), ("parity-list2", "List 2")]
+ICS = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Parity//EN\r\n"
+       "BEGIN:VTODO\r\nUID:parity829\r\nDTSTAMP:20260101T000000Z\r\n"
+       "SUMMARY:Parity task\r\nSTATUS:NEEDS-ACTION\r\n"
+       "END:VTODO\r\nEND:VCALENDAR\r\n")
 
 def seed():
-    c = nc_client(PORT, "parityadmin"); ensure_user(c, USER); enable_app(c, "tasks")
+    c = nc_client(PORT, "parityadmin"); ensure_user(c, USER)
+    if not enable_app(c, "tasks"):
+        print("tasks web app not enabled; CalDAV seed continues "
+              "(website arm gate)", flush=True)
     cu = nc_client(PORT)
-    for name, disp in zip(CALS, ["List 1", "List 2"]):
+    for name, disp in LISTS:
         mkcalendar(cu, USER, name, disp, components="VTODO")
-    delete_matching(cu, USER, CALS, UID)
-    body = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Parity//EN\r\n"
-            "BEGIN:VTODO\r\nUID:%s\r\nSUMMARY:%s\r\nSTATUS:NEEDS-ACTION\r\n"
-            "END:VTODO\r\nEND:VCALENDAR\r\n" % (UID, TITLE)).encode()
-    print("seed put", dav(cu, "PUT",
-          f"/remote.php/dav/calendars/{USER}/list-1/parity829.ics",
-          body, ctype="text/calendar")[0], flush=True)
+    delete_matching(cu, USER, [n for n, _ in LISTS], TITLE)
+    put_ics(cu, USER, "parity-list1", UID, ICS)
     return get()
 
 def get():
     cu = nc_client(PORT)
-    where = [cal for cal, href, txt in all_ics(cu, USER, CALS) if UID in txt]
-    print("task in lists", where, flush=True)
-    return {"task_lists": where}
+    found = []
+    for cal, href, txt in all_ics(cu, USER, [n for n, _ in LISTS]):
+        if TITLE in txt:
+            found.append({"calendar": cal, "href": href,
+                          "summary": ics_field(txt, "SUMMARY")})
+    print("task_in", found, flush=True)
+    return {"task_in": [f["calendar"] for f in found], "found": found}
 
-def companion(tag):
-    apk = os.environ.get("COMPANION_APK", "")
-    if not apk:
-        raise RuntimeError("companion gate: COMPANION_APK=DAVx5 4.4.3.2-ose")
-    install_discover(apk, tag + "-davx5", "at.bitfire.davdroid")
+def sync_davx5(tag):
     launch("at.bitfire.davdroid", tag + "-davx5")
-    setup_server_login(tag + "-davx5", APP_URL)
-    time.sleep(5); dump(tag + "-davx5-ready")
-
-def sync(tag):
-    launch("at.bitfire.davdroid", tag + "-sync")
-    try_tap([], ["Sync now", "Synchronize", "Sync"], tag + "-sync-tap")
-    time.sleep(8); dump(tag + "-synced")
+    try_tap([], ["Sync all", "Sync now", "Synchronize", "Sync"],
+            tag + "-davx5-sync")
+    time.sleep(8); dump(tag + "-davx5-synced")
 
 def do_task(tag, second=False):
-    sync(tag + "-pre")
-    launch("org.dmfs.tasks", tag + "-app2")
-    tap_any([], ["List 1"], tag + "-list1"); time.sleep(2); dump(tag + "-list1-open")
+    sync_davx5(tag + "-pre")
+    launch(PKG, tag); time.sleep(3); dump(tag + "-ready")
+    tap_any([], ["List 1"], tag + "-list1"); time.sleep(2)
+    dump(tag + "-list1-open")
     tap_any([], [TITLE], tag + "-task"); time.sleep(2); dump(tag + "-task-open")
-    try_tap([], ["Edit"], tag + "-edit"); time.sleep(2); dump(tag + "-editor")
-    tap_any([], ["List 1"], tag + "-list-selector"); time.sleep(2)
+    try_tap(["edit"], ["Edit"], tag + "-edit"); time.sleep(2)
+    dump(tag + "-editor")
+    # list selector in editor (explore-lock label), then List 2
+    if try_tap([], ["List 1", "List", "Calendar"], tag + "-list-open"):
+        time.sleep(1.5); dump(tag + "-list-picker")
+    tap_any([], ["List 2"], tag + "-list2"); time.sleep(1.5)
     dump(tag + "-before-save")
-    tap_any([], ["List 2"], tag + "-pick-list2"); time.sleep(1)
     tap_any(["save", "done"], ["Save", "Done", "OK"], tag + "-save")
     time.sleep(3); dump(tag + "-after-save")
-    sync(tag + "-post")
+    sync_davx5(tag + "-post")
+    for i in range(12):  # sync end-state poll (determinism gate)
+        if get()["task_in"]:
+            break
+        time.sleep(5)
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
-    companion(tag)
-    pkg = install_discover(apk, tag, "org.dmfs.tasks")
+    if before["task_in"] != ["parity-list1"]:
+        raise RuntimeError(f"seed gate: task not only in List 1: {before}")
+    if not companion_login(tag, PORT, pkg="at.bitfire.davdroid"):
+        raise RuntimeError("companion gate: COMPANION_APK=DAVx5 "
+                           "4.4.3.2-ose required (workflow downloads it)")
+    for disp in ("List 1", "List 2"):  # enable collections in DAVx5
+        try_tap([], [disp], tag + "-davx5-enable-" + disp.replace(" ", ""))
+        time.sleep(1)
+    pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag); time.sleep(3); dump(tag + "-ready")
-    do_task(tag, second=second)
-    after = get()
-    for i in range(12):  # restore timing ~1min; poll end-state
-        if after["task_lists"] == ["list-1", "list-2"] or i == 11:
-            break
-        time.sleep(10); sync(tag + f"-poll{i}"); after = get()
-    print(tag, "after", after, flush=True)
+    do_task(tag, second=second); time.sleep(3)
+    after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
 
 if __name__ == "__main__":

@@ -7,9 +7,10 @@ services:
       POSTGRES_HOST: db
       POSTGRES_DB: nextcloud
       POSTGRES_USER: nextcloud
-      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set in env}"
-      NEXTCLOUD_ADMIN_USER: parityseed
-      NEXTCLOUD_ADMIN_PASSWORD: "${NC_ADMIN_PASSWORD:?set in env}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-parity-madeup-pass-123}"
+      NEXTCLOUD_ADMIN_USER: parity
+      NEXTCLOUD_ADMIN_PASSWORD: "${NC_ADMIN_PASSWORD:-parity-madeup-pass-123}"
+      NEXTCLOUD_TRUSTED_DOMAINS: "10.0.2.2 localhost 127.0.0.1"
     ports: ["127.0.0.1:12707:80"]
     depends_on: [db]
     restart: "no"
@@ -18,6 +19,6 @@ services:
     environment:
       POSTGRES_DB: nextcloud
       POSTGRES_USER: nextcloud
-      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set in env}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-parity-madeup-pass-123}"
     volumes: ["./db-data:/var/lib/postgresql/data"]
     restart: "no"

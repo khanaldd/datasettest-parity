@@ -1,0 +1,30 @@
+{
+  "case": "kitshn-338",
+  "tier": "B",
+  "port": 12914,
+  "extra_ports": [],
+  "compose": "batch9/cases/kitshn-338/docker/compose.yml",
+  "health": "http://127.0.0.1:12914/",
+  "buggy_apk": {
+    "url": null,
+    "size_bytes": null,
+    "version": "2.0.4"
+  },
+  "fixed_apk": {
+    "url": null,
+    "size_bytes": null,
+    "version": "2.0.5"
+  },
+  "app_script": "batch9/harness/prove_kitshn338.py",
+  "web_script": "batch9/harness/website_kitshn338.py",
+  "wrong": {
+    "food_unit": "oil / olive (split)"
+  },
+  "right": {
+    "food": "olive oil",
+    "unit": "tbsp",
+    "amount": 2
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "FLAG: exact APK asset URLs/sizes unresolved (url null); cleartext 2.0.4/2.0.5 + first-fixed tag-date gates."
+}

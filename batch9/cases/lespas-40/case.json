@@ -1,0 +1,28 @@
+{
+  "case": "lespas-40",
+  "tier": "B",
+  "port": 12901,
+  "extra_ports": [],
+  "compose": "batch9/cases/lespas-40/docker/compose.yml",
+  "health": "http://127.0.0.1:12901/status.php",
+  "buggy_apk": {
+    "url": null,
+    "size_bytes": null,
+    "version": "2.4.5"
+  },
+  "fixed_apk": {
+    "url": null,
+    "size_bytes": null,
+    "version": "2.4.6"
+  },
+  "app_script": "batch9/harness/prove_lespas40.py",
+  "web_script": "batch9/harness/website_lespas40.py",
+  "wrong": {
+    "photo_B": "missing/overwritten"
+  },
+  "right": {
+    "photos": "A and B both present"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "FLAG: exact F-Droid asset URLs unresolved (url null); LesPas remote root + unhide labels explore-lock."
+}

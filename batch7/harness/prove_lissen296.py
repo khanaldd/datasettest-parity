@@ -10,7 +10,7 @@ from common import *  # noqa: F401,F403
 from api import Client, wait_health
 PORT = 12704
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
-PKG = ''
+PKG = 'org.grakovne.lissen'
 ENDPOINTS = ['/api/me/progress', '/api/libraries', '/api/items']
 STEPS = [('tap', ['Podcasts', 'Library']), ('tap', ['Parity Podcast']), ('tap', ['Mark as finished', 'Finished']), ('tap', ['Mark as finished', 'Finished']), ('tap', ['Mark as finished', 'Finished']), ('tap', ['Mark as finished', 'Finished']), ('tap', ['Back', 'Podcasts']), ('tap', ['Parity Podcast']), ('save', [])]
 _token = None
@@ -28,10 +28,28 @@ def discover(c):
         print("discover", path, code, str(out)[:700], flush=True)
         out_all[path] = {"code": code, "body": str(out)[:2000]}
     return out_all
+def ensure_root(c):
+    # ABS first run: POST /init creates made-up root parity/PASS
+    # (pattern from prove_lissen337 ensure_root). Without it the app
+    # login in 51286810982 had no account to log into.
+    for i in range(15):
+        code, d = c.json("POST", "/login",
+                         {"username": USER, "password": PASS})
+        print("abs login try", code, flush=True)
+        if code == 200:
+            return
+        code, d = c.json("GET", "/status")
+        print("abs status", code, d if not isinstance(d, dict)
+              else {k: d.get(k) for k in ("isInit", "version")}, flush=True)
+        if isinstance(d, dict) and d.get("isInit") is False:
+            print("abs init", c.req("POST", "/init",
+                  {"newRoot": {"username": USER, "password": PASS}})[0],
+                  flush=True)
+        time.sleep(2)
+    raise RuntimeError("abs root seed gate: login/init never succeeded")
+
 def seed():
-    # Reset/seed same object each arm per cases/lissen-296/docker/seed.md.
-    # Explore run locks exact seed route/shape; do not fabricate success.
-    c = auth_client(); before = discover(c)
+    c = auth_client(); ensure_root(c); before = discover(c)
     print("SEED GATE: apply seed.md reset for lissen-296 (made-up account only); "
           "if seed object absent in discovery above, fix seed route in explore", flush=True)
     return before

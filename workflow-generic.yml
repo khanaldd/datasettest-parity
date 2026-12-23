@@ -23,6 +23,8 @@ jobs:
           for k in ["compose","health","app_script","web_script"]: print(f"{k}={c[k]}")
           print(f"buggy_url={c['buggy_apk']['url']}"); print(f"buggy_size={c['buggy_apk']['size_bytes']}")
           print(f"fixed_url={c['fixed_apk']['url']}"); print(f"fixed_size={c['fixed_apk']['size_bytes']}")
+          comp=c.get("companion_apk") or {}
+          print(f"companion_url={comp.get('url') or ''}"); print(f"companion_size={comp.get('size_bytes') or ''}")
           PY
       - name: Tools
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; ffmpeg -version | head -1
@@ -42,8 +44,16 @@ jobs:
           curl -L --fail -o apks/buggy.apk "${{ steps.cfg.outputs.buggy_url }}"
           curl -L --fail -o apks/fixed.apk "${{ steps.cfg.outputs.fixed_url }}"
           ls -l apks; sha256sum apks/*.apk | tee evidence/apk-sha256.txt
-          test "$(stat -c%s apks/buggy.apk)" = "${{ steps.cfg.outputs.buggy_size }}"
-          test "$(stat -c%s apks/fixed.apk)" = "${{ steps.cfg.outputs.fixed_size }}"
+          for n in buggy fixed; do
+            want="${{ steps.cfg.outputs.buggy_size }}"; [ "$n" = fixed ] && want="${{ steps.cfg.outputs.fixed_size }}"
+            got=$(stat -c%s apks/$n.apk); echo "$n size got=$got want=$want"
+            if [ -z "$want" ] || [ "$want" = "None" ]; then echo "WARN size unpinned for $n (actual $got); pin case.json from this log"; else test "$got" = "$want"; fi
+          done
+          if [ -n "${{ steps.cfg.outputs.companion_url }}" ]; then
+            curl -L --fail -o apks/companion.apk "${{ steps.cfg.outputs.companion_url }}"
+            ls -l apks/companion.apk; sha256sum apks/companion.apk | tee evidence/companion-sha256.txt
+            if [ -n "${{ steps.cfg.outputs.companion_size }}" ]; then test "$(stat -c%s apks/companion.apk)" = "${{ steps.cfg.outputs.companion_size }}"; fi
+          fi
           python3 - <<'PY'
           import zipfile,json
           out={}
@@ -70,6 +80,7 @@ jobs:
           MODE: ${{ inputs.mode }}
           BUGGY_APK: ${{ github.workspace }}/apks/buggy.apk
           FIXED_APK: ${{ github.workspace }}/apks/fixed.apk
+          COMPANION_APK: ${{ github.workspace }}/apks/companion.apk
           EVIDENCE_DIR: ${{ github.workspace }}/evidence
         with:
           api-level: 33

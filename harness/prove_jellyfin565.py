@@ -23,6 +23,7 @@ def get():
 
 def companion(tag):
     apk = os.environ.get("COMPANION_APK", "")
+    if apk and not os.path.exists(apk): apk = ""  # workflow sets env always
     if not apk:
         raise RuntimeError("companion gate: COMPANION_APK=MPV 2022-07-30 x86_64")
     install_discover(apk, tag + "-mpv", "")

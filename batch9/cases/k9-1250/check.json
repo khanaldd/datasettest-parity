@@ -1,0 +1,15 @@
+{
+  "endpoint": "IMAP FETCH INBOX original FLAGS (Dovecot)",
+  "field": "\\\\Answered flag",
+  "right": "present",
+  "wrong": "absent",
+  "status": "READY-B ready-to-prove NOT PROVEN - batch9 local prep",
+  "verdict": "READY-B (87w short-flag noted)",
+  "port": 12910,
+  "case": "k9-1250",
+  "tier": "B",
+  "extra_ports": [
+    12911,
+    12912
+  ]
+}

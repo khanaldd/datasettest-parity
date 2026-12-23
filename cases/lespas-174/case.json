@@ -1,0 +1,28 @@
+{
+  "case": "lespas-174",
+  "tier": "B",
+  "port": 12907,
+  "extra_ports": [],
+  "compose": "cases/lespas-174/docker/compose.yml",
+  "health": "http://127.0.0.1:12907/status.php",
+  "buggy_apk": {
+    "url": null,
+    "size_bytes": null,
+    "version": "2.9.10"
+  },
+  "fixed_apk": {
+    "url": null,
+    "size_bytes": null,
+    "version": "2.9.11"
+  },
+  "app_script": "harness/prove_lespas174.py",
+  "web_script": "harness/website_lespas174.py",
+  "wrong": {
+    "getlastmodified": "~now (move time)"
+  },
+  "right": {
+    "getlastmodified": "2024-06-08T12:10"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "FLAG: exact F-Droid asset URLs unresolved (url null); EXIF-absent IMG_2024-06-08-12-10-00.jpg fixture + picker route gates."
+}

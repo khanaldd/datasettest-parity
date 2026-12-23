@@ -1,0 +1,22 @@
+{
+  "endpoint": "GET ws.php?method=pwg.images.getInfo&image_id=<id> (authenticated)",
+  "field": "tags[].name",
+  "right": {
+    "tags": [
+      "<tag1>",
+      "<tag2>",
+      "<tag3>"
+    ]
+  },
+  "wrong": {
+    "tags": [
+      "<only one tag>"
+    ]
+  },
+  "note": "delete image between arms; NOT YET RUN",
+  "status": "READY-B ready-to-prove NOT PROVEN - batch9 local prep",
+  "verdict": "READY-B",
+  "port": 12915,
+  "case": "piwigo-139",
+  "tier": "B"
+}

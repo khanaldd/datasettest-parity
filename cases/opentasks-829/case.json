@@ -29,5 +29,11 @@
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
   "note": "Companion DAVx5 4.4.3.2-ose via COMPANION_APK (pin at seed, not in case.json URL); NC 31.0.8 digest vs tasks-1407 31.0.9 note; sync end-state poll, determinism gate.",
-  "companion_apk_env": "COMPANION_APK (DAVx5 4.4.3.2-ose, pin at seed)"
+  "companion_apk": {
+    "name": "DAVx5",
+    "url": "https://github.com/bitfireAT/davx5-ose/releases/download/v4.4.3.2-ose/davx5-ose-4.4.3.2-ose-release.apk",
+    "size_bytes": 16308448,
+    "version": "4.4.3.2-ose",
+    "env": "COMPANION_APK"
+  }
 }

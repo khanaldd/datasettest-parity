@@ -16,14 +16,40 @@ def auth(port):
     c = jf(port)
     if _tok[0]:
         c.headers["X-Emby-Token"] = _tok[0]; return c, _uid[0]
-    # first-run wizard (idempotent-ish; failures printed, explore gate)
-    for path, body in [("/Startup/Configuration",
-                        {"ServerName": "parity", "UICulture": "en-US"}),
-                       ("/Startup/User", {"Name": USER, "Password": PASS}),
-                       ("/Startup/RemoteAccess",
-                        {"EnableRemoteAccess": True, "EnableAutomaticPortMapping": False}),
-                       ("/Startup/Complete", {})]:
-        print("startup", path, c.json("POST", path, body)[0], flush=True)
+    # First-run wizard. findroid-406 explore 51286886656: POST
+    # /Startup/User -> 500 (placeholder first user does not exist until
+    # GET /Startup/User creates it), then the old code POSTed
+    # /Startup/Complete anyway, locking the wizard with no usable user
+    # (auth 401). Fix: GET first, retry POST, Complete ONLY on success,
+    # skip wizard entirely if already completed.
+    code, info = c.json("GET", "/System/Info/Public")
+    done = isinstance(info, dict) and info.get("StartupWizardCompleted")
+    print("jf wizard completed?", done, flush=True)
+    if not done:
+        print("startup /Startup/Configuration",
+              c.json("POST", "/Startup/Configuration",
+                     {"ServerName": "parity", "UICulture": "en-US"})[0],
+              flush=True)
+        user_ok = False
+        for i in range(10):
+            print("startup GET /Startup/User",
+                  c.json("GET", "/Startup/User")[0], flush=True)
+            code, out = c.json("POST", "/Startup/User",
+                               {"Name": USER, "Password": PASS})
+            print("startup POST /Startup/User", i, code,
+                  str(out)[:200], flush=True)
+            if code in (200, 204):
+                user_ok = True; break
+            import time; time.sleep(3)
+        if not user_ok:
+            raise RuntimeError("jellyfin wizard gate: /Startup/User never "
+                               "accepted (wizard left open, not completed)")
+        print("startup /Startup/RemoteAccess",
+              c.json("POST", "/Startup/RemoteAccess",
+                     {"EnableRemoteAccess": True,
+                      "EnableAutomaticPortMapping": False})[0], flush=True)
+        print("startup /Startup/Complete",
+              c.json("POST", "/Startup/Complete", {})[0], flush=True)
     c.headers["X-Emby-Authorization"] = (
         'MediaBrowser Client="Parity", Device="parity", '
         'DeviceId="parity-device", Version="1.0"')

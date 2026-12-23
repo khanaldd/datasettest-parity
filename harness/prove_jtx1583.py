@@ -129,6 +129,7 @@ def do_task(tag, second=False):
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     comp = os.environ.get("COMPANION_APK", "")
+    if comp and not os.path.exists(comp): comp = ""
     if comp:
         install_discover(comp, tag + "-davx5", "at.bitfire.davdroid")
         launch("at.bitfire.davdroid", tag + "-davx5")

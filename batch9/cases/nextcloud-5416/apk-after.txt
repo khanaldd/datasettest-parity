@@ -1,0 +1,10 @@
+package: com.nextcloud.client
+version: 3.11.0 (stable-3.11.0, 2020-03-26) first-fixed chronological, confirm PR5614 inclusion
+source: GitHub nextcloud-30110090.apk 16568045 B; F-Droid archive x86_64
+cleartext: true at source tag
+downloaded: NO
+URL: UNKNOWN - resolve exact official asset URL before download approval (do not guess)
+Size: UNKNOWN
+Signer: UNKNOWN - verify both APKs same signer at download
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).

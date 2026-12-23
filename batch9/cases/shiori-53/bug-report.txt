@@ -1,0 +1,32 @@
+Title: Sharing to Shiori saves URL as title (issue #53; exact title verify at prove-prep)
+Link: https://github.com/DesarrolloAntonio/Shiori-Android-Client/issues/53
+Opened: 2024-12-28
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+**Bug Description**
+When sharing either from a website or an RSS feed reader to the app to backup the article generates an archive perfectly, but the actual title of the article isn't saved. Instead, the URL of the article is used as the title.
+If you copy the URL, then go to the App, then press the plus button to add an article, it works appropriately, but it is very time-consuming, comparatively.
+
+**Steps to Reproduce**
+Steps to reproduce the behavior:
+1. Go find any news article.
+2. Tell the app to share to the Shiori app.
+3. The app saves the article, but misappropriates the URL as the Title of the article.
+
+**Expected Behavior**
+That sharing to the app would save an article (which it does) and the title of the article as the title in the app (which it doesn't do).
+
+**Screenshots**
+If applicable, add screenshots to help explain your problem.
+
+**Device Information**
+- Brand and Model: Pixel 8
+- Android Version: Android 15
+- App Version: 1.50.20
+
+Clarifying comments (verbatim excerpts):
+- edsu 2025-04-15: "It appears to me (from Firefox) that the URL is always used as the title, and syncing with the server doesn't change anything."
+- edsu 2025-04-17: "I see that it works consistently in Chrome but not in Firefox."
+- Maintainer DesarrolloAntonio 2026-11-20 (closing): "Fixed in 1.53.01: links shared from Firefox keep the page title."
+----------------------------------------------------------------

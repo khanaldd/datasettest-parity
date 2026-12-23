@@ -7,12 +7,12 @@
   "health": "http://127.0.0.1:12807/",
   "buggy_apk": {
     "url": "https://f-droid.org/archive/org.xbmc.kore_15.apk",
-    "size_bytes": null,
+    "size_bytes": 3309008,
     "version": "2.2.0"
   },
   "fixed_apk": {
     "url": "https://f-droid.org/archive/org.xbmc.kore_16.apk",
-    "size_bytes": null,
+    "size_bytes": 3436199,
     "version": "2.3.0"
   },
   "app_script": "harness/prove_kore362.py",
@@ -26,5 +26,5 @@
     ]
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "Seed >=5 tagged songs; buggy exactly [selected] ever = demote HOLD-B."
+  "note": "Seed >=5 tagged songs; buggy exactly [selected] ever = demote HOLD-B. Sizes corrected from CI log actual ls -l (51286 explore runs; was null -> size test vs 'None')."
 }

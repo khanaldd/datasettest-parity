@@ -1,0 +1,26 @@
+# batch9 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
+# DRAFT ONLY - not run. Adapted from merged immich-26280 compose, retagged v3.3.6; verify upstream v3.3.6 compose/sidecar digests at seed.
+services:
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:v3.3.6
+    ports: ["127.0.0.1:12902:2283"]
+    environment:
+      DB_HOSTNAME: database
+      DB_USERNAME: ${DB_USERNAME:-immich}
+      DB_PASSWORD: "${PARITY_PASS:-parity-madeup-pass-123}"
+      DB_DATABASE_NAME: ${DB_DATABASE_NAME:-immich}
+      REDIS_HOSTNAME: redis
+      IMMICH_MACHINE_LEARNING_URL: "false"
+    volumes: [immich-data:/data]
+    depends_on: [redis, database]
+  redis:
+    image: docker.io/valkey/valkey:9@sha256:3b55fbaa0cd93cf0d9d961f405e4dfcc70efe325e2d84da207a0a8e6d8fde4f9
+  database:
+    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-immich}
+      POSTGRES_PASSWORD: "${PARITY_PASS:-parity-madeup-pass-123}"
+      POSTGRES_DB: ${DB_DATABASE_NAME:-immich}
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    volumes: [pg-data:/var/lib/postgresql/data]
+volumes: {immich-data: {}, pg-data: {}}

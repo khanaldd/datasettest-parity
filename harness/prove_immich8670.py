@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""immich-8670: typed lat/long lost on Update without keyboard Done; right 45.4642/9.1900 (LOCAL PREP ONLY, not run, NOT PROVEN). Tier B.
+Arms: MODE=explore one buggy arm; full buggy x3/fixed x3/second-route.
+Every step dumps UI+screenshot; before-save/after-save around saves.
+Made-up accounts only; tokens in memory, never printed."""
+import os, sys, time, re, json
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from api import Client, wait_health
+PORT, PKG = 12902, "app.alextran.immich"
+BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+
+EMAIL = "parity@example.invalid"
+_client, _asset = None, None
+def client():
+    global _client
+    if _client: return _client
+    c = Client(BASE); wait_health(c, "/api/server/ping", want=(200, 404))
+    c.json("POST", "/api/auth/admin-sign-up", {"email": EMAIL, "password": PASS, "name": "Parity"})
+    code, out = c.json("POST", "/api/auth/login", {"email": EMAIL, "password": PASS})
+    tok = out.get("accessToken") if isinstance(out, dict) else None
+    if not tok: raise RuntimeError(f"immich login gate {code} {str(out)[:300]}")
+    c.headers["Authorization"] = "Bearer " + tok  # memory only
+    _client = c; return c
+def seed():
+    global _asset
+    c = client()
+    if not _asset:
+        import base64, uuid
+        jpg = base64.b64decode("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==")
+        b = uuid.uuid4().hex; parts = []
+        for name, val in [("deviceAssetId","parity8670-1"),("deviceId","parity-device"),("fileCreatedAt","2026-03-10T10:00:00.000Z"),("fileModifiedAt","2026-03-10T10:00:00.000Z")]:
+            parts.append((f"--{b}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{val}\r\n").encode())
+        parts.append((f"--{b}\r\nContent-Disposition: form-data; name=\"assetData\"; filename=\"parity-location.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n").encode()+jpg+f"\r\n--{b}--\r\n".encode())
+        code, txt = c.req("POST", "/api/assets", b"".join(parts), {"Content-Type": f"multipart/form-data; boundary={b}"})
+        try: _asset = json.loads(txt).get("id")
+        except Exception: pass
+        print("upload", code, _asset, flush=True)
+    if not _asset: raise RuntimeError("seed gate: asset upload failed")
+    # reset location to null (endpoint shape explore-lock; print raw)
+    print("reset location", c.json("PUT", f"/api/assets/{_asset}", {"latitude": None, "longitude": None})[0], flush=True)
+    return get()
+def get():
+    c = client(); code, a = c.json("GET", f"/api/assets/{_asset}")
+    ex = a.get("exifInfo", {}) if isinstance(a, dict) else {}
+    out = {"id": _asset, "latitude": ex.get("latitude"), "longitude": ex.get("longitude")}
+    print("immich location", out, flush=True); return out
+def do_task(tag, second=False):
+    tap_any([], ["parity-location.jpg", "Photos", "Library"], tag+"-photo"); time.sleep(3); dump(tag+"-photo-open")
+    tap_any(["info","details"], ["Info", "Details"], tag+"-info"); time.sleep(2); dump(tag+"-info-open")
+    tap_any(["location","edit"], ["Edit location", "Add location", "Location"], tag+"-edit-loc"); time.sleep(2); dump(tag+"-loc-form")
+    fields = [("Latitude", "45.4642"), ("Longitude", "9.1900")]
+    if second: fields = fields[::-1]  # alt order, same no-Done rule
+    for lab, val in fields:
+        set_field([lab.lower()], [lab], val, tag+"-"+lab.lower()); dump(tag+"-"+lab.lower()+"-typed")
+    # BUG STEP: tap Update WITHOUT keyboard Done
+    dump(tag+"-before-save")
+    tap_any(["update","save","done"], ["Update", "Save", "Done", "Confirm"], tag+"-update"); time.sleep(5); dump(tag+"-after-save")
+
+def arm(apk, tag, second=False):
+    before = seed(); print(tag, "before", str(before)[:900], flush=True)
+    pkg = install_discover(apk, tag, PKG)
+    launch(pkg, tag)
+    setup_server_login(tag, APP_URL, user=EMAIL)
+    time.sleep(5); dump(tag + "-ready")
+    do_task(tag, second=second); time.sleep(4)
+    after = get(); print(tag, "after", str(after)[:900], flush=True)
+    return {"tag": tag, "before": before, "after": after}
+if __name__ == "__main__":
+    run_main(arm)

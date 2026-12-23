@@ -1,0 +1,21 @@
+{
+  "case": "nextcloud-deck-204",
+  "status": "READY-B ready-to-prove NOT PROVEN - batch9 local prep",
+  "tier": "B",
+  "actions_post_signin": 11,
+  "report_words": 71,
+  "field": "card.duedate",
+  "expected_fixed_and_website": "due datetime preserved incl. 14:30 UTC after move to another stack",
+  "expected_buggy": "due time reset to 00:00 after move",
+  "readback": "GET /index.php/apps/deck/api/v1.0/boards/{boardId}/stacks/{stackId}/cards/{cardId} -> duedate",
+  "port_loopback": 12904,
+  "blockers": [],
+  "verdict": "READY-B",
+  "prove_gates": [
+    "APK signer/native-lib inspection at approved download",
+    "live http://10.0.2.2:12904 SSO sign-in with Files 3.9.2/3.10.1-era app",
+    "Deck server app 0.6.4 tarball install on nextcloud:17.0.10-apache",
+    "TZ=UTC, buggy duedate 00:00 vs fixed/website 14:30, repeat 3x"
+  ],
+  "port": 12904
+}

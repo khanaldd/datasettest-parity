@@ -1,0 +1,15 @@
+{
+  "endpoint": "IMAP FETCH Drafts BODYSTRUCTURE/RFC822.SIZE (Dovecot)",
+  "field": "attachment part",
+  "right": "present",
+  "wrong": "absent",
+  "status": "READY-B ready-to-prove NOT PROVEN - batch9 local prep",
+  "verdict": "READY-B",
+  "port": 12917,
+  "case": "k9-954",
+  "tier": "B",
+  "extra_ports": [
+    12918,
+    12919
+  ]
+}

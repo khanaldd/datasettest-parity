@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""lespas-174: moving EXIF-absent IMG_2024-06-08-12-10-00.jpg to remote album resets getlastmodified to now (LOCAL PREP ONLY, not run, NOT PROVEN). Tier B.
+Arms: MODE=explore one buggy arm; full buggy x3/fixed x3/second-route.
+Every step dumps UI+screenshot; before-save/after-save around saves.
+Made-up accounts only; tokens in memory, never printed."""
+import os, sys, time, re, json
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from nc_common import nc_client, ensure_user, enable_app, dav, hrefs, companion_login
+PORT, PKG = 12907, "site.leos.apps.lespas"
+BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+
+ALBUM, FN = "ParityAlbum174", "IMG_2024-06-08-12-10-00.jpg"
+def seed():
+    c = nc_client(PORT, "parityadmin"); ensure_user(c, USER); cu = nc_client(PORT)
+    print("mkcol album", dav(cu, "MKCOL", f"/remote.php/dav/files/{USER}/{ALBUM}/")[0], flush=True)
+    print("delete prior", cu.req("DELETE", f"/remote.php/dav/files/{USER}/{ALBUM}/{FN}")[0], flush=True)
+    print("SEED GATE: LesPas remote root/album mapping + EXIF-absent fixture; web mtime preservation confirm", flush=True)
+    return get()
+def get():
+    cu = nc_client(PORT)
+    code, txt = dav(cu, "PROPFIND", f"/remote.php/dav/files/{USER}/{ALBUM}/", b"<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:getlastmodified/><d:getetag/></d:prop></d:propfind>", depth=1)
+    mods = re.findall(r"<d:getlastmodified>([^<]*)</d:getlastmodified>", txt)
+    print("album", code, hrefs(txt), mods, flush=True)
+    return {"hrefs": hrefs(txt), "getlastmodified": mods}
+def do_task(tag, second=False):
+    # push EXIF-absent fixture (minimal JPEG, no EXIF segment) to DCIM
+    import base64, tempfile
+    jpg = base64.b64decode("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==")
+    tmp = os.path.join(tempfile.gettempdir(), FN); open(tmp, "wb").write(jpg)
+    print("push fixture", adb("push", tmp, f"/sdcard/DCIM/{FN}").stdout, flush=True)
+    adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", f"file:///sdcard/DCIM/{FN}")
+    time.sleep(3); dump(tag+"-home")
+    try_tap([], ["Gallery", "Photos", "Local", "Camera"], tag+"-gallery"); time.sleep(3); dump(tag+"-gallery-open")
+    long_press_text(FN, tag+"-photo-lp"); time.sleep(1.5); dump(tag+"-photo-menu")
+    tap_any([], ["Move to remote album", "Add to album", "Move", "Upload"], tag+"-move"); time.sleep(2); dump(tag+"-album-picker")
+    dump(tag+"-before-save")
+    tap_any([], [ALBUM], tag+"-pick-album"); time.sleep(6); dump(tag+"-after-save")
+    swipe("down", tag+"-refresh"); time.sleep(5); dump(tag+"-synced")
+
+def arm(apk, tag, second=False):
+    before = seed(); print(tag, "before", str(before)[:900], flush=True)
+    pkg = install_discover(apk, tag, PKG)
+    launch(pkg, tag)
+    setup_server_login(tag, APP_URL)
+    time.sleep(5); dump(tag + "-ready")
+    do_task(tag, second=second); time.sleep(4)
+    after = get(); print(tag, "after", str(after)[:900], flush=True)
+    return {"tag": tag, "before": before, "after": after}
+if __name__ == "__main__":
+    run_main(arm)

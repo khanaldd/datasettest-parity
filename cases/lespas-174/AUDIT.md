@@ -1,0 +1,7 @@
+# Audit verdict — lespas-174 (R-merge2 2026-12-22, staging-R4)
+- Verdict: **READY-B** (ready-to-prove tier B, screening only, NOT PROVEN, nothing downloaded/run)
+- Words: 187 verbatim incl. template/screenshot links (bug-report.txt copied from staging raw dump at audit; substantive ~140). Actions: ~9 post-sign-in (tier B).
+- Port: 12907 (127.0.0.1 only; emulator http://10.0.2.2:12907), renumbered from staging 9570.
+- Gates PASS (pack files): verbatim user report (2.9.10, server date resets to now on move to remote album, Nextcloud frontend evidenced); fix commit f3b60cd "fixes #174" filename timestamp pattern; pair 2.9.10 -> 2.9.11 compare-verified ancestry (fix absent/present), both F-Droid archive listed (archive rechecked at audit: 2.9.10 2024-05-20, 2.9.11 2025-03-08, ABIs latest-only); cleartext exact both tags (manifest usesCleartextTraffic=true + NSC raw read); Docker nextcloud:29.0.4-apache tag verified, WebDAV only; deterministic EXIF-absent filename seed spec; wrong server data = getlastmodified ~now vs filename date.
+- Prove gates: x86_64/signer/exact asset at approved download (universal inferred from single archive APK + latest ABIs incl. x86_64, same basis as lespas-40/105); NC29.0.4 compat (reporter server unstated, era pin); picker route for seeded DCIM file; web-upload mtime preservation; device recount.
+- Cap: LesPas ready 105(A) + 40(B) + 174(B) = 3/3 FULL incl. existing accounting (no existing-dataset LesPas case in merged counts) — no further LesPas promotion without displacement.

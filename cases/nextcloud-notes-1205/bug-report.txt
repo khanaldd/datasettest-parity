@@ -1,0 +1,59 @@
+Title: Note title separator dash handling / .md suffix
+Link: https://github.com/nextcloud/notes-android/issues/1205
+Opened: 2021-05-06
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+<!--
+Guidelines for submitting issues:
+
+* Bug reports which do not fill the complete issue template will be closed.
+* Please have a look at our [FAQ](https://github.com/stefan-niedermann/nextcloud-notes/blob/master/FAQ.md)
+* Please search the existing issues first, it's likely that your issue was already reported or even fixed.
+* This repository is *only* for issues within the Nextcloud Notes Android app
+-->
+Please use **[GitHub reactions](https://blog.github.com/2016-03-10-add-reactions-to-pull-requests-issues-and-comments/)** 👍 to show that you are affected by the same issue. Please don't comment if you have no relevant information to add!
+
+**Describe the bug**
+<!-- A clear and concise description of what the bug is. -->
+
+- When creating a note where the first line is a title like `# Test`, the markdown character `#` is included in the filename.
+- The same is observed with `## Test`, the two `#` are present at the beginning of the filename.
+- This bug appeared after upgrading to v3.4.1 (not sure of the exact previous version but it was at least v3.2.2).
+- It may (or not) be related to the fix of #1104, since this was about markdown in the title and was implemented in v3.4.1.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+
+1. Create a new note
+2. Write `# Test` on the first line
+3. Move back to the list of all notes to save
+4. The note now has the title `# Test`
+5. Checking on the server, the file have been saved as `# Test.md` (didn't even know it was possible!)
+
+**Expected behavior**
+<!-- A clear and concise description of what you expected to happen. -->
+
+The title markdown character `#` and the space before text should be ignored for defining the title and filename.
+In the example above, the title should be `Test` instead of `# Test` and the filename should be `Test.md` instead of `# Test.md`.
+
+**Screenshots**
+<!-- If applicable, add screenshots to help explain your problem. -->
+
+Not applicable.
+
+**Smartphone (please complete the following information):**
+ - Nextcloud Notes-Version (android app): 3.4.1
+ - F-Droid or Play Store: F-Droid
+ - Android-Version: 8.1
+ - Device: Motorola G5 Plus
+
+
+**Server**
+ - Nextcloud version: 20.0.9
+ - Nextcloud Notes version (server app): 4.0.4
+
+**Stacktrace**
+
+Not applicable.
+----------------------------------------------------------------

@@ -1,0 +1,28 @@
+{
+  "case": "shiori-53",
+  "tier": "B",
+  "port": 12920,
+  "extra_ports": [],
+  "compose": "cases/shiori-53/docker/compose.yml",
+  "health": "http://127.0.0.1:12920/",
+  "buggy_apk": {
+    "url": null,
+    "size_bytes": null,
+    "version": "v1.52.03"
+  },
+  "fixed_apk": {
+    "url": null,
+    "size_bytes": null,
+    "version": "v1.53.01"
+  },
+  "app_script": "harness/prove_shiori53.py",
+  "web_script": "harness/website_shiori53.py",
+  "wrong": {
+    "title": "https://example.com/"
+  },
+  "right": {
+    "title": "Example Domain"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "FLAG: exact GitHub asset URLs unresolved (url null, asset names in apk txt); Firefox companion via COMPANION_APK + example.com egress gates."
+}

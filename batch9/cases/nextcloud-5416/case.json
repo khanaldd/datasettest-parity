@@ -1,0 +1,28 @@
+{
+  "case": "nextcloud-5416",
+  "tier": "B",
+  "port": 12905,
+  "extra_ports": [],
+  "compose": "batch9/cases/nextcloud-5416/docker/compose.yml",
+  "health": "http://127.0.0.1:12905/status.php",
+  "buggy_apk": {
+    "url": null,
+    "size_bytes": 16454013,
+    "version": "3.10.1"
+  },
+  "fixed_apk": {
+    "url": null,
+    "size_bytes": 16568045,
+    "version": "3.11.0"
+  },
+  "app_script": "batch9/harness/prove_nextcloud5416.py",
+  "web_script": "batch9/harness/website_nextcloud5416.py",
+  "wrong": {
+    "filename": "gr??e.md"
+  },
+  "right": {
+    "filename": "grüße.md"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "FLAG: exact asset URLs unresolved (url null, asset names in apk txt); PR5614-in-3.11.0 + template-route-on-stock-NC18 gates; unicode typing explore-lock."
+}

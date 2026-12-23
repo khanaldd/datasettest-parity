@@ -1,0 +1,28 @@
+{
+  "case": "nextcloud-notes-1205",
+  "tier": "B",
+  "port": 12906,
+  "extra_ports": [],
+  "compose": "batch9/cases/nextcloud-notes-1205/docker/compose.yml",
+  "health": "http://127.0.0.1:12906/status.php",
+  "buggy_apk": {
+    "url": null,
+    "size_bytes": null,
+    "version": "3.4.1"
+  },
+  "fixed_apk": {
+    "url": null,
+    "size_bytes": null,
+    "version": "3.4.2"
+  },
+  "app_script": "batch9/harness/prove_nextcloudnotes1205.py",
+  "web_script": "batch9/harness/website_nextcloudnotes1205.py",
+  "wrong": {
+    "title": "# Test.md"
+  },
+  "right": {
+    "title": "Test.md"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "FLAG: exact archive asset URLs unresolved (url null); Files SSO companion; Notes 4.0.4 occ-verify + web-strips-# gates."
+}

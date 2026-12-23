@@ -1,0 +1,17 @@
+# batch9 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
+# Exact tag verified on Docker Hub. SERVER APP PIN: Notes 3.6.4 for Nextcloud 17 (https://apps.nextcloud.com/apps/notes ; report NC 17.0.10/Notes 3.6.4).
+# At seed: occ app:install notes && occ app:enable notes; verify `occ app:list` shows notes 3.6.4 BEFORE any run; abort if different. Do not accept a floating/newer Notes app.
+# Seed: made-up admin/test account via env, enable required Nextcloud app; record server-app version at seed. No real credentials in files.
+services:
+  nextcloud:
+    image: library/nextcloud:17.0.10-apache
+    ports:
+      - "127.0.0.1:12903:80"
+    environment:
+      NEXTCLOUD_ADMIN_USER: ${NC_ADMIN_USER:-parityadmin}
+      NEXTCLOUD_ADMIN_PASSWORD: "${PARITY_PASS:-parity-madeup-pass-123}"
+      NEXTCLOUD_TRUSTED_DOMAINS: "127.0.0.1 10.0.2.2"
+    volumes:
+      - nc-data:/var/www/html
+volumes:
+  nc-data:

@@ -1,0 +1,14 @@
+{
+  "endpoint": "WebDAV PROPFIND on remote album file",
+  "field": "getlastmodified",
+  "right": "2024-06-08T12:10 (filename date)",
+  "wrong": "~move/upload time (now)",
+  "note": "NOT YET RUN - screening only",
+  "auth": "made-up test account, credentials at prove time, none stored",
+  "verdict": "READY-B",
+  "tier": "B",
+  "honest_actions": 9,
+  "port": 12907,
+  "case": "lespas-174",
+  "status": "READY-B ready-to-prove NOT PROVEN - batch9 local prep"
+}

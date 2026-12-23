@@ -1,0 +1,24 @@
+Title: Reply flag (\Answered) not set when replying
+Link: https://github.com/thunderbird/thunderbird-android/issues/1250
+Opened: 2016-04-02
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+### Expected behaviour
+
+Reply flag is set when replying to a mail.
+### Actual behaviour
+
+When replying to a mail I do not see a reply flag for the original mail I replied to. When checking the account with a different client (web/Thunderbird) I do not see a flag, too. So it is no frontend bug, the flag is not set anymore, beginning with 5.108.
+### Steps to reproduce
+
+See above.
+### Environment
+
+K-9 Mail version: 5.108
+
+Android version: CM 12.1
+
+Account type (IMAP, POP3, WebDAV/Exchange):
+IMAP
+----------------------------------------------------------------

@@ -1,0 +1,31 @@
+{
+  "case": "k9-954",
+  "tier": "B",
+  "port": 12917,
+  "extra_ports": [
+    12918,
+    12919
+  ],
+  "compose": "batch9/cases/k9-954/docker/compose.yml",
+  "health": "http://127.0.0.1:12918/",
+  "buggy_apk": {
+    "url": "https://github.com/thunderbird/thunderbird-android/releases/download/K9MAIL_24_0/k9mail-24.0.apk",
+    "size_bytes": 10895261,
+    "version": "24.0"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/thunderbird/thunderbird-android/releases/download/K9MAIL_25_0/k9mail-25.0.apk",
+    "size_bytes": 11252576,
+    "version": "25.0"
+  },
+  "app_script": "batch9/harness/prove_k9954.py",
+  "web_script": "batch9/harness/website_k9954.py",
+  "wrong": {
+    "attachment": "absent, size collapses"
+  },
+  "right": {
+    "attachment": "present"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "Ports IMAP/web/SMTP. Seed draft >131072B, default 128KiB fetch limit; visible-absence caveat."
+}

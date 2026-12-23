@@ -1,0 +1,6 @@
+URL: https://github.com/thunderbird/thunderbird-android/releases/download/K9MAIL_25_0/k9mail-25.0.apk
+Package: com.fsck.k9
+Version: 25.0
+Size: 11,252,576 B
+SHA-256: b585b59b6b1f53f23cef5eab33ef80d1d5bd3581fa8e78acc064c33a23ec8df9
+Signer: UNKNOWN verify at approved download

@@ -1,0 +1,12 @@
+{
+  "endpoint": "GET /index.php/apps/notes/api/v1/notes (or WebDAV /remote.php/dav/files/{user}/Notes/)",
+  "field": "note title / filename",
+  "right": "2021-03-24 - Example note title",
+  "wrong": "2021-03-24 Example note title",
+  "status": "READY-B ready-to-prove NOT PROVEN - batch9 local prep",
+  "verdict": "READY-B",
+  "port": 12903,
+  "tier": "B",
+  "honest_actions": 9,
+  "case": "nextcloud-notes-1104"
+}

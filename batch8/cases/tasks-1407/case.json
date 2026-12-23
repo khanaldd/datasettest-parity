@@ -1,10 +1,9 @@
 {
   "case": "tasks-1407",
   "tier": "B",
-  "port": 12813,
-  "extra_ports": [],
+  "port": 12707,
   "compose": "batch8/cases/tasks-1407/docker/compose.yml",
-  "health": "http://127.0.0.1:12813/",
+  "health": "http://127.0.0.1:12707/",
   "buggy_apk": {
     "url": "https://ftp.agdsn.de/fdroid/archive/org.tasks_120700.apk",
     "size_bytes": null,
@@ -18,11 +17,11 @@
   "app_script": "batch8/harness/prove_tasks1407.py",
   "web_script": "batch8/harness/website_tasks1407.py",
   "wrong": {
-    "copied_subtask_RELATED_TO": "absent on both"
+    "copied_subtasks_RELATED_TO": "absent"
   },
   "right": {
-    "copied_subtask_RELATED_TO": "copied parent UID on both"
+    "copied_subtasks_RELATED_TO": "copied parent UID"
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "FLAG: verify F-Droid mirror URL + Tasks web tarball pin vs NC31.0.9 at seed. Direct CalDAV, no companion."
+  "note": "FLAG mirror URL verify; direct CalDAV account (no companion), seed parent+2 subtasks RELATED-TO via CalDAV PUT, Tasks web pin/NC31 compat, copy+move menu labels."
 }

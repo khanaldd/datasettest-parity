@@ -9,12 +9,12 @@
   "health": "http://127.0.0.1:12805/",
   "buggy_apk": {
     "url": "https://f-droid.org/archive/uk.org.ngo.squeezer_97.apk",
-    "size_bytes": null,
+    "size_bytes": 4215006,
     "version": "2.2.4"
   },
   "fixed_apk": {
     "url": "https://f-droid.org/archive/uk.org.ngo.squeezer_100.apk",
-    "size_bytes": null,
+    "size_bytes": 4120274,
     "version": "2.2.5"
   },
   "app_script": "batch8/harness/prove_squeezer694.py",
@@ -26,5 +26,5 @@
     "alarm_time_s": 32400
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "Settings/Alarm Clock route ONLY (3-dot route already correct). Seeded squeezelite player gate."
+  "note": "Settings/Alarm Clock route ONLY (3-dot route already correct). Seeded squeezelite player gate. Sizes corrected from CI log actual ls -l (51286 explore runs; was null -> size test vs 'None')."
 }

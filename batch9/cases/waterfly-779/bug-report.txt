@@ -1,0 +1,16 @@
+Title: Transactions registered in wrong timezone.
+Link: https://github.com/dreautall/waterfly-iii/issues/779
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+All transactions are being registered in UTC time and not phone local time (UTC+2 Oslo).
+
+I do not have beta enabled, however i am on version 1.2.0-beta.4+607
+
+Going back to FFIII the newest transaction that is correct was april 27th I believe, and looking into Play Store, WFIII updated 6 days ago (ie April 26th), so that in my head corresponds.
+
+Maybe related to #771
+
+Tried to generate and send logs, however no attachment got put in the mail.
+----------------------------------------------------------------
+Follow-up comments (summarised, not verbatim): reporter confirmed device TZ GMT+02:00 Central European Summer Time, server Firefly III v6.6.2 TZ Europe/Oslo, default date/time shown 2 hours back; Germany region correct, Norway wrong. Maintainer: Europe/Oslo was removed from the TZ database in recent updates, now using a version with full historic data; closing commit message "fix TZ handling with new database".

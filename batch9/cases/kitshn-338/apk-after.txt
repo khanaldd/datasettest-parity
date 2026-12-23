@@ -1,0 +1,12 @@
+# APK after — kitshn (Tandoor client) 2.0.5
+
+- Official source: GitHub releases of the client repo (exact asset URL: PENDING — blocker, do not download during screening)
+- Package: de.kitshn.android
+- Version: 2.0.5
+- Size: PENDING (recent kitshn F-Droid builds 12 MiB; Untare 1.3.3 ~9.5 MB third-party — neither is this version)
+- SHA256: PENDING
+- Signer: PENDING for this version (kitshn recent F-Droid: built/signed by original developer)
+- x86_64: PENDING for this version (kitshn recent F-Droid lists arm64-v8a/armeabi-v7a/x86/x86_64; Untare 1.2.0 third-party listing arm64-v8a only)
+- Cleartext http://10.0.2.2: PENDING source/manifest verification — blocker
+
+NOT YET RUN

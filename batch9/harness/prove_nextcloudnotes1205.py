@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""nextcloud-notes-1205: heading marker kept in saved title # Test.md (LOCAL PREP ONLY, not run, NOT PROVEN). Tier B.
+Arms: MODE=explore one buggy arm; full buggy x3/fixed x3/second-route.
+Every step dumps UI+screenshot; before-save/after-save around saves.
+Made-up accounts only; tokens in memory, never printed."""
+import os, sys, time, re, json
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from nc_common import nc_client, ensure_user, enable_app, dav, hrefs, companion_login
+PORT, PKG = 12906, "it.niedermann.owncloud.notes"
+BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+
+TITLE = '# Test'
+def seed():
+    c = nc_client(PORT, "parityadmin"); ensure_user(c, USER)
+    if not enable_app(c, "notes"):
+        print("SEED GATE: install Notes server Notes 4.0.4 via occ, occ app:list verify, abort if different", flush=True)
+    cu = nc_client(PORT)
+    code, notes = cu.json("GET", "/index.php/apps/notes/api/v1/notes")
+    for n in notes if isinstance(notes, list) else []:
+        if isinstance(n, dict) and ("Example note" in str(n.get("title")) or "Test" in str(n.get("title"))):
+            print("delete prior note", n.get("id"), cu.req("DELETE", f"/index.php/apps/notes/api/v1/notes/{n.get('id')}")[0], flush=True)
+    return get()
+def get():
+    cu = nc_client(PORT)
+    code, notes = cu.json("GET", "/index.php/apps/notes/api/v1/notes")
+    rows = [{"id": n.get("id"), "title": n.get("title"), "content": str(n.get("content"))[:120]} for n in notes if isinstance(n, dict)] if isinstance(notes, list) else []
+    code2, txt = dav(cu, "PROPFIND", f"/remote.php/dav/files/{USER}/Notes/", b"<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:getetag/></d:prop></d:propfind>", depth=1)
+    print("notes", rows, "dav", code2, hrefs(txt), flush=True)
+    return {"notes": rows, "dav_hrefs": hrefs(txt)}
+def do_task(tag, second=False):
+    try_tap([], [USER, "parity", "Account"], tag+"-account"); time.sleep(3); dump(tag+"-list")
+    tap_any(["fab","new","create"], ["New note", "Create note", "+"], tag+"-new"); time.sleep(2); dump(tag+"-editor")
+    set_field(["title","content","edit"], ["Title", "Note"], TITLE, tag+"-title")
+    try_tap([], ["Parity seed body."[:0] or "Body"], tag+"-body-tap")
+    type_text("\nParity seed body.", tag+"-body")
+    dump(tag+"-before-save")
+    back(); time.sleep(4); dump(tag+"-after-save")  # save on back: bug step
+    swipe("down", tag+"-refresh"); time.sleep(4); dump(tag+"-synced")
+
+def arm(apk, tag, second=False):
+    before = seed(); print(tag, "before", str(before)[:900], flush=True)
+    pkg = install_discover(apk, tag, PKG)
+    launch(pkg, tag)
+    companion_login(tag, PORT); launch(pkg, tag+"-notes")
+    time.sleep(5); dump(tag + "-ready")
+    do_task(tag, second=second); time.sleep(4)
+    after = get(); print(tag, "after", str(after)[:900], flush=True)
+    return {"tag": tag, "before": before, "after": after}
+if __name__ == "__main__":
+    run_main(arm)

@@ -1,0 +1,3 @@
+v2.2.0 app-release.apk 26899172B com.piwigo.piwigo_ng
+https://github.com/Piwigo/piwigo-flutter-app/releases/download/v2.2.0/app-release.apk
+cleartext usesCleartextTraffic=true exact manifest at tag; universal Flutter, x86_64/signer verify at approved download; NOT downloaded

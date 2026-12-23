@@ -1,0 +1,3 @@
+v2.0.0-beta app-release.apk 24722663B com.piwigo.piwigo_ng (buggy, adjacent beta pair per RESOLUTION-AC1; stable v1.2.1 26241476B alternative not used)
+URL UNKNOWN - resolve exact official GitHub release asset before approval (pack captured stable-channel URL only)
+cleartext usesCleartextTraffic=true exact manifest; no abiFilters; x86_64/signer verify at approved download; NOT downloaded

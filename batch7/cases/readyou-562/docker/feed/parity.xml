@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Seed template ONLY: regenerate pubDates at seed (A/B now-2d, C now-30m)
+     before subscribing; fixed GUIDs below. Static dates here are stale. -->
+<rss version="2.0"><channel><title>Parity</title>
+<link>http://feed-fixture/</link><description>parity fixture</description>
+<item><title>Parity A</title><guid>parity-a</guid><link>http://feed-fixture/a</link></item>
+<item><title>Parity B</title><guid>parity-b</guid><link>http://feed-fixture/b</link></item>
+<item><title>Parity C</title><guid>parity-c</guid><link>http://feed-fixture/c</link></item>
+</channel></rss>

@@ -1,14 +1,24 @@
 # batch7 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
-# Draft only — NOT run. Port 12706.
+# Fix 51286836405: FreshRSS was never installed (greader 503). Unattended
+# install via FRESHRSS_INSTALL/FRESHRSS_USER (official image env), API on,
+# made-up user parity / PASS default, api-password = same made-up PASS.
 services:
   freshrss:
     image: freshrss/freshrss:1.23.1
     environment:
       CRON_MIN: "0"
+      FRESHRSS_INSTALL: >-
+        --api-enabled --base-url http://127.0.0.1:12706
+        --default-user parity --language en
+      FRESHRSS_USER: >-
+        --user parity --password ${PARITY_PASS:-parity-madeup-pass-123}
+        --api-password ${PARITY_PASS:-parity-madeup-pass-123}
+        --email parity@example.invalid --language en
     ports: ["127.0.0.1:12706:80"]
-    volumes: ["./data:/var/www/FreshRSS/data"]
+    volumes: ["freshrss-data:/var/www/FreshRSS/data"]
     restart: "no"
   feed-fixture:
     image: nginx:1.27.3-alpine
     volumes: ["./feed:/usr/share/nginx/html:ro"]
     restart: "no"
+volumes: {freshrss-data: {}}

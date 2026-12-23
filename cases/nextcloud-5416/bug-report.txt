@@ -1,0 +1,41 @@
+Title: Error creating file from template with special characters
+Link: https://github.com/nextcloud/android/issues/5416
+Opened: 2020-02-06
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+### Steps to reproduce
+1. Create any kind of file (e.g. .md, .xlsx...) with special characters (e.g. "Grüße")
+2. Error "Error creating file from template"
+3. File is created nonetheless (characters replaced by "?"), but can neither be opened not deleted.
+
+### Environment data
+MIUI 11.2 (Xiaomi.eu, Android 10-based) on Mi 9T
+Nextcloud app version: 3.10.1
+
+Nextcloud server version: 18.0
+
+### Logs (from admin panel, deleting file)
+> Error
+> 
+> remote
+> 
+> 2020-02-06T13:56:36+0100
+> 
+> Exception: The requested uri(/remote.php/webdav/Meine%20Dokumente/gr%3F%3Fen.xlsx) cannot be processed by the script '/remote.php/webdav/Meine Dokumente/gr??en.xlsx')
+> 
+> /var/www/virtual/username/meinenextcloud/lib/private/AppFramework/Http/Request.php - line 808: 
+> 
+> OC\AppFramework\Http\Request->getRawPathInfo()
+> 
+> /var/www/virtual/username/meinenextcloud/remote.php - line 127: 
+> 
+> OC\AppFramework\Http\Request->getPathInfo()
+
+### Log (creating file)
+
+> Warning
+> core
+> 2020-02-06T13:49:37+0100
+> normalizing failed for "files/grüße.md"
+----------------------------------------------------------------

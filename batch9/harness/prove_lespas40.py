@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""lespas-40: unhiding .ParityTrip overwrites ParityTrip, photo B lost; fixed/web preserve both (LOCAL PREP ONLY, not run, NOT PROVEN). Tier B.
+Arms: MODE=explore one buggy arm; full buggy x3/fixed x3/second-route.
+Every step dumps UI+screenshot; before-save/after-save around saves.
+Made-up accounts only; tokens in memory, never printed."""
+import os, sys, time, re, json
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from nc_common import nc_client, ensure_user, enable_app, dav, hrefs, companion_login
+PORT, PKG = 12901, "site.leos.apps.lespas"
+BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+
+def _davroot(c): return f"/remote.php/dav/files/{USER}/"
+def seed():
+    c = nc_client(PORT, "parityadmin"); ensure_user(c, USER); cu = nc_client(PORT)
+    for folder, fn, body in [(".ParityTrip","photo-A.jpg",b"PARITY-PHOTO-A-40"),("ParityTrip","photo-B.jpg",b"PARITY-PHOTO-B-40")]:
+        print("mkcol", folder, dav(cu,"MKCOL",_davroot(cu)+folder+"/")[0], flush=True)
+        print("put", fn, dav(cu,"PUT",_davroot(cu)+folder+"/"+fn,body,ctype="image/jpeg")[0], flush=True)
+    print("SEED GATE: LesPas remote root may differ (explore: record root in app, re-seed there if PROPFIND/app disagree)", flush=True)
+    return get()
+def get():
+    cu = nc_client(PORT); out = {}
+    for folder in [".ParityTrip","ParityTrip"]:
+        code, txt = dav(cu,"PROPFIND",_davroot(cu)+folder+"/",b"<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:getetag/></d:prop></d:propfind>",depth=1)
+        out[folder] = {"code": code, "hrefs": hrefs(txt)}
+    print("lespas40 folders", out, flush=True); return out
+def do_task(tag, second=False):
+    try_tap([], ["Remote albums", "Albums", "Remote"], tag+"-remote"); time.sleep(3); dump(tag+"-albums")
+    try_tap(["menu","more"], ["Show hidden albums", "Show hidden", "Hidden albums", "More options"], tag+"-show-hidden"); time.sleep(2); dump(tag+"-hidden-shown")
+    long_press_text(".ParityTrip", tag+"-hidden-lp"); time.sleep(1.5); dump(tag+"-hidden-menu")
+    dump(tag+"-before-save")
+    tap_any([], ["Unhide", "Show album", "Show", "Unhide album"], tag+"-unhide"); time.sleep(2); dump(tag+"-unhide-confirm")
+    try_tap([], ["OK", "Confirm", "Yes", "Unhide"], tag+"-confirm"); time.sleep(4); dump(tag+"-after-save")
+    swipe("down", tag+"-refresh"); time.sleep(4); dump(tag+"-synced")
+
+def arm(apk, tag, second=False):
+    before = seed(); print(tag, "before", str(before)[:900], flush=True)
+    pkg = install_discover(apk, tag, PKG)
+    launch(pkg, tag)
+    setup_server_login(tag, APP_URL)
+    time.sleep(5); dump(tag + "-ready")
+    do_task(tag, second=second); time.sleep(4)
+    after = get(); print(tag, "after", str(after)[:900], flush=True)
+    return {"tag": tag, "before": before, "after": after}
+if __name__ == "__main__":
+    run_main(arm)

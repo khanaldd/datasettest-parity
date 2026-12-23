@@ -1,0 +1,28 @@
+{
+  "case": "nextcloud-talk-5420",
+  "tier": "B",
+  "port": 12900,
+  "extra_ports": [],
+  "compose": "cases/nextcloud-talk-5420/docker/compose.yml",
+  "health": "http://127.0.0.1:12900/status.php",
+  "buggy_apk": {
+    "url": null,
+    "size_bytes": null,
+    "version": "25.0.1"
+  },
+  "fixed_apk": {
+    "url": null,
+    "size_bytes": null,
+    "version": "25.1.0"
+  },
+  "app_script": "harness/prove_nextcloudtalk5420.py",
+  "web_script": "harness/website_nextcloudtalk5420.py",
+  "wrong": {
+    "mention_parameter": "absent, plain bob"
+  },
+  "right": {
+    "mention_parameter": "present for bob"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "FLAG: exact F-Droid asset URLs unresolved in pack (url null, do not guess); spreed version/compat + 25.0.x backport gate; visible mention-drop caveat."
+}

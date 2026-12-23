@@ -1,0 +1,28 @@
+{
+  "case": "piwigo-166",
+  "tier": "B",
+  "port": 12916,
+  "extra_ports": [],
+  "compose": "cases/piwigo-166/docker/compose.yml",
+  "health": "http://127.0.0.1:12916/",
+  "buggy_apk": {
+    "url": "https://github.com/Piwigo/piwigo-flutter-app/releases/download/v2.2.0/app-release.apk",
+    "size_bytes": 26899172,
+    "version": "v2.2.0"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/Piwigo/piwigo-flutter-app/releases/download/v2.2.1/app-release.apk",
+    "size_bytes": 26910889,
+    "version": "v2.2.1"
+  },
+  "app_script": "harness/prove_piwigo166.py",
+  "web_script": "harness/website_piwigo166.py",
+  "wrong": {
+    "metadata": "missing/default"
+  },
+  "right": {
+    "metadata": "seeded EXIF DateTimeOriginal+GPS"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "Gate: metadata-upload setting ON both arms; EXIF fixture; linuxserver image ruling."
+}

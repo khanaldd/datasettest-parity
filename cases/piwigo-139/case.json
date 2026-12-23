@@ -1,0 +1,28 @@
+{
+  "case": "piwigo-139",
+  "tier": "B",
+  "port": 12915,
+  "extra_ports": [],
+  "compose": "cases/piwigo-139/docker/compose.yml",
+  "health": "http://127.0.0.1:12915/",
+  "buggy_apk": {
+    "url": null,
+    "size_bytes": 24722663,
+    "version": "v2.0.0-beta"
+  },
+  "fixed_apk": {
+    "url": null,
+    "size_bytes": 25717018,
+    "version": "v2.0.1-beta"
+  },
+  "app_script": "harness/prove_piwigo139.py",
+  "web_script": "harness/website_piwigo139.py",
+  "wrong": {
+    "tags": "only 1 of 3"
+  },
+  "right": {
+    "tags": "all 3"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "FLAG: exact beta asset URLs unresolved (url null); plugin-free seed determinism + linuxserver image gates."
+}

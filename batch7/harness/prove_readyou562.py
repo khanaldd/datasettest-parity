@@ -10,7 +10,7 @@ from common import *  # noqa: F401,F403
 from api import Client, wait_health
 PORT = 12706
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
-PKG = ''
+PKG = 'me.ash.reader'
 ENDPOINTS = ['/api/greader.php/reader/api/0/unread-count', '/api/greader.php/reader/api/0/stream/items/ids?s=user/-/state/com.google/reading-list']
 STEPS = [('tap', ['Parity', 'Feeds']), ('tap', ['Mark as read', 'Mark all as read']), ('tap', ['Older than one day', 'Older than 1 day', 'One day']), ('tap', ['Refresh']), ('save', [])]
 _token = None
@@ -29,9 +29,20 @@ def discover(c):
         out_all[path] = {"code": code, "body": str(out)[:2000]}
     return out_all
 def seed():
-    # Reset/seed same object each arm per cases/readyou-562/docker/seed.md.
-    # Explore run locks exact seed route/shape; do not fabricate success.
-    c = auth_client(); before = discover(c)
+    # FreshRSS auto-installs via compose FRESHRSS_INSTALL/USER now;
+    # 51286836405 greader was 503 (never installed). Verify GReader
+    # ClientLogin with made-up parity/PASS (api-password = PASS).
+    c = auth_client()
+    code, txt = c.req("POST", "/api/greader.php/accounts/ClientLogin",
+                      {"Email": USER, "Passwd": PASS}, form=True)
+    print("greader login", code, "Auth=" in str(txt), flush=True)
+    if code != 200 or "Auth=" not in str(txt):
+        raise RuntimeError(f"freshrss seed gate: ClientLogin {code} "
+                           f"{str(txt)[:200]} (install/api-password?)")
+    tok = [ln[5:] for ln in str(txt).splitlines()
+           if ln.startswith("Auth=")][0]
+    c.headers["Authorization"] = "GoogleLogin auth=" + tok
+    before = discover(c)
     print("SEED GATE: apply seed.md reset for readyou-562 (made-up account only); "
           "if seed object absent in discovery above, fix seed route in explore", flush=True)
     return before

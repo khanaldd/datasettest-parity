@@ -1,0 +1,28 @@
+{
+  "case": "nextcloud-deck-204",
+  "tier": "B",
+  "port": 12904,
+  "extra_ports": [],
+  "compose": "batch9/cases/nextcloud-deck-204/docker/compose.yml",
+  "health": "http://127.0.0.1:12904/status.php",
+  "buggy_apk": {
+    "url": null,
+    "size_bytes": null,
+    "version": "0.0.12"
+  },
+  "fixed_apk": {
+    "url": null,
+    "size_bytes": null,
+    "version": "0.0.15"
+  },
+  "app_script": "batch9/harness/prove_nextclouddeck204.py",
+  "web_script": "batch9/harness/website_nextclouddeck204.py",
+  "wrong": {
+    "duedate_time": "00:00"
+  },
+  "right": {
+    "duedate_time": "14:30 UTC"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "FLAG: exact archive asset URLs unresolved (url null); Files SSO companion (era 3.9.2/3.10.1) via COMPANION_APK; Deck 0.6.4 tarball + TZ=UTC gates."
+}

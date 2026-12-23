@@ -1,0 +1,12 @@
+{
+  "status": "READY-B ready-to-prove NOT PROVEN - batch9 local prep",
+  "api_base": "http://127.0.0.1:12913/api/v1",
+  "endpoint": "GET /search/transactions?query=description_contains:Parity Oslo shop (PAT out of files)",
+  "field": "data[0].attributes.transactions[0].date",
+  "right_value": "fixed-clock local time with +02:00 offset (summer)",
+  "wrong_value": "2 hours earlier (UTC wall time)",
+  "verdict": "READY-B",
+  "case": "waterfly-779",
+  "tier": "B",
+  "port": 12913
+}

@@ -1,0 +1,61 @@
+Title: Unable to set asset location in iOS app
+Link: https://github.com/immich-app/immich/issues/8670
+Opened: 2024-04-09
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+### The bug
+
+Hi,
+
+I just tried to set a location for one (and more) photos through the iOS app. First, not sure how the pick on map part is supposed to work - if at all - since no map is displayed if no location exists yet - merely a marker on black background. I then proceeded to paste the coordinates copied from a photo in the same location. After confirming, the location is neither updated in the app nor on web. Just to be sure, I tried to input in local culture and invariant culture format, but in both scenarios, the location isn’t set. I see no output in the logs whatsoever.
+
+Setting the location through the web interface works!
+
+Once more thanks for all the effort and the great work! 😊
+
+### The OS that Immich Server is running on
+
+Raspbian
+
+### Version of Immich Server
+
+v1.101.0
+
+### Version of Immich Mobile App
+
+v1.101.0
+
+### Platform with the issue
+
+- Server
+
+- Web
+
+- Mobile
+
+### Your docker-compose.yml content
+
+```
+IMO not relevant, please let me know if required.
+```
+
+### Your .env content
+
+```
+IMO not relevant, please let me know if required.
+```
+
+### Reproduction steps
+
+```
+1. upload photo without location.
+2. update location through iOS app.
+3. check whether location has indeed been set.
+```
+
+### Additional information
+
+*No response*
+----------------------------------------------------------------
+----------------------------------------------------------------

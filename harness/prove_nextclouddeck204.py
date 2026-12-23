@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""nextcloud-deck-204: moving card to another stack resets duedate time 14:30->00:00 UTC (LOCAL PREP ONLY, not run, NOT PROVEN). Tier B.
+Arms: MODE=explore one buggy arm; full buggy x3/fixed x3/second-route.
+Every step dumps UI+screenshot; before-save/after-save around saves.
+Made-up accounts only; tokens in memory, never printed."""
+import os, sys, time, re, json
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from nc_common import nc_client, ensure_user, enable_app, dav, hrefs, companion_login
+PORT, PKG = 12904, "it.niedermann.nextcloud.deck"
+BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+
+BOARD = "Parity Deck 204"
+def _boards(cu):
+    code, data = cu.json("GET", "/index.php/apps/deck/api/v1.0/boards")
+    return data if isinstance(data, list) else []
+def seed():
+    c = nc_client(PORT, "parityadmin"); ensure_user(c, USER)
+    if not enable_app(c, "deck"):
+        print("SEED GATE: install Deck server 0.6.4 tarball + occ enable; TZ=UTC emulator", flush=True)
+    cu = nc_client(PORT)
+    for b in _boards(cu):
+        if isinstance(b, dict) and b.get("title") == BOARD:
+            print("delete prior board", b.get("id"), cu.req("DELETE", f"/index.php/apps/deck/api/v1.0/boards/{b.get('id')}")[0], flush=True)
+    code, board = cu.json("POST", "/index.php/apps/deck/api/v1.0/boards", {"title": BOARD, "color": "0082c9"})
+    bid = board.get("id") if isinstance(board, dict) else None
+    print("board", code, bid, flush=True)
+    if bid:
+        for title in ["Stack A", "Stack B"]:
+            print("stack", title, cu.json("POST", f"/index.php/apps/deck/api/v1.0/boards/{bid}/stacks", {"title": title, "order": 1})[0], flush=True)
+    return get()
+def get():
+    cu = nc_client(PORT); out = []
+    for b in _boards(cu):
+        if not isinstance(b, dict) or b.get("title") != BOARD: continue
+        code, stacks = cu.json("GET", f"/index.php/apps/deck/api/v1.0/boards/{b.get('id')}/stacks")
+        for s in stacks if isinstance(stacks, list) else []:
+            for card in (s.get("cards") or []) if isinstance(s, dict) else []:
+                out.append({"stack": s.get("title"), "card": card.get("title"), "duedate": card.get("duedate")})
+    print("deck cards", out, flush=True); return {"cards": out}
+def do_task(tag, second=False):
+    tap_any([], [BOARD], tag+"-board"); time.sleep(3); dump(tag+"-board-open")
+    tap_any(["add","fab"], ["Add card", "New card", "+"], tag+"-add-card"); time.sleep(2); dump(tag+"-card-form")
+    set_field(["title"], ["Card title", "Title"], "Parity card 204", tag+"-card-title")
+    dump(tag+"-before-save-card")
+    tap_any(["save","done"], ["Save", "Create", "Done", "Add"], tag+"-save-card"); time.sleep(3); dump(tag+"-after-save-card")
+    tap_any([], ["Parity card 204"], tag+"-open-card"); time.sleep(2); dump(tag+"-card-detail")
+    tap_any(["due","date"], ["Due date", "Set due date", "Date"], tag+"-due"); time.sleep(2); dump(tag+"-date-picker")
+    try_tap([], ["15"], tag+"-pick-day"); time.sleep(1.5); dump(tag+"-time-picker")
+    # time picker shape explore-lock: try text fields then OK (target 14:30 UTC)
+    for lab, val in [("Hour", "14"), ("Minute", "30")]:
+        try: set_field([], [lab], val, tag+"-"+lab.lower())
+        except Exception as e: print("time field miss", lab, e, flush=True)
+    dump(tag+"-before-save-due")
+    tap_any([], ["OK", "Done", "Set", "Save"], tag+"-due-ok"); time.sleep(3); dump(tag+"-after-save-due")
+    back(); time.sleep(2); dump(tag+"-board-again")
+    long_press_text("Parity card 204", tag+"-card-lp"); time.sleep(1.5); dump(tag+"-card-menu")
+    tap_any([], ["Move card", "Move", "Move to stack"], tag+"-move"); time.sleep(2); dump(tag+"-move-dialog")
+    dump(tag+"-before-save")
+    tap_any([], ["Stack B"], tag+"-pick-stack-b"); time.sleep(4); dump(tag+"-after-save")
+
+def arm(apk, tag, second=False):
+    before = seed(); print(tag, "before", str(before)[:900], flush=True)
+    pkg = install_discover(apk, tag, PKG)
+    launch(pkg, tag)
+    companion_login(tag, PORT); launch(pkg, tag+"-deck")
+    time.sleep(5); dump(tag + "-ready")
+    do_task(tag, second=second); time.sleep(4)
+    after = get(); print(tag, "after", str(after)[:900], flush=True)
+    return {"tag": tag, "before": before, "after": after}
+if __name__ == "__main__":
+    run_main(arm)

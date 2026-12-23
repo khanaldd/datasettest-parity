@@ -1,0 +1,16 @@
+{
+  "endpoint": "GET ws.php?method=pwg.images.getInfo&image_id=<id> (authenticated) + original-file EXIF",
+  "field": "date_creation / EXIF DateTimeOriginal+GPS",
+  "right": {
+    "metadata": "seeded EXIF values"
+  },
+  "wrong": {
+    "metadata": "missing/default"
+  },
+  "note": "metadata-upload setting ON both arms; delete image between arms; NOT YET RUN",
+  "verdict": "READY-B",
+  "port": 12916,
+  "status": "READY-B ready-to-prove NOT PROVEN - batch9 local prep",
+  "case": "piwigo-166",
+  "tier": "B"
+}

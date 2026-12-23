@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""waterfly-779: default transaction time is UTC not Europe/Oslo; save untouched, right +02:00 local. HARD APK-pair gate (LOCAL PREP ONLY, not run, NOT PROVEN). Tier B.
+Arms: MODE=explore one buggy arm; full buggy x3/fixed x3/second-route.
+Every step dumps UI+screenshot; before-save/after-save around saves.
+Made-up accounts only; tokens in memory, never printed."""
+import os, sys, time, re, json
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from api import Client, wait_health
+PORT, PKG = 12913, "com.dreautall.waterflyiii"
+BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+
+EMAIL = "parity@example.invalid"
+_c, _token = None, None
+def csrf(html):
+    m = re.search(r'name="_token"[^>]*value="([^"]+)"', html) or re.search(r'csrf-token" content="([^"]+)"', html)
+    return m.group(1) if m else ""
+def client():
+    global _c, _token
+    if _c: return _c
+    c = Client(BASE); wait_health(c, "/")
+    code, html = c.req("GET", "/register")
+    if code == 200 and "_token" in html:
+        c.req("POST", "/register", {"_token": csrf(html), "name": USER, "email": EMAIL, "password": PASS, "password_confirmation": PASS}, form=True)
+    code, html = c.req("GET", "/login")
+    c.req("POST", "/login", {"_token": csrf(html), "email": EMAIL, "password": PASS}, form=True)
+    code, html = c.req("GET", "/profile"); tok = csrf(html)
+    for path, body in [("/oauth/personal-access-tokens", {"name": "parity", "scopes": []}), ("/api/v1/oauth/personal-access-tokens", {"name": "parity"})]:
+        code, d = c.json("POST", path, body, {"X-CSRF-TOKEN": tok, "Accept": "application/json"})
+        if isinstance(d, dict):
+            _token = d.get("accessToken") or d.get("access_token") or (d.get("data") or {}).get("accessToken")
+        print("pat try", path, code, "ok" if _token else str(d)[:200], flush=True)
+        if _token: break
+    if not _token: raise RuntimeError("PAT gate (explore-lock profile/OAuth DOM); no UI-only proof")
+    _c = Client(BASE); _c.headers["Authorization"] = "Bearer " + _token; _c.headers["Accept"] = "application/json"
+    return _c
+def ensure(c, path, payload):
+    code, d = c.json("GET", path)
+    for r in (d.get("data") or []) if isinstance(d, dict) else []:
+        if (r.get("attributes") or {}).get("name") == payload["name"]: return r["id"]
+    code, d = c.json("POST", path, payload)
+    print("ensure", path, payload["name"], code, flush=True)
+    return (d.get("data") or {}).get("id") if isinstance(d, dict) else None
+def seed():
+    c = client(); import datetime
+    first = datetime.date.today().replace(day=1).isoformat()
+    ensure(c, "/api/v1/accounts", {"name":"Parity Checking","type":"asset","account_role":"defaultAsset","currency_code":"EUR","opening_balance":"1000","opening_balance_date":first})
+    ensure(c, "/api/v1/accounts", {"name":"Parity Store","type":"expense"})
+    ensure(c, "/api/v1/categories", {"name":"Parity Food"})
+    bid = ensure(c, "/api/v1/budgets", {"name":"Parity Monthly"})
+    ensure(c, "/api/v1/tags", {"tag":"parity-779"})
+    code, d = c.json("GET", "/api/v1/search/transactions?query=description_contains:Parity%20Oslo%20shop")
+    for r in (d.get("data") or []) if isinstance(d, dict) else []:
+        print("delete prior txn", r.get("id"), c.req("DELETE", f"/api/v1/transactions/{r.get('id')}")[0], flush=True)
+    print("CLOCK GATE: emulator+server TZ Europe/Oslo, fixed summer clock identical all arms (FIXED_EPOCH env)", flush=True)
+    return get()
+def get():
+    c = client()
+    code, d = c.json("GET", "/api/v1/search/transactions?query=description_contains:Parity%20Oslo%20shop")
+    out = []
+    for r in (d.get("data") or []) if isinstance(d, dict) else []:
+        for s in ((r.get("attributes") or {}).get("transactions") or []):
+            out.append({"date": s.get("date"), "amount": s.get("amount"), "description": s.get("description")})
+    print("oslo txns", out, flush=True); return {"transactions": out}
+def do_task(tag, second=False):
+    adb("shell","setprop","persist.sys.timezone","Europe/Oslo")
+    epoch = os.environ.get("FIXED_EPOCH", "")
+    if epoch: adb("shell","date","-s",f"@{epoch}")
+    dump(tag+"-home")
+    tap_any(["add","fab"], ["Add transaction", "New transaction", "+"], tag+"-add"); time.sleep(3); dump(tag+"-form")
+    print("default date/time in dump is the bug surface: NEVER touch it", flush=True)
+    set_field(["description"], ["Description"], "Parity Oslo shop", tag+"-desc")
+    set_field(["amount"], ["Amount"], "42.50", tag+"-amount"); hide_kb()
+    for lab, val in [("Source","Parity Checking"),("Destination","Parity Store"),("Category","Parity Food"),("Budget","Parity Monthly")]:
+        try:
+            tap_any([], [lab], tag+"-"+lab.lower()); time.sleep(2); dump(tag+"-"+lab.lower()+"-picker")
+            tap_any([], [val], tag+"-pick-"+val.lower().replace(" ","-")); time.sleep(2)
+        except Exception as e: print("picker miss", lab, e, flush=True)
+    try:
+        tap_any([], ["Tags", "Tag"], tag+"-tags"); time.sleep(2); dump(tag+"-tags-picker")
+        tap_any([], ["parity-779"], tag+"-pick-tag"); time.sleep(1.5)
+    except Exception as e: print("tag miss", e, flush=True)
+    try: set_field(["notes","note"], ["Notes", "Note"], "oslo tz", tag+"-note"); hide_kb()
+    except Exception as e: print("note miss", e, flush=True)
+    dump(tag+"-before-save")
+    tap_any(["save","submit"], ["Save", "Submit", "Create"], tag+"-save"); time.sleep(6); dump(tag+"-after-save")
+
+def arm(apk, tag, second=False):
+    before = seed(); print(tag, "before", str(before)[:900], flush=True)
+    pkg = install_discover(apk, tag, PKG)
+    launch(pkg, tag)
+    setup_server_login(tag, APP_URL, extra_fields=[(["token","pat"],["Personal access token","Access token","Token"], os.environ.get("PARITY_PAT",""), "pat")])
+    time.sleep(5); dump(tag + "-ready")
+    do_task(tag, second=second); time.sleep(4)
+    after = get(); print(tag, "after", str(after)[:900], flush=True)
+    return {"tag": tag, "before": before, "after": after}
+if __name__ == "__main__":
+    run_main(arm)

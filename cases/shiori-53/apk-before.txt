@@ -1,0 +1,6 @@
+URL: UNKNOWN exact asset URL (official GitHub release v1.52.03, asset Shiori.v1.52.03.apk; resolve before download approval)
+Package: com.desarrollodroide.pagekeeper
+Version: v1.52.03 (versionCode 58)
+Size: UNKNOWN
+SHA-256: UNKNOWN
+Signer: UNKNOWN verify at approved download

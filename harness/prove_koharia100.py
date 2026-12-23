@@ -10,7 +10,8 @@ from common import *  # noqa: F401,F403
 from api import Client, wait_health
 PORT = 12703
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
-PKG = ''
+PKG = 'app.koharia'
+EMAIL = 'parity@example.invalid'
 ENDPOINTS = ['/api/v1/series', '/api/v1/books']
 STEPS = [('tap', ['Settings', 'Reader settings']), ('tap', ['Reading mode']), ('tap', ['Long Strip']), ('tap', ['Library', 'Home', 'Back']), ('tap', ['Parity Series']), ('tap', ['Book 1', 'Parity Book 1']), ('tap', ['Read']), ('swipe_up', []), ('swipe_up', []), ('swipe_up', []), ('swipe_up', []), ('swipe_up', []), ('swipe_up', []), ('swipe_up', []), ('swipe_up', []), ('save', [])]
 _token = None
@@ -29,9 +30,25 @@ def discover(c):
         out_all[path] = {"code": code, "body": str(out)[:2000]}
     return out_all
 def seed():
-    # Reset/seed same object each arm per cases/koharia-100/docker/seed.md.
-    # Explore run locks exact seed route/shape; do not fabricate success.
-    c = auth_client(); before = discover(c)
+    # Komga claim: first admin via X-Komga-Email/-Password headers, no
+    # body (prove_koharia72 ensure_admin, Komga 1.27.1). 51286803078
+    # seed was unauthenticated 401 discovery; app login user is EMAIL.
+    import base64
+    c = auth_client()
+    c.headers["Authorization"] = "Basic " + base64.b64encode(
+        f"{EMAIL}:{PASS}".encode()).decode()
+    for i in range(15):
+        code, d = c.json("GET", "/api/v1/users/me")
+        print("komga me", code, flush=True)
+        if code == 200:
+            break
+        code, d = c.req("POST", "/api/v1/claim", None,
+                        {"X-Komga-Email": EMAIL, "X-Komga-Password": PASS})
+        print("komga claim", code, str(d)[:200], flush=True)
+        time.sleep(2)
+    else:
+        raise RuntimeError("komga claim gate: admin never created")
+    before = discover(c)
     print("SEED GATE: apply seed.md reset for koharia-100 (made-up account only); "
           "if seed object absent in discovery above, fix seed route in explore", flush=True)
     return before
@@ -59,7 +76,7 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:800], flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL); time.sleep(5); dump(tag + "-ready")
+    setup_server_login(tag, APP_URL, user=EMAIL); time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", str(after)[:800], flush=True)
     return {"tag": tag, "before": before, "after": after}

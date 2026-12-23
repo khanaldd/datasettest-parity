@@ -1,0 +1,18 @@
+{
+  "case": "nextcloud-notes-1205",
+  "status": "READY-B ready-to-prove NOT PROVEN - batch9 local prep",
+  "tier": "B",
+  "actions": 5,
+  "report_words_substantive_est": 170,
+  "field": "note title/filename",
+  "expected": "Test.md",
+  "buggy": "# Test.md",
+  "port_loopback": 12906,
+  "server": "nextcloud:20.0.9-apache + notes server 4.0.4 occ-verify",
+  "gates": [
+    "web strips #",
+    "signer/ABI at download",
+    "duplicate-cause vs 1104"
+  ],
+  "port": 12906
+}

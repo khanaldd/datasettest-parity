@@ -1,0 +1,28 @@
+{
+  "case": "invoiceninja-663",
+  "tier": "B",
+  "port": 12909,
+  "extra_ports": [],
+  "compose": "cases/invoiceninja-663/docker/compose.yml",
+  "health": "http://127.0.0.1:12909/",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/com.invoiceninja.app_160.apk",
+    "size_bytes": 50615215,
+    "version": "5.0.160"
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/com.invoiceninja.app_168.apk",
+    "size_bytes": 50811823,
+    "version": "5.0.168"
+  },
+  "app_script": "harness/prove_invoiceninja663.py",
+  "web_script": "harness/website_invoiceninja663.py",
+  "wrong": {
+    "payment_type_id": "Cash id (non-empty), paid"
+  },
+  "right": {
+    "payment_type_id": "empty/null, unpaid"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "Gate: React web (not Flutter-web) oracle; dart:io cleartext sign-in."
+}

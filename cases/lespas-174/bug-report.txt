@@ -1,0 +1,42 @@
+Title: Timestamp / Creation Date when moving from phone or backup
+Link: https://github.com/scubajeff/lespas/issues/174
+Opened: 2024-06-22
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+**Describe the bug**
+If moving a picture to a remote album it is always getting the "now"-timestamp. It happens when moving from phone and/or backed up pictures from camera roll. Didn´t except this to happen, at least from backup, as they are already uploaded to nextcloud - where they have the correct timestamp. 
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Go to 'Gallery'
+2. Click on 'Picture' and choose 'Moving' and select Remote Album to move to
+3. Check timestamp of picture in remote album
+4. See error
+
+**Expected behavior**
+As written at least the timestamp of already uploaded pictures in backup should be kept. Better if every picture moved to an remote album keeps its timestamp. 
+
+**Screenshots**
+![Screenshot_20240622-095233](https://github.com/scubajeff/lespas/assets/17480327/1abec111-8271-48ee-9d58-68fb6a1708ad)
+timestamp on phone
+
+![Screenshot 2024-06-22 095451](https://github.com/scubajeff/lespas/assets/17480327/f113829c-7a02-4cc6-9ad4-35b24efc16e3)
+timestamp of backup in nextcloud
+
+![Screenshot_20240622-095544~2](https://github.com/scubajeff/lespas/assets/17480327/bf166bfa-64d1-4e99-b0a7-430c78899532)
+moving to remote album
+
+![Screenshot 2024-06-22 095650](https://github.com/scubajeff/lespas/assets/17480327/daff0934-cf27-4553-b4af-63cad843de59)
+timestamp after moving
+
+**Smartphone (please complete the following information):**
+Pixel 5
+Android 14
+2.9.10
+
+
+Mabe I am overlooking something, so would be grateful if pointed to the right direction :) 
+
+If not it would be great if this would be possible as I really like the app otherwise
+----------------------------------------------------------------

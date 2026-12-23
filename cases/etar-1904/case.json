@@ -25,5 +25,11 @@
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
   "note": "Companion DAVx5 4.4.3.2-ose via COMPANION_APK. Pin emulator TZ America/New_York (TZ-disputed repro); NC Calendar 5.5.24 seed pin gate. Archive HEAD200 both per AT1; signer verify.",
-  "companion_apk_env": "COMPANION_APK"
+  "companion_apk": {
+    "name": "DAVx5",
+    "url": "https://github.com/bitfireAT/davx5-ose/releases/download/v4.4.3.2-ose/davx5-ose-4.4.3.2-ose-release.apk",
+    "size_bytes": 16308448,
+    "version": "4.4.3.2-ose",
+    "env": "COMPANION_APK"
+  }
 }

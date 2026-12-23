@@ -149,12 +149,50 @@ def launch(pkg, tag):
     if _is_launcher(r):
         raise RuntimeError(f"launch gate: {pkg} never foregrounded "
                            f"(still launcher) ui={texts(r)}")
+    # Empty UI (readyou-562 explore 51286836405: ui=[] at launch/setup/
+    # every field probe): splash still rendering, app crashed, or dump
+    # raced. Wait + relaunch explicitly, print foreground + logcat tail
+    # so the next failure names crash vs slow start instead of ui=[].
+    for i in range(3):
+        if texts(r):
+            break
+        print(f"launch: empty UI for {pkg}, wait/relaunch {i+1}", flush=True)
+        print("pidof", adb("shell", "pidof", pkg).stdout.strip(), flush=True)
+        print("foreground", adb("shell", "dumpsys", "window", "windows").stdout
+              .split("mCurrentFocus")[-1][:200], flush=True)
+        time.sleep(5)
+        adb("shell", "am", "start", "-a", "android.intent.action.MAIN",
+            "-c", "android.intent.category.LAUNCHER", "-p", pkg)
+        time.sleep(5)
+        r = dump(f"{tag}-launch-empty{i+1}")
+        print("LAUNCH EMPTY-RETRY UI", texts(r), flush=True)
+    if not texts(r):
+        log = adb("logcat", "-d", "-t", "300").stdout
+        tail = [ln for ln in log.splitlines()
+                if pkg in ln or "FATAL" in ln or "AndroidRuntime" in ln][-20:]
+        print("logcat tail", "\n".join(tail), flush=True)
+        raise RuntimeError(f"launch gate: {pkg} empty UI after relaunch "
+                           f"(crash/splash; see logcat tail above)")
     # Stacked first-run dialogs (permission -> update -> battery, tempus
     # round4): dismiss the whole chain, not just the first prompt.
     r = dismiss_dialogs(r, tag)
     print("LAUNCH2 UI", texts(r), flush=True)
     return r
 
+
+def _area(n):
+    import re as _re
+    m = _re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds") or "")
+    if not m:
+        return 10 ** 12
+    x1, y1, x2, y2 = map(int, m.groups())
+    return max(0, x2 - x1) * max(0, y2 - y1)
+
+def _full_screen(n):
+    """Root/container node covering (nearly) the whole 1080x2400 screen.
+    lissen-296 explore 51286810982: rid 'login' matched the root, so the
+    submit tap hit screen centre and Connect was never pressed."""
+    return _area(n) >= 1000 * 2200
 
 def tap_any(rids, labels, name, timeout=6):
     """Tap rid, else exact text/desc (clickable first), else substring.
@@ -169,8 +207,9 @@ def tap_any(rids, labels, name, timeout=6):
     if r2 is not r:
         r = dump(name + "-probe2"); print("UI", name, texts(r), flush=True)
     for rid in rids:
-        hit = find(r, rid=rid)
+        hit = [n for n in find(r, rid=rid) if not _full_screen(n)]
         if hit:
+            hit.sort(key=lambda n: _area(n))
             print("tap_any", name, "via rid", rid, hit[0].get("bounds"), flush=True)
             tap_node(hit[0]); time.sleep(1.2); return
     for phase in ("exact-click", "exact-text", "exact-desc",
@@ -357,9 +396,25 @@ def setup_server_login(tag, app_url, user=None, password=None, extra_fields=()):
     user=user or USER; password=password or PASS
     r=dump(tag+"-setup0"); print("SETUP UI",texts(r),flush=True)
     r=dismiss_dialogs(r,tag)
-    for lab in ["Add account","Add server","Get started","Log in","Login","Sign in","Connect","Continue"]:
-        if find(r,substr=lab):
-            try_tap([],[lab],tag+"-entry"); time.sleep(2); break
+    # Onboarding walk, EXACT labels only, while no EditText exists:
+    # kitshn-352 welcome (Next desc; old substring entry matched 'log in'
+    # inside the welcome sentence and tapped prose), koharia-100
+    # Welcome/theme picker (Next text). Stop as soon as a form appears
+    # so a field label 'Login' on a real form is never tapped.
+    for step in range(8):
+        if [n for n in nodes(r) if "EditText" in n.get("class", "")]:
+            break
+        acted = False
+        for lab in ["Add account", "Add server", "Get started", "Next",
+                    "Continue", "Log in", "Login", "Sign in", "Connect"]:
+            if _exact_nodes(r, lab):
+                print("setup onboarding", step, "via", lab, flush=True)
+                try_tap([], [lab], tag + f"-entry{step}")
+                time.sleep(2); acted = True; break
+        if not acted:
+            break
+        r = dump(tag + f"-setup-entry{step}"); r = dismiss_dialogs(r, tag)
+        print("SETUP ENTRY UI", step, texts(r), flush=True)
     r=dump(tag+"-setup1"); r=dismiss_dialogs(r,tag)
     # account-type pickers (Reader API / CalDAV / self-hosted) if present
     for lab in ["Reader API","Google Reader","CalDAV","Self-hosted","Self hosted","Own server","Custom server"]:

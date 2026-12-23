@@ -1,0 +1,28 @@
+{
+  "case": "paperless-mobile-120",
+  "tier": "B",
+  "port": 12908,
+  "extra_ports": [],
+  "compose": "cases/paperless-mobile-120/docker/compose.yml",
+  "health": "http://127.0.0.1:12908/",
+  "buggy_apk": {
+    "url": null,
+    "size_bytes": 56704886,
+    "version": "2.0.6"
+  },
+  "fixed_apk": {
+    "url": null,
+    "size_bytes": 57016859,
+    "version": "2.0.8"
+  },
+  "app_script": "harness/prove_paperlessmobile120.py",
+  "web_script": "harness/website_paperlessmobile120.py",
+  "wrong": {
+    "title": "29"
+  },
+  "right": {
+    "title": "Kassenbon_2023-02-23_05.29"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "FLAG: exact GitHub asset URLs unresolved in pack (url null, asset app-x86_64-release.apk); share-intent route required, visible-title caveat, dart:io cleartext gate."
+}

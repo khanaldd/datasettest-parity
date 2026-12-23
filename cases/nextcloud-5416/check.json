@@ -1,0 +1,19 @@
+{
+  "case": "nextcloud-5416",
+  "status": "READY-B ready-to-prove NOT PROVEN - batch9 local prep",
+  "tier": "B",
+  "actions_post_signin": "5-6",
+  "report_words": 122,
+  "field": "file.name",
+  "expected_fixed_and_website": "grüße.md",
+  "expected_buggy": "gr??e.md",
+  "readback": "WebDAV PROPFIND name",
+  "port_loopback": 12905,
+  "blockers": [
+    "first-fixed 3.11.0 confirmation",
+    "template route on stock NC18",
+    "NC Files cap 3/3 if 7925 also promoted",
+    "signer at download"
+  ],
+  "port": 12905
+}

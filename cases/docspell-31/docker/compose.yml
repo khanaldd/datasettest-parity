@@ -10,11 +10,11 @@ services:
     environment:
       - TZ=Europe/Berlin
       - DOCSPELL_SERVER_INTERNAL__URL=http://restserver:7880
-      - DOCSPELL_SERVER_ADMIN__ENDPOINT_SECRET=${DOCSPELL_ADMIN_SECRET:?set disposable secret}
-      - DOCSPELL_SERVER_AUTH_SERVER__SECRET=${DOCSPELL_AUTH_SECRET:?set disposable secret}
+      - DOCSPELL_SERVER_ADMIN__ENDPOINT_SECRET=${DOCSPELL_ADMIN_SECRET:-parity-madeup-admin-secret-123}
+      - DOCSPELL_SERVER_AUTH_SERVER__SECRET=${DOCSPELL_AUTH_SECRET:-parity-madeup-auth-secret-1234567890}
       - DOCSPELL_SERVER_BACKEND_JDBC_URL=jdbc:postgresql://db:5432/dbname
       - DOCSPELL_SERVER_BACKEND_JDBC_USER=dbuser
-      - DOCSPELL_SERVER_BACKEND_JDBC_PASSWORD=${DOCSPELL_DB_PASSWORD:?set disposable secret}
+      - DOCSPELL_SERVER_BACKEND_JDBC_PASSWORD=${DOCSPELL_DB_PASSWORD:-parity-madeup-pass-123}
       - DOCSPELL_SERVER_BIND_ADDRESS=0.0.0.0
       - DOCSPELL_SERVER_FULL__TEXT__SEARCH_ENABLED=true
       - DOCSPELL_SERVER_FULL__TEXT__SEARCH_SOLR_URL=http://solr:8983/solr/docspell
@@ -30,14 +30,14 @@ services:
       - DOCSPELL_JOEX_FULL__TEXT__SEARCH_SOLR_URL=http://solr:8983/solr/docspell
       - DOCSPELL_JOEX_JDBC_URL=jdbc:postgresql://db:5432/dbname
       - DOCSPELL_JOEX_JDBC_USER=dbuser
-      - DOCSPELL_JOEX_JDBC_PASSWORD=${DOCSPELL_DB_PASSWORD:?set disposable secret}
+      - DOCSPELL_JOEX_JDBC_PASSWORD=${DOCSPELL_DB_PASSWORD:-parity-madeup-pass-123}
     depends_on: [db, solr]
   db:
     image: postgres:14.2@sha256:d6809f4833ca6caf11a4969a7f41420d3e5fcf26b8c9ca4253c34d5a5fa377cc
     restart: "no"
     environment:
       - POSTGRES_USER=dbuser
-      - POSTGRES_PASSWORD=${DOCSPELL_DB_PASSWORD:?set disposable secret}
+      - POSTGRES_PASSWORD=${DOCSPELL_DB_PASSWORD:-parity-madeup-pass-123}
       - POSTGRES_DB=dbname
     volumes:
       - docspell-postgres_data:/var/lib/postgresql/data/

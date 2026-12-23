@@ -6,15 +6,18 @@ services:
     ports: ["127.0.0.1:12700:80"]
     environment:
       APP_URL: http://10.0.2.2:12700
+      APP_KEY: "${APP_KEY:-base64:cGFyaXR5LW1hZGV1cC1hcHAta2V5LTEyMzQ1Njc4OTA=}"
+      REQUIRE_HTTPS: "false"
+      APP_DEBUG: "false"
       DB_HOST: db
       DB_DATABASE: ninja
       DB_USERNAME: ninja
-      DB_PASSWORD: ${DB_PASSWORD:?set in env}
+      DB_PASSWORD: ${DB_PASSWORD:-parity-madeup-pass-123}
     depends_on: [db]
   db:
     image: mariadb:11.4
     environment:
       MARIADB_DATABASE: ninja
       MARIADB_USER: ninja
-      MARIADB_PASSWORD: ${DB_PASSWORD:?set in env}
-      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set in env}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-parity-madeup-pass-123}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-parity-madeup-root-123}

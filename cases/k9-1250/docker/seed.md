@@ -1,0 +1,1 @@
+Seed: made-up account, INBOX with one seeded message (fixed From/Subject/Message-ID/body) via IMAP APPEND, flags cleared; Drafts/Sent folders exist. App IMAP security=None 10.0.2.2:12910, SMTP security=None 10.0.2.2:12912. Capture FETCH FLAGS before/after each arm; reset mailbox between arms.

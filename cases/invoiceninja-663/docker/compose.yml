@@ -1,0 +1,20 @@
+# batch9 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
+# Screening draft - pin digests + seed script at prove time. Passwords from env only.
+services:
+  app:
+    image: invoiceninja/invoiceninja:5.10.4
+    ports: ["127.0.0.1:12909:80"]
+    environment:
+      APP_URL: http://10.0.2.2:12909
+      DB_HOST: db
+      DB_DATABASE: ninja
+      DB_USERNAME: ninja
+      DB_PASSWORD: "${PARITY_PASS:-parity-madeup-pass-123}"
+    depends_on: [db]
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: ninja
+      MARIADB_USER: ninja
+      MARIADB_PASSWORD: "${PARITY_PASS:-parity-madeup-pass-123}"
+      MARIADB_ROOT_PASSWORD: "${PARITY_PASS:-parity-madeup-pass-123}"

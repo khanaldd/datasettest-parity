@@ -1,0 +1,14 @@
+{
+  "endpoint": "GET /api/documents/{id}/",
+  "field": "title",
+  "right": "Kassenbon_2023-02-23_05.29",
+  "wrong": "29",
+  "note": "NOT YET RUN - screening only",
+  "auth": "made-up test account, credentials at prove time, none stored",
+  "verdict": "READY-B",
+  "tier": "B",
+  "honest_actions": 10,
+  "port": 12908,
+  "status": "READY-B ready-to-prove NOT PROVEN - batch9 local prep",
+  "case": "paperless-mobile-120"
+}

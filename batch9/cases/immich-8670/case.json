@@ -1,0 +1,29 @@
+{
+  "case": "immich-8670",
+  "tier": "B",
+  "port": 12902,
+  "extra_ports": [],
+  "compose": "batch9/cases/immich-8670/docker/compose.yml",
+  "health": "http://127.0.0.1:12902/api/server/ping",
+  "buggy_apk": {
+    "url": "https://github.com/immich-app/immich/releases/download/v3.3.6/app-x86_64-release.apk",
+    "size_bytes": 71980079,
+    "version": "v3.3.6"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/immich-app/immich/releases/download/v3.4.0/app-x86_64-release.apk",
+    "size_bytes": 74997435,
+    "version": "v3.4.0"
+  },
+  "app_script": "batch9/harness/prove_immich8670.py",
+  "web_script": "batch9/harness/website_immich8670.py",
+  "wrong": {
+    "latitude_longitude": "null/0"
+  },
+  "right": {
+    "latitude": 45.4642,
+    "longitude": 9.19
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "Gate: fixed v3.4.0 app vs v3.3.6 server prior-minor pairing (fallback server v3.4.0); do NOT press keyboard Done."
+}

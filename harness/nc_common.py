@@ -159,6 +159,7 @@ def companion_login(tag, port, pkg="com.nextcloud.client"):
     """Deck SSO: install Files companion (COMPANION_APK env) and sign in there
     first; Deck then picks the account. Gate if env missing."""
     apk = os.environ.get("COMPANION_APK", "")
+    if apk and not os.path.exists(apk): apk = ""  # workflow sets env always
     if not apk:
         print("COMPANION GATE: COMPANION_APK not set; Deck SSO sign-in may fail",
               flush=True)
@@ -290,3 +291,57 @@ def find_card(obj, title):
             if r:
                 return r
     return None
+
+def cal_path(user, name):
+    return f"/remote.php/dav/calendars/{user}/{name}/"
+
+def mkcalendar(c, user, name, display=None, components="VEVENT"):
+    """MKCALENDAR (etar-1904 explore 51286878316 died at import: this and
+    all_ics/delete_matching/ics_field were referenced by etar/opentasks-923/
+    tasks-719 but never defined). 201 created / 405 already exists = ok."""
+    body = (b'<?xml version="1.0"?><c:mkcalendar xmlns:d="DAV:" '
+            b'xmlns:c="urn:ietf:params:xml:ns:caldav"><d:set><d:prop>'
+            b"<d:displayname>" + (display or name).encode() + b"</d:displayname>"
+            b"<c:supported-calendar-component-set>"
+            b'<c:comp name="' + components.encode() + b'"/>'
+            b"</c:supported-calendar-component-set>"
+            b"</d:prop></d:set></c:mkcalendar>")
+    code, txt = dav(c, "MKCALENDAR", cal_path(user, name), body)
+    print("mkcalendar", name, code, str(txt)[:200], flush=True)
+    if code not in (200, 201, 204, 405):
+        raise RuntimeError(f"mkcalendar gate: {name} HTTP {code} {str(txt)[:300]}")
+    return code
+
+def all_ics(c, user, calendars):
+    """Yield (calendar, href, ics_text) for every .ics in calendars."""
+    for cal in calendars:
+        code, txt = dav(c, "PROPFIND", cal_path(user, cal), depth=1,
+                        body=b'<?xml version="1.0"?>'
+                             b'<d:propfind xmlns:d="DAV:"><d:prop>'
+                             b"<d:getetag/></d:prop></d:propfind>")
+        print("all_ics propfind", cal, code, flush=True)
+        for h in hrefs(txt):
+            if h.endswith(".ics"):
+                code2, ics = c.req("GET", h)
+                if code2 == 200:
+                    yield cal, h, ics
+
+def delete_matching(c, user, calendars, needle):
+    n = 0
+    for cal, h, ics in list(all_ics(c, user, calendars)):
+        if needle in ics:
+            print("delete_matching", h, c.req("DELETE", h)[0], flush=True)
+            n += 1
+    return n
+
+def ics_field(txt, field):
+    m = re.search(rf"^{re.escape(field)}[^:\r\n]*:([^\r\n]+)", txt or "", re.M)
+    return m.group(1).strip() if m else None
+
+def put_ics(c, user, cal, uid, ics):
+    code, txt = c.req("PUT", cal_path(user, cal) + uid + ".ics",
+                      ics.encode(), {"Content-Type": "text/calendar"})
+    print("put_ics", cal, uid, code, str(txt)[:200], flush=True)
+    if code not in (200, 201, 204):
+        raise RuntimeError(f"put_ics gate: {cal}/{uid} HTTP {code} {str(txt)[:300]}")
+    return code

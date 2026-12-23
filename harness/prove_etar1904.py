@@ -30,13 +30,16 @@ def get():
 
 def companion(tag):
     apk = os.environ.get("COMPANION_APK", "")
+    if apk and not os.path.exists(apk): apk = ""  # workflow sets env always
     if not apk:
         raise RuntimeError("companion gate: COMPANION_APK=DAVx5 4.4.3.2-ose")
     adb("shell", "setprop", "persist.sys.timezone", "America/New_York")
     install_discover(apk, tag + "-davx5", "at.bitfire.davdroid")
     launch("at.bitfire.davdroid", tag + "-davx5")
-    setup_server_login(tag + "-davx5", APP_URL)
+    setup_server_login(tag + "-davx5", APP_URL + "/remote.php/dav")
     time.sleep(5); dump(tag + "-davx5-ready")
+    try_tap([], ["Personal"], tag + "-davx5-enable-personal")
+    time.sleep(2); dump(tag + "-davx5-enabled")
 
 def sync(tag):
     launch("at.bitfire.davdroid", tag + "-sync")
