@@ -25,7 +25,7 @@ with sync_playwright() as p:
         click_any(pg, ["button:has-text('Read')", "a:has-text('Read')"], "read")
         pg.wait_for_timeout(3000); dump_dom(pg, "reader")
         dump_dom(pg, "before-save")
-        for i in range(5):  # p1->p2->end prompt->book2 p1 (51381712651)
+        for i in range(2):  # p1->p2/end->book2 p1 exactly (51392257701 overshot)
             try_click(pg, ["[aria-label*='next' i]", "button:has-text('Next')"],
                       f"next{i}")
             pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(1000)
