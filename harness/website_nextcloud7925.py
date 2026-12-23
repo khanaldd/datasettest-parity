@@ -25,7 +25,9 @@ with sync_playwright() as p:
             pg.wait_for_timeout(2000); dump_dom(pg, "folder-form")
             fill_by_label(pg, "folder|name", name, "folder-name")
             dump_dom(pg, f"before-save-{name}")
-            pg.keyboard.press("Enter")  # arrow submit (51459735730)
+            if not try_click(pg, [".icon-confirm", "button.icon-confirm",
+                                  "form button"], "create-arrow"):
+                pg.keyboard.press("Enter")
             dump_dom(pg, "create-enter")
             pg.wait_for_timeout(3000); dump_dom(pg, f"after-save-{name}")
             if name == A:
