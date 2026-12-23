@@ -74,10 +74,10 @@ def do_task(tag, second=False):
               tag + "-title2"); hide_kb()
     hide_kb(); swipe("up", tag + "-form-scroll"); time.sleep(1.5)
     dump(tag + "-form-scrolled")
-    if try_tap([], ["Tag", "Tags", "Category", "Categories"], tag + "-tag-open"):
+    if try_tap([], ["New tag", "Tag", "Tags", "Category", "Categories"], tag + "-tag-open"):
         time.sleep(2); dump(tag + "-tag-form")
         try:
-            set_field(["tag", "categor"], ["Tag", "Tags", "Category"], TAG,
+            set_field(["tag", "categor"], ["New tag", "Tag", "Tags", "Category"], TAG,
                       tag + "-tag")
             adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(1)
         except Exception as e:
