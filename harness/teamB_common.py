@@ -434,7 +434,8 @@ def koharia_onboarding(tag):
                     continue
             tap_exact(["Select a folder"], tag + "-koh-folder")
             time.sleep(3); continue
-        if tap_exact(["Next", "Continue", "Done", "Skip", "Dismiss"],
+        if tap_exact(["Next", "Continue", "Done", "Skip", "Dismiss",
+                      "Not now", "Later", "Ignore", "Close"],
                      tag + "-koh-advance"):
             continue
         return r
