@@ -52,6 +52,9 @@ def arm(apk, tag, second=False):
     for step in range(8):
         r = dump(f"{tag}-choose{step}"); r = dismiss_dialogs(r, tag)
         print("NOTES CHOOSE", step, texts(r), flush=True)
+        if any("com.nextcloud.client" in (n.get("resource-id") or "") for n in nodes(r)):
+            print("notes: Files foreground, relaunch Notes", flush=True)
+            launch(pkg, tag+"-notes-relaunch"); time.sleep(4); continue
         if exact_nodes(r, "CHOOSE ACCOUNT") or exact_nodes(r, "Choose account"):
             try_tap([], ["CHOOSE ACCOUNT", "Choose account"], tag+"-choose"); time.sleep(3); continue
         if exact_nodes(r, "Allow"):
@@ -62,6 +65,8 @@ def arm(apk, tag, second=False):
                     tap_node(n); time.sleep(1); break
             try_tap([], ["OK"], tag+"-choose-ok"); time.sleep(4); continue
         picked = False
+        if not any("owncloud.notes" in (n.get("resource-id") or "") for n in nodes(r)):
+            break
         for lab in (USER, "parity", "10.0.2.2"):
             hit = [n for n in nodes(r) if lab.lower() in ((n.get("text") or "")+" "+(n.get("content-desc") or "")).lower() and "choose" not in (n.get("text") or "").lower() and "welcome" not in (n.get("text") or "").lower()]
             if hit: tap_node(hit[0]); time.sleep(4); picked = True; break
