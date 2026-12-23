@@ -13,12 +13,20 @@ from common import *  # noqa: F401,F403
 import common as _common
 _orig_dismiss_dialogs = _common.dismiss_dialogs
 def _dismiss_anr(r, tag, rounds=5):
-    for _i in range(3):
-        hit = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("aerr_wait")]
+    for _i in range(6):
+        title = " ".join((n.get("text") or "") for n in nodes(r)
+                         if (n.get("resource-id") or "").endswith("alertTitle"))
+        if "isn't responding" not in title and "keeps stopping" not in title:
+            break
+        # Launcher/SystemUI ANR: Close app is safe and unblocks the app.
+        # App ANR: Wait (never Close, that kills the arm).
+        rid = "aerr_close" if ("Launcher" in title or "System UI" in title
+                               or "keeps stopping" in title) else "aerr_wait"
+        hit = [n for n in nodes(r) if (n.get("resource-id") or "").endswith(rid)]
         if not hit:
             break
-        print("dismissing ANR dialog via Wait at", tag, flush=True)
-        tap_node(hit[0]); time.sleep(3); r = dump(tag + "-anr-wait")
+        print("dismissing ANR dialog", title, "via", rid, "at", tag, flush=True)
+        tap_node(hit[0]); time.sleep(4); r = dump(tag + "-anr-wait")
     return _orig_dismiss_dialogs(r, tag, rounds=rounds)
 _common.dismiss_dialogs = _dismiss_anr
 from api import Client, wait_health
@@ -168,10 +176,33 @@ def do_task(tag, second=False):
         time.sleep(2)
     dump(tag + "-after-save"); time.sleep(4); dump(tag + "-settled")
 
+def paperless_setup(tag):
+    """51301578341: Continue tap was a no-op until Test connection.
+    Server field -> Test connection -> Continue -> user/pass -> submit."""
+    r = dump(tag + "-setup0"); print("SETUP UI", texts(r), flush=True)
+    r = _common.dismiss_dialogs(r, tag)
+    for lab in ["Add account", "Get started", "Next", "Continue"]:
+        if any((n.get("text") or "") == lab or (n.get("content-desc") or "") == lab
+               for n in nodes(r)) and not [n for n in nodes(r) if "EditText" in n.get("class", "")]:
+            try_tap([], [lab], tag + "-entry"); time.sleep(2); break
+    set_field(["server", "url", "host", "address"],
+              ["Server address", "Server URL", "Server", "URL", "Host"], APP_URL, tag + "-server")
+    hide_kb()
+    if try_tap([], ["Test connection", "Test Connection"], tag + "-test-conn"):
+        time.sleep(6); r = dump(tag + "-test-result"); print("TEST CONN", texts(r), flush=True)
+    tap_any([], ["Continue", "Next", "Connect"], tag + "-continue")
+    time.sleep(4); r = dump(tag + "-creds"); print("CREDS UI", texts(r), flush=True)
+    set_field(["username", "user", "email"], ["Username", "User name", "Email", "User"], USER, tag + "-user")
+    set_field(["password"], ["Password"], PASS, tag + "-pass")
+    hide_kb(); dump(tag + "-setup-filled")
+    tap_any(["login", "connect", "save", "done"], ["Log in", "Login", "Sign in", "Connect", "Save", "Done", "Continue"], tag + "-submit")
+    time.sleep(6); r = dump(tag + "-after-setup"); print("AFTER SETUP", texts(r), flush=True)
+    _common.dismiss_dialogs(r, tag); dump(tag + "-ready")
+
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
-    setup_server_login(tag, APP_URL); time.sleep(5); dump(tag + "-ready")
+    paperless_setup(tag); time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
