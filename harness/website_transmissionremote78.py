@@ -43,7 +43,7 @@ def click_any(pg, selectors, texts, name):
 before = seed(); print("website before", before, flush=True)
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
-    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    pg = b.new_page(viewport={"width": 1400, "height": 1100})
     pg.on("dialog", lambda d: (print("native dialog:", d.type, d.message, flush=True),
                                d.accept(TRACKER)))
     pg.goto("http://127.0.0.1:12110/transmission/web/", wait_until="networkidle", timeout=60000)
@@ -78,10 +78,15 @@ with sync_playwright() as p:
         # lands on it; dispatch the contextmenu event a right-click on
         # the (empty) trackers list would fire, at pane coordinates.
         print("contextmenu dispatch", pg.evaluate("""() => {
-          const el = document.getElementById('inspector_trackers_list');
-          const ev = new MouseEvent('contextmenu', {bubbles:true, cancelable:true,
-            clientX:900, clientY:400, button:2});
-          el.dispatchEvent(ev); return ev.defaultPrevented; }"""), flush=True)
+          const els = [document.getElementById('inspector_trackers_list'),
+            document.querySelector('#inspector_trackers_list .inspector_group'),
+            document.getElementById('inspector-page-trackers')].filter(Boolean);
+          return els.map(el => { const ev = new MouseEvent('contextmenu',
+            {bubbles:true, cancelable:true, clientX:900, clientY:400, button:2});
+            el.dispatchEvent(ev); return [el.id || el.className, ev.defaultPrevented]; }); }"""), flush=True)
+        pg.wait_for_timeout(1000); dump_dom(pg, "3c-context-dispatch")
+        print("tracker html", pg.evaluate(
+            "() => document.body.innerHTML.slice(Math.max(0,document.body.innerHTML.toLowerCase().indexOf('tracker')-200), document.body.innerHTML.toLowerCase().indexOf('tracker')+3000)"), flush=True)
         pg.wait_for_timeout(1500); dump_dom(pg, "3b-context")
         print("context body", pg.inner_text("body")[:2000], flush=True)
         clicked = click_any(pg, ["text=Add tracker", "text=Add Tracker", "text=Add"],
