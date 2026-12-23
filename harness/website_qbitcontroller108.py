@@ -52,15 +52,12 @@ with sync_playwright() as p:
                    "[title*='torrent link' i]", "text=Add Torrent Link"], "add-link")
     pg.wait_for_timeout(2000); dump_dom(pg, "2-add-dialog")
     # Magnet URL field: textarea/input in dialog.
-    filled = pg.evaluate("""(magnet) => {
-      const els=[...document.querySelectorAll('textarea,input[type=text],input:not([type])')];
-      const el=els.find(e=>/url|magnet|link/i.test((e.id||'')+' '+(e.name||'')+' '+(e.placeholder||'')))||els[0];
-      if(!el) return null;
-      el.focus(); el.value=magnet;
-      el.dispatchEvent(new Event('input',{bubbles:true}));
-      el.dispatchEvent(new Event('change',{bubbles:true}));
-      return {id:el.id,name:el.name};
-    }""", MAGNET)
+    filled = None
+    for sel in ["textarea#urls", "#urls", "textarea", "input[name=urls]"]:
+        try:
+            pg.fill(sel, MAGNET, timeout=3000); filled = sel; break
+        except Exception as e:
+            print("magnet fill fail", sel, str(e)[:150], flush=True)
     print("magnet filled", filled, flush=True)
     # Category select -> parity-cat; management mode -> Automatic/Default if present.
     sel_info = pg.evaluate("""() => {
