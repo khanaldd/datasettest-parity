@@ -51,7 +51,7 @@ def k9_setup(tag, imap_port, smtp_port):
     flow. Stepwise: fill whatever fields exist, advance exact labels,
     stop when mailbox/subject UI appears or form exhausted."""
     # Old targetSdk runtime-permission group screen.
-    for step in range(24):
+    for step in range(44):
         r = dismiss_anr(tag + f"-k9{step}")
         t = flat(r)
         print("K9 SETUP", step, texts(r)[:14], flush=True)
@@ -423,7 +423,7 @@ def kitshn_onboarding(tag):
 def kashcal_open_event(tag, title):
     """Month view hides event chips; switch to Agenda via drawer."""
     import datetime as _dt
-    for attempt in range(4):
+    for attempt in range(6):
         r = dump(tag + f"-open-probe{attempt}")
         print("KASHCAL OPEN", attempt, texts(r)[:14], flush=True)
         if exact_nodes(r, title):
@@ -431,7 +431,7 @@ def kashcal_open_event(tag, title):
         if "notifications" in flat(r).lower():
             tap_exact(["Don’t allow", "Don't allow", "Allow"],
                       tag + "-notif"); time.sleep(2); continue
-        if attempt == 0:
+        if attempt <= 1:
             adb("shell", "input", "tap", "75", "200"); time.sleep(2)
             r2 = dump(tag + "-drawer-open")
             print("KASHCAL DRAWER", texts(r2)[:16], flush=True)
@@ -452,3 +452,48 @@ def kashcal_open_event(tag, title):
             time.sleep(2); continue
         swipe("up", tag + "-open-scroll"); time.sleep(2)
     raise RuntimeError(f"kashcal gate: event {title!r} not openable")
+
+
+def koharia_setup(tag, app_url, email):
+    koharia_onboarding(tag)
+    for step in range(10):
+        r = dump(tag + f"-koh-setup{step}")
+        print("KOHARIA SETUP", step, texts(r)[:16], flush=True)
+        t = flat(r)
+        if exact_nodes(r, "Connection type"):
+            tap_exact(["Komga"], tag + "-koh-komga"); time.sleep(3); continue
+        if exact_nodes(r, "Add server") and not \
+                [n for n in nodes(r) if "EditText" in n.get("class", "")]:
+            tap_exact(["Add server"], tag + "-koh-add-server")
+            time.sleep(3); continue
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        if edits and "Name" in t:
+            # Dialog: Name field first, URL below (keyboard may cover).
+            try:
+                set_field(["name"], ["Name"], "Parity", tag + "-koh-name")
+            except Exception as e:
+                print("koh name miss", e, flush=True)
+            hide_kb(); swipe("up", tag + "-koh-form-scroll"); time.sleep(1.5)
+            r2 = dump(tag + "-koh-form2")
+            print("KOHARIA FORM2", texts(r2)[:16], flush=True)
+            for labels, val, nm in [(["Server URL", "URL", "Address",
+                                      "Server"], app_url, "url"),
+                                    (["Username", "Email"], email, "user"),
+                                    (["Password"], PASS, "pass")]:
+                try:
+                    set_field([l.lower().replace(" ", "") for l in labels],
+                              labels, val, tag + "-koh-" + nm); hide_kb()
+                except Exception as e:
+                    print("koh fill miss", nm, e, flush=True)
+            if tap_exact(["Add", "Save", "Connect", "Login", "Log in"],
+                         tag + "-koh-add"):
+                time.sleep(6); continue
+            break
+        if edits:
+            setup_server_login(tag, app_url, user=email); return
+        if tap_exact(["Next", "Continue", "Done", "Skip"],
+                     tag + "-koh-advance"):
+            continue
+        break
+    r = dump(tag + "-koh-ready")
+    print("KOHARIA READY", texts(r)[:16], flush=True)
