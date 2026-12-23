@@ -9,6 +9,21 @@ force sync, read back both calendars. NOT PROVEN."""
 import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
+
+# TeamD: ANR dialog ("X isn't responding", aerr_wait) ate qbit108 full
+# 51299026755 / opentasks829 51299088243. Patch common.dismiss_dialogs
+# (used by launch/tap_any/set_field/setup) to tap Wait first.
+import common as _common
+_orig_dismiss_dialogs = _common.dismiss_dialogs
+def _dismiss_anr(r, tag, rounds=5):
+    for _i in range(3):
+        hit = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("aerr_wait")]
+        if not hit:
+            break
+        print("dismissing ANR dialog via Wait at", tag, flush=True)
+        tap_node(hit[0]); time.sleep(3); r = dump(tag + "-anr-wait")
+    return _orig_dismiss_dialogs(r, tag, rounds=rounds)
+_common.dismiss_dialogs = _dismiss_anr
 from nc_common import (nc_client, ensure_user, enable_app, mkcalendar,
                        all_ics, delete_matching, ics_field, put_ics,
                        companion_login)
@@ -42,7 +57,8 @@ def get():
             found.append({"calendar": cal, "href": href,
                           "summary": ics_field(txt, "SUMMARY")})
     print("task_in", found, flush=True)
-    return {"task_in": [f["calendar"] for f in found], "found": found}
+    disp = dict(LISTS)
+    return {"task_in": [disp.get(f["calendar"], f["calendar"]) for f in found]}
 
 def sync_davx5(tag):
     launch("at.bitfire.davdroid", tag + "-davx5")
@@ -73,7 +89,7 @@ def do_task(tag, second=False):
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
-    if before["task_in"] != ["parity-list1"]:
+    if before["task_in"] != ["List 1"]:
         raise RuntimeError(f"seed gate: task not only in List 1: {before}")
     if not companion_login(tag, PORT, pkg="at.bitfire.davdroid"):
         raise RuntimeError("companion gate: COMPANION_APK=DAVx5 "
