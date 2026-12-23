@@ -197,10 +197,10 @@ def paperless_setup(tag):
     tap_any([], ["Continue", "Next", "Connect"], tag + "-continue")
     hide_kb(); time.sleep(1)
     r = dump(tag + "-creds"); print("CREDS UI", texts(r), flush=True)
-    for sc in range(3):
+    for sc in range(6):
         if len([n for n in nodes(r) if "EditText" in n.get("class","")]) >= 2:
             break
-        swipe("up", tag + f"-creds-scroll{sc}"); time.sleep(1.5)
+        adb("shell","input","swipe","540","1800","540","600","300"); time.sleep(1.5)
         r = dump(tag + f"-creds{sc}"); print("CREDS UI scrolled", texts(r), flush=True)
     # 51311728815: v3.1.1 server screen has 1 EditText + Sign In;
     # user/pass appear only after Sign In. Tap it, re-dump.
