@@ -117,6 +117,10 @@ def ensure_api_key():
         code, html = c.req("GET", path)
         print("api-keys page", path, code, len(html or ""), flush=True)
         if code == 200:
+            for fm in re.finditer(r"<form[^>]*>.*?</form>", html or "", re.S):
+                s = re.sub(r'value="[^"]{16,}"', 'value="X"', fm.group(0))
+                print("GROCY FORM", path, re.sub(r"\s+", " ", s)[:1500],
+                      flush=True)
             k = scrape_key(html)
             if k:
                 print("api key scraped from", path, flush=True); return k

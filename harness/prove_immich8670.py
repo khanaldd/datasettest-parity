@@ -62,8 +62,11 @@ def do_task(tag, second=False):
     tap_any(["location","edit"], ["Edit location", "Add location", "Location"], tag+"-edit-loc"); time.sleep(2); dump(tag+"-loc-form")
     fields = [("Latitude", "45.4642"), ("Longitude", "9.1900")]
     if second: fields = fields[::-1]  # alt order, same no-Done rule
+    ys = {"Latitude": 1147, "Longitude": 1357}
     for lab, val in fields:
-        set_field([lab.lower()], [lab], val, tag+"-"+lab.lower()); dump(tag+"-"+lab.lower()+"-typed")
+        adb("shell", "input", "tap", "540", str(ys[lab])); time.sleep(1)
+        clear_field(); type_value(val); time.sleep(0.5)
+        dump(tag+"-"+lab.lower()+"-typed")
     # BUG STEP: tap Update WITHOUT keyboard Done
     dump(tag+"-before-save")
     tap_any(["update","save","done"], ["Update", "Save", "Done", "Confirm"], tag+"-update"); time.sleep(5); dump(tag+"-after-save")
