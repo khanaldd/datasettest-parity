@@ -79,18 +79,18 @@ def tasks_setup(tag):
             raise RuntimeError(f"tasks setup gate: no route to account form ui={texts(r)}")
     else:
         raise RuntimeError("tasks setup gate: account form never appeared")
-    # Fill form: server URL first if present, then user, then pass.
-    try:
-        set_field(["server", "url", "host", "address"],
-                  ["Server URL", "Server", "URL", "Host", "Address"],
-                  APP_URL + "/remote.php/dav/", tag + "-server")
-    except Exception as e:
-        print("tasks server field miss, trying bare URL", e, flush=True)
-        set_field(["server", "url"], ["Server"], APP_URL, tag + "-server2")
-    set_field(["username", "user", "email"], ["Username", "User name", "Email"], USER, tag + "-user")
-    set_field(["password"], ["Password"], PASS, tag + "-pass")
-    try: set_field_by_rid("name", "ParityAcct", tag + "-acct-name")
-    except Exception as e: print("acct name miss", e, flush=True)
+    # 51355463313 form: User/Password/URL + Server type Unknown dropdown.
+    hide_kb(); time.sleep(1)
+    for rid, val in [("user", USER), ("password", PASS),
+                     ("url", APP_URL + "/remote.php/dav/")]:
+        try: set_field_by_rid(rid, val, tag + "-" + rid)
+        except Exception as e: print("tasks rid fill miss", rid, e, flush=True)
+    hide_kb(); time.sleep(1); r = dump(tag + "-form-filled")
+    print("TASKS FORM FILLED", texts(r), flush=True)
+    if exact_nodes(r, "Unknown"):
+        try_tap([], ["Unknown"], tag + "-server-type"); time.sleep(2)
+        r = dump(tag + "-server-types"); print("SERVER TYPES", texts(r), flush=True)
+        try_tap([], ["Nextcloud"], tag + "-type-nextcloud"); time.sleep(2)
     hide_kb(); dump(tag + "-setup-filled")
     swipe("up", tag + "-form-scroll"); time.sleep(1); dump(tag + "-form-scrolled")
     # 51347024521: submit is save icon top-left (72,200); tap_any "Add"
