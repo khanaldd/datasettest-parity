@@ -108,7 +108,7 @@ def do_task(tag, second=False):
         try: toggle_near(lab, True, tag+"-"+lab.lower().replace(" ","-"))
         except Exception as e: print("toggle miss", lab, e, flush=True)
     dump(tag+"-before-save")
-    tap_any(["save"], ["Save"], tag+"-save"); time.sleep(6); dump(tag+"-after-save")
+    tap_any([], ["Add bookmark", "Save"], tag+"-save"); time.sleep(6); dump(tag+"-after-save")
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:900], flush=True)
