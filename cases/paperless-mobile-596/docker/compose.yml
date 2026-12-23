@@ -5,6 +5,9 @@ services:
     environment:
       PAPERLESS_REDIS: redis://broker:6379
       PAPERLESS_DBHOST: db
+      PAPERLESS_DBUSER: paperless
+      PAPERLESS_DBPASS: ${PARITY_PASS:-parity-madeup-pass-123}
+      PAPERLESS_DBNAME: paperless
       PAPERLESS_TIME_ZONE: Australia/Perth
       PAPERLESS_ADMIN_USER: ${PAPERLESS_ADMIN_USER:-parity}
       PAPERLESS_ADMIN_PASSWORD: ${PAPERLESS_ADMIN_PASSWORD:-parity-madeup-pass-123}
