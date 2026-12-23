@@ -624,8 +624,12 @@ def koharia_setup(tag, app_url, email):
                            if "EditText" in n.get("class", "")], flush=True)
                 # OK button coords (dialog bottom-right); tap_exact
                 # discarded filled value (51389887346).
-                adb("shell", "input", "tap", "860", "950")
+                adb("shell", "input", "keyevent", "KEYCODE_ENTER")
                 time.sleep(2)
+                r_ok = dump(tag + "-koh-dialog-after-enter-" + nm)
+                if exact_nodes(r_ok, "Cancel"):
+                    adb("shell", "input", "tap", "864", "950")
+                    time.sleep(2)
             r3 = dump(tag + "-koh-after-rows")
             print("KOHARIA AFTER ROWS", texts(r3)[:16], flush=True)
             swipe("up", tag + "-koh-rows-scroll"); time.sleep(1.5)
