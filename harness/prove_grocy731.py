@@ -346,10 +346,23 @@ def do_task(tag, second=False):
     time.sleep(1)
     try_tap([], ["Proceed"], tag + "-create-proceed")
     time.sleep(2); dump(tag + "-product-form")
-    try: pick(tag + "-location", ["Location"], "Pantry")
-    except Exception as e: print("location miss", e, flush=True)
-    try: pick(tag + "-unit", ["Quantity unit", "Unit"], "Piece")
-    except Exception as e: print("unit miss", e, flush=True)
+    # Create-product sections open subpages with 'None selected'
+    # fields (51449381750): section -> first None selected -> value -> back.
+    def subpick(name, section, value):
+        tap_any([], [section], tag + f"-{name}-section"); time.sleep(2)
+        r = dump_fresh(tag + f"-{name}-page"); print(name.upper(), texts(r), flush=True)
+        nones = [n for n in exact_nodes(r, "None selected")]
+        if not nones:
+            raise RuntimeError(f"grocy {name}: no None selected ui={texts(r)}")
+        nones.sort(key=lambda n: center(n)[1]); tap_node(nones[0]); time.sleep(2)
+        r = dump_fresh(tag + f"-{name}-picker"); print(name.upper(), "PICKER", texts(r), flush=True)
+        tap_any([], [value], tag + f"-{name}-value"); time.sleep(2)
+        dump(tag + f"-{name}-picked")
+        back(); time.sleep(2); dump(tag + f"-{name}-back")
+    try: subpick("location", "Default location", "Pantry")
+    except Exception as e: print("location miss", e, flush=True); back(); time.sleep(2)
+    try: subpick("unit", "Quantity unit", "Piece")
+    except Exception as e: print("unit miss", e, flush=True); back(); time.sleep(2)
     dump(tag + "-before-save-product")
     cloud_save(tag + "-save-product")
     time.sleep(3); dump(tag + "-after-save-product")
