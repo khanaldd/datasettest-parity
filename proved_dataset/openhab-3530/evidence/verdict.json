@@ -1,0 +1,111 @@
+{
+  "case": "openhab-3530",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "method": "dpad-right+drag-fallback",
+      "before": {
+        "state": 0.0
+      },
+      "before_raw": "0",
+      "after": {
+        "state": 0.90000004
+      },
+      "after_raw": "0.90000004"
+    },
+    {
+      "tag": "buggy-2",
+      "method": "dpad-right+drag-fallback",
+      "before": {
+        "state": 0.0
+      },
+      "before_raw": "0",
+      "after": {
+        "state": 0.90000004
+      },
+      "after_raw": "0.90000004"
+    },
+    {
+      "tag": "buggy-3",
+      "method": "dpad-right+drag-fallback",
+      "before": {
+        "state": 0.0
+      },
+      "before_raw": "0",
+      "after": {
+        "state": 0.90000004
+      },
+      "after_raw": "0.90000004"
+    },
+    {
+      "tag": "fixed-1",
+      "method": "dpad-right+drag-fallback",
+      "before": {
+        "state": 0.0
+      },
+      "before_raw": "0",
+      "after": {
+        "state": 1.0
+      },
+      "after_raw": "1.0"
+    },
+    {
+      "tag": "fixed-2",
+      "method": "dpad-right+drag-fallback",
+      "before": {
+        "state": 0.0
+      },
+      "before_raw": "0",
+      "after": {
+        "state": 1.0
+      },
+      "after_raw": "1.0"
+    },
+    {
+      "tag": "fixed-3",
+      "method": "dpad-right+drag-fallback",
+      "before": {
+        "state": 0.0
+      },
+      "before_raw": "0",
+      "after": {
+        "state": 1.0
+      },
+      "after_raw": "1.0"
+    },
+    {
+      "tag": "second-route",
+      "method": "drag-to-end(second-route)",
+      "before": {
+        "state": 0.0
+      },
+      "before_raw": "0",
+      "after": {
+        "state": 0.90000004
+      },
+      "after_raw": "0.90000004"
+    },
+    {
+      "tag": "website",
+      "method": "basicui-range-keyboard",
+      "before": {
+        "state": 0.0
+      },
+      "before_raw": "0",
+      "after": {
+        "state": 1.0
+      },
+      "after_raw": "1"
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "state": 0.90000004
+    }
+  }
+}
