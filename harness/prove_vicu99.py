@@ -40,16 +40,29 @@ def get():
             "reminder_at_due": bool(at_due)}
 
 def pick_due(tag, day_offset, hhmm_label, typed):
-    tap_any(["due", "date", "when"], ["Due date", "Date", "When", "Due", "Tomorrow"],
-            tag + "-due-open")
+    r = dump(tag + "-due-probe"); print("VICU99 DUE PROBE", texts(r), flush=True)
+    if not try_tap(["due", "date", "when"], ["Due date", "Date", "When", "Due", "Tomorrow"],
+                   tag + "-due-open"):
+        # reopened detail: due value chip e.g. "Tomorrow, 9:00 AM"
+        cands = [n for n in nodes(r) if "Tomorrow" in (n.get("text") or "")
+                 and "CheckBox" not in n.get("class", "")]
+        if not cands: raise RuntimeError(f"vicu99 due entry not found ui={texts(r)}")
+        tap_node(cands[-1])
     time.sleep(2); r = dump(tag + "-picker"); print("PICKER", texts(r), flush=True)
     day = datetime.date.today() + datetime.timedelta(days=day_offset)
     if day_offset == 1:
         try_tap([], ["Tomorrow"], tag + "-day")
     else:
-        # calendar grid / next-week label; dump shows options
-        if not try_tap([], [str(day.day)], tag + "-day-num"):
-            try_tap([], ["Next week"], tag + "-day-next")
+        # +2d has no chip (Tomorrow/Weekend/Next week only): tap the due
+        # text / calendar affordance if present, else day number grid.
+        r = dump(tag + "-day-probe"); print("VICU99 DAY PROBE", texts(r), flush=True)
+        if not try_tap([], [day.strftime("%a %-d"), day.strftime("%b %-d"), str(day.day)], tag + "-day-num"):
+            cands = [n for n in nodes(r) if "Dec" in (n.get("text") or "") or "calendar" in (n.get("content-desc") or "").lower()]
+            print("vicu99 calendar cands", [(n.get("text"), n.get("content-desc"), n.get("bounds")) for n in cands], flush=True)
+            if cands:
+                tap_node(cands[-1]); time.sleep(2)
+                r = dump(tag + "-calendar"); print("VICU99 CALENDAR", texts(r), flush=True)
+                try_tap([], [str(day.day)], tag + "-cal-day")
     time.sleep(1); dump(tag + "-date-picked")
     if not try_tap([], [hhmm_label, hhmm_label.replace("9:00", "9:00 AM"),
                         hhmm_label.replace("10:30", "10:30 AM")], tag + "-time-label"):
@@ -133,7 +146,11 @@ def do_task(tag, second=False):
         r = dump(tag + "-reopen-menu-open"); print("VICU REOPEN MENU", texts(r), flush=True)
         if exact_nodes(r, "Parity Project"):
             tap_any([], ["Parity Project"], tag + "-reopen-project"); time.sleep(2)
-    tap_any([], [TITLE], tag + "-reopen"); time.sleep(2); dump(tag + "-reopened")
+    # 51344843005: first exact TITLE node is the CheckBox (completes task).
+    r = dump(tag + "-reopen-rows")
+    rows = [n for n in exact_nodes(r, TITLE) if "CheckBox" not in n.get("class", "")]
+    if not rows: raise RuntimeError(f"vicu99 reopen row not found ui={texts(r)}")
+    tap_node(rows[0]); time.sleep(2); r = dump(tag + "-reopened"); print("VICU99 REOPENED", texts(r), flush=True)
     if not try_tap(["edit"], ["Edit"], tag + "-edit"):
         dump(tag + "-edit-probe")
     d2 = datetime.date.today() + datetime.timedelta(days=2)
@@ -144,7 +161,7 @@ def do_task(tag, second=False):
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
-    pkg = install_discover(apk, tag)
+    pkg = install_discover(apk, tag, "com.rendyhd.vicu")
     launch(pkg, tag); vicu_setup(tag); do_task(tag, second=second)
     time.sleep(3)
     after = get(); print(tag, "after", after, flush=True)
