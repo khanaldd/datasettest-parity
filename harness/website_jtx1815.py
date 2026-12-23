@@ -5,6 +5,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from prove_jtx1815 import seed, get, BASE, SRC, DST
 from common import USER, PASS
 from web_common import *  # noqa: F401,F403
+from nc_web_common import dismiss_nc_wizard
 from playwright.sync_api import sync_playwright
 
 before = seed(); print("website before", before, flush=True)
@@ -14,10 +15,12 @@ with sync_playwright() as p:
 
     pg.goto(BASE + "/login", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
+    dismiss_nc_wizard(pg, "wizard-login")
     pg.goto(BASE + "/apps/tasks/", wait_until="networkidle", timeout=90000)
-    pg.wait_for_timeout(5000); dump_dom(pg, "tasks")
+    pg.wait_for_timeout(5000); dismiss_nc_wizard(pg, "wizard-tasks")
+    dump_dom(pg, "tasks")
     if MODE != "explore":
-        click_any(pg, [f"text={SRC}"], "src"); pg.wait_for_timeout(3000); dump_dom(pg, "src")
+        try_click(pg, [f"text={SRC}"], "src"); pg.wait_for_timeout(3000); dump_dom(pg, "src")
         click_any(pg, ["text=Parity seed task 1815"], "task")
         pg.wait_for_timeout(2500); dump_dom(pg, "task")
         for pat, val in [("title|summary", "Parity moved task 1815"),
