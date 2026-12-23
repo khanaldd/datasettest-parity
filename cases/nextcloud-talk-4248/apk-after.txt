@@ -1,0 +1,12 @@
+APK AFTER — nextcloud-talk-4248
+App: Nextcloud Talk, package com.nextcloud.talk2
+Version: 20.0.4 archive (contains fix PR #4273; first-fixed release 20.0.3, GitHub asset nextcloud-talk-20.0.3.apk exists but 20.0.3 absent from archive listing — use same channel/signer as before APK)
+Source: F-Droid/Izzy archive preferred.
+x86_64: archive listing ABIs arm64-v8a, armeabi-v7a, x86, x86_64.
+Cleartext: base-config cleartextTrafficPermitted="true" at tags v20.0.3 and v20.0.4 (source-verified).
+SHA-256: pending-download (no APK downloaded or stored)
+URL: UNKNOWN - resolve exact official asset URL before download approval (do not guess)
+Package: UNKNOWN - verify at download
+Size: UNKNOWN
+Signer: UNKNOWN - verify both APKs same signer at download
+NOT downloaded (screening only).

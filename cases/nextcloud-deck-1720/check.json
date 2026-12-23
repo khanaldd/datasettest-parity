@@ -1,0 +1,7 @@
+{
+  "api": "GET /index.php/apps/deck/api/v1.0/boards/{boardId}/stacks/{stackId}/cards/{cardId}",
+  "field": "description",
+  "right": "- [x] Buy milk\\n- [x] Buy eggs\\n- [ ] Buy bread",
+  "wrong": "- [ ] Buy milk\\n- [ ] Buy eggs\\n- [ ] Buy bread",
+  "note": "NOT YET RUN"
+}

@@ -1,4 +1,4 @@
-"""Tiny HTTP helper for batch3 seed/check (LOCAL PREP ONLY, not run).
+"""Tiny HTTP helper for batch4 seed/check (LOCAL PREP ONLY, not run).
 Prints status+truncated body for every call (explore-first evidence);
 never prints Authorization values. Made-up accounts only."""
 import json, time, urllib.request, urllib.parse, urllib.error, http.cookiejar

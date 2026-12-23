@@ -1,0 +1,9 @@
+APK BEFORE — jtx-1815
+2.11.01.ose, F-Droid archive 11.1M x86_64, https://apt.izzysoft.de/fdroid/index/apk/at.techbee.jtx?repo=archive ; DAVx5 extra app cleartext base-config true. SHA pending.
+No APK downloaded in screening.
+Package: UNKNOWN - verify at download
+Version: UNKNOWN - see bug.md pair, verify at download
+Size: UNKNOWN
+Signer: UNKNOWN - verify both APKs same signer at download
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).

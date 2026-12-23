@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""talk-4248 website: custom reminder target+10d 16:48 (LOCAL PREP ONLY, not run, NOT PROVEN)."""
+import os, sys
+sys.path.insert(0, os.path.dirname(__file__))
+from prove_nextcloudtalk4248 import seed, get, BASE, ROOM, MSG, target_wrong
+from common import USER, PASS
+from web_common import *  # noqa: F401,F403
+from playwright.sync_api import sync_playwright
+
+before = seed(); print("website before", before, flush=True)
+with sync_playwright() as p:
+    b = p.chromium.launch(headless=True)
+    pg = b.new_page(viewport={"width": 1280, "height": 900})
+
+    target, wrong = target_wrong()
+    print("website target", target, "wrong", wrong, flush=True)
+    pg.goto(BASE + "/login", wait_until="networkidle", timeout=90000)
+    pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
+    pg.goto(BASE + "/apps/spreed/", wait_until="networkidle", timeout=90000)
+    pg.wait_for_timeout(5000); dump_dom(pg, "spreed")
+    if MODE != "explore":
+        click_any(pg, [f"text={ROOM}"], "room"); pg.wait_for_timeout(4000); dump_dom(pg, "room")
+        fill_by_label(pg, "message|write", MSG, "msg")
+        dump_dom(pg, "before-save-message")
+        click_any(pg, ["button:has-text('Send')", "[aria-label*='send' i]"], "send")
+        pg.wait_for_timeout(4000); dump_dom(pg, "after-save-message")
+        pg.hover(f"text={MSG}"); pg.wait_for_timeout(1000); dump_dom(pg, "hover")
+        try_click(pg, ["[aria-label*='more' i]", "[aria-label*='actions' i]"], "actions")
+        pg.wait_for_timeout(1500); dump_dom(pg, "actions")
+        click_any(pg, ["text=Remind me later", "text=Remind"], "remind")
+        pg.wait_for_timeout(2000); dump_dom(pg, "remind-menu")
+        click_any(pg, ["text=Custom", "text=Pick a date", "text=Choose"], "custom")
+        pg.wait_for_timeout(2000); dump_dom(pg, "custom-form")
+        for pat, val in [("date", target.strftime("%Y-%m-%d")), ("time", "16:48")]:
+            try: fill_by_label(pg, pat, val, pat)
+            except Exception as e: print("fill miss", pat, e, flush=True)
+        dump_dom(pg, "before-save")
+        click_any(pg, ["button:has-text('Set reminder')", "button:has-text('Save')",
+                       "button:has-text('Confirm')", "button[type=submit]"], "save")
+        pg.wait_for_timeout(5000); dump_dom(pg, "after-save")
+    b.close()
+after = get(); write_result(before, after)

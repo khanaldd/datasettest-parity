@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""jtx-1815 prove (LOCAL PREP ONLY, not run, NOT PROVEN). Tier A 14-15.
+Bug: move to another collection recreates task, CREATED reset.
+Right: CREATED 2020-01-01T00:00:00Z preserved + edited fields.
+Seed CalDAV VTODO collections parity-src/parity-dst. Companion DAVx5."""
+import os, sys, time, re, urllib.parse
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from nc_common import nc_client, enable_app, dav, hrefs
+
+PORT, PKG = 12406, "at.techbee.jtx"
+BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+SRC, DST, UID = "parity-src", "parity-dst", "parity1815"
+ICS = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Parity//EN\r\n"
+       "BEGIN:VTODO\r\nUID:parity1815\r\nDTSTAMP:20200101T000000Z\r\n"
+       "CREATED:20200101T000000Z\r\nSUMMARY:Parity seed task 1815\r\n"
+       "DESCRIPTION:Seed description\r\nDUE:20270110T120000Z\r\n"
+       "PRIORITY:5\r\nSTATUS:NEEDS-ACTION\r\nEND:VTODO\r\nEND:VCALENDAR\r\n")
+
+def cal_path(name):
+    return f"/remote.php/dav/calendars/{USER}/{name}/"
+
+def seed():
+    c = nc_client(PORT); enable_app(c, "tasks")
+    for name in (SRC, DST):
+        body = (b'<?xml version="1.0"?><c:mkcalendar xmlns:d="DAV:" '
+                b'xmlns:c="urn:ietf:params:xml:ns:caldav"><d:set><d:prop>'
+                b"<d:displayname>" + name.encode() + b"</d:displayname>"
+                b"<c:supported-calendar-component-set>"
+                b'<c:comp name="VTODO"/></c:supported-calendar-component-set>'
+                b"</d:prop></d:set></c:mkcalendar>")
+        print("mkcalendar", name, dav(c, "MKCALENDAR", cal_path(name), body)[0],
+              flush=True)
+        code, txt = dav(c, "PROPFIND", cal_path(name), depth=1,
+                        body=b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:">'
+                             b"<d:prop><d:getetag/></d:prop></d:propfind>")
+        for h in hrefs(txt):
+            if h.endswith(".ics"):
+                print("delete prior", h, c.req("DELETE", h)[0], flush=True)
+    code, txt = c.req("PUT", cal_path(SRC) + UID + ".ics", ICS.encode(),
+                      {"Content-Type": "text/calendar"})
+    print("seed put", code, flush=True)
+    if code not in (200, 201, 204):
+        raise RuntimeError(f"seed gate: VTODO PUT {code}")
+    return get()
+
+def _parse(txt):
+    out = {}
+    for field in ("CREATED", "SUMMARY", "DESCRIPTION", "DUE", "PRIORITY",
+                  "CATEGORIES", "UID"):
+        m = re.search(rf"^{field}[^:]*:(.+)$", txt, re.M)
+        out[field] = m.group(1).strip() if m else None
+    return out
+
+def get():
+    c = nc_client(PORT)
+    result = {}
+    for name in (SRC, DST):
+        code, txt = dav(c, "PROPFIND", cal_path(name), depth=1,
+                        body=b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:">'
+                             b"<d:prop><d:getetag/></d:prop></d:propfind>")
+        found = None
+        for h in hrefs(txt):
+            if h.endswith(".ics"):
+                code2, ics = c.req("GET", h)
+                if UID in ics or "Parity" in ics:
+                    found = _parse(ics)
+        result[name] = found
+    return result
+
+def sync_davx5(tag):
+    if try_tap([], ["Sync", "Refresh"], tag + "-sync"):
+        time.sleep(6)
+    dump(tag + "-synced")
+
+def do_task(tag, second=False):
+    tap_any([], [SRC, "parity-src"], tag + "-src"); time.sleep(3)
+    dump(tag + "-src-open")
+    tap_any([], ["Parity seed task 1815"], tag + "-task"); time.sleep(2)
+    dump(tag + "-task-open")
+    tap_any(["edit"], ["Edit"], tag + "-edit"); time.sleep(2); dump(tag + "-form")
+    set_field(["title", "summary"], ["Title", "Summary"],
+              "Parity moved task 1815", tag + "-title")
+    set_field(["description"], ["Description"], "Updated description 1815",
+              tag + "-desc")
+    if try_tap([], ["Due", "Due date"], tag + "-due-open"):
+        time.sleep(2); dump(tag + "-due-picker")
+        try_tap([], ["15"], tag + "-due-15")
+        dump(tag + "-before-save-due")
+        try_tap([], ["OK", "Done", "Set"], tag + "-due-ok"); time.sleep(1.5)
+        dump(tag + "-after-save-due")
+    if try_tap([], ["Priority"], tag + "-prio-open"):
+        time.sleep(1.5); dump(tag + "-prio-list")
+        try_tap([], ["High", "1"], tag + "-prio-high"); time.sleep(1.5)
+    try:
+        set_field(["categor"], ["Categories", "Category"], "parity", tag + "-cat")
+        adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(1)
+    except Exception as e:
+        print("category miss", e, flush=True)
+    dump(tag + "-before-save-edits")
+    tap_any(["save", "done"], ["Save", "Done"], tag + "-save-edits")
+    time.sleep(4); dump(tag + "-after-save-edits")
+    sync_davx5(tag + "-post-edit")
+    # move: menu on task detail/list
+    try_tap([], ["Parity moved task 1815"], tag + "-reopen"); time.sleep(2)
+    dump(tag + "-before-move")
+    if not try_tap([], ["Move", "Change collection", "Collection"], tag + "-move-open"):
+        tap_any(["more", "menu", "overflow"], ["More options"], tag + "-menu")
+        time.sleep(1.5); dump(tag + "-menu-open")
+        tap_any([], ["Move", "Change collection", "Collection"], tag + "-move-open2")
+    time.sleep(2); dump(tag + "-collections")
+    dump(tag + "-before-save")
+    tap_any([], [DST, "parity-dst"], tag + "-pick-dst")  # BUG STEP
+    time.sleep(2); dump(tag + "-move-confirm-probe")
+    try_tap([], ["OK", "Move", "Confirm", "Yes"], tag + "-move-confirm")
+    time.sleep(4); dump(tag + "-after-save")
+    sync_davx5(tag + "-post-move")
+    for i in range(6):
+        state = get(); print("move poll", i, state, flush=True)
+        if state.get(DST):
+            break
+        time.sleep(10)
+
+def arm(apk, tag, second=False):
+    before = seed(); print(tag, "before", before, flush=True)
+    comp = os.environ.get("COMPANION_APK", "")
+    if comp:
+        install_discover(comp, tag + "-davx5", "at.bitfire.davdroid")
+        launch("at.bitfire.davdroid", tag + "-davx5")
+        setup_server_login(tag + "-davx5", APP_URL + "/remote.php/dav")
+        time.sleep(4); dump(tag + "-davx5-ready")
+        for name in (SRC, DST):
+            try_tap([], [name], tag + "-davx5-enable-" + name)
+        sync_davx5(tag + "-davx5")
+    else:
+        print("COMPANION GATE: COMPANION_APK (DAVx5) not set", flush=True)
+    pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
+    time.sleep(5); dump(tag + "-ready")
+    do_task(tag, second=second); time.sleep(4)
+    after = get(); print(tag, "after", after, flush=True)
+    return {"tag": tag, "before": before, "after": after}
+
+if __name__ == "__main__":
+    run_main(arm)

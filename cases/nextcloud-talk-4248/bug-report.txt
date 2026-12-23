@@ -1,0 +1,74 @@
+Title: The selection of a personalized date on the calendar reminder for a message doesn't works correctly.
+Link: https://github.com/nextcloud/talk-android/issues/4248
+Opened: 2024-09-19
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+### Steps to reproduce
+
+1. Select the action "reminder for a message".
+2. Set a personalized date and time (hour & minutes) to remember the message.  The date hasn't to be the same "weekday" than today is. The time hour isn't important.
+
+
+### Expected behaviour
+
+The personalized date and hour is correctly selected on the selector and so established.
+
+### Actual behaviour
+
+The personalized date is correctly selected on the selector, but when you accept it's not correctly establised/saved. The time(hour & minutes) is correctly selected.
+The day selected is "changed automatically to something wrong".
+
+Example:
+
+Today (current date) is 19/09/2024 (Thursday).
+
+Select a personalized remember date and time (hour & minutes) for a message, like 23/9/2024 at 16:48. 
+
+The date and time that the selector shows is "26/09/2024 16:48" (Thursday).
+
+### Device brand and model
+
+S24
+
+### Android version
+
+14
+
+### Nextcloud Talk app version
+
+v20.0.1
+
+### Nextcloud server version
+
+28.0.10
+
+### Talk version
+
+v18.0.11
+
+### Custom Signaling server configured
+
+None
+
+### Custom TURN server configured
+
+None
+
+### Custom STUN server configured
+
+None
+
+### Android logs
+
+_No response_
+
+### Server log
+
+_No response_
+
+### Additional information
+
+_No response_
+----------------------------------------------------------------
+----------------------------------------------------------------

@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""nextcloud-deck-1887 prove (LOCAL PREP ONLY, not run, NOT PROVEN). Tier A 14.
+Bug: editing coloured card clears color FF5733 -> null. Right: FF5733 kept.
+Seed via Deck REST (board Parity/stack To do/label Parity/card colour FF5733),
+reset by deleting Parity boards and recreating. Check GET card via stacks API.
+Companion: Nextcloud Files SSO (COMPANION_APK)."""
+import os, sys, time, datetime
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from nc_common import nc_client, enable_app, companion_login, find_id, find_card
+
+PORT, PKG = 12400, "it.niedermann.nextcloud.deck"
+BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+API = "/index.php/apps/deck/api/v1.0"
+_ids = {}
+
+def seed():
+    c = nc_client(PORT); enable_app(c, "deck")
+    code, boards = c.json("GET", API + "/boards")
+    if isinstance(boards, list):
+        for b in boards:
+            if isinstance(b, dict) and b.get("title") == "Parity":
+                print("delete board", b.get("id"),
+                      c.req("DELETE", f"{API}/boards/{b['id']}")[0], flush=True)
+    code, board = c.json("POST", API + "/boards",
+                         {"title": "Parity", "color": "FF5733"})
+    bid = find_id(board, "Parity") or (board.get("id") if isinstance(board, dict) else None)
+    code, stack = c.json("POST", f"{API}/boards/{bid}/stacks", {"title": "To do", "order": 1})
+    sid = stack.get("id") if isinstance(stack, dict) else find_id(stack, "To do")
+    c.json("POST", f"{API}/boards/{bid}/labels",
+           {"title": "Parity", "color": "FF5733"})
+    code, card = c.json("POST", f"{API}/boards/{bid}/stacks/{sid}/cards",
+                        {"title": "Parity colour card", "type": "plain",
+                         "order": 1, "description": "Seeded card",
+                         "color": "FF5733"})
+    cid = card.get("id") if isinstance(card, dict) else None
+    if cid and isinstance(card, dict) and card.get("color") != "FF5733":
+        c.json("PUT", f"{API}/boards/{bid}/stacks/{sid}/cards/{cid}",
+               {**card, "color": "FF5733"})
+    _ids.update(board=bid, stack=sid, card=cid)
+    print("seed ids", _ids, flush=True)
+    return get()
+
+def get():
+    c = nc_client(PORT)
+    code, boards = c.json("GET", API + "/boards")
+    bid = _ids.get("board") or find_id(boards, "Parity")
+    code, stacks = c.json("GET", f"{API}/boards/{bid}/stacks")
+    for title in ("Parity colour card updated", "Parity colour card"):
+        card = find_card(stacks, title)
+        if card:
+            return {"title": card.get("title"), "color": card.get("color"),
+                    "description": card.get("description"),
+                    "duedate": card.get("duedate"),
+                    "labels": [l.get("title") for l in card.get("labels", [])
+                               if isinstance(l, dict)]}
+    print("card not found in stacks payload", str(stacks)[:1500], flush=True)
+    return {"title": None, "color": None}
+
+def do_task(tag, second=False):
+    tap_any([], ["Parity"], tag + "-board"); time.sleep(3); dump(tag + "-board-open")
+    tap_any([], ["Parity colour card"], tag + "-card"); time.sleep(2); dump(tag + "-card-open")
+    if not second:
+        tap_any(["title"], ["Parity colour card"], tag + "-title-open"); time.sleep(1.5)
+        set_field(["title"], ["Title"], "Parity colour card updated", tag + "-title")
+    tap_any(["description"], ["Seeded card", "Description"], tag + "-desc-open")
+    time.sleep(1.5); dump(tag + "-desc-form")
+    set_field(["description", "edit"], ["Description"],
+              "Updated from Parity journey", tag + "-desc")
+    dump(tag + "-before-save-desc")
+    tap_any(["save", "done"], ["Save", "Done", "OK"], tag + "-desc-save")
+    time.sleep(3); dump(tag + "-after-save-desc")
+    if not second:
+        due = (datetime.date.today().replace(day=28) + datetime.timedelta(days=4)).replace(day=15)
+        print("due target 15th next month", due, flush=True)
+        if try_tap([], ["Due date", "Set due date", "Due"], tag + "-due-open"):
+            time.sleep(2); dump(tag + "-due-picker")
+            try_tap([], ["15"], tag + "-due-15")
+            dump(tag + "-before-save-due")
+            tap_any([], ["OK", "Done", "Set"], tag + "-due-ok")
+            time.sleep(2); dump(tag + "-after-save-due")
+        if try_tap([], ["Labels", "Add label"], tag + "-labels-open"):
+            time.sleep(2); dump(tag + "-labels")
+            try_tap([], ["Parity"], tag + "-label-parity")
+            dump(tag + "-before-save-labels"); back(); time.sleep(1.5)
+            dump(tag + "-after-save-labels")
+    dump(tag + "-before-save")
+    back(); time.sleep(5); dump(tag + "-after-save")
+
+def arm(apk, tag, second=False):
+    before = seed(); print(tag, "before", before, flush=True)
+    if before.get("color") != "FF5733":
+        raise RuntimeError(f"seed gate: color not FF5733 before run: {before}")
+    companion_login(tag, PORT)
+    pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
+    time.sleep(4); dump(tag + "-ready")
+    do_task(tag, second=second); time.sleep(5)
+    after = get(); print(tag, "after", after, flush=True)
+    return {"tag": tag, "before": before, "after": after}
+
+if __name__ == "__main__":
+    run_main(arm)

@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""nextcloud-talk-4248 prove (LOCAL PREP ONLY, not run, NOT PROVEN). Tier A 15.
+Bug: custom reminder date saved on run-date weekday in target week.
+Right: run-date+10d 16:48. Check GET spreed reminder API. Pin TZ in runner."""
+import os, sys, time, datetime, urllib.parse
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from nc_common import nc_client, enable_app
+
+PORT, PKG = 12401, "com.nextcloud.talk2"
+BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+ROOM, MSG = "Parity Talk 4248", "Parity reminder message 4248"
+_token = None
+
+def target_wrong():
+    today = datetime.date.today()
+    target = today + datetime.timedelta(days=10)
+    # same weekday as today, in target week (Mon-start week containing target)
+    monday = target - datetime.timedelta(days=target.weekday())
+    wrong = monday + datetime.timedelta(days=today.weekday())
+    fmt = lambda d: datetime.datetime(d.year, d.month, d.day, 16, 48)
+    return fmt(target), fmt(wrong)
+
+def seed():
+    global _token
+    c = nc_client(PORT); enable_app(c, "spreed")
+    code, rooms = c.json("GET", "/ocs/v2.php/apps/spreed/api/v4/room?format=json")
+    data = rooms.get("ocs", {}).get("data", []) if isinstance(rooms, dict) else []
+    for r in data if isinstance(data, list) else []:
+        if isinstance(r, dict) and r.get("displayName") == ROOM:
+            _token = r.get("token")
+    if not _token:
+        code, room = c.json("POST", "/ocs/v2.php/apps/spreed/api/v4/room?format=json",
+                            {"roomType": 2, "roomName": ROOM}, form=True)
+        d = room.get("ocs", {}).get("data", {}) if isinstance(room, dict) else {}
+        _token = d.get("token")
+    t, w = target_wrong()
+    print("seed room token", _token, "target", t, int(t.timestamp()),
+          "wrong", w, int(w.timestamp()), flush=True)
+    return get()
+
+def _message_id(c):
+    code, msgs = c.json("GET", f"/ocs/v2.php/apps/spreed/api/v1/chat/{_token}"
+                        "?format=json&lookIntoFuture=0&limit=100")
+    data = msgs.get("ocs", {}).get("data", []) if isinstance(msgs, dict) else []
+    ids = [m["id"] for m in data if isinstance(m, dict) and m.get("message") == MSG]
+    return max(ids) if ids else None
+
+def get():
+    if not _token:
+        return {"reminder": None}
+    c = nc_client(PORT)
+    mid = _message_id(c)
+    if not mid:
+        return {"reminder": None, "message_id": None}
+    code, rem = c.json("GET", f"/ocs/v2.php/apps/spreed/api/v1/chat/{_token}/{mid}/reminder?format=json")
+    d = rem.get("ocs", {}).get("data", rem) if isinstance(rem, dict) else rem
+    t, w = target_wrong()
+    return {"reminder": d, "message_id": mid,
+            "target_epoch": int(t.timestamp()), "wrong_epoch": int(w.timestamp())}
+
+def do_task(tag, second=False):
+    target, wrong = target_wrong()
+    tap_any([], [ROOM], tag + "-room"); time.sleep(3); dump(tag + "-room-open")
+    set_field(["message", "input", "edit"], ["Message", "Write a message"], MSG, tag + "-msg")
+    dump(tag + "-before-save-message")
+    tap_any(["send"], ["Send"], tag + "-send"); time.sleep(3); dump(tag + "-after-save-message")
+    long_press_text(MSG, tag + "-longpress"); time.sleep(2); dump(tag + "-actions")
+    tap_any([], ["Remind me later", "Remind", "Reminder"], tag + "-remind")
+    time.sleep(2); dump(tag + "-remind-menu")
+    tap_any([], ["Custom", "Personalized", "Pick a date", "Choose date"], tag + "-custom")
+    time.sleep(2); dump(tag + "-date-picker")
+    if target.month != datetime.date.today().month:
+        try_tap(["next"], ["Next month", ">"], tag + "-next-month"); time.sleep(1.5)
+        dump(tag + "-date-picker-next")
+    tap_any([], [str(target.day)], tag + "-pick-day"); time.sleep(1.5)
+    dump(tag + "-before-save-date")
+    tap_any([], ["OK", "Done", "Set"], tag + "-date-ok"); time.sleep(2)
+    dump(tag + "-time-picker")
+    try:
+        set_field(["hour"], ["Hour"], "16", tag + "-hour")
+        set_field(["minute"], ["Minute"], "48", tag + "-minute")
+    except Exception as e:
+        print("typed time miss (clock explore-lock)", e, flush=True)
+        try_tap([], ["16"], tag + "-hour16"); try_tap([], ["48"], tag + "-min48")
+    dump(tag + "-before-save")
+    tap_any([], ["OK", "Done", "Set", "Set reminder", "Confirm"], tag + "-confirm")
+    time.sleep(3); dump(tag + "-after-save")
+    # confirmation dialog may show wrong date (caveat in bug.md): record, do not retry
+    try_tap([], ["Set reminder", "Confirm", "OK"], tag + "-confirm2")
+    time.sleep(3); dump(tag + "-after-save2")
+    back(); time.sleep(2); dump(tag + "-list")
+
+def arm(apk, tag, second=False):
+    before = seed(); print(tag, "before", before, flush=True)
+    pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
+    setup_server_login(tag, APP_URL); time.sleep(5); dump(tag + "-ready")
+    do_task(tag, second=second); time.sleep(4)
+    after = get(); print(tag, "after", after, flush=True)
+    return {"tag": tag, "before": before, "after": after}
+
+if __name__ == "__main__":
+    run_main(arm)
