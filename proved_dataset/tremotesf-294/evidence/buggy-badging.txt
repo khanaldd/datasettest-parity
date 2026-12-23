@@ -1,0 +1,5 @@
+package: name='org.equeim.tremotesf' versionCode='4057' versionName='2.10.2' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'
+sdkVersion:'21'
+targetSdkVersion:'34'
+uses-permission-sdk-23: name='android.permission.ACCESS_BACKGROUND_LOCATION'
+uses-permission: name='android.permission.INTERNET'
