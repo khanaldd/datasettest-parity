@@ -102,6 +102,7 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
     setup_server_login(tag, APP_URL); time.sleep(5); dump(tag + "-ready")
+    adb("shell","am","force-stop",pkg); time.sleep(1); launch(pkg, tag+"-relaunch"); time.sleep(8); dump(tag+"-relaunched")
     do_task(tag, second=second); time.sleep(5)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
