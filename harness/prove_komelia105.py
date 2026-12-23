@@ -91,7 +91,14 @@ def get():
 
 def do_task(tag, second=False):
     r = dump(tag + "-home-probe")
-    if not exact_nodes(r, SERIES):
+    print("KOMELIA HOME", texts(r)[:20], flush=True)
+    if try_tap([], ["Libraries"], tag + "-libraries-tab"):
+        time.sleep(2); r = dump(tag + "-libraries-open")
+        print("KOMELIA LIBRARIES", texts(r)[:20], flush=True)
+        try_tap([], ["Parity"], tag + "-library-parity"); time.sleep(2)
+        r = dump(tag + "-library-open")
+        print("KOMELIA LIBRARY", texts(r)[:20], flush=True)
+    if not exact_nodes(dump(tag + "-series-probe"), SERIES):
         tap_any([], ["Library", "Libraries", "Parity"], tag + "-library")
         time.sleep(2); dump(tag + "-libraries")
     tap_any([], [SERIES, "Parity Series"], tag + "-series"); time.sleep(2)
