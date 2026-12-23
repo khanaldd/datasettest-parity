@@ -189,6 +189,8 @@ def deck_choose_account(tag, port):
         r = dismiss_dialogs(r, tag)
         t = " ".join((x[0] or "") + " " + (x[1] or "") for x in texts(r))
         print("DECK SSO", step, texts(r), flush=True)
+        if "Keep your data secure" in t or "Sign up with provider" in t:
+            raise RuntimeError(f"deck SSO gate: companion Files not signed in ui={texts(r)}")
         if "Welcome to Nextcloud Deck" not in t \
                 and "Choose account" not in t \
                 and not find(r, rid="add_button"):
