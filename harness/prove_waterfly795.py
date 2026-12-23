@@ -178,22 +178,27 @@ def do_task(tag, second=False):
     if not second:
         _auto(tag + "-dest", 3, "Destination", "Parity Groceries Store")
         _auto(tag + "-cat", 4, "Category", "Parity Food")
-    # Budget field between Category and Tags (51409087972 screenshot)
+    # Budget row between Category and Tags; buggy: row absent/empty after source switch
     hide_kb(); time.sleep(1)
     r = dump(tag + "-budget-probe"); print("BUDGET PROBE", texts(r), flush=True)
-    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
-    print("budget edits", [(n.get("text"), n.get("bounds")) for n in edits], flush=True)
-    # first empty EditText after Category = Budget
-    bidx = next((i for i, n in enumerate(edits) if not (n.get("text") or "").strip()), None)
-    print("budget_idx", bidx, flush=True)
-    if bidx is not None:
-        _auto(tag + "-budget", bidx, "Budget", "Parity Monthly Food")
+    # tap Budget row coord if present in screenshot layout (below Category)
+    adb("shell", "input", "tap", "530", "1430"); time.sleep(2)
+    r = dump(tag + "-budget-picker"); print("BUDGET PICKER", texts(r), flush=True)
+    if exact_nodes(r, "Parity Monthly Food"):
+        try_tap([], ["Parity Monthly Food"], tag + "-budget-pick"); time.sleep(1.5)
+    else:
+        print("budget absent/empty (buggy expected)", flush=True)
+        hide_kb(); time.sleep(1)
     dump(tag + "-budget-done")
     dump(tag + "-before-save")
     for _ in range(3):
         adb("shell", "input", "swipe", "540", "500", "540", "1700", "700"); time.sleep(1)
     r = dump(tag + "-save-probe"); print("SAVE PROBE", texts(r), flush=True)
-    adb("shell", "input", "tap", "934", "200"); print("save tap coord", flush=True)
+    for i in range(3):
+        adb("shell", "input", "tap", "934", "200"); time.sleep(3)
+        r = dump(tag + f"-save-try{i}"); print("SAVE TRY", texts(r)[:15], flush=True)
+        if not exact_nodes(r, "Add Transaction"):
+            break
     time.sleep(4); dump(tag + "-after-save")
 
 def waterfly_setup(tag):
