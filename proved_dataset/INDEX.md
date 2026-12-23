@@ -27,6 +27,7 @@ Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/.
 | tremotesf-53 | PROVEN | 3/3 | 3/3 | True | ? | https://github.com/khanaldd/datasettest-parity/actions/runs/51275826351 |
 | kashcal-363 | PROVEN | 3/3 | 3/3 | True | 12 | https://github.com/khanaldd/datasettest-parity/actions/runs/51435929805 |
 | kashcal-292 | PROVEN | 3/3 | 3/3 | True | 11 | https://github.com/khanaldd/datasettest-parity/actions/runs/51435904119 |
+| capy-983 | PROVEN | 3/3 | 3/3 | True | 10 | https://github.com/khanaldd/datasettest-parity/actions/runs/51444142418 |
 
 ## above-15-steps (1)
 
