@@ -63,10 +63,33 @@ def seed():
                            {"exercise": ex, "date": EARLIER, "reps": 8,
                             "weight": 40, "repetitions_unit": 1, "weight_unit": 1})
         print("seed prior log", ex, code, out, flush=True)
-    # routine for app navigation (shape explore-locked)
+    # routine + day + slots + entries (51308488960: bare routine is empty)
+    code, out = c.json("GET", "/api/v2/routine/?limit=50")
+    for r in out.get("results", []) if isinstance(out, dict) else []:
+        if r.get("name") == "Parity Routine 1084":
+            print("delete routine", r["id"], c.req("DELETE", f"/api/v2/routine/{r['id']}/")[0], flush=True)
     code, out = c.json("POST", "/api/v2/routine/",
                        {"name": "Parity Routine 1084", "start": TODAY, "end": TODAY})
     print("routine", code, out, flush=True)
+    rid = out.get("id") if isinstance(out, dict) else None
+    if rid:
+        code, day = c.json("POST", "/api/v2/day/",
+                           {"routine": rid, "order": 1, "name": "Day 1",
+                            "description": "", "is_rest": False,
+                            "need_logs_to_advance": False})
+        print("day", code, day, flush=True)
+        did = day.get("id") if isinstance(day, dict) else None
+        if did:
+            for i, ex in enumerate(ex_ids, 1):
+                code, slot = c.json("POST", "/api/v2/slot/",
+                                    {"day": did, "order": i, "comment": ""})
+                print("slot", code, slot, flush=True)
+                sid = slot.get("id") if isinstance(slot, dict) else None
+                if sid:
+                    code, entry = c.json("POST", "/api/v2/slot-entry/",
+                                         {"slot": sid, "exercise": ex, "order": 1,
+                                          "type": "normal", "comment": ""})
+                    print("slot-entry", code, entry, flush=True)
     return get(ex_ids)
 
 def get(ex_ids=None):
