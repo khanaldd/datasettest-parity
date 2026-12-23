@@ -37,6 +37,17 @@ def get():
     present = bool(mp) and "bob" in str(mp).lower()
     return {"mention_present": present}
 def do_task(tag, second=False):
+    r = dump(tag+"-home-probe"); print("HOME", texts(r), flush=True)
+    if exact_nodes(r, ROOM):
+        tap_any([], [ROOM], tag+"-open-room"); time.sleep(4); dump(tag+"-room-open")
+        set_field(["message","input","edit"], ["Message", "Write a message", "Enter a message"], "@", tag+"-at"); time.sleep(2); dump(tag+"-mention-suggest")
+        tap_any([], ["bob"], tag+"-mention-bob"); time.sleep(1.5); dump(tag+"-mention-inserted")
+        adb("shell","input","keyevent","KEYCODE_DEL"); time.sleep(1)
+        dump(tag+"-after-backspace")
+        type_text(" please check the timetable", tag+"-body")
+        dump(tag+"-before-save")
+        tap_any(["send"], ["Send"], tag+"-send"); time.sleep(4); dump(tag+"-after-save")
+        return
     tap_any(["fab","new"], ["New conversation", "Create conversation", "+"], tag+"-new"); time.sleep(2); dump(tag+"-new-menu")
     tap_any([], ["bob", "Create a new conversation"], tag+"-group"); time.sleep(2); dump(tag+"-group-form")
     set_field(["name","title"], ["Conversation name", "Name"], ROOM, tag+"-name")
