@@ -134,13 +134,18 @@ def do_task(tag, second=False):
     if try_tap([], ["Document type", "Type"], tag + "-type-open"):
         time.sleep(2); dump(tag + "-type-list")
         try_tap([], ["Invoice"], tag + "-type-pick"); time.sleep(1.5)
-    tap_any([], ["Created", "Created date", "Date"], tag + "-date-open")
-    time.sleep(2); dump(tag + "-date-picker")
-    try:
-        set_field(["date"], ["Date", "Created"], "2026-03-26", tag + "-date-typed")
-    except Exception as e:
-        print("typed date miss (picker explore-lock)", e, flush=True)
-        try_tap([], ["26"], tag + "-date-26")
+    # 51325407330: Created at = MM/DD/YYYY segment EditTexts; typed
+    # date overwrote Title. Set day segment (2nd small edit) to 26.
+    r=dump(tag+"-date-segments"); print("DATE SEG",texts(r),flush=True)
+    segs=[n for n in nodes(r) if "EditText" in n.get("class","") and (n.get("text") or "") in ("03","20","2026")]
+    segs.sort(key=lambda n:center(n)[0])
+    print("date segments",[(n.get("text"),n.get("bounds")) for n in segs],flush=True)
+    if len(segs)>=2:
+        tap_node(segs[1]); time.sleep(0.8); clear_field()
+        adb("shell","input","text","26"); time.sleep(0.8); hide_kb()
+    else:
+        raise RuntimeError(f"date segments not found ui={texts(r)}")
+    dump(tag+"-date-picker")
     dump(tag + "-before-save-date")
     try_tap([], ["OK", "Done", "Set"], tag + "-date-ok"); time.sleep(1.5)
     dump(tag + "-before-save")
