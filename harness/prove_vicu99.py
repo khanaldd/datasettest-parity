@@ -49,8 +49,8 @@ def pick_due(tag, day_offset, hhmm_label, typed):
     # 51446553741: substr 'When' matched the Save button. Tap the due
     # chip itself (text contains a date) before any label fallback.
     chips = [n for n in nodes(r)
-             if ("Tomorrow," in (n.get("text") or "")
-                 or "Dec " in (n.get("text") or ""))
+             if ((n.get("text") or "").startswith(("Tomorrow,", "Today,"))
+                 or (n.get("content-desc") or "").startswith("When:"))
              and "CheckBox" not in n.get("class", "")
              and "EditText" not in n.get("class", "")]
     if chips:
