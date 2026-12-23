@@ -94,6 +94,10 @@ def vicu_setup(tag):
         r = dump(tag + "-after-inbox"); print("VICU AFTER INBOX", texts(r), flush=True)
 
 def do_task(tag, second=False):
+    r = dump(tag + "-home"); print("VICU HOME", texts(r), flush=True)
+    if not exact_nodes(r, "Parity Project"):
+        try_tap([], ["Open menu"], tag + "-open-menu"); time.sleep(2)
+        r = dump(tag + "-menu"); print("VICU MENU", texts(r), flush=True)
     tap_any([], ["Parity Project"], tag + "-project"); time.sleep(2); dump(tag + "-project-open")
     tap_any(["fab", "add", "create"], ["New task", "Add task", "Create task", "+"], tag + "-new-task")
     time.sleep(2); dump(tag + "-task-form")
