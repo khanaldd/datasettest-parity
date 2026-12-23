@@ -63,7 +63,7 @@ def setup_server(tag):
     set_field(["id/port_edit"], ["Port"], "12001", tag + "-port")
     back()  # hide keyboard
     dump(tag + "-setup-filled")
-    tap_any(["id/save_button"], ["Save", "OK", "Add"], tag + "-save")
+    tap_any(["id/done","id/save_button"], ["Save", "OK", "Add"], tag + "-save")
     time.sleep(5); r = dump(tag + "-after-setup"); print("AFTER SETUP", texts(r), flush=True)
     t = " ".join([(x[0] or "") for x in texts(r)])
     if "Connection error" in t: raise RuntimeError("connection error after setup (cleartext gate?): " + t)
