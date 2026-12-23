@@ -437,10 +437,11 @@ def davx5_setup(tag, app_url, collections=()):
                 adb("shell", "input", "tap", "945", str(cy))
                 time.sleep(3); r = dump(tag + "-dav-perm-switch")
                 print("DAVX5 PERM SWITCH", lab, texts(r)[:16], flush=True)
-                for alab in ["Allow", "OK", "Continue", "Grant",
-                             "While using the app"]:
-                    if tap_exact([alab], tag + "-dav-perm-allow"):
-                        time.sleep(2); break
+                # Allow coords: try_tap dismiss_dialogs taps Don't
+                # allow on permission dialogs (51389898353).
+                if exact_nodes(r, "Allow"):
+                    adb("shell", "input", "tap", "540", "1335")
+                    time.sleep(3)
                 r = dump(tag + "-dav-perm-after-allow")
                 if exact_nodes(r, "jtx Board permissions"):
                     continue
