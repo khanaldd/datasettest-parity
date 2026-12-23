@@ -127,42 +127,15 @@ def do_task(tag, second=False):
     if not found:
         raise RuntimeError("jtx1366 gate: seed/collection not synced into jtx")
     dump(tag + "-tasks")
-    # FAB (955,2225) 51315410503 screenshot; collection chosen in editor
-    adb("shell", "input", "tap", "955", "2225"); time.sleep(3)
+    # 51450744142: seed synced (parity1366 in list) but new-task form
+    # has NO collection selector in 2.07.03, so a FAB task lands in
+    # Local. Edit the seed task in its collection instead: same
+    # fields + dates first save, due-only edit second save (bug step).
+    tap_any([], ["Parity seed 1366"], tag + "-open-seed"); time.sleep(2)
+    dump(tag + "-seed-open")
+    tap_any(["edit"], ["Edit"], tag + "-edit-seed"); time.sleep(2)
     r = dump(tag + "-form"); print("JTX FORM", texts(r), flush=True)
-    # Collection dropdown is a popup: uiautomator dump returns an
-    # empty hierarchy (51438950089) and closes it. Screencap-only
-    # probe, then coordinate-tap candidate items, verifying the
-    # form shows COLL after each try.
-    import subprocess as _sp
-    def shot(name):
-        with open(os.path.join(os.environ.get("EVIDENCE_DIR", "evidence"),
-                               name + ".png"), "wb") as f:
-            f.write(_sp.run(["adb", "exec-out", "screencap", "-p"],
-                            capture_output=True).stdout)
-    r0 = dump(tag + "-coll-form-check")
-    if COLL in " ".join((x[0] or "") for x in texts(r0)):
-        selected = True; cand_ys = ()
-    elif "Collection" not in " ".join((x[1] or "") for x in texts(r0)):
-        raise RuntimeError("jtx1366 gate: no collection row in form "
-                           "(51446787942; collection not in jtx)")
-    else:
-        selected = False
-        cand_ys = (505, 530, 560, 620)
-    for cand_y in cand_ys:
-        adb("shell", "input", "tap", "855", "412"); time.sleep(2)
-        shot(tag + f"-coll-dropdown-{cand_y}")
-        adb("shell", "input", "tap", "170", str(cand_y)); time.sleep(2)
-        r = dump(tag + f"-coll-after-{cand_y}")
-        t = " ".join((x[0] or "") for x in texts(r))
-        print("JTX COLL TRY", cand_y, texts(r)[:6], flush=True)
-        if COLL in t:
-            selected = True; break
-        if "Summary" not in t:  # tap landed elsewhere; back to form
-            back(); time.sleep(2); dump(tag + f"-coll-back-{cand_y}")
-    if not selected:
-        raise RuntimeError(f"jtx1366 gate: collection {COLL} not selected")
-    set_coord("Summary", TITLE, tag + "-title")
+    set_coord("Parity seed 1366", TITLE, tag + "-title")
     hide_kb(); dump(tag + "-title-typed")
     try:
         set_coord("Description", "All-day task 1366", tag + "-desc")
