@@ -29,9 +29,10 @@ with sync_playwright() as p:
         break
     if MODE != "explore":
         click_any(pg, [f"text={ROOM}"], "room"); pg.wait_for_timeout(4000); dump_dom(pg, "room")
-        fill_by_label(pg, "message|write", MSG, "msg")
+        pg.locator("text=Write a message").first.click(timeout=8000)
+        pg.keyboard.type(MSG)
         dump_dom(pg, "before-save-message")
-        click_any(pg, ["button:has-text('Send')", "[aria-label*='send' i]"], "send")
+        pg.keyboard.press("Enter")
         pg.wait_for_timeout(4000); dump_dom(pg, "after-save-message")
         pg.hover(f"text={MSG}"); pg.wait_for_timeout(1000); dump_dom(pg, "hover")
         try_click(pg, ["[aria-label*='more' i]", "[aria-label*='actions' i]"], "actions")
