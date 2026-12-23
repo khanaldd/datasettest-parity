@@ -151,7 +151,7 @@ def seed():
         ("POST", "/ocs/v2.php/apps/files_downloadlimit/api/v1/limit",
          {"shareId": sid, "limit": 5}),
         ("PUT", f"/ocs/v2.php/apps/files_sharing/api/v1/shares/{sid}",
-         {"attributes": json.dumps([{"scope": "downloadlimit", "key": "limit", "value": 5}])}),
+         {"attributes": json.dumps([{"scope": "downloadlimit", "key": "limit", "value": 5}, {"scope": "downloadlimit", "key": "count", "value": 2}])}),
         ("PUT", f"/ocs/v2.php/apps/files_sharing/api/v1/shares/{sid}",
          {"downloadLimit": 5}),
     ]:
