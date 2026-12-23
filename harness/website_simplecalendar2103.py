@@ -3,7 +3,7 @@
 NOT run, NOT PROVEN). Dispatch mode=website FIRST, before any APK arm.
 
 Same sequence as the app journey in Nextcloud Calendar web at pinned
-Calendar 5.5.24 (seed enforces pin): create Mon-Fri 14:00 series
+Calendar 6.6.8 (seed enforces pin): create Mon-Fri 14:00 series
 'pick up kids from school', Tue occurrence -> 17:00
 'Update this occurrence', Wed occurrence -> 'Delete this occurrence',
 Mon (first/master) occurrence -> 16:00 'Update this and all future'
@@ -143,7 +143,7 @@ def click_scope(pg, label, tag):
     print("SCOPE", tag, repr(label), cands, flush=True)
     if not cands:
         raise KillCheck(f"scope button absent: {label!r} at {tag} "
-                        f"(Calendar 5.5.24 pin; see DOM/editor dumps)")
+                        f"(Calendar 6.6.8 pin; see DOM/editor dumps)")
     SCOPE_SEEN.append(label)
     c = [x for x in cands if x["rx"] >= 320] or cands
     print("SCOPE clicking", tag, label, c[-1], flush=True)
@@ -160,7 +160,7 @@ def click_scope(pg, label, tag):
         pg.mouse.click(c[-1]["x"], c[-1]["y"])
         print("SCOPE clicked", tag, label, flush=True)
     if "all future" in label:
-        # NC Calendar 5.5.24 page main thread hangs after this click
+        # NC Calendar 6.6.8 page main thread hangs after this click
         # (runs 51431414901/51438796523 stuck >20min in dump_dom
         # evaluate). Do not touch page again; CalDAV poll decides.
         import time as _t; _t.sleep(8)
@@ -252,7 +252,7 @@ def set_repeat_mon_fri(pg, tag):
     """Repeat select -> Custom... -> Mon-Fri checkboxes -> confirm.
     Absent custom/weekday route = kill (website cannot do same task
     as specified; parent decides re-pin, no silent substitute)."""
-    # NC Calendar 5.5.24 full editor: "Does not repeat" + pencil icon,
+    # NC Calendar 6.6.8 full editor: "Does not repeat" + pencil icon,
     # no <select> until the repeat editor opens. Click the row/pencil.
     opened = pg.evaluate("""() => {
       const els=[...document.querySelectorAll('*')].filter(e=>
@@ -475,7 +475,7 @@ def edit_occurrence(pg, nth, hhmm, scope_label, tag, want, full_editor=False):
         pg.wait_for_timeout(3000)
         editor_dump(pg, tag + "-editor")
     if full_editor:
-        # popover all-future handler hangs before PUT in 5.5.24
+        # popover all-future handler hangs before PUT in 6.6.8
         # (51445780351); try full-editor save route, same scope label
         try:
             click_button(pg, ["More details"], tag + "-more-details")

@@ -21,7 +21,7 @@
     "version": "6.22.0"
   },
   "health": "http://127.0.0.1:10300/status.php",
-  "note": "Floor 20 / ceil 24 honest actions (not >20 floor). Screening A CLOSES-WITH-KILL-CHECK: dispatch mode=website FIRST; kill if NC Calendar 5.5.24 scope buttons absent or final CalDAV state != right. Series edit anchored at FIRST (Mon) occurrence, all/future; second route = buggy 'Update all occurrences' from Thu occurrence. Companion DAVx5 4.4.3.2-ose via COMPANION_APK to http://10.0.2.2:10300 (port 10300 free in prove cases, checked 2026-12-23). TZ UTC pinned app+server+web. NC Calendar 5.5.24 pin enforced at seed (occ app:list verify, pinned-tarball fallback, fail-closed). Parent handles promotion counts/push/dispatch; signer/SHA/x86_64 verify at download.",
+  "note": "Floor 20 / ceil 24 honest actions (not >20 floor). Screening A CLOSES-WITH-KILL-CHECK: dispatch mode=website FIRST; kill if NC Calendar 6.6.8 scope buttons absent or final CalDAV state != right. Series edit anchored at FIRST (Mon) occurrence, all/future; second route = buggy 'Update all occurrences' from Thu occurrence. Companion DAVx5 4.4.3.2-ose via COMPANION_APK to http://10.0.2.2:10300 (port 10300 free in prove cases, checked 2026-12-23). TZ UTC pinned app+server+web. NC Calendar 6.6.8 pin enforced at seed (occ app:list verify, pinned-tarball fallback, fail-closed). Parent handles promotion counts/push/dispatch; signer/SHA/x86_64 verify at download.",
   "port": 10300,
   "right": {
     "occurrences": "Mon 16:00 Tue 17:00 Thu 16:00 Fri 16:00"

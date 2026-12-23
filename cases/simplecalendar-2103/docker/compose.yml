@@ -3,14 +3,14 @@
 # harness Basic-auth (USER/PASS) matches the auto-installed admin.
 # (Pack draft bugs fixed: SQLITE_DATABASE present, env indentation,
 # no ${...} seed placeholders.) Calendar app is NOT in this image:
-# harness seed installs/enables it and enforces pin 5.5.24 via
+# harness seed installs/enables it and enforces pin 6.6.8 via
 # occ app:list (pinned-tarball fallback, fail-closed; see seed.md).
 # Record image digest at prove time; never latest.
 # DAVx5 on emulator points at http://10.0.2.2:10300 (cleartext=true
 # in DAVx5 4.4.3.2-ose network_security_config, screening-verified).
 services:
   nextcloud:
-    image: nextcloud:31.0.8-apache
+    image: nextcloud:32.0.15-apache
     ports:
       - "127.0.0.1:10300:80"
     environment:
