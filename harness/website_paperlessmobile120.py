@@ -21,6 +21,10 @@ with sync_playwright() as p:
         print("WEB GATE: upload Kassenbon_2023-02-23_05.29.pdf (FIXTURE_PATH env), same correspondent/type/tag; title must derive full stem", flush=True)
         import os as _os
         fx = _os.environ.get("FIXTURE_PATH", "")
+        if not fx:
+            import tempfile
+            fx=_os.path.join(tempfile.gettempdir(),"Kassenbon_2023-02-23_05.29.pdf")
+            open(fx,"wb").write(b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n")
         dump_dom(pg, "before-save")
         if fx: pg.set_input_files("input[type=file]", fx); pg.wait_for_timeout(6000)
         else: print("FIXTURE_PATH not set: explore only", flush=True)
