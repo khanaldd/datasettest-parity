@@ -1,0 +1,104 @@
+{
+  "case": "pinkt-335",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "unread": null,
+        "present": false
+      },
+      "after": {
+        "unread": true,
+        "present": true
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "unread": null,
+        "present": false
+      },
+      "after": {
+        "unread": true,
+        "present": true
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "unread": null,
+        "present": false
+      },
+      "after": {
+        "unread": true,
+        "present": true
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "unread": null,
+        "present": false
+      },
+      "after": {
+        "unread": false,
+        "present": true
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "unread": null,
+        "present": false
+      },
+      "after": {
+        "unread": false,
+        "present": true
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "unread": null,
+        "present": false
+      },
+      "after": {
+        "unread": false,
+        "present": true
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "unread": null,
+        "present": false
+      },
+      "after": {
+        "unread": true,
+        "present": true
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "unread": null,
+        "present": false
+      },
+      "after": {
+        "unread": false,
+        "present": true
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "unread": true,
+      "present": true
+    }
+  }
+}
