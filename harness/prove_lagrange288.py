@@ -50,7 +50,7 @@ def client():
     c = Client(BASE); wait_health(c, "/", timeout=600, want=(200,302,401,403,404))
     # setup/login discovery: print every shape (explore-lock)
     for path, body in [
-            ("/api/v1/auth/setup", {"username": USER, "name": "Parity",
+            ("/api/v1/auth/setup", {"username": USER, "name": "Parity", "email": EMAIL,
                                     "password": LPASS})]:
         code, d = c.json("POST", path, body)
         print("setup attempt", path, code, flush=True)
