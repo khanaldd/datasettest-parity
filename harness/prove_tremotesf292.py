@@ -27,51 +27,43 @@ def install(apk):
 def launch():
     adb("shell","monkey","-p",PKG,"-c","android.intent.category.LAUNCHER","1"); time.sleep(4); dump("launch")
 def setup_server(tag):
-    # First-run / add-server flow: dump and fill by labels; iterate from evidence if labels differ
     r=dump(tag+"-setup0"); print("SETUP UI",texts(r),flush=True)
-    # If already connected (torrent list / menu), return
-    t=" ".join([x[0] or "" for x in texts(r)]).lower()
-    if "add server" in t or "new server" in t:
-        try: tap_text("Add server",tag+"-add")
-        except Exception: tap_desc("Add",tag+"-addd")
-        r=dump(tag+"-setup1"); print("SETUP1",texts(r),flush=True)
-    # Fill fields: try labels in order
-    for label,val in [("Address","10.0.2.2"),("Host","10.0.2.2"),("Server","10.0.2.2"),("Port","12000"),("Name","parity")]:
-        try: set_field_by_label(label,val,tag+"-field-"+label)
-        except Exception as e: print("field skip",label,e,flush=True)
+    set_field_by_rid("id/name_edit","parity",tag+"-name")
+    set_field_by_rid("id/address_edit","10.0.2.2",tag+"-addr")
+    set_field_by_rid("id/port_edit","12000",tag+"-port")
+    back()  # hide keyboard
     dump(tag+"-setup-filled")
-    for btn in ["Save","Connect","Add","OK","Done"]:
-        try: tap_text(btn,tag+"-save",timeout=4); break
-        except Exception: pass
-    time.sleep(4); r=dump(tag+"-after-setup"); print("AFTER SETUP",texts(r),flush=True)
+    tap_rid("id/save_button",tag+"-save")
+    time.sleep(5); r=dump(tag+"-after-setup"); print("AFTER SETUP",texts(r),flush=True)
+    t=" ".join([(x[0] or "") for x in texts(r)])
+    if "Connection error" in t: raise RuntimeError("connection error after setup: "+t)
 def do_task(tag,second=False):
-    # Server settings > Speed ; may be in overflow menu
-    for attempt in range(3):
-        r=dump(tag+"-main"); print("MAIN",texts(r),flush=True)
-        t=" ".join([(x[0] or "")+" "+(x[1] or "") for x in texts(r)]).lower()
-        if "server settings" in t: tap_text("Server settings",tag+"-ss"); break
-        # overflow
-        try: tap_desc("More options",tag+"-overflow",timeout=5)
-        except Exception:
-            # tap top-right
-            adb("shell","input","tap","1020","120"); time.sleep(1)
-        r=dump(tag+"-menu"); print("MENU",texts(r),flush=True)
-        t=" ".join([(x[0] or "")+" "+(x[1] or "") for x in texts(r)]).lower()
-        if "server settings" in t: tap_text("Server settings",tag+"-ss2"); break
-        if "settings" in t: tap_text("Settings",tag+"-set"); 
-        else: back()
+    tap_rid("id/transmission_settings",tag+"-tsettings")
     time.sleep(2); r=dump(tag+"-serversettings"); print("SS",texts(r),flush=True)
-    tap_text("Speed",tag+"-speed")
+    # Speed entry may need scroll
+    for i in range(4):
+        r=dump(tag+f"-ss{i}"); t=[x[0] for x in texts(r)]
+        if any(x and x.strip()=="Speed" for x in t): tap_text("Speed",tag+"-speed"); break
+        adb("shell","input","swipe","540","1800","540","700","300"); time.sleep(1)
+    else: raise RuntimeError("Speed entry not found "+str(texts(r)))
     time.sleep(2); r=dump(tag+"-speedpage"); print("SPEED",texts(r),flush=True)
     dump(tag+"-before-save")
+    # fields by rid if present else label; print rids in SPEED log for iteration
+    def setf(labels,rids,val,name):
+        r=dump(name+"-probe"); 
+        for rid in rids:
+            if find(r,rid=rid): set_field_by_rid(rid,val,name); return
+        for lab in labels:
+            try: set_field_by_label(lab,val,name); return
+            except Exception as e: print("setf skip",lab,e,flush=True)
+        raise RuntimeError("no field "+name+" ui="+str(texts(r)))
     if not second:
-        set_field_by_label("Download","111",tag+"-dl")
-        set_field_by_label("Upload","222",tag+"-ul")
+        setf(["Download speed limit","Download"],["alt_speed_down","download"],["111"][0],tag+"-dl")
+        setf(["Upload speed limit","Upload"],["alt_speed_up","upload"],"222",tag+"-ul")
     else:
-        # second route: upload first then download (field order reversed)
-        set_field_by_label("Upload","222",tag+"-ul2")
-        set_field_by_label("Download","111",tag+"-dl2")
-    dump(tag+"-after-save"); time.sleep(2); back(); time.sleep(2)
+        setf(["Upload speed limit","Upload"],["alt_speed_up","upload"],"222",tag+"-ul2")
+        setf(["Download speed limit","Download"],["alt_speed_down","download"],"111",tag+"-dl2")
+    back(); dump(tag+"-after-save"); time.sleep(2); back(); time.sleep(2)
 def arm(apk,tag,second=False):
     before=seed(); print(tag,"before",before,flush=True)
     install(apk); launch(); setup_server(tag); do_task(tag,second=second)

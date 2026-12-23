@@ -64,3 +64,17 @@ def set_field_by_label(label,value,name):
     dump(name+"-after")
 def back(): adb("shell","input","keyevent","KEYCODE_BACK"); time.sleep(1.2)
 def hide_kb(): adb("shell","input","keyevent","KEYCODE_BACK"); time.sleep(0.8)
+def tap_rid(rid,name="taprid",timeout=20):
+    t=time.time()
+    while time.time()-t<timeout:
+        r=dump(name); f=find(r,rid=rid)
+        if f: return tap_node(f[0])
+        time.sleep(1)
+    raise RuntimeError(f"rid not found: {rid}")
+def set_field_by_rid(rid,value,name):
+    r=dump(name); f=find(r,rid=rid)
+    if not f: raise RuntimeError(f"field rid not found {rid} ui={texts(r)}")
+    tap_node(f[0]); time.sleep(0.8)
+    adb("shell","input","keyevent","KEYCODE_CTRL_A"); time.sleep(0.3)
+    for _ in range(16): adb("shell","input","keyevent","KEYCODE_DEL")
+    adb("shell","input","text",str(value)); time.sleep(0.8); dump(name+"-after")
