@@ -61,11 +61,10 @@ def external_player(tag):
     # Video player type row (300,900) -> External player (51315419597)
     adb("shell", "input", "tap", "300", "900"); time.sleep(3)
     r = dump(tag + "-player-type"); print("JF PLAYER TYPE", texts(r), flush=True)
-    for lab in ("External player", "External"):
-        if try_tap([], [lab], tag + "-extplayer"):
-            time.sleep(3); r = dump(tag + "-extplayer")
-            print("JF EXTPLAYER", texts(r), flush=True)
-            break
+    adb("shell", "input", "tap", "160", "1455"); time.sleep(1)
+    dump(tag + "-extplayer-selected")
+    adb("shell", "input", "tap", "895", "1645"); time.sleep(3)
+    r = dump(tag + "-extplayer"); print("JF EXTPLAYER", texts(r), flush=True)
     # back to home
     for _ in range(4):
         back(); time.sleep(2)
