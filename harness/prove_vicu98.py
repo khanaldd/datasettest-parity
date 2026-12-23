@@ -16,12 +16,17 @@ _client = None
 def seed():
     global _client
     _client, _ = vseed(PORT, TITLE)
+    # delete mangled-title leftovers from prior arms (parser live-edit)
+    code, d = _client.json("GET", "/api/v1/tasks")
+    for r in d if isinstance(d, list) else []:
+        if str(r.get("title") or "").startswith("Parity Vicu"):
+            print("delete leftover", r.get("title"), _client.json("DELETE", f"/api/v1/tasks/{r['id']}")[0], flush=True)
     return get()
 
 def get():
     code, d = _client.json("GET", "/api/v1/tasks")
     rows = d if isinstance(d, list) else []
-    cand = [r for r in rows if "98" in str(r.get("title") or "")]
+    cand = [r for r in rows if str(r.get("title") or "").startswith("Parity Vicu")]
     print("vicu98 cand", [(r.get("title"), r.get("due_date")) for r in cand], flush=True)
     if not cand:
         return {"title": TITLE, "due_offset_days": None, "due_time": None}
@@ -85,15 +90,18 @@ def do_task(tag, second=False):
     r = dump(tag + "-title-probe")
     edits = [n for n in nodes(r) if n.get("class") == "android.widget.EditText"]
     if edits: tap_node(edits[0]); time.sleep(1)
-    adb("shell", "input", "text", (f"{TITLE} {typed}").replace(" ", "%s"))
-    time.sleep(2); dump(tag + "-title-typed")
+    # Slow chunked typing: one-shot adb text mangled title in 51333363893
+    # ("Parity Vicu 9 Tomorrow...8") as the parser live-edits the field.
+    for chunk in [TITLE, " " + typed]:
+        adb("shell", "input", "text", chunk.replace(" ", "%s")); time.sleep(1.5)
+    time.sleep(2); r = dump(tag + "-title-typed"); print("VICU98 TYPED UI", texts(r), flush=True)
     dump(tag + "-before-save")
     try_tap([], ["Save task", "Save", "Create", "Done", "Add"], tag + "-save")
     time.sleep(4); dump(tag + "-after-save")
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
-    pkg = install_discover(apk, tag)
+    pkg = install_discover(apk, tag, "com.rendyhd.vicu")
     adb("shell", "setprop", "persist.sys.locale", "en-US")
     launch(pkg, tag); vicu_setup(tag); do_task(tag, second=second)
     time.sleep(3)
