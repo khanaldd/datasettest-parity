@@ -1,0 +1,79 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "auto_tmm": null,
+      "save_path": null
+    },
+    "after": {
+      "auto_tmm": false,
+      "save_path": "/downloads"
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "auto_tmm": null,
+      "save_path": null
+    },
+    "after": {
+      "auto_tmm": false,
+      "save_path": "/downloads"
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "auto_tmm": null,
+      "save_path": null
+    },
+    "after": {
+      "auto_tmm": false,
+      "save_path": "/downloads"
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "auto_tmm": null,
+      "save_path": null
+    },
+    "after": {
+      "auto_tmm": true,
+      "save_path": "/downloads/parity-cat"
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "auto_tmm": null,
+      "save_path": null
+    },
+    "after": {
+      "auto_tmm": true,
+      "save_path": "/downloads/parity-cat"
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "auto_tmm": null,
+      "save_path": null
+    },
+    "after": {
+      "auto_tmm": true,
+      "save_path": "/downloads/parity-cat"
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "auto_tmm": null,
+      "save_path": null
+    },
+    "after": {
+      "auto_tmm": false,
+      "save_path": "/downloads"
+    }
+  }
+]
