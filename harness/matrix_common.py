@@ -128,8 +128,7 @@ def setup_matrix(tag, app_url, room_name):
                       if "RadioButton" in n.get("class", "")
                       and app_url in (n.get("content-desc") or "")]
             if radios:
-                x, y = center(radios[0])
-                adb("shell", "input", "tap", str(x), str(y))
+                adb("shell", "input", "tap", "135", "685")
             else:
                 try_tap([], ["Continue", "Next", "Connect", "Sign in",
                              "Log in", "Done", "OK"], tag + "-mx-server-next")
