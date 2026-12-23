@@ -159,6 +159,9 @@ def do_task(tag, second=False):
         tap_any([], ["Parity Routine 1084", "Workout", "Routines", "Training"],
                 tag + "-routine")
     time.sleep(3); r = dump(tag + "-routine-detail"); print("WGER ROUTINE", texts(r), flush=True)
+    if exact_nodes(r, "Day 1"):
+        tap_any([], ["Day 1"], tag + "-day1"); time.sleep(3)
+        r = dump(tag + "-day-open"); print("WGER DAY", texts(r), flush=True)
     for i in (1, 2):
         # open exercise i (labels unknown until explore: tap first rows)
         r = dump(f"{tag}-ex{i}-probe"); print("UI ex", texts(r), flush=True)
