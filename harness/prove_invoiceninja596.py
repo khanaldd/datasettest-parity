@@ -13,7 +13,7 @@ PORT = 12700
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 PKG = 'com.invoiceninja.app'
 ENDPOINTS = ['/api/v1/recurring_expenses', '/api/v1/expenses', '/api/v1/vendors']
-STEPS = [('tap', ['Expenses']), ('tap', ['Recurring expenses', 'Recurring']), ('tap', ['New recurring expense', 'New', 'Add']), ('tap', ['Vendor']), ('tap', ['Parity Vendor', 'Vendor']), ('field', ['Amount', '120']), ('tap', ['Frequency']), ('tap', ['Monthly']), ('tap', ['Convert currency', 'Convert']), ('tap', ['US Dollar', 'USD']), ('save', [])]
+STEPS = [('tap', ['Recurring Expenses']), ('fab', []), ('tap', ['Vendor']), ('tap', ['Parity Vendor', 'Vendor']), ('field', ['Amount', '120']), ('tap', ['Frequency']), ('tap', ['Monthly']), ('tap', ['Convert currency', 'Convert']), ('tap', ['US Dollar', 'USD']), ('save', [])]
 def seed():
     seed_common(PORT, 120, recurring=True)
     return get()
@@ -37,7 +37,10 @@ def do_task(tag, second=False):
     drawer(tag)
     for n, (kind, labels) in enumerate(STEPS):
         name = f"{tag}-step{n}-{kind}"
-        if kind == "tap":
+        if kind == "fab":
+            adb("shell", "input", "tap", "955", "2225"); time.sleep(3)
+            dump(name + "-after")
+        elif kind == "tap":
             if second and n == 0:  # alt route: scroll first
                 swipe("up", name + "-alt-scroll")
             tap_any([], labels, name); time.sleep(2); dump(name + "-after")

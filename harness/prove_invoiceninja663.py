@@ -33,7 +33,7 @@ def drawer(tag):
 def do_task(tag, second=False):
     drawer(tag)
     tap_any([], ["Expenses"], tag+"-expenses"); time.sleep(3); dump(tag+"-expenses-list")
-    tap_any(["add","new"], ["New expense", "New", "+"], tag+"-new"); time.sleep(3); dump(tag+"-form")
+    adb("shell", "input", "tap", "955", "2225"); time.sleep(3); dump(tag+"-form")
     tap_any([], ["Vendor"], tag+"-vendor-field"); time.sleep(2); dump(tag+"-vendor-picker")
     tap_any([], ["Parity Vendor"], tag+"-pick-vendor"); time.sleep(2); dump(tag+"-vendor-picked")
     set_field(["amount"], ["Amount"], "75", tag+"-amount"); hide_kb()
