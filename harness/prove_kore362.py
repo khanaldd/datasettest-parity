@@ -107,11 +107,11 @@ def kore_setup(tag):
         if not tap_exact(["NEXT", "Next"], tag + "-kore-next"):
             break
         time.sleep(2)
-    set_field([], ["Media center name", "Name"], "Parity", tag + "-name")
-    set_field([], ["Address"], "10.0.2.2", tag + "-address")
-    set_field([], ["Port"], str(PORT), tag + "-port")
-    set_field([], ["Username"], "kodi", tag + "-user")
-    set_field([], ["Password"], "kodi", tag + "-pass")
+    set_field(["xbmc_name"], ["Media center name", "Name"], "Parity", tag + "-name")
+    set_field(["xbmc_ip_address"], ["Address"], "10.0.2.2", tag + "-address")
+    set_field(["xbmc_http_port"], ["Port"], str(PORT), tag + "-port")
+    set_field(["xbmc_username"], ["Username"], "kodi", tag + "-user")
+    set_field(["xbmc_password"], ["Password"], "kodi", tag + "-pass")
     hide_kb(); dump(tag + "-kore-filled")
     tap_any(["next"], ["TEST", "Test"], tag + "-test")
     time.sleep(6); r = dump(tag + "-kore-tested")
