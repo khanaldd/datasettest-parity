@@ -114,8 +114,8 @@ def setup_invoice(tag, app_url):
     r = dump(tag + "-inv-form"); print("INV FORM", texts(r), flush=True)
     # screenshot-locked field centres (1080x2400): Email 1150,
     # Password 1310, URL ~1470 (appears in self-hosted mode)
-    for val, y, name in [(EMAIL, 1150, "email"), (PASS, 1310, "pass"),
-                         (app_url, 1470, "url")]:
+    for val, y, name in [(EMAIL, 870, "email"), (PASS, 1025, "pass"),
+                         (app_url, 1335, "url")]:
         adb("shell", "input", "tap", "540", str(y)); _t.sleep(1)
         clear_field(); type_value(val); _t.sleep(0.5)
         dump(tag + f"-inv-{name}-typed")

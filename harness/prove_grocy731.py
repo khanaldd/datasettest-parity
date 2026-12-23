@@ -291,6 +291,8 @@ def do_task(tag, second=False):
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG)
+    for perm in ("CAMERA", "POST_NOTIFICATIONS"):
+        adb("shell", "pm", "grant", pkg, f"android.permission.{perm}")
     launch(pkg, tag)
     setup_grocy(tag)
     do_task(tag, second=second); time.sleep(3)

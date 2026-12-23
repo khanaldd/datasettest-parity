@@ -105,12 +105,18 @@ def setup_matrix(tag, app_url, room_name):
         edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
         # homeserver field present (label mentions homeserver/server/url)
         if edits and any(k in flat.lower() for k in
-                         ("homeserver", "home server", "server address")) \
+                         ("homeserver", "home server", "server address",
+                          "custom server")) \
                 and "password" not in flat.lower():
             try:
-                set_field(["homeserver", "server", "url"],
-                          ["Homeserver", "Home server", "Server address",
-                           "Server", "URL"], app_url, tag + "-mx-server")
+                if find(r, rid="loginServerUrlFormHomeServerUrl"):
+                    set_field_by_rid("loginServerUrlFormHomeServerUrl",
+                                     app_url, tag + "-mx-server")
+                else:
+                    set_field(["homeserver", "server", "url"],
+                              ["Homeserver", "Home server", "Server address",
+                               "Server", "URL", "Address"], app_url,
+                              tag + "-mx-server")
             except Exception as e:
                 print("mx server field miss", e, flush=True)
                 tap_node(edits[0]); _t.sleep(0.8)

@@ -55,7 +55,10 @@ def do_task(tag, second=False):
     # tap was a no-op. Tap thumbnail coordinate.
     adb("shell", "input", "tap", "132", "750"); time.sleep(3)
     r = dump(tag+"-photo-open"); print("PHOTO OPEN", texts(r), flush=True)
-    tap_any(["info","details"], ["Info", "Details"], tag+"-info"); time.sleep(2); dump(tag+"-info-open")
+    if not try_tap(["info", "details"], ["Info", "Details"], tag + "-info"):
+        swipe("up", tag + "-info-swipe"); time.sleep(2)
+        r = dump(tag + "-info-panel"); print("INFO PANEL", texts(r), flush=True)
+    time.sleep(2); dump(tag+"-info-open")
     tap_any(["location","edit"], ["Edit location", "Add location", "Location"], tag+"-edit-loc"); time.sleep(2); dump(tag+"-loc-form")
     fields = [("Latitude", "45.4642"), ("Longitude", "9.1900")]
     if second: fields = fields[::-1]  # alt order, same no-Done rule
