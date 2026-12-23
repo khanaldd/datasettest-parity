@@ -126,7 +126,11 @@ def _davx5_setup(tag, app_url, user=None, password=None, extra_fields=()):
             x,y=center(hit[0]); adb("shell","input","tap","540",str(y))
             time.sleep(3); r=dump(tag + "-davx5-form"); print("DAVX5 FORM", texts(r), flush=True)
             if any("Login with URL and user name" in (n.get("text") or "") for n in nodes(r)):
-                tap_node(hit[0]); time.sleep(3); dump(tag + "-davx5-form2")
+                # 51313908421: row tap only selects radio; Continue advances
+                cont=[n for n in nodes(r) if (n.get("text") or "")=="Continue"]
+                if cont: tap_node(cont[0])
+                else: tap_node(hit[0])
+                time.sleep(3); r=dump(tag + "-davx5-form2"); print("DAVX5 FORM2", texts(r), flush=True)
             break
         acted=False
         for lab in ["Next","Add account","Get started","Continue","Skip","Done","Allow"]:
