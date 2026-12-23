@@ -26,21 +26,66 @@ with sync_playwright() as p:
         try_click(pg, ["button:has-text('Add')", "a:has-text('Add')",
                        "[aria-label*='add' i]"], "add")
         pg.wait_for_timeout(2000); dump_dom(pg, "add-form")
-        for pat, val in [("product|name", "Parity Oats 731"), ("amount|quantity", "2")]:
-            try: fill_by_label(pg, pat, val, pat)
-            except Exception as e: print("fill miss", pat, e, flush=True)
-        select_by_option(pg, "Weekend", "form-list")
+        out = pg.evaluate("""() => {
+          const vis = e => e.offsetParent !== null;
+          const ins = [...document.querySelectorAll('input,textarea,select')]
+            .filter(vis);
+          return ins.map(e => ({id:e.id, name:e.name, type:e.type,
+            cls:(e.className||'').slice(0,60), val:e.value}));
+        }""")
+        print("modal inputs", out, flush=True)
+        # Product autocomplete + amount by known grocy ids, JS fallback
+        filled = pg.evaluate("""() => {
+          const set = (el, v) => { if (!el) return false;
+            el.focus(); el.value = v;
+            el.dispatchEvent(new Event('input',{bubbles:true}));
+            el.dispatchEvent(new Event('change',{bubbles:true}));
+            el.dispatchEvent(new KeyboardEvent('keyup',{bubbles:true}));
+            return true; };
+          const prod = document.querySelector('#product_id')
+            || document.querySelector('input[name=product_id]')
+            || [...document.querySelectorAll('.modal input[type=text]')]
+                 .find(e => e.offsetParent !== null);
+          const amt = document.querySelector('#amount')
+            || document.querySelector('input[name=amount]');
+          return {prod: set(prod, 'Parity Oats 731'),
+                  prodId: prod && prod.id, amt: set(amt, '2'),
+                  amtId: amt && amt.id};
+        }""")
+        print("modal filled", filled, flush=True)
+        pg.wait_for_timeout(2500); dump_dom(pg, "product-typed")
+        # autocomplete / create-new-product suggestion if shown
+        try_click(pg, ["text=Create new product", "text=/create.*Parity Oats/i",
+                       ".autocomplete-suggestion"], "create-suggestion")
+        pg.wait_for_timeout(2000); dump_dom(pg, "after-suggestion")
         dump_dom(pg, "before-save")
-        click_any(pg, ["button:has-text('Save')", "button[type=submit]"], "save")
+        saved = pg.evaluate("""() => {
+          const btns = [...document.querySelectorAll('button')]
+            .filter(e => e.offsetParent !== null);
+          const info = btns.map(e => ({t:e.textContent.trim(), id:e.id}));
+          const save = btns.find(e => /save/i.test(e.textContent)
+            || /save/i.test(e.id));
+          if (save) { save.scrollIntoView(); save.click(); }
+          return {info, clicked: !!save};
+        }""")
+        print("save click", saved, flush=True)
         pg.wait_for_timeout(3500); dump_dom(pg, "after-save")
-        # if product-create dialog appeared, complete it then re-save
-        if try_click(pg, ["text=Create new product", "button:has-text('Create')"],
-                     "create-product"):
+        # product-create form may follow: location/unit selects + save
+        if try_click(pg, ["text=Create new product"], "create-product"):
             pg.wait_for_timeout(2000); dump_dom(pg, "product-form")
-            select_by_option(pg, "Pantry", "location")
-            select_by_option(pg, "Piece", "unit")
-            dump_dom(pg, "before-save2")
-            click_any(pg, ["button:has-text('Save')", "button[type=submit]"], "save2")
-            pg.wait_for_timeout(3500); dump_dom(pg, "after-save2")
+        select_by_option(pg, "Pantry", "location")
+        select_by_option(pg, "Piece", "unit")
+        dump_dom(pg, "before-save2")
+        saved2 = pg.evaluate("""() => {
+          const btns = [...document.querySelectorAll('button')]
+            .filter(e => e.offsetParent !== null);
+          const save = btns.find(e => /save/i.test(e.textContent)
+            || /save/i.test(e.id));
+          if (save) { save.scrollIntoView(); save.click(); }
+          return {clicked: !!save,
+                  info: btns.map(e => ({t:e.textContent.trim(), id:e.id}))};
+        }""")
+        print("save2 click", saved2, flush=True)
+        pg.wait_for_timeout(3500); dump_dom(pg, "after-save2")
     b.close()
 after = get(); write_result(before, after)
