@@ -98,8 +98,10 @@ def describe(tag, idx, text):
         # 51454103880: info icon top-right unlabeled (1015,200)
         adb("shell", "input", "tap", "1015", "200")
     time.sleep(2); dump(f"{tag}-info{idx}-open")
-    tap_any(["description"], ["Description", "Add a description"],
-            f"{tag}-desc{idx}-field")
+    if not try_tap(["description"], ["Description", "Add a description", "Add description..."],
+                   f"{tag}-desc{idx}-field"):
+        # 51461383020: info sheet, "Add description..." at ~(180,1960)
+        adb("shell", "input", "tap", "300", "1960")
     time.sleep(1.5); dump(f"{tag}-desc{idx}-empty")
     _type_slow(text); dump(f"{tag}-desc{idx}-typed")  # once only
     dump(f"{tag}-desc{idx}-before-save")
