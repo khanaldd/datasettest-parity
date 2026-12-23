@@ -79,6 +79,9 @@ def k9_setup(tag, imap_port, smtp_port):
             tap_exact(["Get started"], tag + "-k9-start"); continue
         if exact_nodes(r, "Normal password") and exact_nodes(r, "OAuth 2.0"):
             tap_exact(["Normal password"], tag + "-k9-auth-type"); continue
+        if "special folders" in t:
+            tap_exact(["Next", "Done", "Continue"], tag + "-k9-folders-next")
+            time.sleep(4); continue
         if exact_nodes(r, "Configure manually"):
             tap_exact(["Configure manually"], tag + "-k9-manual-cfg"); continue
         if exact_nodes(r, "Account type") and exact_nodes(r, "IMAP"):
