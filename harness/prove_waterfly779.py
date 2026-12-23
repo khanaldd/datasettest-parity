@@ -99,7 +99,7 @@ def do_task(tag, second=False):
     epoch = os.environ.get("FIXED_EPOCH", "")
     if epoch: adb("shell","date","-s",f"@{epoch}")
     dump(tag+"-home")
-    tap_any(["add","fab"], ["Add transaction", "New transaction", "+"], tag+"-add"); time.sleep(3); dump(tag+"-form")
+    tap_any(["add","fab"], ["Add Transaction", "Add transaction", "New transaction", "+"], tag+"-add"); time.sleep(3); dump(tag+"-form")
     print("default date/time in dump is the bug surface: NEVER touch it", flush=True)
     set_field(["description"], ["Description"], "Parity Oslo shop", tag+"-desc")
     set_field(["amount"], ["Amount"], "42.50", tag+"-amount"); hide_kb()
