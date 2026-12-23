@@ -242,7 +242,7 @@ def set_repeat_mon_fri(pg, tag):
       return {x:r.x+r.width/2,y:r.y+r.height/2,btns}; }""")
     print("repeat opener", tag, opened, flush=True)
     if opened:
-        tgt = opened["btns"][-1] if opened["btns"] else opened
+        tgt = next((b for b in opened["btns"] if b["aria"]=="Edit"), opened["btns"][0] if opened["btns"] else opened)
         pg.mouse.click(tgt["x"], tgt["y"])
         pg.wait_for_timeout(2500)
         editor_dump(pg, tag + "-repeat-editor-open")
