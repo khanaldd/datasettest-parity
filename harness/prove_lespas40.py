@@ -85,9 +85,16 @@ def lespas_setup(tag):
     if exact_nodes(r, "Welcome to Les Pas!"):
         raise RuntimeError(f"lespas setup gate: still on welcome/host ui={texts(r)}")
 def do_task(tag, second=False):
-    try_tap([], ["Remote albums", "Albums", "Remote"], tag+"-remote"); time.sleep(3); dump(tag+"-albums")
-    try_tap(["menu","more"], ["Show hidden albums", "Show hidden", "Hidden albums", "More options"], tag+"-show-hidden"); time.sleep(2); dump(tag+"-hidden-shown")
-    long_press_text(".ParityTrip", tag+"-hidden-lp"); time.sleep(1.5); dump(tag+"-hidden-menu")
+    time.sleep(4); dump(tag+"-albums")
+    # 51301552655: More options menu has Camera Roll/Search/Unhide/Sort/Settings
+    try_tap([], ["More options"], tag+"-more"); time.sleep(2); dump(tag+"-menu")
+    tap_any([], ["Unhide"], tag+"-unhide-menu"); time.sleep(3); dump(tag+"-hidden-shown")
+    r = dump(tag+"-hidden-probe"); print("HIDDEN UI", texts(r), flush=True)
+    if exact_nodes(r, ".ParityTrip"):
+        long_press_text(".ParityTrip", tag+"-hidden-lp")
+    elif exact_nodes(r, "ParityTrip"):
+        long_press_text("ParityTrip", tag+"-hidden-lp")
+    time.sleep(1.5); dump(tag+"-hidden-menu")
     dump(tag+"-before-save")
     tap_any([], ["Unhide", "Show album", "Show", "Unhide album"], tag+"-unhide"); time.sleep(2); dump(tag+"-unhide-confirm")
     try_tap([], ["OK", "Confirm", "Yes", "Unhide"], tag+"-confirm"); time.sleep(4); dump(tag+"-after-save")
