@@ -40,7 +40,10 @@ def do_task(tag, second=False):
     tap_any([], ["Play"], tag + "-play"); time.sleep(6); dump(tag + "-playing")
     # seek near end and let it finish (51301684881: Played stayed
     # false, position>0 - single swipe insufficient)
-    adb("shell", "input", "tap", "540", "1200"); time.sleep(2)
+    r0 = dump(tag + "-playing0")
+    if exact_nodes(r0, "Got it"):
+        adb("shell", "input", "tap", "1542", "527"); time.sleep(2)
+    adb("shell", "input", "tap", "1200", "540"); time.sleep(2)
     r = dump(tag + "-controls"); print("FINDROID CONTROLS", texts(r), flush=True)
     for i in range(8):
         swipe("right", f"{tag}-seek{i}"); time.sleep(3)

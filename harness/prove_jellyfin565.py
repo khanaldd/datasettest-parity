@@ -48,7 +48,13 @@ def play_stop(tag, seek_label):
     if exact_nodes(r, "Open with"):
         adb("shell", "input", "tap", "165", "1925"); time.sleep(1)
         adb("shell", "input", "tap", "742", "2245"); time.sleep(5)
-    dump(tag + "-playing")
+    r = dump(tag + "-playing")
+    print("JF PLAYING", texts(r), flush=True)
+    if exact_nodes(r, "Got it"):
+        adb("shell", "input", "tap", "1542", "527"); time.sleep(2)
+    # MPV controls: tap centre (landscape 2400x1080), dump seek UI
+    adb("shell", "input", "tap", "1200", "540"); time.sleep(2)
+    r = dump(tag + "-controls"); print("JF CONTROLS", texts(r), flush=True)
     # seek via MPV UI to target, play briefly, back/stop
     try_tap([], [seek_label], tag + "-seek")
     time.sleep(5); dump(tag + "-before-save")
