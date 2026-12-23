@@ -117,22 +117,15 @@ def seed():
     wait_status("parity-active", 4)  # downloading: holds the single queue slot
     print("seed add queued (paused)", rpc("torrent-add",
           {"metainfo": metainfo("parity-queued"), "paused": True}), flush=True)
-    qid = [t["id"] for t in torrents() if t["name"] == "parity-queued"][0]
-    print("seed start queued (torrent-start, not start-now)",
-          rpc("torrent-start", {"ids": [qid]}), flush=True)
-    if wait_status("parity-queued", 3, timeout=20, raise_on_timeout=False) is None:
-        # Fallback once: stop, re-assert queue, start again; dumps above show why.
-        print("seed fallback: stop + re-assert queue + torrent-start", flush=True)
-        rpc("torrent-stop", {"ids": [qid]}); time.sleep(1)
-        rpc("session-set", {"download-queue-enabled": True, "download-queue-size": 1,
-                            "queue-stalled-enabled": False})
-        rpc("torrent-start", {"ids": [qid]})
-        wait_status("parity-queued", 3, timeout=30)
+    # 51305865843 screenshot: fixed app greys out "Start now" for an
+    # already-queued torrent. Seed it STOPPED (0): menu enabled in both;
+    # buggy plain start -> queued 3 (slot full), fixed start-now -> 4.
+    wait_status("parity-queued", 0)
     before = {"parity-active_status": status_of("parity-active"),
               "parity-queued_status": status_of("parity-queued")}
     print("seed torrents", [(t["name"], t["status"], t.get("queuePosition"),
           t.get("isStalled"), t.get("metadataPercentComplete")) for t in torrents()], flush=True)
-    if before != {"parity-active_status": 4, "parity-queued_status": 3}:
+    if before != {"parity-active_status": 4, "parity-queued_status": 0}:
         raise RuntimeError(f"seed gate: queue not holding {before}")
     return before
 
