@@ -68,26 +68,10 @@ def setup_server(tag):
     t = " ".join([(x[0] or "") for x in texts(r)])
     if "Connection error" in t: raise RuntimeError("connection error after setup (cleartext gate?): " + t)
 def enable_alt_checkbox(tag):
-    """Tap Alternative speed limits checkbox only if currently unchecked."""
-    for i in range(4):
-        r = dump(tag + f"-altcb{i}")
-        cands = [n for n in nodes(r) if "alternative" in (n.get("text", "") + " " + n.get("content-desc", "") + " " + n.get("resource-id", "")).lower()
-                 and "speed" in (n.get("text", "") + " " + n.get("resource-id", "")).lower()
-                 and "edit" not in n.get("resource-id", "").lower()]
-        checkable = [n for n in nodes(r) if n.get("checkable") == "true"]
-        print("ALT CB cands", [(n.get("text"), n.get("resource-id"), n.get("class"), n.get("checked")) for n in cands],
-              "checkable", [(n.get("text"), n.get("resource-id"), n.get("checked")) for n in checkable], flush=True)
-        target = None
-        for n in cands + checkable:
-            if n.get("checked") == "true":
-                print("alt already enabled, not tapping", flush=True); return
-            if n.get("checkable") == "true" or "checkbox" in n.get("class", "").lower() or "switch" in n.get("class", "").lower():
-                target = n; break
-        if target is None and cands: target = cands[0]  # label row toggles in most pref UIs
-        if target is not None:
-            tap_node(target); time.sleep(1.5); dump(tag + "-altcb-after"); return
-        adb("shell", "input", "swipe", "540", "1800", "540", "700", "300"); time.sleep(1)
-    raise RuntimeError("alternative speed limits checkbox not found ui=" + str(texts(r)))
+    r=dump(tag+"-altcb"); f=find(r,rid="alternative_limits_check_box")
+    print("ALT CB",[(n.get("text"),n.get("checked")) for n in f],flush=True)
+    if f and f[0].get("checked")!="true": tap_node(f[0]); time.sleep(1.5)
+    dump(tag+"-altcb-after")
 def do_task(tag, second=False):
     # 292 route: transmission_settings -> server_settings -> Speed.
     # 53 pack route: Server settings -> Speed. Try 292 rids, fall back to text.
