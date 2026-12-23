@@ -63,9 +63,9 @@ def squeezer_setup(tag):
     # address") and filled parity credentials though LMS auth is off.
     r = dump(tag + "-sq0"); print("SQUEEZER SETUP UI", texts(r), flush=True)
     r = dismiss_dialogs(r, tag)
-    set_field(["server", "address", "host"],
-              ["Name or IP address of server", "Server address", "Address",
-               "Server"], f"10.0.2.2:{PORT}", tag + "-server")
+    # 51299162195: label-nearest typed into username, address stayed empty
+    # ("Please enter a valid address"). Address rid is known: use it.
+    set_field_by_rid("server_address", f"10.0.2.2:{PORT}", tag + "-server")
     # username/password intentionally left blank (no LMS auth configured)
     hide_kb(); dump(tag + "-sq-filled")
     tap_any(["connect"], ["CONNECT", "Connect"], tag + "-connect")
