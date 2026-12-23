@@ -1,0 +1,1 @@
+UNKNOWN-labelled signer/SHA/x86_64: OpenTasks 1.1.20 vc76000 official F-Droid archive https://f-droid.org/archive/org.dmfs.tasks_76000.apk HEAD200 2,840,053B (AW1, NOT downloaded). Companion DAVx5 4.4.3.2-ose APK UNKNOWN pin at seed.

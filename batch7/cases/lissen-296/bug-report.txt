@@ -1,0 +1,13 @@
+Title: Latest podcast episodes get unmarked as finished
+Link: https://github.com/GrakovNe/lissen-android/issues/296
+Opened: 2025-10-28
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+Thanks for the app! This is a really nice way of listening to Audiobookshelf content.
+
+I've noticed that the very last (most recent) episodes of my podcasts get their mark as "finished" removed as soon as I open the podcast in Lissen. This seems to happen when I finish the episode through either Lissen or through Audiobookshelf itself. I can click "Finished" in the Audiobookshelf web UI, and it stays finished, until I open the podcast in Lissen.  It seems fully reproducible for me with multiple podcasts.
+
+I'm on Lissen 1.7.2 and Audiobookshelf 2.30.0.
+
+Happy to provide any other information you might need from me for this!

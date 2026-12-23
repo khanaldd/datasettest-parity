@@ -1,0 +1,14 @@
+{
+  "endpoint": "GET /Users/{userId}/Items/{itemId} -> UserData (verify exact shape at seed)",
+  "field": "Played + PlaybackPositionTicks",
+  "wrong": "Played=true and PlaybackPositionTicks>0 (approx 5-10 min in ticks)",
+  "right": "Played=true and PlaybackPositionTicks=0",
+  "port": 12808,
+  "wait_after_sync_minutes_min": 11,
+  "seed_runtime_minutes_approx": 60,
+  "status": "READY-B ready-to-prove NOT PROVEN - batch8 local prep",
+  "verdict": "READY-B claimed AO1, timer-wait prove condition flagged",
+  "case": "findroid-406",
+  "tier": "B",
+  "extra_ports": []
+}

@@ -1,0 +1,27 @@
+{
+  "case": "invoiceninja-596",
+  "tier": "B",
+  "port": 12700,
+  "compose": "batch7/cases/invoiceninja-596/docker/compose.yml",
+  "health": "http://127.0.0.1:12700/",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/com.invoiceninja.app_123.apk",
+    "size_bytes": 48725721,
+    "version": "5.0.123"
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/com.invoiceninja.app_125.apk",
+    "size_bytes": 49000153,
+    "version": "5.0.125"
+  },
+  "app_script": "batch7/harness/prove_invoiceninja596.py",
+  "web_script": "batch7/harness/website_invoiceninja596.py",
+  "wrong": {
+    "invoice_currency_id": "empty/null"
+  },
+  "right": {
+    "invoice_currency_id": "USD currency id (non-empty)"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "React web (not Flutter-web) equivalence, dart:io cleartext sign-in, company EUR + vendor/category seed, currency ids; token via login API in memory only."
+}

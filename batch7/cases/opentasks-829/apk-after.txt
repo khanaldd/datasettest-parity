@@ -1,0 +1,1 @@
+UNKNOWN-labelled signer/SHA/x86_64: OpenTasks 1.2.2 vc77100 official F-Droid archive https://f-droid.org/archive/org.dmfs.tasks_77100.apk HEAD200 2,851,393B (AW1, NOT downloaded; first F-Droid build containing fix 620f24e585, upstream first-fixed 1.2 not in fdroiddata). Companion DAVx5 4.4.3.2-ose APK UNKNOWN pin at seed.

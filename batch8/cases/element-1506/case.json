@@ -1,0 +1,30 @@
+{
+  "case": "element-1506",
+  "tier": "B",
+  "port": 12811,
+  "extra_ports": [
+    12812
+  ],
+  "compose": "batch8/cases/element-1506/docker/compose.yml",
+  "health": "http://127.0.0.1:12811/",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/im.vector.app_40100090.apk",
+    "size_bytes": 49520329,
+    "version": "1.0.9"
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/im.vector.app_40100100.apk",
+    "size_bytes": 49877919,
+    "version": "1.0.10"
+  },
+  "app_script": "batch8/harness/prove_element1506.py",
+  "web_script": "batch8/harness/website_element1506.py",
+  "wrong": {
+    "body": "[paritybot](https://matrix.to/#/@paritybot:parity.local): parity hello"
+  },
+  "right": {
+    "body": "paritybot: parity hello"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "Markdown ON both arms (seeded setting, setup not counted)."
+}

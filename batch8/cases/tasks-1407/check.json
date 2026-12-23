@@ -1,0 +1,13 @@
+{
+  "endpoint": "CalDAV GET List 2 collection .ics objects (copied parent + 2 subtasks)",
+  "field": "RELATED-TO;RELTYPE=PARENT on copied subtasks",
+  "method": "GET",
+  "note": "NOT YET RUN",
+  "right": "both copied subtasks RELATED-TO copied parent UID",
+  "wrong": "RELATED-TO absent on both copied subtasks",
+  "case": "tasks-1407",
+  "tier": "B",
+  "port": 12813,
+  "extra_ports": [],
+  "status": "READY-B ready-to-prove NOT PROVEN - batch8 local prep"
+}

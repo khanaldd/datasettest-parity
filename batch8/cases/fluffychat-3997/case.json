@@ -1,0 +1,30 @@
+{
+  "case": "fluffychat-3997",
+  "tier": "B",
+  "port": 12800,
+  "extra_ports": [
+    12801
+  ],
+  "compose": "batch8/cases/fluffychat-3997/docker/compose.yml",
+  "health": "http://127.0.0.1:12800/",
+  "buggy_apk": {
+    "url": "https://github.com/krille-chan/fluffychat/releases/download/v2.11.6/fluffychat.apk",
+    "size_bytes": 198533580,
+    "version": "2.11.6"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/krille-chan/fluffychat/releases/download/v2.12.0/fluffychat.apk",
+    "size_bytes": 206156828,
+    "version": "2.12.0"
+  },
+  "app_script": "batch8/harness/prove_fluffychat3997.py",
+  "web_script": "batch8/harness/website_fluffychat3997.py",
+  "wrong": {
+    "m.relates_to": "m.thread -> thread root"
+  },
+  "right": {
+    "m.relates_to": "absent"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "FLAG: http homeserver via dart:io cleartext gate; if blocked demote HOLD-B. Package via install_discover."
+}

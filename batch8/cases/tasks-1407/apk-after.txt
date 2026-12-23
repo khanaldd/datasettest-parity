@@ -1,0 +1,3 @@
+F-Droid archive: org.tasks 12.7.1 vc120701 26.1M, ABIs incl x86_64 (archive listing), first fixed (PR #1964)
+URL pattern: https://ftp.agdsn.de/fdroid/archive/org.tasks_120701.apk (verify mirror at download list)
+Cleartext: network_security_config cleartextTrafficPermitted=true at tag 12.7.1. Signer/SHA verify. NOT downloaded.

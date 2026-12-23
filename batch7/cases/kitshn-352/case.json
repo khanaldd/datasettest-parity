@@ -1,0 +1,33 @@
+{
+  "case": "kitshn-352",
+  "tier": "B",
+  "port": 12705,
+  "compose": "batch7/cases/kitshn-352/docker/compose.yml",
+  "health": "http://127.0.0.1:12705/",
+  "buggy_apk": {
+    "url": "https://github.com/kitshn-app/kitshn/releases/download/v2.0.8/android-release.apk",
+    "size_bytes": 7962671,
+    "version": "2.0.8"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/kitshn-app/kitshn/releases/download/v2.0.9/android-release.apk",
+    "size_bytes": 7963843,
+    "version": "2.0.9"
+  },
+  "app_script": "batch7/harness/prove_kitshn352.py",
+  "web_script": "batch7/harness/website_kitshn352.py",
+  "wrong": {
+    "shopping_entries_include": [
+      "salt",
+      "water"
+    ]
+  },
+  "right": {
+    "shopping_entries_exclude": [
+      "salt",
+      "water"
+    ]
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "Tandoor seed recipe+foods salt/water ignore_shopping=true + list; dialog default selection is bug step (accept defaults, do not uncheck); token in memory."
+}

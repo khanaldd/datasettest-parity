@@ -1,0 +1,27 @@
+{
+  "case": "owncloud-1842",
+  "tier": "B",
+  "port": 12709,
+  "compose": "batch7/cases/owncloud-1842/docker/compose.yml",
+  "health": "http://127.0.0.1:12709/",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/com.owncloud.android_20100200.apk",
+    "size_bytes": null,
+    "version": "2.1.2"
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/com.owncloud.android_20300000.apk",
+    "size_bytes": null,
+    "version": "2.3.0"
+  },
+  "app_script": "batch7/harness/prove_owncloud1842.py",
+  "web_script": "batch7/harness/website_owncloud1842.py",
+  "wrong": {
+    "share_password_auth": "Hello accepted, Hello&World rejected"
+  },
+  "right": {
+    "share_password_auth": "Hello&World accepted, Hello rejected"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "FLAG archive filename pattern verify exact URL/size/signer; ownCloud 9.1.1 internal port/env/admin seed verify, sharing enabled, & allowed; auth check both passwords, never log beyond made-up fixture."
+}

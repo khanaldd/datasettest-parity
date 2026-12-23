@@ -1,0 +1,30 @@
+{
+  "case": "element-1757",
+  "tier": "B",
+  "port": 12809,
+  "extra_ports": [
+    12810
+  ],
+  "compose": "batch8/cases/element-1757/docker/compose.yml",
+  "health": "http://127.0.0.1:12809/",
+  "buggy_apk": {
+    "url": "https://github.com/element-hq/element-android/releases/download/v1.3.12/vector-gplay-x86_64-release-signed.apk",
+    "size_bytes": 51860488,
+    "version": "1.3.12"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/element-hq/element-android/releases/download/v1.3.14/vector-gplay-x86_64-release-signed.apk",
+    "size_bytes": 53168728,
+    "version": "1.3.14"
+  },
+  "app_script": "batch8/harness/prove_element1757.py",
+  "web_script": "batch8/harness/website_element1757.py",
+  "wrong": {
+    "formatted_body_suffix": "blubb blibli <3 testo"
+  },
+  "right": {
+    "formatted_body_suffix": "blubb blibli &lt;3 testo"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "Fixed arm v1.3.14 corrective (first fixed code v1.3.13); verify internal version at download (asset sizes identical to 1.3.13 listing). Oracle = suffix after </mx-reply> only."
+}

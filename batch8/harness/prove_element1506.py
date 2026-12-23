@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""element-1506 prove (LOCAL PREP ONLY, not run, NOT PROVEN). Tier B 6.
+Mention paritybot (markdown ON both arms): buggy body = markdown-link form,
+fixed/website body = 'paritybot: parity hello'. Fresh room per arm."""
+import os, sys, time
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from matrix_common import fresh_room, messages
+
+PORT, WEB_PORT, SERVER = 12811, 12812, "parity.local"
+APP_URL = f"http://10.0.2.2:{PORT}"
+_state = {}
+
+def seed():
+    cu, cb, room = fresh_room(PORT, SERVER, "Parity 1506")
+    _state.update(cu=cu, room=room)
+    return get()
+
+def get():
+    evs = messages(_state["cu"], _state["room"])
+    mine = [e["content"].get("body") for e in evs
+            if "parity hello" in (e.get("content", {}).get("body") or "")]
+    return {"bodies": mine}
+
+def do_task(tag, second=False):
+    tap_any([], ["Parity 1506"], tag + "-room"); time.sleep(3); dump(tag + "-room-open")
+    # markdown ON is seeded setup (explore: Settings>Preferences); record dump
+    tap_any(["composer", "message"], ["Send a message", "Message"], tag + "-composer")
+    type_text("@par", tag + "-mention-type"); time.sleep(2); dump(tag + "-suggest")
+    tap_any([], ["paritybot"], tag + "-mention-pick"); time.sleep(1)
+    type_text(": parity hello", tag + "-body-type")
+    hide_kb(); dump(tag + "-before-save")
+    tap_any(["send"], ["Send"], tag + "-send")
+    time.sleep(4); dump(tag + "-after-save")
+
+def arm(apk, tag, second=False):
+    before = seed(); print(tag, "before", before, flush=True)
+    pkg = install_discover(apk, tag, "im.vector.app")
+    launch(pkg, tag)
+    setup_server_login(tag, APP_URL); time.sleep(5); dump(tag + "-ready")
+    do_task(tag, second=second); time.sleep(3)
+    after = get(); print(tag, "after", after, flush=True)
+    return {"tag": tag, "before": before, "after": after}
+
+if __name__ == "__main__":
+    run_main(arm)

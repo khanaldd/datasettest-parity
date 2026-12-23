@@ -1,0 +1,13 @@
+# batch8 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
+# Draft only — NOT run. Port 12802 unique vs merged (max 13021). Tasks web tarball pin at seed UNKNOWN.
+services:
+  nextcloud:
+    image: nextcloud:31.0.8-apache@sha256:92bc503ea0c19789f402b0469ecfb8df1ffea81e2bf90a45bba39063a626aa00
+    ports: ["127.0.0.1:12802:80"]
+    environment:
+      SQLITE_DATABASE: nextcloud
+      NEXTCLOUD_ADMIN_USER: parityadmin
+      NEXTCLOUD_ADMIN_PASSWORD: "${PARITY_PASS:-parity-madeup-pass-123}"
+      NEXTCLOUD_TRUSTED_DOMAINS: "10.0.2.2 localhost 127.0.0.1"
+    volumes: ["ncdata:/var/www/html"]
+volumes: {ncdata: {}}

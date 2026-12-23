@@ -1,0 +1,9 @@
+App: Etar Calendar
+Package: ws.xsoh.etar
+Version: 1.0.49 (versionCode 49)
+URL: F-Droid archive UNVERIFIED (candidate pattern https://f-droid.org/archive/ws.xsoh.etar_49.apk — verify, do not assume)
+Size: UNVERIFIED (screening only, no download)
+Signer: UNVERIFIED
+x86_64/universal: UNVERIFIED (likely universal, no native code expected)
+Cleartext http://10.0.2.2: N/A in Etar itself; depends on DAVx5 CalDAV config, UNVERIFIED
+SHA-256: pending-download

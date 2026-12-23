@@ -1,0 +1,31 @@
+{
+  "case": "readyou-562",
+  "tier": "B",
+  "port": 12706,
+  "compose": "batch7/cases/readyou-562/docker/compose.yml",
+  "health": "http://127.0.0.1:12706/",
+  "buggy_apk": {
+    "url": "https://github.com/ReadYouApp/ReadYou/releases/download/0.9.11/ReadYou-0.9.11-27f700d.apk",
+    "size_bytes": 5063021,
+    "version": "0.9.11"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/ReadYouApp/ReadYou/releases/download/0.9.12/ReadYou-0.9.12-6176a78.apk",
+    "size_bytes": 5190893,
+    "version": "0.9.12"
+  },
+  "app_script": "batch7/harness/prove_readyou562.py",
+  "web_script": "batch7/harness/website_readyou562.py",
+  "wrong": {
+    "A": "unread (inverted)",
+    "B": "read",
+    "C": "unread"
+  },
+  "right": {
+    "A": "read",
+    "B": "read",
+    "C": "unread"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "FreshRSS GReader API password via env; feed fixture A/B now-2d C now-30m fixed GUIDs, pre-mark A read each arm; ReadYou Reader-API account form + mark-menu labels."
+}

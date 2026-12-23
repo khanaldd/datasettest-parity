@@ -1,0 +1,13 @@
+{
+  "endpoint": "/jsonrpc Playlist.GetItems playlistid=0",
+  "method": "POST",
+  "field": "result.items[].id/label",
+  "right": "exactly [selected Parity Song E id]",
+  "wrong": "one or more random/other songs, items != [selected]",
+  "note": "NOT YET RUN; seed >=5 tagged songs, clear playlist before each arm",
+  "case": "kore-362",
+  "tier": "B",
+  "port": 12807,
+  "extra_ports": [],
+  "status": "READY-B ready-to-prove NOT PROVEN - batch8 local prep"
+}

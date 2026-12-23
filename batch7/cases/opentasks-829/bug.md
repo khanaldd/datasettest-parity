@@ -1,0 +1,13 @@
+# opentasks-829 — PROMOTION CANDIDATE READY-B (nominal, audit-gated) — NOT PROVEN, NOT-YET-RUN
+- Issue: https://github.com/dmfs/opentasks/issues/829 opened 2019-08-25. Verbatim 44w SHORT-CLEAR flagged in bug-report.txt (clear steps: modifying task list creates task in new list, keeps it in old; expected list modified). No rewrite. Parent audit must confirm short-clear + companion shape; no waiver assumed by AW1 beyond task criteria 'shorter only clear steps flagged'.
+- Fix closed AW1: commit 620f24e585 2019-08-29 'Fix duplicate task after moving a task to a new list (#833)' in compare 1.1.20...1.2 (7 commits, GitHub API 2026-12-23). First upstream fixed release 1.2 (2019-09-12); fdroiddata has no 1.2/1.2.1 build, next F-Droid build 1.2.2 vc77100 (2019-09-23) is first official F-Droid fixed arm. Buggy arm 1.1.20 vc76000 (2019-08-09, last stable before report/fix; reporter 'latest beta' version unstated — prove gate).
+- Pair HEAD-only (NOT downloaded): archive org.dmfs.tasks_76000.apk 2,840,053B HTTP200; org.dmfs.tasks_77100.apk 2,851,393B HTTP200. x86_64/universal + signer/SHA UNKNOWN labelled, verify at download approval. No nativecode expected.
+- Companion/cleartext: OpenTasks editor/provider only; DAVx5 companion syncs VTODO, same both arms (precedent READY opentasks-923/etar-1904). Pin DAVx5 4.4.3.2-ose cleartext base-config true exact-tag per merged screening; plain http://10.0.2.2:12708. Companion APK UNKNOWN labelled in apk files, pin at seed.
+- Wrong server-saved: same task UID/summary present in BOTH List 1 and List 2 CalDAV collections after sync (old instance restored; maintainer: deleted instead of marked deleted). Right: only List 2. API-visible CalDAV GET, not display/missing/crash. Determinism: mechanism code-proven; prove gate poll end-state after forced sync cycles, 3/3 duplicate or demote REJECT. Restore timing (~1min in comments) is wait procedure, not counted action.
+- Website same task: Nextcloud Tasks web move task List 1 -> List 2, single copy remains; CalDAV GET both.
+- Honest post-sign-in actions floor 7 tier B (sub-12 labelled): 1 open List 1, 2 tap seeded task, 3 tap edit, 4 tap list selector, 5 tap List 2, 6 save, 7 trigger DAVx5 sync. No login/setup/readback/repeat padding.
+- Docker: nextcloud:31.0.8-apache@sha256:92bc503ea0c19789f402b0469ecfb8df1ffea81e2bf90a45bba39063a626aa00 (merged pin), 127.0.0.1:12708 (unique vs merged max 13021, >=12708). Tasks web app tarball version pin at seed (UNKNOWN labelled).
+- Cap: OpenTasks READY opentasks-923 =1/3, this =2/3. Dedupe clean.
+- NOT reproduced. Screening only.
+## Neutral goal
+Move the Parity task from List 1 to List 2 and sync.

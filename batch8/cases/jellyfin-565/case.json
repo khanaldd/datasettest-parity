@@ -1,0 +1,29 @@
+{
+  "case": "jellyfin-565",
+  "tier": "B",
+  "port": 12803,
+  "extra_ports": [],
+  "compose": "batch8/cases/jellyfin-565/docker/compose.yml",
+  "health": "http://127.0.0.1:12803/",
+  "buggy_apk": {
+    "url": null,
+    "size_bytes": 7662424,
+    "version": "2.4.4 libre"
+  },
+  "fixed_apk": {
+    "url": null,
+    "size_bytes": 19512913,
+    "version": "2.5.0 libre"
+  },
+  "app_script": "batch8/harness/prove_jellyfin565.py",
+  "web_script": "batch8/harness/website_jellyfin565.py",
+  "wrong": {
+    "resume_ms": "~660951 (sum 5min+6min)"
+  },
+  "right": {
+    "resume_ms": "~360000 (6:00)"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "FLAG: exact libre-release asset URLs not in pack - resolve official GitHub assets, do not guess. HARD gate: subtitle-bearing fixture (without subtitles 2.4.4 already has PR566). MPV companion 2022-07-30 x86_64 17641685B via COMPANION_APK.",
+  "companion_apk_env": "COMPANION_APK"
+}

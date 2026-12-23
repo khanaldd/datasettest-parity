@@ -1,0 +1,11 @@
+{
+  "endpoint": "/api/v1/books/{book2Id} (Komga)",
+  "method": "GET",
+  "field": "readProgress.page",
+  "right": 4,
+  "wrong": "readProgress absent or page 0/1 for book2 (book1 completed)",
+  "note": "NOT YET RUN",
+  "port": 12703,
+  "port_loopback": 10230,
+  "status": "READY-B ready-to-prove NOT PROVEN - batch7 prep"
+}

@@ -1,0 +1,13 @@
+# batch8 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
+# Draft only - NOT run.
+services:
+  synapse:
+    image: matrixdotorg/synapse:v1.167.1@sha256:7349ce7195d8154b9aa1ba683cbae695d94b8eae172819bd3b372b94f2eb0550
+    ports: ["127.0.0.1:12800:8008"]
+    volumes: ["synapse-data:/data"]
+    restart: "no"
+  element-web:
+    image: vectorim/element-web:v1.12.38@sha256:12705b22eedb9345ea42b882e6296730b4c335e4dc02b7831ca2abeb79a9b99f
+    ports: ["127.0.0.1:12801:80"]
+    restart: "no"
+volumes: {synapse-data: {}}

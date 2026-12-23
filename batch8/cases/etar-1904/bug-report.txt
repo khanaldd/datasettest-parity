@@ -1,0 +1,28 @@
+Title: Selecting a date for an event is one day off
+Link: https://github.com/Etar-Group/Etar-Calendar/issues/1904
+Opened: 2025-07-18T17:05:21Z
+
+THE REPORT
+----------------------------------------------------------------
+In the event creation/editing screen, if I select a day for an event, either a new event or editing an older one, the day before is selected.
+
+To reproduce:
+1.) Go to the event edit screen.
+2.) Press the start date button.
+3.) Select a day for the even to start.
+
+Result:
+The event day is one day before that which was selected. E.g., if I select July 23, July 22 is the event date, so in order to actually schedule an event on July 23, I need to select July 24.
+
+I'm using Etar 1.0.49 from F-Droid on Android 16 (Google Pixel 8a). This did not happen in version 1.0.48.
+
+July 22 is selected from the date picker:
+
+<img width="1080" height="2400" alt="Image" src="https://github.com/user-attachments/assets/aa1407bf-6c92-412e-bcc8-860a9c93ac24" />
+
+July 21 is instead set as the date:
+
+<img width="1080" height="2400" alt="Image" src="https://github.com/user-attachments/assets/2d53281c-8fcf-4198-b4ef-389d06d44a40" />
+
+Thanks.
+----------------------------------------------------------------

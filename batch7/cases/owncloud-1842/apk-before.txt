@@ -1,0 +1,7 @@
+APK BEFORE — owncloud-1842: com.owncloud.android 2.1.2 vc20100200 (2016-09-29), F-Droid archive single entry https://apt.izzysoft.de/fdroid/index/apk/com.owncloud.android?repo=archive ; filename com.owncloud.android_20100200.apk by standard archive naming. Exact-tag manifest targetSdk24, no NSC/usesCleartextTraffic (cleartext http://10.0.2.2 permitted), no abiFilters/splits (universal, x86_64 verify native libs at download). Size/sha256/signer UNKNOWN — verify at approved download, do not fabricate. Downloaded: NO
+Package: UNKNOWN - verify at download
+Version: UNKNOWN - see bug.md pair, verify at download
+Size: UNKNOWN
+Signer: UNKNOWN - verify both APKs same signer at download
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).

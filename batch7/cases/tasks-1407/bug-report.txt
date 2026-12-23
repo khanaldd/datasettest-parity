@@ -1,0 +1,13 @@
+Title: Loosing parent relation after copying and moving task
+Link: https://github.com/tasks/tasks/issues/1407
+Opened: 2021-03-11
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+When I copy a parent task with subtasks and then move it to another list the relation between parent task and sub tasks gets lost. Each subtask is then its own task.
+
+Steps to reproduce:
+* In `List 1` create a task `Test` with two sub tasks `Test 1` and `Test 2`
+* Select `Test` tasks and use `Copy` function
+* Select copied task `Test` and use move function to move it to `List 2`
+* Go to `List 2` - there are no three single tasks `Test`, `Test 1`, and `Test 2` instead of one task with two sub tasks.

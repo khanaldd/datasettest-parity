@@ -1,0 +1,34 @@
+{
+  "case": "opentasks-829",
+  "tier": "B",
+  "port": 12802,
+  "extra_ports": [],
+  "compose": "batch8/cases/opentasks-829/docker/compose.yml",
+  "health": "http://127.0.0.1:12802/",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/org.dmfs.tasks_76000.apk",
+    "size_bytes": 2840053,
+    "version": "1.1.20"
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/org.dmfs.tasks_77100.apk",
+    "size_bytes": 2851393,
+    "version": "1.2.2"
+  },
+  "app_script": "batch8/harness/prove_opentasks829.py",
+  "web_script": "batch8/harness/website_opentasks829.py",
+  "wrong": {
+    "task_lists": [
+      "List 1",
+      "List 2"
+    ]
+  },
+  "right": {
+    "task_lists": [
+      "List 2"
+    ]
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "Companion DAVx5 4.4.3.2-ose via COMPANION_APK (pin at seed). Short-clear 44w flagged; determinism 3/3 duplicate or demote.",
+  "companion_apk_env": "COMPANION_APK"
+}

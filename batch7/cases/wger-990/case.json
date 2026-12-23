@@ -1,0 +1,27 @@
+{
+  "case": "wger-990",
+  "tier": "B",
+  "port": 12702,
+  "compose": "batch7/cases/wger-990/docker/compose.yml",
+  "health": "http://127.0.0.1:12702/",
+  "buggy_apk": {
+    "url": "https://github.com/wger-project/flutter/releases/download/1.9.1/app-release.apk",
+    "size_bytes": 98427701,
+    "version": "1.9.1"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/wger-project/flutter/releases/download/1.9.2/app-release.apk",
+    "size_bytes": 100229140,
+    "version": "1.9.2"
+  },
+  "app_script": "batch7/harness/prove_wger990.py",
+  "web_script": "batch7/harness/website_wger990.py",
+  "wrong": {
+    "rir": 0
+  },
+  "right": {
+    "rir": null
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "FLAG APK URL form from batch6 wger pattern (tag 1.9.1, no v) verify at download; package verify; routine/exercise/previous-log seed (rir=null), gym-mode labels."
+}
