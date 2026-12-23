@@ -32,6 +32,12 @@ def seed():
     for h in hrefs(txt):
         if h.endswith(".ics"):
             print("delete prior", h, c.req("DELETE", h)[0], flush=True)
+    ics = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Parity//EN\r\n"
+           "BEGIN:VTODO\r\nUID:parity1366seed\r\n"
+           "DTSTAMP:20200101T000000Z\r\nSUMMARY:Parity seed 1366\r\n"
+           "STATUS:NEEDS-ACTION\r\nEND:VTODO\r\nEND:VCALENDAR\r\n")
+    print("seed put", c.req("PUT", cal_path() + "parity1366seed.ics",
+          ics.encode(), {"Content-Type": "text/calendar"})[0], flush=True)
     return get()
 
 def get():
@@ -74,9 +80,10 @@ def pick_date(tag, labels, day):
         t = " ".join((x[0] or "") for x in texts(r))
         if day in t.split():
             break
-        if not try_tap([], ["Not set"], tag + f"-notset{i}"):
-            try_tap([], ["Date"], tag + f"-dateicon{i}")
-        time.sleep(2); r = dump(tag + f"-calendar{i}")
+        # 51435893035 screenshot: Select-date dialog, checkbox left of
+        # calendar icon (~180,1085) enables the date; grid then shows.
+        adb("shell", "input", "tap", "180", "1085"); time.sleep(2)
+        r = dump(tag + f"-calendar{i}")
         print("calendar ui", i, texts(r)[:20], flush=True)
     if not try_tap([], [day], tag + "-day"):
         raise RuntimeError(f"jtx1366 gate: day {day} not in picker ui={texts(r)}")
@@ -89,8 +96,36 @@ def sync(tag):
         time.sleep(6)
     dump(tag + "-synced")
 
+def set_coord(label, val, name):
+    for attempt in range(3):
+        r = dump(name + f"-probe{attempt}")
+        hit = exact_nodes(r, label)
+        if not hit:
+            raise RuntimeError(f"jtx1366 gate: label {label} absent")
+        cx, cy = center(hit[0])
+        adb("shell", "input", "tap", "540", str(cy)); time.sleep(1.2)
+        clear_field(); type_value(val); hide_kb(); time.sleep(1)
+        r = dump(name + f"-check{attempt}")
+        if val in " ".join((x[0] or "") for x in texts(r)):
+            return
+    raise RuntimeError(f"jtx1366 gate: field {label} not set to {val!r}")
+
 def do_task(tag, second=False):
-    try_tap([], ["Tasks"], tag + "-tasks-tab"); time.sleep(3)
+    found = False
+    for i in range(12):
+        r = dump(f"{tag}-sync-probe{i}")
+        t = " ".join((x[0] or "") for x in texts(r))
+        print("JTX1366 POLL", i, texts(r)[:10], flush=True)
+        if "Parity seed 1366" in t or COLL in t:
+            found = True; break
+        if "CalDAV" in t or "Parity DAV" in t:
+            launch(PKG, tag + f"-relaunch{i}"); time.sleep(4); continue
+        if exact_nodes(r, "Tasks"):
+            try_tap([], ["Tasks"], tag + f"-tasks-tab{i}"); time.sleep(2)
+            continue
+        swipe("down", tag + f"-refresh{i}"); time.sleep(4)
+    if not found:
+        raise RuntimeError("jtx1366 gate: seed/collection not synced into jtx")
     dump(tag + "-tasks")
     # FAB (955,2225) 51315410503 screenshot; collection chosen in editor
     adb("shell", "input", "tap", "955", "2225"); time.sleep(3)
@@ -106,17 +141,18 @@ def do_task(tag, second=False):
             f.write(_sp.run(["adb", "exec-out", "screencap", "-p"],
                             capture_output=True).stdout)
     r0 = dump(tag + "-coll-form-check")
-    if "Collection" not in " ".join((x[1] or "") for x in texts(r0)):
-        print("JTX COLL: no collection row (sole collection?)", flush=True)
-        selected = True
-        cand_ys = ()
+    if COLL in " ".join((x[0] or "") for x in texts(r0)):
+        selected = True; cand_ys = ()
+    elif "Collection" not in " ".join((x[1] or "") for x in texts(r0)):
+        raise RuntimeError("jtx1366 gate: no collection row in form "
+                           "(51446787942; collection not in jtx)")
     else:
         selected = False
-        cand_ys = (530, 620, 700, 500, 760)
+        cand_ys = (505, 530, 560, 620)
     for cand_y in cand_ys:
         adb("shell", "input", "tap", "855", "412"); time.sleep(2)
         shot(tag + f"-coll-dropdown-{cand_y}")
-        adb("shell", "input", "tap", "260", str(cand_y)); time.sleep(2)
+        adb("shell", "input", "tap", "170", str(cand_y)); time.sleep(2)
         r = dump(tag + f"-coll-after-{cand_y}")
         t = " ".join((x[0] or "") for x in texts(r))
         print("JTX COLL TRY", cand_y, texts(r)[:6], flush=True)
@@ -126,14 +162,13 @@ def do_task(tag, second=False):
             back(); time.sleep(2); dump(tag + f"-coll-back-{cand_y}")
     if not selected:
         raise RuntimeError(f"jtx1366 gate: collection {COLL} not selected")
-    set_field(["summary", "title"], ["Summary", "Title"], TITLE, tag + "-title")
+    set_coord("Summary", TITLE, tag + "-title")
     hide_kb(); dump(tag + "-title-typed")
     try:
-        set_field(["description"], ["Description"], "All-day task 1366",
-                  tag + "-desc")
+        set_coord("Description", "All-day task 1366", tag + "-desc")
     except Exception as e:
         print("desc miss", e, flush=True)
-    pick_date(tag + "-start", ["Start", "Start date"], "15")
+    pick_date(tag + "-start", ["Start(ed)", "Start"], "15")
     pick_date(tag + "-due", ["Due", "Due date"], "16")
     swipe("up", tag + "-prio-scroll"); time.sleep(1)
     if try_tap([], ["Priority", "No priority"], tag + "-prio-open"):
@@ -149,7 +184,14 @@ def do_task(tag, second=False):
     tap_any(["save", "done"], ["Save", "Done"], tag + "-save-create")
     time.sleep(4); dump(tag + "-after-save-create")
     sync(tag + "-post-create")
-    print(tag, "created state (gate date-only)", get(), flush=True)
+    for i in range(8):
+        st = get(); print(tag, "created poll", i, st, flush=True)
+        if st.get("DTSTART_kind"):
+            break
+        swipe("down", tag + f"-create-refresh{i}"); time.sleep(8)
+    if not st.get("DTSTART_kind"):
+        raise RuntimeError("jtx1366 gate: created task not on server "
+                           "(wrong collection / sync)")
     tap_any([], [TITLE], tag + "-open"); time.sleep(2); dump(tag + "-open-state")
     tap_any(["edit"], ["Edit"], tag + "-edit"); time.sleep(2)
     dump(tag + "-edit-form")
