@@ -118,8 +118,13 @@ def do_task(tag, second=False):
         swipe("up", tag + f"-detail-scroll{i}"); time.sleep(1.5)
         r = dump(tag + f"-detail-scroll{i}-after"); print("DETAIL SCROLL", texts(r), flush=True)
     time.sleep(2); r = dump(tag + "-calendar"); print("VICU98 CALENDAR", texts(r), flush=True)
-    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")
-             and ("Tomorrow" in (n.get("text") or "") or "Dec" in (n.get("text") or ""))]
+    edits = []
+    for i in range(5):
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")
+                 and ("Tomorrow" in (n.get("text") or "") or "Dec" in (n.get("text") or ""))]
+        if edits: break
+        swipe("up", tag + f"-cal-scroll{i}"); time.sleep(1.5)
+        r = dump(tag + f"-cal-scroll{i}-after"); print("CAL SCROLL", texts(r), flush=True)
     print("vicu98 date edits", [(n.get("text"), n.get("bounds")) for n in edits], flush=True)
     if not edits:
         raise RuntimeError(f"vicu98 date/time text field not found ui={texts(r)}")
