@@ -187,7 +187,14 @@ def arm(apk, tag, second=False):
     pkg = install_discover(apk, tag, PKG)
     for perm in ("READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO",
                  "READ_EXTERNAL_STORAGE", "POST_NOTIFICATIONS"):
-        adb("shell", "pm", "grant", pkg, f"android.permission.{perm}"); launch(pkg, tag)
+        adb("shell", "pm", "grant", pkg, f"android.permission.{perm}")
+    try:
+        launch(pkg, tag)
+    except RuntimeError as e:
+        # 51439681615: app running + screenshot fine, uiautomator
+        # dump empty; coord setup does not need the tree.
+        print("launch gate ignored (coord setup):", e, flush=True)
+        time.sleep(4); dump(tag + "-launch-ignored")
     setup_4691(tag); time.sleep(6)
     dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
