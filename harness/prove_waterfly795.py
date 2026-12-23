@@ -217,9 +217,7 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL, user=EMAIL,
-                       extra_fields=[(["token", "pat"], ["Personal access token", "Token"],
-                                      _token or "", "pat")])
+    waterfly_setup(tag)
     do_task(tag, second=second); time.sleep(3)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
