@@ -68,8 +68,15 @@ def do_task(tag, second=False):
     acct = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("accountName")]
     if acct:
         tap_node(acct[0]); time.sleep(5); dump(tag+"-drawer-closed")
-    tap_any([], ["Parity Board 1720"], tag + "-board"); time.sleep(3)
-    tap_any([], ["Parity Card 1720"], tag + "-card"); time.sleep(2); dump(tag + "-card-open")
+    r = dump(tag+"-board-probe"); print("BOARD PROBE", texts(r), flush=True)
+    if exact_nodes(r, "Enter search term"):
+        back(); time.sleep(2); r = dump(tag+"-board-probe2")
+    if not exact_nodes(r, "Parity Card 1720"):
+        tap_any([], ["Parity Board 1720"], tag + "-board"); time.sleep(4)
+        r = dump(tag+"-board-open2"); print("BOARD OPEN", texts(r), flush=True)
+        if exact_nodes(r, "Enter search term"):
+            back(); time.sleep(2)
+    tap_any([], ["Parity Card 1720"], tag + "-card"); time.sleep(3); dump(tag + "-card-open")
     tap_any(["description"], ["Buy milk", "Description"], tag + "-desc-view")
     time.sleep(2); dump(tag + "-checklist")
     order = ["Buy eggs", "Buy milk"] if second else ["Buy milk", "Buy eggs"]
