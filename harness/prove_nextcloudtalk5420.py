@@ -38,7 +38,7 @@ def get():
     return {"mention_present": present}
 def do_task(tag, second=False):
     tap_any(["fab","new"], ["New conversation", "Create conversation", "+"], tag+"-new"); time.sleep(2); dump(tag+"-new-menu")
-    tap_any([], ["Group conversation", "Create group conversation", "Group"], tag+"-group"); time.sleep(2); dump(tag+"-group-form")
+    tap_any([], ["bob", "Create a new conversation"], tag+"-group"); time.sleep(2); dump(tag+"-group-form")
     set_field(["name","title"], ["Conversation name", "Name"], ROOM, tag+"-name")
     set_field(["search","participant"], ["Add participants", "Search", "Participants"], "bob", tag+"-search-bob"); time.sleep(2); dump(tag+"-bob-results")
     tap_any([], ["bob"], tag+"-pick-bob"); time.sleep(1.5); dump(tag+"-bob-picked")
