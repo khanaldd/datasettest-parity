@@ -141,8 +141,16 @@ def do_task(tag, second=False):
     segs.sort(key=lambda n:center(n)[0])
     print("date segments",[(n.get("text"),n.get("bounds")) for n in segs],flush=True)
     if len(segs)>=2:
-        tap_node(segs[1]); time.sleep(0.8); clear_field()
-        adb("shell","input","text","26"); time.sleep(0.8); hide_kb()
+        for _try in range(4):
+            r=dump(tag+f"-seg{_try}")
+            segs=[n for n in nodes(r) if "EditText" in n.get("class","") and (n.get("text") or "") in ("03","20","2026","6","2","26")]
+            segs.sort(key=lambda n:center(n)[0])
+            if len(segs)>=2 and segs[1].get("text")=="26": break
+            tap_node(segs[1]); time.sleep(0.8); clear_field()
+            adb("shell","input","text","2"); time.sleep(0.6)
+            adb("shell","input","text","6"); time.sleep(0.8)
+            r=dump(tag+f"-seg-after{_try}"); print("SEG AFTER",texts(r),flush=True)
+        hide_kb()
     else:
         raise RuntimeError(f"date segments not found ui={texts(r)}")
     dump(tag+"-date-picker")
