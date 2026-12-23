@@ -111,10 +111,9 @@ def do_task(tag, second=False):
     # Detail route for hand-typed date/time text (quick sheet has none)
     try_tap([], ["Show all details"], tag + "-show-details"); time.sleep(2)
     r = dump(tag + "-detail"); print("VICU98 DETAIL", texts(r), flush=True)
-    adb("shell", "input", "tap", "540", "1090"); time.sleep(2)  # When row
     r = dump(tag + "-due-picker"); print("DUE PICKER", texts(r), flush=True)
     for i in range(4):
-        if try_tap([], ["Pick a date…", "Pick a date"], tag + "-pick-date"):
+        if try_tap([], ["Pick a date...", "Pick a date…", "Pick a date"], tag + "-pick-date"):
             break
         swipe("up", tag + f"-detail-scroll{i}"); time.sleep(1.5)
         r = dump(tag + f"-detail-scroll{i}-after"); print("DETAIL SCROLL", texts(r), flush=True)
