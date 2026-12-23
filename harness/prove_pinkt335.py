@@ -404,8 +404,10 @@ def create_bookmark(tag):
     for attempt in range(3):
         r = dump(tag + f"-readlater-verify{attempt}")
         checks = [n for n in nodes(r) if n.get("checkable") == "true"]
-        print("readlater checkable states", [n.get("checked") for n in checks], flush=True)
-        if any(n.get("checked") == "true" for n in checks):
+        lab0 = [n for n in nodes(r) if (n.get("text") or "") == "Read later"]
+        near = min(checks, key=lambda n: abs(center(n)[1]-center(lab0[0])[1])) if checks and lab0 else None
+        print("readlater checkable states", [n.get("checked") for n in checks], "near", near.get("checked") if near is not None else None, flush=True)
+        if near is not None and near.get("checked") == "true":
             break
         lab = [n for n in nodes(r) if (n.get("text") or "") == "Read later"]
         if lab:
