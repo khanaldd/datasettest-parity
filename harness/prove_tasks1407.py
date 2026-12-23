@@ -67,8 +67,10 @@ def tasks_setup(tag):
         if exact_nodes(r, "More options"):
             try_tap([], ["More options"], tag + f"-walk{step}-more"); time.sleep(2); continue
         # drawer: swipe from left edge
-        adb("shell", "input", "tap", "300", "1400"); time.sleep(1)  # close menu
-        adb("shell", "input", "tap", "75", "200"); time.sleep(2)  # hamburger
+        adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(1)  # close menu
+        # 51347041229: hamburger is bottom-left (75,2260), not top-left;
+        # top-left tap exited to launcher.
+        adb("shell", "input", "tap", "75", "2260"); time.sleep(2)
         r = dump(tag + "-drawer-probe")
         if not exact_nodes(r, "Settings"):
             adb("shell", "input", "swipe", "30", "1200", "800", "1200", "500"); time.sleep(2)
@@ -91,9 +93,15 @@ def tasks_setup(tag):
     except Exception as e: print("acct name miss", e, flush=True)
     hide_kb(); dump(tag + "-setup-filled")
     swipe("up", tag + "-form-scroll"); time.sleep(1); dump(tag + "-form-scrolled")
-    tap_any(["login", "connect", "save", "done", "next"],
-            ["Log in", "Login", "Sign in", "Connect", "Save", "Done", "Next", "Add"],
-            tag + "-submit")
+    # 51347024521: submit is save icon top-left (72,200); tap_any "Add"
+    # matched the "Add account" title. Tap icon if that title is present.
+    r = dump(tag + "-submit-probe2")
+    if exact_nodes(r, "Add account"):
+        adb("shell", "input", "tap", "72", "200"); print("tasks submit via save icon", flush=True)
+    else:
+        tap_any(["login", "connect", "save", "done", "next"],
+                ["Log in", "Login", "Sign in", "Connect", "Save", "Done", "Next"],
+                tag + "-submit")
     time.sleep(8); r = dump(tag + "-after-setup"); print("TASKS AFTER SETUP", texts(r), flush=True)
     r = dismiss_dialogs(r, tag)
     for lab in ["OK", "Allow", "Continue", "Skip", "Done"]:
