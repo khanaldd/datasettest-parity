@@ -75,21 +75,17 @@ def do_task(tag, second=False):
     # 51449214127: post-Grant account-import spinner ("Talk" + ProgressBar)
     # forever; capabilities/user fetched, no room request. Escalate:
     # long wait -> back -> relaunch + dismiss dialogs -> wait again.
-    for i in range(40):
+    for i in range(55):  # ~6min: import may hang on push-proxy timeout
         r = dump(tag+"-talk-home"); print("TALK HOME", i, texts(r), flush=True)
         r = dismiss_dialogs(r, tag)
         if exact_nodes(r, "Timetable Parity2280"):
             tap_any([], ["Timetable Parity2280"], tag+"-open-room"); time.sleep(5)
             dump(tag+"-room"); break
-        if len(texts(r)) > 3:
+        t = " ".join((x[0] or "") for x in texts(r))
+        if "Connect to your account" in t or "Server address" in t:
+            raise RuntimeError(f"talk login not persisted ui={texts(r)}")
+        if len(texts(r)) > 3 and "Talk" in t:
             break
-        if i == 14:
-            print("talk spinner stuck; back", flush=True)
-            back(); time.sleep(4); dump(tag+"-talk-back")
-        if i == 20:
-            print("talk spinner stuck; relaunch", flush=True)
-            launch(PKG, tag+"-relaunch"); time.sleep(6)
-            dump(tag+"-talk-relaunched")
         time.sleep(4)
     else:
         raise RuntimeError(f"talk home never loaded ui={texts(r)}")
