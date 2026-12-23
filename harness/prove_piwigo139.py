@@ -6,6 +6,21 @@ Made-up accounts only; tokens in memory, never printed."""
 import os, sys, time, re, json
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
+
+# TeamD: ANR dialog ("X isn't responding", aerr_wait) ate qbit108 full
+# 51299026755 / opentasks829 51299088243. Patch common.dismiss_dialogs
+# (used by launch/tap_any/set_field/setup) to tap Wait first.
+import common as _common
+_orig_dismiss_dialogs = _common.dismiss_dialogs
+def _dismiss_anr(r, tag, rounds=5):
+    for _i in range(3):
+        hit = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("aerr_wait")]
+        if not hit:
+            break
+        print("dismissing ANR dialog via Wait at", tag, flush=True)
+        tap_node(hit[0]); time.sleep(3); r = dump(tag + "-anr-wait")
+    return _orig_dismiss_dialogs(r, tag, rounds=rounds)
+_common.dismiss_dialogs = _dismiss_anr
 from api import Client, wait_health
 PORT, PKG = 12915, "com.piwigo.piwigo_ng"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -56,8 +71,11 @@ def seed():
     for t in ("parity-tag-1", "parity-tag-2", "parity-tag-3"):
         if t not in have:
             ws_post(c, "pwg.tags.add", name=t)
-    # delete prior Parity images (method/ids explore-lock, raw printed)
     d = ws(c, "pwg.images.search", query="Parity")
+    imgs = (((d.get("result") or {}).get("images")) if isinstance(d, dict) else None) or []
+    for im in imgs:
+        if isinstance(im, dict) and im.get("id"):
+            ws_post(c, "pwg.images.delete", image_id=im["id"])
     return get()
 def get():
     c = client()
@@ -67,7 +85,11 @@ def get():
     for im in imgs if isinstance(imgs, list) else []:
         info = ws(c, "pwg.images.getInfo", image_id=im.get("id"))
         out.append({"id": im.get("id"), "info": str(info)[:1500]})
-    print("piwigo parity images", out, flush=True); return {"images": out}
+    print("piwigo parity images", out, flush=True)
+    if not out: return {"tags": "none"}
+    info = out[-1]["info"]
+    n = sum(1 for t in ("parity-tag-1","parity-tag-2","parity-tag-3") if t in info)
+    return {"tags": "all 3" if n == 3 else f"only {n} of 3"}
 def do_task(tag, second=False):
     import base64, tempfile
     jpg = base64.b64decode("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==")
