@@ -49,11 +49,12 @@ jobs:
           $AAPT dump badging apks/buggy.apk | head -5 | tee evidence/buggy-badging.txt
           $AAPT dump badging apks/fixed.apk | head -5 | tee evidence/fixed-badging.txt
       - name: Install Playwright chromium
-        if: inputs.mode == 'full'
+        if: inputs.mode == 'full' || inputs.mode == 'website'
         run: |
           pip install -q playwright
           python3 -m playwright install --with-deps chromium
       - name: Emulator prove
+        if: inputs.mode != 'website'
         uses: reactivecircus/android-emulator-runner@v2
         env:
           MODE: ${{ inputs.mode }}
@@ -74,7 +75,7 @@ jobs:
             adb shell getprop ro.product.cpu.abi
             python3 harness/prove_tremotesf292.py
       - name: Website arm
-        if: inputs.mode == 'full'
+        if: inputs.mode == 'full' || inputs.mode == 'website'
         env:
           EVIDENCE_DIR: ${{ github.workspace }}/evidence
         run: python3 harness/website_tremotesf292.py
