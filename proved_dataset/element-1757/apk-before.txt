@@ -1,0 +1,17 @@
+Buggy arm (last buggy version, code-verified): Element Android v1.3.12
+Release: https://github.com/element-hq/element-android/releases/tag/v1.3.12
+Published: 2021-12-20T16:33:10Z, not prerelease (GitHub releases API, observed 2026-12-23)
+Official APK (project GitHub release, gplay flavour, x86_64 split, signed):
+  File: vector-gplay-x86_64-release-signed.apk
+  Size: 51,860,488 bytes
+  URL: https://github.com/element-hq/element-android/releases/download/v1.3.12/vector-gplay-x86_64-release-signed.apk
+versionCode: UNKNOWN (not listed; pattern-inferred 40103120, verify at download)
+SHA-256: UNKNOWN (release API digest null; compute at download)
+Signer: UNKNOWN (verify same signer as fixed arm at download)
+x86_64: yes, dedicated x86_64 split APK (verify native libs at download)
+Cleartext: vector/src/main/res/xml/network_security_config.xml at tag v1.3.12 has
+  domain-config cleartextTrafficPermitted="true" incl. 10.0.2.2 (raw-verified 2026-12-23):
+  https://raw.githubusercontent.com/element-hq/element-android/v1.3.12/vector/src/main/res/xml/network_security_config.xml
+Bug presence: LocalEchoEventFactory reply suffix via MarkdownParser without force;
+  mdSpecialChars excludes "<" (raw-verified at v1.3.12; also v1.0.9/v1.2.0/v1.3.0/v1.3.8/v1.3.10).
+NOT downloaded (screening only). Download only after Samarg OK on APK list.

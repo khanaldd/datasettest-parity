@@ -4,6 +4,7 @@ Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN cases live in ../not_proven/ and
 
 | case | status | buggy wrong | fixed right | website right | run |
 |---|---|---|---|---|---|
+| element-1757 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51356312125 |
 | kitshn-352 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51336637711 |
 | moememos-399 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51279531639 |
 | openhab-3530 | PROVEN | 3/3 | 3/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51330858503 |

@@ -1,0 +1,15 @@
+{
+  "endpoint": "/_matrix/client/r0/rooms/{roomId}/messages (Synapse) or /sync",
+  "field": "events[].content.formatted_body suffix after </mx-reply> (m.room.message reply, m.in_reply_to seeded event)",
+  "method": "GET",
+  "note": "READY-B screening, NOT YET RUN; quoted blockquote part is NOT the field (web example also raw there); unencrypted seeded room; pair v1.3.12 buggy -> v1.3.14 fixed (first fixed code v1.3.13, corrective 1.3.14)",
+  "right": "blubb blibli &lt;3 testo",
+  "wrong": "blubb blibli <3 testo",
+  "case": "element-1757",
+  "tier": "B",
+  "port": 12809,
+  "extra_ports": [
+    12810
+  ],
+  "status": "READY-B ready-to-prove NOT PROVEN - batch8 local prep"
+}
