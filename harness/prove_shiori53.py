@@ -107,8 +107,10 @@ def do_task(tag, second=False):
     for lab in ["Create archive", "Archive", "Make public", "Public"]:
         try: toggle_near(lab, True, tag+"-"+lab.lower().replace(" ","-"))
         except Exception as e: print("toggle miss", lab, e, flush=True)
+    hide_kb(); time.sleep(1)
     dump(tag+"-before-save")
-    adb("shell", "input", "tap", "540", "2225"); time.sleep(6); dump(tag+"-after-save")
+    # 51344873078: keyboard covered Add bookmark; tap exact label now.
+    tap_any([], ["Add bookmark"], tag+"-save"); time.sleep(6); dump(tag+"-after-save")
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:900], flush=True)
