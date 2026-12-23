@@ -129,9 +129,12 @@ def do_task(tag, second=False):
         if "Send link" in flat or "Search users" in flat:
             back(); time.sleep(2); continue
         swipe("up",tag+f"-share-scroll{i}"); time.sleep(1.5)
-    if not try_tap([], ["Password", "Password protection",
-                        "Protect with password"], tag + "-password-toggle"):
-        dump(tag + "-password-probe")
+    # Password protect OFF switch on right (51329797280)
+    r=dump(tag+"-pw-protect-probe"); print("PW PROTECT",texts(r),flush=True)
+    pp=[n for n in nodes(r) if (n.get("text") or "")=="Password protect"]
+    if pp:
+        _x,_y=center(pp[0]); adb("shell","input","tap","914",str(_y)); time.sleep(2)
+        r=dump(tag+"-pw-protect-on"); print("PW PROTECT ON",texts(r),flush=True)
     time.sleep(1.5); dump(tag + "-password-screen")
     dump(tag + "-before-save")
     set_field(["password"], ["Password"], "Hello&World", tag + "-password")
