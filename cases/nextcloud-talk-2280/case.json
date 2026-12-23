@@ -17,10 +17,14 @@
   "app_script": "harness/prove_nextcloudtalk2280.py",
   "web_script": "harness/website_nextcloudtalk2280.py",
   "wrong": {
-    "talk_files": "1 timetable.png content B"
+    "file_count": 1,
+    "a_preserved": false,
+    "b_present": true
   },
   "right": {
-    "talk_files": "2 files, A preserved + renamed B"
+    "file_count": 2,
+    "a_preserved": true,
+    "b_present": true
   },
   "status": "LOCAL PREP ONLY NOT PROVEN"
 }
