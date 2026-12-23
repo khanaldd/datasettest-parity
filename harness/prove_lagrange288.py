@@ -94,16 +94,22 @@ def discover(c):
     print("libraries v1", code, str(libs)[:600], flush=True)
     rows = libs if isinstance(libs, list) else (libs.get("data") or libs.get("items") or []) if isinstance(libs, dict) else []
     if not rows:
-        for body in [{"name": "Parity Library", "root": "/books", "path": "/books",
-                      "type": "AUDIOBOOK", "contentType": "AUDIOBOOK",
-                      "scanMode": "FOLDER_AS_BOOK"},
-                     {"name": "Parity Library", "folders": ["/books"]}]:
+        for body in [{"name": "Parity Library", "type": "books",
+                      "icon": "book", "folders": ["/books"]}]:
             code, out = c.json("POST", "/api/v1/libraries", body)
             print("create library", code, str(out)[:600], flush=True)
             if code in (200, 201): break
-    for path in ["/api/v1/libraries/scan", "/api/libraries/scan",
-                 "/api/library/scan", "/api/scan"]:
-        print("scan try", path, c.json("POST", path, {})[0], flush=True)
+    code, libs = c.json("GET", "/api/v1/libraries")
+    rows = libs if isinstance(libs, list) else (libs.get("data") or []) if isinstance(libs, dict) else []
+    for row in rows:
+        lid = row.get("id")
+        for path in [f"/api/v1/libraries/{lid}/scan",
+                     f"/api/v1/libraries/{lid}/rescan",
+                     f"/api/v1/libraries/{lid}/refresh"]:
+            print("scan try", path, c.json("POST", path, {})[0], flush=True)
+    import time as _t; _t.sleep(8)
+    code, libs = c.json("GET", "/api/v1/libraries")
+    print("libraries after scan", code, str(libs)[:800], flush=True)
     return texts
 
 def seed():
