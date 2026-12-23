@@ -32,6 +32,12 @@ def push_fixture(data):
 
 def seed():
     ensure_trusted_and_app(PORT, "spreed")
+    # Import spinner forever (51453323930): docker overwrite.cli.url
+    # defaults to localhost, login-flow handover may point app there.
+    from nc_common import occ
+    occ(PORT, "config:system:set", "overwrite.cli.url",
+        f"--value=http://10.0.2.2:{PORT}")
+    occ(PORT, "config:system:get", "overwrite.cli.url")
     c = nc_client(PORT); enable_app(c, "spreed"); ensure_user(c, "bob")
     code, txt = dav(c, "PROPFIND", f"/remote.php/dav/files/{USER}/Talk/", depth=1,
                     body=b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:">'
