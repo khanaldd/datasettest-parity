@@ -7,6 +7,9 @@ services:
     environment:
       PAPERLESS_REDIS: redis://redis:6379
       PAPERLESS_DBHOST: db
+      PAPERLESS_DBUSER: paperless
+      PAPERLESS_DBPASS: ${PARITY_PASS:-parity-madeup-pass-123}
+      PAPERLESS_DBNAME: paperless
       PAPERLESS_ADMIN_USER: ${PARITY_USER:-parity}
       PAPERLESS_ADMIN_PASSWORD: "${PARITY_PASS:-parity-madeup-pass-123}"
     volumes: [data:/usr/src/paperless/data, media:/usr/src/paperless/media]
