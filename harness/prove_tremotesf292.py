@@ -60,11 +60,11 @@ def do_task(tag,second=False):
             except Exception as e: print("setf skip",lab,e,flush=True)
         raise RuntimeError("no field "+name+" ui="+str(texts(r)))
     if not second:
-        setf(["Download speed limit","Download"],["alt_speed_down","download"],["111"][0],tag+"-dl")
-        setf(["Upload speed limit","Upload"],["alt_speed_up","upload"],"222",tag+"-ul")
+        setf(["Download speed limit","Download"],["alternative_download_speed_limit_edit"],["111"][0],tag+"-dl")
+        setf(["Upload speed limit","Upload"],["alternative_upload_speed_limit_edit"],"222",tag+"-ul")
     else:
-        setf(["Upload speed limit","Upload"],["alt_speed_up","upload"],"222",tag+"-ul2")
-        setf(["Download speed limit","Download"],["alt_speed_down","download"],"111",tag+"-dl2")
+        setf(["Upload speed limit","Upload"],["alternative_upload_speed_limit_edit"],"222",tag+"-ul2")
+        setf(["Download speed limit","Download"],["alternative_download_speed_limit_edit"],"111",tag+"-dl2")
     back(); dump(tag+"-after-save"); time.sleep(2); back(); time.sleep(2)
 def arm(apk,tag,second=False):
     before=seed(); print(tag,"before",before,flush=True)
