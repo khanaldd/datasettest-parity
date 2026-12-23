@@ -25,8 +25,8 @@ with sync_playwright() as p:
             pg.wait_for_timeout(2000); dump_dom(pg, "folder-form")
             fill_by_label(pg, "folder|name", name, "folder-name")
             dump_dom(pg, f"before-save-{name}")
-            click_any(pg, ["button:has-text('Create')",
-                           "button[type=submit]"], "create")
+            pg.keyboard.press("Enter")  # arrow submit (51459735730)
+            dump_dom(pg, "create-enter")
             pg.wait_for_timeout(3000); dump_dom(pg, f"after-save-{name}")
             if name == A:
                 click_any(pg, [f"text={A}"], "open-a")

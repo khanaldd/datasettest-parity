@@ -27,18 +27,27 @@ with sync_playwright() as p:
         break
     if MODE != "explore":
         click_any(pg, ["a:text-is('Parity Board 1720')", "text='Parity Board 1720'"], "board"); pg.wait_for_timeout(3000)
-        pg.locator("text='Parity Card 1720'").first.click(position={"x": 60, "y": 55})
+        click_any(pg, ["text='Parity Card 1720'"], "card")
         pg.wait_for_timeout(2500); dump_dom(pg, "card")
         for item in ["Buy milk", "Buy eggs"]:
-            check_by_label(pg, item, True, "tick-"+item)
-            try_click(pg, [f"label:has-text('{item}')", f"text={item}"], "tick-click-"+item)
+            if not check_by_label(pg, item, True, "tick-"+item):
+                try_click(pg, [f"label:has-text('{item}')", f"text='{item}'"],
+                          "tick-click-"+item)
             pg.wait_for_timeout(1000); dump_dom(pg, "ticked")
-        try_click(pg, ["text=Due date", "[aria-label*='due' i]"], "due-open")
+        try_click(pg, ["text=Add due date", "text=Due date"], "due-open")
         pg.wait_for_timeout(1500); dump_dom(pg, "due-picker")
         try: fill_by_label(pg, "due|date", "2027-01-15", "due")
-        except Exception as e: print("due fill miss", e, flush=True)
-        try_click(pg, ["text=Labels", "[aria-label*='label' i]"], "labels-open")
-        pg.wait_for_timeout(1500); check_by_label(pg, "parity", True, "label")
+        except Exception as e:
+            print("due fill miss", e, flush=True)
+            try_click(pg, ["[aria-label*='next' i]"], "due-next")
+            pg.wait_for_timeout(800)
+            try_click(pg, ["button:text-is('15')", "td:text-is('15')"], "due-15")
+        pg.wait_for_timeout(1000); dump_dom(pg, "due-set")
+        try_click(pg, ["text=Select or create a tag", "text=Labels"], "labels-open")
+        pg.wait_for_timeout(1500); dump_dom(pg, "labels")
+        if not check_by_label(pg, "parity", True, "label"):
+            try_click(pg, ["text='parity'"], "label-parity")
+        pg.wait_for_timeout(1000); dump_dom(pg, "label-set")
         dump_dom(pg, "before-save")
         click_any(pg, ["button:has-text('Save')", "button:has-text('Done')",
                        "[aria-label*='close' i]", "button[type=submit]"], "save")
