@@ -18,10 +18,10 @@
   "app_script": "harness/prove_nextcloudtalk5420.py",
   "web_script": "harness/website_nextcloudtalk5420.py",
   "wrong": {
-    "mention_parameter": "absent, plain bob"
+    "mention_present": false
   },
   "right": {
-    "mention_parameter": "present for bob"
+    "mention_present": true
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
   "note": "FLAG: exact F-Droid asset URLs unresolved in pack (url null, do not guess); spreed version/compat + 25.0.x backport gate; visible mention-drop caveat."
