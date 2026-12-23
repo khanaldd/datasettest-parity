@@ -73,38 +73,15 @@ def do_task(tag, second=False):
         time.sleep(2); dump(tag + "-project-open")
     tap_any(["fab", "add", "create"], ["New task", "Add task", "Create task", "+"], tag + "-new-task")
     time.sleep(2); dump(tag + "-task-form")
-    set_field(["title", "name"], ["Title", "Task name", "Name"], TITLE, tag + "-title")
-    # date/time field -> picker: tomorrow + 1:00 PM (labels explore-locked)
-    tap_any(["due", "date", "when"], ["Due date", "Date", "When", "Due"], tag + "-due-open")
-    time.sleep(2); r = dump(tag + "-picker"); print("PICKER", texts(r), flush=True)
     tomorrow = datetime.date.today() + datetime.timedelta(days=1)
-    if not try_tap([], ["Tomorrow"], tag + "-tomorrow"):
-        try_tap([], [str(tomorrow.day)], tag + "-tomorrow-day")
-    dump(tag + "-date-picked")
-    # time entry in picker: typed 1:00 PM if field exists, else clock labels
-    try:
-        set_field(["time"], ["Time"], "1:00 PM", tag + "-time-100")
-    except Exception as e:
-        print("picker time field miss", e, flush=True)
-        for lab in ["1:00", "13:00", "PM", "p.m."]:
-            try_tap([], [lab], tag + f"-time-{lab}")
-    dump(tag + "-before-picker-done")
-    tap_any([], ["Done", "OK", "Confirm", "Save", "Set"], tag + "-picker-done")
-    time.sleep(2); dump(tag + "-due-set")
-    # reopen + hand-type full text (BUG STEP)
-    tap_any(["due", "date", "when"], ["Due date", "Date", "When", "Due", "Tomorrow"], tag + "-due-reopen")
-    time.sleep(2); r = dump(tag + "-sheet"); print("SHEET", texts(r), flush=True)
-    typed = tomorrow.strftime("Tomorrow, %b %-d, 1:05 p.m.") if os.name != "nt" else \
-        tomorrow.strftime("Tomorrow, %b %d, 1:05 p.m.").replace(" 0", " ")
-    print("typed due text", typed, flush=True)
-    if second:  # alt route: edit only the time substring via select-all retype of time part
-        set_field(["due", "date", "when", "text"], ["Due date", "Date", "When"], typed, tag + "-typed-alt")
-    else:
-        set_field(["due", "date", "when", "text"], ["Due date", "Date", "When"], typed, tag + "-typed")
+    typed = tomorrow.strftime("Tomorrow, %b %-d, 1:05 p.m.")
+    # BUG STEP: hand-typed due text in quick-add title (51311853813:
+    # typing it into detail overwrote title). Parser should extract
+    # tomorrow 13:05; buggy drops the time.
+    set_field(["title", "name"], ["Title", "Task name", "Name"],
+              f"{TITLE} {typed}", tag + "-title")
     dump(tag + "-before-save")
-    try_tap([], ["Done", "OK", "Confirm", "Set"], tag + "-typed-done")
-    time.sleep(2); dump(tag + "-after-typed-done")
-    try_tap(["save", "done"], ["Save", "Create", "Done", "Add"], tag + "-save")
+    try_tap([], ["Save task", "Save", "Create", "Done", "Add"], tag + "-save")
     time.sleep(4); dump(tag + "-after-save")
 
 def arm(apk, tag, second=False):
