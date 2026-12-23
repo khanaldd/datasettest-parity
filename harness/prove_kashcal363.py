@@ -65,15 +65,15 @@ def do_task(tag, second=False):
     set_field(["title", "summary"], ["Title", "Event title"], TITLE,
               tag + "-title")
     for rids, labels, val, name in [
-            (["location"], ["Location"], "Harbour office", "loc"),
-            (["note", "description"], ["Note", "Description", "Notes"],
-             "Tagged event note", "note")]:
+            (["location"], ["Location"], "Harbour office", "loc")]:
         try:
             set_field(rids, labels, val, tag + "-" + name)
         except Exception as e:
             print(name, "miss", e, flush=True)
     set_field(["title", "summary"], ["Title", "Event title"], TITLE,
               tag + "-title2"); hide_kb()
+    hide_kb(); swipe("up", tag + "-form-scroll"); time.sleep(1.5)
+    dump(tag + "-form-scrolled")
     if try_tap([], ["Tag", "Tags", "Category", "Categories"], tag + "-tag-open"):
         time.sleep(2); dump(tag + "-tag-form")
         try:
