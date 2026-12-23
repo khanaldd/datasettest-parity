@@ -10,6 +10,9 @@ def flat(r):
                     for n in nodes(r))
 
 def dismiss_anr(tag):
+    r = dump(tag + "-immersive-probe")
+    if exact_nodes(r, "Got it"):
+        tap_exact(["Got it"], tag + "-got-it"); time.sleep(2)
     for i in range(3):
         r = dump(f"{tag}-anr{i}")
         if "isn't responding" in flat(r) or "isn’t responding" in flat(r):
