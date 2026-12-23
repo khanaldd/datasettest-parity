@@ -25,6 +25,9 @@ def get():
 
 def do_task(tag, second=False):
     tap_any([], ["Parity 1506"], tag + "-room"); time.sleep(3); dump(tag + "-room-open")
+    try_tap([], ["Later", "Dismiss", "Not now"], tag + "-verify-dismiss")
+    adb("shell", "input", "swipe", "540", "1800", "540", "800", "400")
+    time.sleep(2); dump(tag + "-room-scrolled")
     # markdown ON is seeded setup (explore: Settings>Preferences); record dump
     adb("shell", "input", "tap", "450", "2280"); time.sleep(2); dump(tag + "-composer")
     type_text("@par", tag + "-mention-type"); time.sleep(2); dump(tag + "-suggest")
