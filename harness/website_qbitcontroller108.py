@@ -45,7 +45,7 @@ with sync_playwright() as p:
     for sel in ["#password", "input[name=password]", "input[type=password]"]:
         try: pg.fill(sel, PASS, timeout=3000); break
         except Exception as e: print("pass fill fail", sel, str(e)[:150])
-    click_any(pg, ["#loginButton", "button:has-text('Login')", "input[type=submit]"], "login")
+    click_any(pg, ["#login", "#loginButton", "button:has-text('Login')", "input[type=submit]"], "login")
     pg.wait_for_timeout(3500); dump_dom(pg, "1-main")
     # Add torrent link (toolbar magnet/link button).
     click_any(pg, ["#downloadButton", "button[title*='Add Torrent Link']",
