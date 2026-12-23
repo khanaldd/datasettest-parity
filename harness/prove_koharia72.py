@@ -10,7 +10,7 @@ import os, sys, json, time, zipfile, struct, zlib, base64
 import urllib.request, urllib.parse, urllib.error
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
-from teamB_common import dismiss_anr, koharia_onboarding
+from teamB_common import dismiss_anr, koharia_onboarding, koharia_setup
 
 PORT, PKG = 12204, "app.koharia"
 BASE = f"http://127.0.0.1:{PORT}"
@@ -143,8 +143,7 @@ def seed():
     return g
 
 def setup_account(tag):
-    koharia_onboarding(tag)
-    setup_server_login(tag, APP_URL, user=EMAIL)
+    koharia_setup(tag, APP_URL, EMAIL)
 
 def do_task(tag, second=False):
     tap_any([], ["Parity Series", "Parity Library", "Library"], tag + "-series")
