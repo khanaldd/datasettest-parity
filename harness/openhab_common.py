@@ -231,6 +231,9 @@ def setup_server(tag, port, widget_label):
             # Never tap the demo row itself: 51294192614 drawer had
             # "TURN ON DEMO MODE" and the old elif turned demo ON.
             demo_done = True; continue
+        if url_done and _exact(r, "Settings"):
+            print("setup: URL done, backing out of Settings to sitemap", flush=True)
+            back(); time.sleep(3); continue
         # navigation towards settings / add-server
         acted = False
         for label in ("Add server manually", "Add manually", "Add server", "Go to settings", "Settings"):
