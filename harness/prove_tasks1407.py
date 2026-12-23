@@ -7,6 +7,12 @@ Gate: FLAG mirror URL verify; direct CalDAV account (no companion), seed parent+
 import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
+_dismiss_orig = dismiss_dialogs
+def dismiss_dialogs(r, tag):
+    try:
+        return _dismiss_orig(r, tag)
+    except Exception as e:
+        print("dismiss tolerant", e, flush=True); return dump(tag + "-dismiss-retry")
 from api import Client, wait_health
 from nc_common import nc_client, enable_app, mkcalendar, all_ics, delete_matching, ics_field, put_ics
 PORT = 12707
