@@ -116,18 +116,37 @@ def discover(c):
     print("libraries after scan", code, str(libs)[:800], flush=True)
     return texts
 
-def seed():
+def relogin():
+    """Access token expires ~15 min (51435866639: buggy-3 readback
+    401, fixed arms then failed). Re-login before every seed/get."""
     c = client()
+    code, d = c.json("POST", "/api/v1/auth/login",
+                     {"username": USER, "password": LPASS})
+    tok = d.get("accessToken") if isinstance(d, dict) else None
+    if tok:
+        c.headers["Authorization"] = "Bearer " + tok
+        print("relogin ok", code, flush=True)
+    else:
+        print("relogin FAILED", code, flush=True)
+    return c
+
+def seed():
+    c = relogin()
     # reset progress attempts (best-effort, printed)
-    for path in ["/api/progress/reset", "/api/users/me/progress"]:
-        c.json("DELETE", path)
+    for method, path, body in [
+            ("DELETE", "/api/v1/books/1/progress", None),
+            ("POST", "/api/v1/books/1/progress/reset", {}),
+            ("PUT", "/api/v1/books/1/progress",
+             {"percentage": 0, "positionSeconds": 0})]:
+        print("progress reset try", method, path,
+              c.json(method, path, body)[0], flush=True)
     time.sleep(2)
     found = discover(c)
     print("discover endpoints ok", [p for p, _ in found], flush=True)
     return get()
 
 def get():
-    c = client()
+    c = relogin()
     # /api/v1/books/1/progress: per-file percentage (51389906969:
     # buggy all zero). Max percentage + its fileId = bucket/track.
     code, rows = c.json("GET", "/api/v1/books/1/progress")
@@ -196,8 +215,18 @@ def lagrange_setup(tag):
     dismiss_anr(tag); dismiss_update(tag)
     r = dump(tag + "-lag-setup0"); print("LAG SETUP0", texts(r)[:14], flush=True)
     # Server URL is a desc-labelled field; generic setup filled name w/ pass.
+    # fixed 2.1.0: desc 'server server URL' + 'Select server type'
+    # (51435866639 fixed-1 stranded on setup). Choose BookOrbit type
+    # first if a selector is present.
+    if exact_nodes(r, "Select server type") or exact_nodes(r, "Server type"):
+        try_tap([], ["Select server type", "Server type"], tag + "-lag-type")
+        time.sleep(2); r = dump(tag + "-lag-type-open")
+        print("LAG TYPE", texts(r)[:16], flush=True)
+        try_tap([], ["BookOrbit"], tag + "-lag-type-bookorbit")
+        time.sleep(2); r = dump(tag + "-lag-after-type")
+        print("LAG AFTER TYPE", texts(r)[:16], flush=True)
     hit = [n for n in nodes(r)
-           if (n.get("content-desc") or "") == "BookOrbit server URL"]
+           if "server url" in (n.get("content-desc") or "").lower()]
     if hit:
         tap_node(hit[0]); time.sleep(1.5)
         adb("shell", "input", "text", APP_URL)
