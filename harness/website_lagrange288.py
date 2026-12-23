@@ -35,7 +35,7 @@ with sync_playwright() as p:
             pg.wait_for_timeout(10000)
             pg.reload(wait_until="networkidle"); pg.wait_for_timeout(2000)
             dump_dom(pg, f"library-wait{i}")
-        click_any(pg, ["text=Parity Test Book"], "book")
+        click_any(pg, ["text=/Parity Test/", "text=Parity Test Book"], "book")
         pg.wait_for_timeout(3000); dump_dom(pg, "book")
         click_any(pg, ["button:has-text('Play')", "[aria-label*='play' i]"], "play")
         pg.wait_for_timeout(3000); dump_dom(pg, "playing")
