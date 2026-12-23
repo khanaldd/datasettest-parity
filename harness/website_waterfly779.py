@@ -21,6 +21,26 @@ with sync_playwright() as p:
         try_click(pg, ["text=Create a new withdrawal", "button:has-text('New')", "a:has-text('Create')"], "new"); dump_dom(pg, "form")
         fill_by_label(pg, "description", "Parity Oslo shop", "desc")
         fill_by_label(pg, "amount", "42.50", "amount")
+        # Firefly create form: source/destination/category/budget are
+        # selects or autocomplete inputs; try select-by-label then fill.
+        for lab, val in [("source", "Parity Checking"), ("destination", "Parity Store"),
+                         ("category", "Parity Food"), ("budget", "Parity Monthly"),
+                         ("tag", "parity-779"), ("note", "oslo tz")]:
+            done = False
+            for sel in [f"select[name*='{lab}' i]", f"select[id*='{lab}' i]"]:
+                try:
+                    pg.select_option(sel, label=val, timeout=3000); done = True
+                    print("selected", lab, val, flush=True); break
+                except Exception as e:
+                    print("select miss", lab, sel, str(e)[:120], flush=True)
+            if not done:
+                try:
+                    fill_by_label(pg, lab, val, lab)
+                    pg.wait_for_timeout(800)
+                    try_click(pg, [f"text={val}"], lab + "-suggest")
+                except Exception as e:
+                    print("fill miss", lab, str(e)[:160], flush=True)
+            dump_dom(pg, "field-" + lab)
         print("accept default date/time untouched (same fixed clock)", flush=True)
         dump_dom(pg, "before-save")
         try_click(pg, ["button:has-text('Submit')", "button[type=submit]"], "submit")
