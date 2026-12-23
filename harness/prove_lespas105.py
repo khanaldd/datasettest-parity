@@ -51,6 +51,8 @@ def get():
                          b"<d:prop><d:displayname/></d:prop></d:propfind>")
     albums = [h for h in hrefs(txt)
               if "LesPas" in urllib.parse.unquote(h) or "Parity" in urllib.parse.unquote(h)]
+    # Album lives under /lespas/ (51387144835 DAV PUTs there).
+    albums.append(f"/remote.php/dav/files/{USER}/lespas/Parity%20LesPas%20105/")
     print("album candidates", albums, flush=True)
     files = []
     for alb in albums:
@@ -83,8 +85,9 @@ def do_task(tag, second=False):
         time.sleep(1)
     if picked < 5:  # picker shows thumbnails only: tap grid cells (explore-lock)
         print(f"picker names visible {picked}/5, tapping grid cells", flush=True)
-        for i, (x, y) in enumerate([(180, 500), (450, 500), (720, 500),
-                                    (180, 800), (450, 800)]):
+        # Picker grid cells (51387144835): rows y~820/1180.
+        for i, (x, y) in enumerate([(180, 820), (540, 820), (900, 820),
+                                    (180, 1180), (540, 1180)]):
             adb("shell", "input", "tap", str(x), str(y)); time.sleep(1)
             dump(f"{tag}-grid{i}")
     dump(tag + "-before-save-picker")
