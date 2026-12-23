@@ -45,6 +45,7 @@ def seed():
             boundary = uuid.uuid4().hex; parts = []
             for name, val in [("deviceAssetId", f"parity4691-{i}"),
                               ("deviceId", "parity-device"),
+                              ("isFavorite", "false"),
                               ("fileCreatedAt", f"2026-03-1{i}T10:00:00.000Z"),
                               ("fileModifiedAt", f"2026-03-1{i}T10:00:00.000Z")]:
                 parts.append((f"--{boundary}\r\nContent-Disposition: form-data; "

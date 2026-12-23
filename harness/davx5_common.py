@@ -21,6 +21,10 @@ def setup_davx5(tag, app_url, collections=()):
     if not apk:
         raise RuntimeError("companion gate: COMPANION_APK=DAVx5 4.4.3.2-ose")
     install_discover(apk, tag + "-davx5", "at.bitfire.davdroid")
+    for perm in ("READ_CALENDAR", "WRITE_CALENDAR", "READ_CONTACTS",
+                 "WRITE_CONTACTS", "GET_ACCOUNTS", "POST_NOTIFICATIONS"):
+        adb("shell", "pm", "grant", "at.bitfire.davdroid",
+            f"android.permission.{perm}")
     launch("at.bitfire.davdroid", tag + "-davx5")
     for step in range(14):
         r = dump(f"{tag}-davx5-step{step}")
