@@ -1,0 +1,12 @@
+{
+  "endpoint": "/rest/getPlaylist.view (Subsonic)",
+  "method": "GET",
+  "field": "playlist.entry[].title + playlist.name",
+  "right": [
+    "Parity Track 1",
+    "Parity Track 3",
+    "Parity Track 2"
+  ],
+  "wrong": "original 4 entries plus appended edited 3 (Track 4 retained, others duplicated)",
+  "note": "assert name renamed in both; NOT YET RUN"
+}

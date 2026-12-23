@@ -1,0 +1,9 @@
+V2 Signer: certificate DN: CN=owncloud.com, OU=com, O=ownCloud, L=Boston, ST=MA, C=US
+V2 Signer: certificate SHA-256 digest: a1b7bfc3cd5dc785bd8680845d5014c6f08944ae49ca031a9e7d5e0a37b182d0
+V2 Signer: certificate SHA-1 digest: ff86703ea6e4b8ab61f247218e9d4c95948f6428
+V2 Signer: certificate MD5 digest: 7483624935ae9f80f53e5fc89382e6b0
+WARNING: META-INF/com/android/build/gradle/app-metadata.properties not protected by signature. Unauthorized modifications to this JAR entry will not be detected. Delete or move the entry outside of META-INF/.
+WARNING: META-INF/services/kotlin.reflect.jvm.internal.impl.builtins.BuiltInsLoader not protected by signature. Unauthorized modifications to this JAR entry will not be detected. Delete or move the entry outside of META-INF/.
+WARNING: META-INF/services/kotlin.reflect.jvm.internal.impl.resolve.ExternalOverridabilityCondition not protected by signature. Unauthorized modifications to this JAR entry will not be detected. Delete or move the entry outside of META-INF/.
+WARNING: META-INF/services/kotlinx.coroutines.CoroutineExceptionHandler not protected by signature. Unauthorized modifications to this JAR entry will not be detected. Delete or move the entry outside of META-INF/.
+WARNING: META-INF/services/kotlinx.coroutines.internal.MainDispatcherFactory not protected by signature. Unauthorized modifications to this JAR entry will not be detected. Delete or move the entry outside of META-INF/.

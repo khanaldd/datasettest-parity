@@ -1,0 +1,104 @@
+{
+  "case": "owncloud-4222",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "copy_present": false,
+        "copy_path": "Archive 4222/parity-notes-copy"
+      },
+      "after": {
+        "copy_present": false,
+        "copy_path": "Archive 4222/parity-notes-copy"
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "copy_present": false,
+        "copy_path": "Archive 4222/parity-notes-copy"
+      },
+      "after": {
+        "copy_present": false,
+        "copy_path": "Archive 4222/parity-notes-copy"
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "copy_present": false,
+        "copy_path": "Archive 4222/parity-notes-copy"
+      },
+      "after": {
+        "copy_present": false,
+        "copy_path": "Archive 4222/parity-notes-copy"
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "copy_present": false,
+        "copy_path": "Archive 4222/parity-notes-copy"
+      },
+      "after": {
+        "copy_present": true,
+        "copy_path": "Archive 4222/parity-notes-copy"
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "copy_present": false,
+        "copy_path": "Archive 4222/parity-notes-copy"
+      },
+      "after": {
+        "copy_present": true,
+        "copy_path": "Archive 4222/parity-notes-copy"
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "copy_present": false,
+        "copy_path": "Archive 4222/parity-notes-copy"
+      },
+      "after": {
+        "copy_present": true,
+        "copy_path": "Archive 4222/parity-notes-copy"
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "copy_present": false,
+        "copy_path": "Archive 4222/parity-notes-copy"
+      },
+      "after": {
+        "copy_present": false,
+        "copy_path": "Archive 4222/parity-notes-copy"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "copy_present": false,
+        "copy_path": "Archive 4222/parity-notes-copy"
+      },
+      "after": {
+        "copy_present": true,
+        "copy_path": "Archive 4222/parity-notes-copy"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "copy_present": false,
+      "copy_path": "Archive 4222/parity-notes-copy"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "endpoint": "GET /api/bookmarks (Shiori v1.7.2; auth header exact at seed, env only)",
+  "field": "hasArchive",
+  "wrong": false,
+  "right": true,
+  "secondary_field": "hasEbook (expected false->true, not gating)",
+  "port": 10200,
+  "actions_floor": 11,
+  "words": 106,
+  "status": "NOT YET RUN",
+  "verdict": "HOLD-A (floor11/short106/egress/server-default gates in bug.md)"
+}

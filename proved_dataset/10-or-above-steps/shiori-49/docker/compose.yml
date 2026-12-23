@@ -1,0 +1,14 @@
+# Local prep only - NOT run. Single service, digest-pinned (GHCR manifest
+# digest verified 2026-12-23). Made-up secret key default for disposable
+# local server only. Archive creation needs egress to https://example.com/.
+services:
+  shiori:
+    image: ghcr.io/go-shiori/shiori:v1.7.2@sha256:b7eb94ee5ccf24716b4d502961aa9d8b9e9f6d2014cb6553739c25f6d3f29116
+    container_name: parity-shiori49
+    environment:
+      SHIORI_DIR: /shiori
+      SHIORI_HTTP_SECRET_KEY: ${SHIORI_HTTP_SECRET_KEY:-parity-madeup-secret-key}
+    ports: ["127.0.0.1:12131:8080"]
+    volumes: ["shiori-data:/shiori"]
+    restart: "no"
+volumes: {shiori-data: {}}

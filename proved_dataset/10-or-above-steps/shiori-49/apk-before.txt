@@ -1,0 +1,8 @@
+URL: https://github.com/DesarrolloAntonio/Shiori-Android-Client/releases/download/v1.50.10/Shiori.v1.50.10.apk
+Package: com.desarrollodroide.pagekeeper
+Version: v1.50.10 (versionCode 48)
+Size: 15877516
+SHA-256: UNKNOWN (verify at approved download; nothing downloaded)
+Signer: UNKNOWN verify at approved download
+ABI: no abiFilters/splits at tag (universal screening pass, verify x86_64 at download)
+Cleartext: presentation/src/main/AndroidManifest.xml usesCleartextTraffic="true" at v1.50.10

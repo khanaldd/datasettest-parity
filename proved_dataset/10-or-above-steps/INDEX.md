@@ -1,0 +1,17 @@
+# 10-or-above-steps proven datasets
+
+Proven only (buggy wrong 3/3, fixed right 3/3, website right), verified steps >=10. Samarg direction 2026-12-23.
+Each case folder: apk/before.apk + apk/after.apk, docker config, check.json, bug report, evidence, screenshots.
+
+| Case | Verified steps |
+|---|---|
+| owncloud-4222 | 18 |
+| tempus-800 | 17 |
+| qbitcontroller-254 | 14 |
+| kashcal-363 | 12 |
+| kashcal-292 | 11 |
+| pinkt-335 | 10 |
+| shiori-49 | 10 |
+| capy-983 | 10 |
+
+Total: 8 proven datasets with 10+ verified steps.

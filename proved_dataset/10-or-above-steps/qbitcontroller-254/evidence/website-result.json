@@ -1,0 +1,11 @@
+{
+  "tag": "website",
+  "before": {
+    "layout": null,
+    "present": false
+  },
+  "after": {
+    "layout": "NoSubfolder",
+    "present": true
+  }
+}

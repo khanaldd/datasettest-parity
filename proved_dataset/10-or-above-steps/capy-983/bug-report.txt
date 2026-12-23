@@ -1,0 +1,46 @@
+Title: Re-viewed items get marked as unread on refresh
+Link: https://github.com/jocmp/capyreader/issues/983
+Opened: 2025-03-21
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+### Steps to Reproduce
+
+This happens both on "All" and "Unread" feeds.
+
+1. Have a feed with unread items A, B, C and D
+2. Tap A to open it
+3. Swipe left to navigate to B
+4. Swipe left to navigate do C
+5. Swipe right to navigate back to B (B is viewed again)
+6. Swipe left to navigate to C (C is viewed again)
+7. Swipe left to navigate to D
+8. Tap back to go back to the feed
+9. See that A, B, C and D are marked as read
+10. Swipe down from the top to refresh
+11. Items A and D are kept as read, but B and C will now show up as unread!
+
+I suspect that items that are viewed "again" get marked as unread on an refresh.
+
+If you skip steps 6 and 7, A and C will be marked as read. B was viewed twice, so it will become unread. D wasn't viewed, so it stays unread.
+
+### Expected behavior
+
+Items A, B, C and D will be marked as read.
+
+### Screenshots or screen recording
+
+https://github.com/user-attachments/assets/46528d8b-18b6-4e13-9d43-c56997c2abb9
+
+### Device, Operating system, and app version
+
+OnePlus 6, Android 15, LineageOS 22.1, Capy Reader 2025.03.117 (built from latest main @ https://github.com/jocmp/capyreader/commit/c45db652250a4a5e838011e9638911b4c6d7e394)
+
+------------------------------------------------------------------------------------------------
+REPORTER / MAINTAINER CLARIFICATIONS (verbatim, from issue comments)
+------------------------------------------------------------------------------------------------
+Reporter: "I'm using a Reader API account, pointing to a Miniflux server."
+Maintainer: "I pushed a fix for this in 2025.03.1118"
+Reporter after fix: "I've been using it for the day (a few sessions for the last ~12h) and the issue seems to be gone, even when I intently tried to reproduce it."
+Fix PR #985: "Don't send edit-tag if unchanged" — "Addresses unexpected behavior with Miniflux's Google Reader API where clicking through to a read item will mark it as unread. This is because the edit-tag endpoint will toggle the item's state instead of persisting it based on the requested state like \"mark read.\""
+----------------------------------------------------------------

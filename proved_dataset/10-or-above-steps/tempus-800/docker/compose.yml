@@ -1,0 +1,11 @@
+# Local prep only - NOT run. Single service, pack pin deluan/navidrome:0.63.2.
+# Harness generates tagged fixture tracks into ./music before scan trigger.
+services:
+  navidrome:
+    image: deluan/navidrome:0.63.2
+    container_name: parity-tempus800
+    environment: {ND_SCANINTERVAL: "1m", ND_LOGLEVEL: info, ND_ENABLESHARING: "true"}
+    ports: ["127.0.0.1:12201:4533"]
+    volumes: ["tempus800-data:/data", "./music:/music:ro"]
+    restart: "no"
+volumes: {tempus800-data: {}}
