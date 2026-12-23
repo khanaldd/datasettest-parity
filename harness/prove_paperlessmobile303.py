@@ -141,7 +141,12 @@ def pick(tag, field_labels, option):
 def do_task(tag, second=False):
     tap_any([], ["Inbox"], tag + "-inbox"); time.sleep(3)
     dump(tag + "-inbox-open")
-    tap_any([], [TITLE], tag + "-doc"); time.sleep(3); dump(tag + "-doc-open")
+    try_tap([], ["Got it!"], tag + "-got-it"); time.sleep(1.5)
+    r=dump(tag+"-doc-probe2"); print("DOC PROBE",texts(r),flush=True)
+    hit=[n for n in nodes(r) if TITLE in ((n.get("text") or "")+(n.get("content-desc") or ""))]
+    if hit: tap_node(hit[0])
+    else: tap_any([], [TITLE], tag + "-doc")
+    time.sleep(4); r=dump(tag + "-doc-open"); print("DOC OPEN",texts(r),flush=True)
     tap_any(["edit"], ["Edit"], tag + "-edit"); time.sleep(2)
     dump(tag + "-form")
     set_field(["title"], ["Title"], NEW_TITLE, tag + "-title")
