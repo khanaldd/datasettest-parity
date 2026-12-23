@@ -47,13 +47,24 @@ def setup_davx5(tag, app_url, collections=()):
             if cands:
                 tap_node(cands[-1]); time.sleep(2); continue
             raise RuntimeError(f"davx5 gate: no entry to account form ui={texts(r)}")
-    # account form
-    set_field(["base_url", "url", "server"],
-              ["Base URL", "Server URL", "URL", "Server"],
-              app_url, tag + "-davx5-server")
-    set_field(["user_name", "username", "user"],
-              ["User name", "Username", "User"], USER, tag + "-davx5-user")
-    set_field(["password"], ["Password"], PASS, tag + "-davx5-pass")
+    # account form: 51304707737 Compose semantics expose shifting
+    # EditTexts; set_field overwrote Base URL with the user name.
+    # Coordinate-fill from label positions (screenshot-locked:
+    # Base URL ~y538, User name ~y970, Password ~y1140).
+    r = dump(tag + "-davx5-form"); print("DAVX5 FORM", texts(r), flush=True)
+    def label_y(lab, default):
+        hit = exact_nodes(r, lab)
+        return center(hit[0])[1] if hit else default
+    fields = [(app_url, label_y("Base URL", 480) + 60, "server"),
+              (USER, label_y("User name", 970), "user"),
+              (PASS, label_y("Password", 1080) + 60, "pass")]
+    for val, y, name in fields:
+        adb("shell", "input", "tap", "540", str(y)); time.sleep(1)
+        clear_field(); type_value(val); time.sleep(0.5)
+        dump(tag + f"-davx5-{name}-typed")
+    hide_kb()
+    r = dump(tag + "-davx5-filled-check")
+    print("DAVX5 FILLED CHECK", texts(r), flush=True)
     hide_kb(); dump(tag + "-davx5-filled")
     tap_any(["login", "connect"], ["Login", "Log in", "Connect"],
             tag + "-davx5-login")
@@ -63,7 +74,7 @@ def setup_davx5(tag, app_url, collections=()):
         r = dismiss_dialogs(r, tag)
         print("DAVX5 AFTER", i, texts(r), flush=True)
         t = " ".join((x[0] or "") for x in texts(r))
-        if "Login with URL" in t or ("Base URL" in t and _edits(r)):
+        if i >= 4 and ("Login with URL" in t or ("Base URL" in t and _edits(r))):
             raise RuntimeError(f"davx5 login gate: still on login form ui={texts(r)}")
         # account / collection list reached?
         if any(k in t for k in ("CALDAV", "CARDDAV", "Collections",

@@ -25,11 +25,11 @@
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
   "note": "Libre-release asset URLs resolved by official naming pattern jellyfin-android-v<ver>-libre-release.apk (evidenced v2.5.2); CI size verify vs pinned 7662424/19512913 confirms or rejects. HARD gate: subtitle-bearing fixture (without subtitles 2.4.4 already has PR566). MPV companion 2022-07-30 x86_64 17641685B via COMPANION_APK (URL still unpinned).",
-  "companion_note": "MPV 2022 vc4029 URL 404'd in 51301774698; switched to F-Droid archive vc45 universal (mirror pattern evidenced); size pinned after explore prints it.",
+  "companion_note": "MPV F-Droid archive vc45 universal, size 53392443 sha256 48f94e97... verified in 51304702393 download step.",
   "companion_apk": {
     "name": "MPV",
     "url": "https://f-droid.org/archive/is.xyz.mpv_45.apk",
-    "size_bytes": "",
+    "size_bytes": 53392443,
     "version": "2026-03-22-release (F-Droid archive vc45 universal; size to pin from explore)",
     "env": "COMPANION_APK"
   }

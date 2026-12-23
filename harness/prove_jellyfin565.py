@@ -51,12 +51,51 @@ def do_task(tag, second=False):
     time.sleep(3); print(tag, "mid", get(), flush=True)
     play_stop(tag + "-second", "6:00")
 
+def setup_jellyfin(tag):
+    """51304702393: host_input -> CONNECT -> battery snackbar (never
+    tap its OK: opens Settings) -> WebView sign-in txtManualName /
+    txtManualPassword -> Sign in."""
+    r = dump(tag + "-jf-setup0"); print("JF SETUP", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag)
+    set_field(["host_input"], ["Host"], APP_URL, tag + "-jf-host")
+    hide_kb()
+    tap_any(["connect_button"], ["CONNECT", "Connect"], tag + "-jf-connect")
+    for i in range(10):
+        time.sleep(3)
+        r = dump(f"{tag}-jf-signin{i}")
+        print("JF SIGNIN", i, texts(r), flush=True)
+        if find(r, rid="txtManualName") or exact_nodes(r, "Please sign in"):
+            break
+    try:
+        set_field_by_rid("txtManualName", USER, tag + "-jf-user")
+    except Exception as e:
+        print("txtManualName miss", e, flush=True)
+        set_field(["txtManualName", "user"], ["User:"], USER, tag + "-jf-user2")
+    try:
+        set_field_by_rid("txtManualPassword", PASS, tag + "-jf-pass")
+    except Exception as e:
+        print("txtManualPassword miss", e, flush=True)
+        set_field(["txtManualPassword", "password"], ["Password:"], PASS,
+                  tag + "-jf-pass2")
+    hide_kb(); dump(tag + "-jf-filled")
+    tap_any([], ["Sign in"], tag + "-jf-signin-btn")
+    for i in range(10):
+        time.sleep(4)
+        r = dump(f"{tag}-jf-after{i}")
+        print("JF AFTER", i, texts(r), flush=True)
+        if exact_nodes(r, ITEM) or find(r, substr="Movies"):
+            return r
+        if exact_nodes(r, "Please sign in") and i >= 4:
+            raise RuntimeError(f"jellyfin login gate ui={texts(r)}")
+    return r
+
+
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     companion(tag)
     pkg = install_discover(apk, tag, "")
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL); time.sleep(6); dump(tag + "-ready")
+    setup_jellyfin(tag); time.sleep(6); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
