@@ -10,7 +10,7 @@ import os, sys, time, base64, zipfile, io
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from api import Client, wait_health
-from teamB_common import dismiss_anr, dismiss_update
+from teamB_common import dismiss_anr, dismiss_update, tap_exact
 
 PORT, PKG = 12603, "io.github.snd_r.komelia"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -90,8 +90,10 @@ def get():
     return {"book2_read_progress": {"page": page, "status": rp.get("status") or ("COMPLETED" if rp.get("completed") else "IN_PROGRESS")}}
 
 def do_task(tag, second=False):
-    tap_any([], ["Library", "Libraries", "Parity"], tag + "-library")
-    time.sleep(2); dump(tag + "-libraries")
+    r = dump(tag + "-home-probe")
+    if not exact_nodes(r, SERIES):
+        tap_any([], ["Library", "Libraries", "Parity"], tag + "-library")
+        time.sleep(2); dump(tag + "-libraries")
     tap_any([], [SERIES, "Parity Series"], tag + "-series"); time.sleep(2)
     dump(tag + "-series-detail")
     tap_any([], ["Parity Book 1", "Book 1"], tag + "-book1"); time.sleep(2)
