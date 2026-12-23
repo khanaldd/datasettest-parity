@@ -49,13 +49,11 @@ def get():
     for title in ("Parity colour card updated", "Parity colour card"):
         card = find_card(stacks, title)
         if card:
-            return {"title": card.get("title"), "color": card.get("color"),
-                    "description": card.get("description"),
-                    "duedate": card.get("duedate"),
-                    "labels": [l.get("title") for l in card.get("labels", [])
-                               if isinstance(l, dict)]}
+            print("card raw", card, flush=True)
+            col = card.get("color")
+            return {"color": col.upper() if isinstance(col, str) else col}
     print("card not found in stacks payload", str(stacks)[:1500], flush=True)
-    return {"title": None, "color": None}
+    return {"color": None}
 
 def do_task(tag, second=False):
     tap_any([], ["Parity"], tag + "-board"); time.sleep(3); dump(tag + "-board-open")
@@ -89,7 +87,7 @@ def do_task(tag, second=False):
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
-    if before.get("color") != "FF5733":
+    if str(before.get("color")).upper() != "FF5733":
         raise RuntimeError(f"seed gate: color not FF5733 before run: {before}")
     companion_login(tag, PORT)
     pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
