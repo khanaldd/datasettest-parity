@@ -18,7 +18,7 @@ def target_wrong():
     # same weekday as today, in target week (Mon-start week containing target)
     monday = target - datetime.timedelta(days=target.weekday())
     wrong = monday + datetime.timedelta(days=today.weekday())
-    fmt = lambda d: datetime.datetime(d.year, d.month, d.day, 16, 48)
+    fmt = lambda d: datetime.datetime(d.year, d.month, d.day, 16, 45)
     return fmt(target), fmt(wrong)
 
 def seed():
@@ -106,8 +106,12 @@ def do_task(tag, second=False):
     r = dump(tag+"-date-ui"); print("DATE UI", texts(r), flush=True)
     edits = [n for n in nodes(r) if "EditText" in n.get("class","")]
     if edits:
-        tap_node(edits[0]); time.sleep(1); clear_field()
-        type_value(target.strftime("%m/%d/%Y")); time.sleep(1)
+        try_tap([], ["Switch to calendar input mode"], tag+"-cal-mode"); time.sleep(2)
+        r = dump(tag+"-cal-ui"); print("CAL UI", texts(r), flush=True)
+        if target.month != datetime.date.today().month:
+            try_tap([], ["Next month"], tag+"-next-month"); time.sleep(1.5)
+            r = dump(tag+"-cal-next"); print("CAL NEXT", texts(r), flush=True)
+        tap_any([], [str(target.day)], tag+"-pick-day"); time.sleep(1.5)
         dump(tag+"-date-typed")
     else:
         if target.month != datetime.date.today().month:
@@ -120,7 +124,7 @@ def do_task(tag, second=False):
     r = dump(tag+"-time-ui"); print("TIME UI", texts(r), flush=True)
     if exact_nodes(r, "PM"):
         try_tap([], ["PM"], tag+"-pm"); time.sleep(1)
-    for desc in ["4 o'clock", "48 minutes"]:
+    for desc in ["4 o'clock", "45 minutes"]:
         r = dump(tag+"-clock")
         hits = [n for n in nodes(r) if desc in (n.get("content-desc") or "")]
         print("clock", desc, [(n.get("text"), n.get("bounds")) for n in hits], flush=True)
