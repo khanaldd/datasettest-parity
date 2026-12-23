@@ -78,6 +78,38 @@ def k9_setup(tag, imap_port, smtp_port):
         if exact_nodes(r, "Add an email account"):
             tap_exact(["Add an email account"], tag + "-k9-add-email"); continue
         edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        if edits and exact_nodes(r, "Protocol") and exact_nodes(r, "Server"):
+            # Manual form positional (51320299563): protocol,server,
+            # security,port,auth,username,password(scroll).
+            eds = sorted(edits, key=lambda n: center(n)[1])
+            print("k9 manual edits", [(e.get("text"), e.get("bounds"))
+                                      for e in eds], flush=True)
+            # security dropdown -> None
+            tap_node(eds[2]); time.sleep(2)
+            tap_exact(["None", "No encryption"], tag + "-k9-sec-none2")
+            time.sleep(2)
+            r2 = dump(tag + "-k9-manual2")
+            eds = sorted([n for n in nodes(r2)
+                          if "EditText" in n.get("class", "")],
+                         key=lambda n: center(n)[1])
+            is_smtp = "SMTP" in flat(r2)
+            for idx, val in [(1, "10.0.2.2"),
+                             (3, str(smtp_port if is_smtp else imap_port)),
+                             (5, USER)]:
+                if idx < len(eds):
+                    tap_node(eds[idx]); time.sleep(0.8)
+                    clear_field(); type_value(val); hide_kb()
+            swipe("up", tag + "-k9-manual-scroll"); time.sleep(1.5)
+            r3 = dump(tag + "-k9-manual3")
+            print("K9 MANUAL3", texts(r3)[:16], flush=True)
+            try:
+                set_field(["password"], ["Password"], PASS, tag + "-k9-pass2")
+                hide_kb()
+            except Exception as e:
+                print("k9 pass2 miss", e, flush=True)
+            if tap_exact(["Next", "Done", "Continue"], tag + "-k9-manual-next"):
+                time.sleep(5); continue
+            break
         if edits:
             # Order matters: specific server fields before generic.
             filled = fill_present([
@@ -228,6 +260,11 @@ def lespas_setup(tag, port, user=None):
             try_tap(["host"], [], tag + "-lespas-refocus2"); time.sleep(1)
             adb("shell", "input", "keyevent", "KEYCODE_ENTER")
             time.sleep(6); continue
+        if "nexuslauncher" in str(texts(r)):
+            print("lespas exited to launcher, relaunch", flush=True)
+            adb("shell", "monkey", "-p", "site.leos.apps.lespas", "-c",
+                "android.intent.category.LAUNCHER", "1"); time.sleep(6)
+            continue
         if not texts(r) or "a safe home for all your data" in flat(r) \
                 or "WebView" in str(texts(r)):
             time.sleep(5); continue
