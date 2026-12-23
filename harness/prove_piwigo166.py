@@ -13,12 +13,20 @@ from common import *  # noqa: F401,F403
 import common as _common
 _orig_dismiss_dialogs = _common.dismiss_dialogs
 def _dismiss_anr(r, tag, rounds=5):
-    for _i in range(3):
-        hit = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("aerr_wait")]
+    for _i in range(6):
+        title = " ".join((n.get("text") or "") for n in nodes(r)
+                         if (n.get("resource-id") or "").endswith("alertTitle"))
+        if "isn't responding" not in title and "keeps stopping" not in title:
+            break
+        # Launcher/SystemUI ANR: Close app is safe and unblocks the app.
+        # App ANR: Wait (never Close, that kills the arm).
+        rid = "aerr_close" if ("Launcher" in title or "System UI" in title
+                               or "keeps stopping" in title) else "aerr_wait"
+        hit = [n for n in nodes(r) if (n.get("resource-id") or "").endswith(rid)]
         if not hit:
             break
-        print("dismissing ANR dialog via Wait at", tag, flush=True)
-        tap_node(hit[0]); time.sleep(3); r = dump(tag + "-anr-wait")
+        print("dismissing ANR dialog", title, "via", rid, "at", tag, flush=True)
+        tap_node(hit[0]); time.sleep(4); r = dump(tag + "-anr-wait")
     return _orig_dismiss_dialogs(r, tag, rounds=rounds)
 _common.dismiss_dialogs = _dismiss_anr
 from api import Client, wait_health
@@ -50,10 +58,11 @@ def client():
     global _client
     if _client: return _client
     c = Client(BASE); wait_health(c, "/", want=(200,302,401,403))
-    if not _login(c):
-        _install(c)
-        if not _login(c):
-            raise RuntimeError("seed gate: Piwigo installer/login still failing; do not launch app against uninstalled server")
+    for attempt in range(6):
+        if _login(c): break
+        _install(c); time.sleep(5)
+    else:
+        raise RuntimeError("seed gate: Piwigo installer/login still failing; do not launch app against uninstalled server")
     _client = c; return c
 def ws(c, method, **kw):
     q = "&".join([f"method={method}"] + [f"{k}={v}" for k, v in kw.items()])
