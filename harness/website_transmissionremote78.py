@@ -69,7 +69,10 @@ with sync_playwright() as p:
       return null; }""")
     print("tracker add js click", clicked, flush=True)
     if not clicked:
-        pg.click("#inspector_trackers_list", button="right")
+        # 51341091875: list div zero-height (no trackers) -> click timeout.
+        # Right-click the inspector pane coordinates instead.
+        print("inspector geom", pg.evaluate("""() => ['inspector-page-trackers','inspector_trackers_list','inspector'].map(id=>{const e=document.getElementById(id); if(!e) return [id,null]; const r=e.getBoundingClientRect(); return [id,r.x,r.y,r.width,r.height,e.innerHTML.slice(0,500)]})"""), flush=True)
+        pg.mouse.click(900, 400, button="right")
         pg.wait_for_timeout(1500); dump_dom(pg, "3b-context")
         print("context body", pg.inner_text("body")[:2000], flush=True)
         clicked = click_any(pg, ["text=Add tracker", "text=Add Tracker", "text=Add"],
