@@ -22,6 +22,9 @@ def login_element_web(pg, user, password, tag="web-login"):
               tag + "-submit")
     pg.wait_for_timeout(6000); dump_dom(pg, tag + "-after")
     # dismiss dialogs
+    try_click(pg, ["[aria-label='Skip verification for now']"],
+              tag + "-skip-verify", timeout=3000)
+    pg.wait_for_timeout(3000); dump_dom(pg, tag + "-post-skip")
     for label in ("Skip", "Continue", "Got it", "Dismiss", "Later",
                   "I'll verify later", "Verify later"):
         try_click(pg, [f"text={label}"], tag + "-dismiss", timeout=1200)
