@@ -109,8 +109,25 @@ def _edits(root):
             or "AutoCompleteTextView" in n.get("class", "")]
 
 def _type_into(node, value, name):
-    tap_node(node); time.sleep(0.8)
-    clear_field()  # round5: CTRL_A was a no-op, DEL count spliced
+    for attempt in range(4):
+        tap_node(node); time.sleep(0.8)
+        clear_field()
+        r = dump(name + f"-cleared{attempt}")
+        vals = [(n.get("text") or "") for n in _edits(r)]
+        print("openhab field after clear", vals, flush=True)
+        if not any(vals):
+            break
+        # select-all via long press then delete
+        x, y = center(node)
+        adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "900")
+        time.sleep(1)
+        r = dump(name + "-selectall")
+        hit = [n for n in nodes(r) if (n.get("text") or "") == "Select all"
+               or (n.get("content-desc") or "") == "Select all"]
+        if hit:
+            tap_node(hit[0]); time.sleep(0.8)
+            adb("shell", "input", "keyevent", "67"); time.sleep(0.8)
+    tap_node(node); time.sleep(0.5)
     # input text: escape spaces/specials; URL has ://. only, safe unescaped except /
     adb("shell", "input", "text", value.replace(" ", "%s")); time.sleep(0.8)
     dump(name + "-typed")
