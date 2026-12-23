@@ -93,7 +93,7 @@ def seed():
         _cid=next((r.get("id") for r in _rows if isinstance(r,dict) and r.get("name")=="Parity Album"),1)
         _b="----parityseed"
         _body=(f"--{_b}\r\nContent-Disposition: form-data; name=\"method\"\r\n\r\npwg.images.addSimple\r\n--{_b}\r\nContent-Disposition: form-data; name=\"category\"\r\n\r\n{_cid}\r\n--{_b}\r\nContent-Disposition: form-data; name=\"name\"\r\n\r\nSeed Dummy\r\n--{_b}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"seed.png\"\r\nContent-Type: image/png\r\n\r\n").encode()+_jpg+(f"\r\n--{_b}--\r\n").encode()
-        print("seed dummy image",c.req("POST","/ws.php?format=json",_body,{"Content-Type":f"multipart/form-data; boundary={_b}"})[0],flush=True)
+        _code,_out=c.req("POST","/ws.php?format=json",_body,{"Content-Type":f"multipart/form-data; boundary={_b}"}); print("seed dummy image",_code,str(_out)[:600],flush=True)
     except Exception as e: print("seed dummy miss",e,flush=True)
     d = ws(c, "pwg.images.search", query="Parity")
     imgs = (((d.get("result") or {}).get("images")) if isinstance(d, dict) else None) or []
@@ -112,7 +112,7 @@ def get():
         _cid=next((r.get("id") for r in _rows if isinstance(r,dict) and r.get("name")=="Parity Album"),1)
         _b="----parityseed"
         _body=(f"--{_b}\r\nContent-Disposition: form-data; name=\"method\"\r\n\r\npwg.images.addSimple\r\n--{_b}\r\nContent-Disposition: form-data; name=\"category\"\r\n\r\n{_cid}\r\n--{_b}\r\nContent-Disposition: form-data; name=\"name\"\r\n\r\nSeed Dummy\r\n--{_b}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"seed.png\"\r\nContent-Type: image/png\r\n\r\n").encode()+_jpg+(f"\r\n--{_b}--\r\n").encode()
-        print("seed dummy image",c.req("POST","/ws.php?format=json",_body,{"Content-Type":f"multipart/form-data; boundary={_b}"})[0],flush=True)
+        _code,_out=c.req("POST","/ws.php?format=json",_body,{"Content-Type":f"multipart/form-data; boundary={_b}"}); print("seed dummy image",_code,str(_out)[:600],flush=True)
     except Exception as e: print("seed dummy miss",e,flush=True)
     d = ws(c, "pwg.images.search", query="Parity")
     imgs = (((d.get("result") or {}).get("images")) if isinstance(d, dict) else None) or []
