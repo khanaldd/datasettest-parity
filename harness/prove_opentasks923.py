@@ -16,14 +16,23 @@ from common import *  # noqa: F401,F403
 import common as _common
 _orig_dismiss_dialogs = _common.dismiss_dialogs
 def _dismiss_anr(r, tag, rounds=5):
-    for _i in range(3):
-        hit = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("aerr_wait")]
+    for _i in range(6):
+        title = " ".join((n.get("text") or "") for n in nodes(r)
+                         if (n.get("resource-id") or "").endswith("alertTitle"))
+        if "isn't responding" not in title and "keeps stopping" not in title:
+            break
+        # Launcher/SystemUI ANR: Close app is safe and unblocks the app.
+        # App ANR: Wait (never Close, that kills the arm).
+        rid = "aerr_close" if ("Launcher" in title or "System UI" in title
+                               or "keeps stopping" in title) else "aerr_wait"
+        hit = [n for n in nodes(r) if (n.get("resource-id") or "").endswith(rid)]
         if not hit:
             break
-        print("dismissing ANR dialog via Wait at", tag, flush=True)
-        tap_node(hit[0]); time.sleep(3); r = dump(tag + "-anr-wait")
+        print("dismissing ANR dialog", title, "via", rid, "at", tag, flush=True)
+        tap_node(hit[0]); time.sleep(4); r = dump(tag + "-anr-wait")
     return _orig_dismiss_dialogs(r, tag, rounds=rounds)
 _common.dismiss_dialogs = _dismiss_anr
+import nc_common as _nc
 from nc_common import (nc_client, enable_app, mkcalendar, all_ics,
                        delete_matching, ics_field, companion_login)
 
@@ -104,3 +113,15 @@ def arm(apk, tag, second=False):
 
 if __name__ == "__main__":
     run_main(arm)
+
+# DAVx5 4.4.3 first screen is Generic login list (51301517703):
+# setup_server_login hunted fields there. Tap URL+username first.
+_orig_nc_setup = _nc.setup_server_login
+def _davx5_setup(tag, app_url, user=None, password=None, extra_fields=()):
+    r = dump(tag + "-davx5-probe"); print("DAVX5 UI", texts(r), flush=True)
+    if any("Login with URL and user name" in (n.get("text") or "") for n in nodes(r)):
+        tap_any([], ["Login with URL and user name"], tag + "-davx5-generic")
+        time.sleep(2); dump(tag + "-davx5-form")
+    return _orig_nc_setup(tag, app_url, user=user, password=password,
+                          extra_fields=extra_fields)
+_nc.setup_server_login = _davx5_setup
