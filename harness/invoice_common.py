@@ -127,6 +127,11 @@ def setup_invoice(tag, app_url):
         r = dump(f"{tag}-inv-after{i}"); r = dismiss_dialogs(r, tag)
         print("INV AFTER", i, texts(r), flush=True)
         flat = " ".join((x[0] or "") + " " + (x[1] or "") for x in texts(r))
+        if "Welcome to Invoice Ninja" in flat:
+            hide_kb(); _t.sleep(1)
+            if not try_tap([], ["CLOSE", "Close"], tag + "-inv-welcome-close"):
+                adb("shell", "input", "tap", "540", "1370")
+            _t.sleep(3); continue
         if "Select Platform" not in flat:
             return r
     raise RuntimeError(f"invoice app login gate ui={texts(r)}")

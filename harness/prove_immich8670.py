@@ -71,6 +71,9 @@ def do_task(tag, second=False):
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:900], flush=True)
     pkg = install_discover(apk, tag, PKG)
+    for perm in ("READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO",
+                 "READ_EXTERNAL_STORAGE", "POST_NOTIFICATIONS"):
+        adb("shell", "pm", "grant", pkg, f"android.permission.{perm}")
     launch(pkg, tag)
     setup_immich(tag, APP_URL, EMAIL)
     time.sleep(5); dump(tag + "-ready")
