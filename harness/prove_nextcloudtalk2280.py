@@ -40,6 +40,9 @@ def seed():
         if "timetable" in h:
             print("delete prior", h, c.req("DELETE", h)[0], flush=True)
     print("hash A", HASH_A, "hash B", HASH_B, flush=True)
+    code, room = c.json("POST", "/ocs/v2.php/apps/spreed/api/v4/room",
+                        {"roomType": 2, "roomName": "Timetable Parity2280"}, form=True)
+    print("seed room", code, str(room)[:500], flush=True)
     return get()
 
 def get():
@@ -69,24 +72,29 @@ def attach(tag, msg, data):
             tag + "-confirm"); time.sleep(6); dump(tag + "-after-save")
 
 def do_task(tag, second=False):
-    r = dump(tag+"-talk-home"); print("TALK HOME", texts(r), flush=True)
-    if not try_tap(["fab", "add", "create", "new_conversation"], ["New conversation", "Create", "+"], tag + "-new"):
-        # FAB icon bottom-right, no text/desc in dump (51301673906)
-        adb("shell","input","tap","964","2220"); time.sleep(2)
-    for i in range(6):
-        r = dump(tag + "-new-form")
-        print("NEW FORM", texts(r), flush=True)
-        if len(texts(r)) > 2: break
-        time.sleep(3)
-    try_tap([], ["Group conversation", "Group"], tag + "-group"); time.sleep(1.5)
-    set_field(["name", "title"], ["Name", "Conversation name"],
-              "Timetable Parity2280", tag + "-name")
-    set_field(["search", "participant"], ["Search", "Add participant"], "bob",
-              tag + "-bob-search"); time.sleep(2); dump(tag + "-bob-results")
-    try_tap([], ["bob"], tag + "-bob-pick"); time.sleep(1.5)
-    dump(tag + "-before-save-conversation")
-    tap_any(["create", "done", "next"], ["Create", "Done", "Next", "Open"],
-            tag + "-create"); time.sleep(4); dump(tag + "-after-save-conversation")
+    for i in range(12):
+        r = dump(tag+"-talk-home"); print("TALK HOME", i, texts(r), flush=True)
+        if exact_nodes(r, "Timetable Parity2280"):
+            tap_any([], ["Timetable Parity2280"], tag+"-open-room"); time.sleep(5)
+            dump(tag+"-room"); break
+        if len(texts(r)) > 3:
+            break
+        time.sleep(4)
+    else:
+        raise RuntimeError(f"talk home never loaded ui={texts(r)}")
+    if not exact_nodes(dump(tag+"-room-probe"), "Timetable Parity2280"):
+        # fall back to create flow
+        if not try_tap(["fab", "add", "create", "new_conversation"], ["New conversation", "Create", "+"], tag + "-new"):
+            adb("shell","input","tap","964","2220"); time.sleep(2)
+        for i in range(10):
+            r = dump(tag + "-new-form"); print("NEW FORM", texts(r), flush=True)
+            if len(texts(r)) > 2: break
+            time.sleep(3)
+        try_tap([], ["Group conversation", "Group", "Create a new conversation"], tag + "-group"); time.sleep(1.5)
+        set_field(["name", "title"], ["Name", "Conversation name"],
+                  "Timetable Parity2280", tag + "-name")
+        tap_any(["create", "done", "next"], ["Create", "Done", "Next", "Open"],
+                tag + "-create"); time.sleep(4); dump(tag + "-after-save-conversation")
     attach(tag + "-first", "Monday timetable", PNG_A)
     attach(tag + "-second", "Tuesday timetable", PNG_B)  # BUG STEP
 
