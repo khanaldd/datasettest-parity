@@ -51,6 +51,11 @@ with sync_playwright() as p:
           return out;
         }""", URL)
         print("filled", filled)
+        # JS set hit search box (51336028746); fill dialog by placeholder
+        try: pg.fill("input[placeholder^='Url']", URL, timeout=5000)
+        except Exception as e: print("url placeholder fill fail", e)
+        try: pg.fill("input[placeholder^='Comma']", "parity, reading", timeout=5000)
+        except Exception as e: print("tags placeholder fill fail", e)
         pg.wait_for_timeout(1000); pg.screenshot(path=f"{EVID}/web-filled.png")
         print("save controls", pg.evaluate("() => [...document.querySelectorAll('button,input,a')].map(e=>({tag:e.tagName,type:e.type||'',id:e.id,name:e.name||'',text:(e.textContent||e.value||'').trim().slice(0,60),href:e.href||'',cls:e.className||'',title:e.title||''}))"))
         for sel in ["a.custom-dialog-button.main", "a:has-text('OK')", "button:has-text('Save')", "a:has-text('Save')", "input[type=submit]", "button[type=submit]"]:
