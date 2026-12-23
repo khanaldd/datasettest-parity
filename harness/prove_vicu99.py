@@ -62,6 +62,20 @@ def pick_due(tag, day_offset, hhmm_label, typed):
             if not try_tap([], [str(day.day)], tag + "-cal-day"):
                 print("vicu99 cal day miss", day.day, flush=True)
             time.sleep(1); dump(tag + "-cal-picked")
+            # Time chips at sheet bottom; Custom for 10:30 (51355476226).
+            if try_tap([], ["Custom"], tag + "-custom-time"):
+                time.sleep(2); r = dump(tag + "-time-picker"); print("TIME PICKER", texts(r), flush=True)
+                try:
+                    set_field(["time"], ["Time"], hhmm_label.replace(" AM", ""), tag + "-time-typed")
+                except Exception as e:
+                    print("custom time typed miss", e, flush=True)
+                    # clock face: tap hour then minute labels if present
+                    try_tap([], ["10"], tag + "-hour10"); time.sleep(1)
+                    dump(tag + "-minute-probe")
+                    try_tap([], ["30"], tag + "-min30"); time.sleep(1)
+                dump(tag + "-time-set")
+                try_tap([], ["OK", "Done", "Set", "Confirm"], tag + "-time-ok"); time.sleep(2)
+                dump(tag + "-after-custom")
             try_tap([], ["Done", "OK", "Confirm", "Set"], tag + "-cal-done")
         elif not try_tap([], [day.strftime("%a %-d"), day.strftime("%b %-d"), str(day.day)], tag + "-day-num"):
             cands = [n for n in nodes(r) if "Dec" in (n.get("text") or "") or "calendar" in (n.get("content-desc") or "").lower()]
