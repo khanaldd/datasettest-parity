@@ -118,6 +118,12 @@ def k9_setup(tag, imap_port, smtp_port):
                       "OK", "Skip"], tag + "-k9-advance"):
             time.sleep(3); continue
         break
+    for i in range(4):
+        r = dump(tag + f"-k9-post{i}")
+        if "Choose what to allow" in flat(r):
+            tap_exact(["Continue", "Allow"], tag + "-k9-post-perm")
+            time.sleep(3); continue
+        break
     r = dump(tag + "-k9-ready")
     print("K9 READY", texts(r)[:16], flush=True)
     return r
@@ -235,6 +241,10 @@ def lespas_setup(tag, port, user=None):
 def davx5_setup(tag, app_url, collections=()):
     """DAVx5: welcome -> Login with URL and user name -> base URL/user/
     pass -> LOGIN -> account creation -> enable collections -> sync."""
+    for perm in ("READ_CALENDAR", "WRITE_CALENDAR", "READ_CONTACTS",
+                 "WRITE_CONTACTS", "POST_NOTIFICATIONS", "GET_ACCOUNTS"):
+        adb("shell", "pm", "grant", "at.bitfire.davdroid",
+            f"android.permission.{perm}")
     for step in range(16):
         r = dismiss_anr(tag + f"-dav{step}")
         t = flat(r)
@@ -296,7 +306,9 @@ def davx5_setup(tag, app_url, collections=()):
             hit = exact_nodes(rr, c)[0]
             cy = center(hit)[1]
             switches = [n for n in nodes(rr)
-                        if n.get("checkable") == "true"
+                        if (n.get("checkable") == "true" or
+                            (n.get("content-desc") or "") ==
+                            "synchronize this collection")
                         and abs(center(n)[1] - cy) < 120]
             if switches and switches[0].get("checked") != "true":
                 tap_node(switches[0]); time.sleep(2)
