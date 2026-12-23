@@ -104,36 +104,28 @@ def do_task(tag, second=False):
     # companion/sync gate with the UI instead of a tap miss.
     r = dump(tag + "-home")
     print("JTX HOME", texts(r), flush=True)
-    if exact_nodes(r, "Synchronization"):
-        back(); time.sleep(2); back(); time.sleep(2)
-        launch(PKG, tag + "-relaunch"); time.sleep(4)
-        r = dump(tag + "-home2"); print("JTX HOME2", texts(r), flush=True)
-    if exact_nodes(r, "Tasks"):
-        try_tap([], ["Tasks"], tag + "-tasks-tab"); time.sleep(2)
-    r = dump(tag + "-tasks")
-    if find(r, desc="Close navigation drawer"):
-        back(); time.sleep(1.5); r = dump(tag + "-drawer-closed")
-    print("JTX TASKS", texts(r), flush=True)
+    # 51345788781: blind back() for drawer-close exited jtx into
+    # DAVx5, then SRC matched in DAVx5 and opened collection
+    # settings. Never back(); relaunch jtx if DAVx5 is foreground,
+    # poll Tasks list for the seed task itself.
     found = None
-    for i in range(6):
+    for i in range(10):
         r = dump(f"{tag}-src-probe{i}")
         t = " ".join((x[0] or "") for x in texts(r))
-        if SRC in t:
-            found = SRC; break
+        print("JTX POLL", i, texts(r)[:10], flush=True)
         if "Parity seed task 1815" in t:
             found = "Parity seed task 1815"; break
-        if i == 1:
-            try_tap([], ["Sync", "Refresh"], tag + "-sync")
-        time.sleep(5)
+        if "CalDAV" in t or "Parity DAV" in t or "Synchronization" in t:
+            print("jtx: DAVx5 foreground, relaunch jtx", flush=True)
+            launch(PKG, tag + f"-relaunch{i}"); time.sleep(4); continue
+        if exact_nodes(r, "Tasks"):
+            try_tap([], ["Tasks"], tag + f"-tasks-tab{i}"); time.sleep(2)
+            continue
+        swipe("down", tag + f"-refresh{i}"); time.sleep(4)
     if not found:
         raise RuntimeError(
-            f"jtx gate: neither {SRC} collection nor seed task synced "
-            f"(DAVx5 companion account missing? COMPANION_APK="
-            f"{'set' if os.environ.get('COMPANION_APK') else 'UNSET'}) "
-            f"ui={texts(r)}")
-    if found == SRC:
-        tap_any([], [SRC, "parity-src"], tag + "-src"); time.sleep(3)
-        dump(tag + "-src-open")
+            f"jtx gate: seed task not synced into jtx Tasks "
+            f"(DAVx5 companion/sync) ui={texts(r)}")
     tap_any([], ["Parity seed task 1815"], tag + "-task"); time.sleep(2)
     dump(tag + "-task-open")
     tap_any(["edit"], ["Edit"], tag + "-edit"); time.sleep(2); dump(tag + "-form")

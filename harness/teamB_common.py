@@ -409,8 +409,18 @@ def davx5_setup(tag, app_url, collections=()):
             elif not switches:
                 print("davx5 no switch near", c, "(may already sync)",
                       flush=True)
-    tap_exact(["Sync", "Refresh"], tag + "-dav-sync")
-    time.sleep(8); dump(tag + "-dav-ready")
+    # 'Additional permissions are required to synchronize these
+    # collections' (jtx-1815 51345788781): Manage permissions first.
+    r = dump(tag + "-dav-perm-probe")
+    if exact_nodes(r, "Manage permissions"):
+        tap_exact(["Manage permissions"], tag + "-dav-manage-perm")
+        time.sleep(3); dump(tag + "-dav-perm-open")
+        for lab in ["Allow", "OK", "Continue", "Grant"]:
+            if tap_exact([lab], tag + "-dav-perm-allow"):
+                time.sleep(2); break
+        dump(tag + "-dav-perm-done")
+    tap_exact(["Synchronize now", "Sync", "Refresh"], tag + "-dav-sync")
+    time.sleep(10); dump(tag + "-dav-ready")
 
 def tandoor_seed_user_space(compose, user=None):
     """Create made-up Tandoor user+space via venv python in container.
