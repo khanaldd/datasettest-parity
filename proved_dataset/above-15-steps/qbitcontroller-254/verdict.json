@@ -1,0 +1,104 @@
+{
+  "case": "qbitcontroller-254",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "layout": null,
+        "present": false
+      },
+      "after": {
+        "layout": null,
+        "present": true
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "layout": null,
+        "present": false
+      },
+      "after": {
+        "layout": null,
+        "present": true
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "layout": null,
+        "present": false
+      },
+      "after": {
+        "layout": null,
+        "present": true
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "layout": null,
+        "present": false
+      },
+      "after": {
+        "layout": "NoSubfolder",
+        "present": true
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "layout": null,
+        "present": false
+      },
+      "after": {
+        "layout": "NoSubfolder",
+        "present": true
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "layout": null,
+        "present": false
+      },
+      "after": {
+        "layout": "NoSubfolder",
+        "present": true
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "layout": null,
+        "present": false
+      },
+      "after": {
+        "layout": null,
+        "present": true
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "layout": null,
+        "present": false
+      },
+      "after": {
+        "layout": "NoSubfolder",
+        "present": true
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "layout": null,
+      "present": true
+    }
+  }
+}
