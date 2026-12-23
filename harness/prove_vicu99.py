@@ -123,8 +123,9 @@ def pick_due(tag, day_offset, hhmm_label, typed):
                     print("cal day cands", [(n.get("bounds")) for n in days], flush=True)
                     if days:
                         tap_node(days[-1]); time.sleep(2); break
-                dump(tag + "-cal-day-picked")
-                swipe("down", tag + "-cal-scroll-back")
+                r = dump(tag + "-cal-day-picked")
+                if not exact_nodes(r, "Done"):
+                    swipe("down", tag + "-cal-scroll-back")
             dump(tag + "-cal-picked")
             try_tap([], ["Done", "OK", "Confirm", "Set"], tag + "-cal-done")
         elif not try_tap([], [day.strftime("%a %-d"), day.strftime("%b %-d"), str(day.day)], tag + "-day-num"):
@@ -137,7 +138,7 @@ def pick_due(tag, day_offset, hhmm_label, typed):
     time.sleep(1); dump(tag + "-date-picked")
     if not try_tap([], [hhmm_label, hhmm_label.replace("9:00", "9:00 AM"),
                         hhmm_label.replace("10:30", "10:30 AM")], tag + "-time-label"):
-        if try_tap([], ["Other time…", "Other time"], tag + "-other-time"):
+        if try_tap([], ["Other time…", "Other time", "Custom"], tag + "-other-time"):
             time.sleep(2); r = dump(tag + "-time-picker"); print("TIME PICKER", texts(r), flush=True)
             # clock dial (vicu-98): hour/minute desc taps
             hh, mm = hhmm_label.split(":")
