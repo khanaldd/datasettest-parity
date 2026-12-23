@@ -8,7 +8,6 @@ import os, sys, time, base64, uuid
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from api import Client, wait_health
-from immich_common import setup_immich
 
 PORT, PKG = 12404, "app.alextran.immich"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -33,6 +32,23 @@ def client():
     if not token:
         raise RuntimeError(f"immich login gate {code} {str(out)[:300]}")
     c.headers["Authorization"] = f"Bearer {token}"  # memory only, never printed
+    # 51435904678: app ANR at login; seed user had
+    # shouldChangePassword=true/isOnboarded=false. Clear both via API
+    # so app goes straight to timeline (setup, not journey).
+    uid = out.get("userId") if isinstance(out, dict) else None
+    for meth, path, body in [
+            ("POST", "/api/users/me/onboarding", {"isOnboarded": True}),
+            ("PUT", "/api/users/me", {"shouldChangePassword": False}),
+            ("PUT", f"/api/users/{uid}", {"shouldChangePassword": False,
+                                          "isOnboarded": True})]:
+        try:
+            code2, out2 = c.json(meth, path, body)
+            print("onboard clear", meth, path, code2,
+                  str(out2)[:200] if not isinstance(out2, dict) else
+                  {k: out2.get(k) for k in ("shouldChangePassword", "isOnboarded")},
+                  flush=True)
+        except Exception as e:
+            print("onboard clear miss", meth, path, e, flush=True)
     _client = c
     return c
 
@@ -121,13 +137,80 @@ def do_task(tag, second=False):
     tap_any(["update", "save", "done"], ["Update", "Save", "Done"], tag + "-update")
     time.sleep(5); dump(tag + "-after-save")
 
+def setup_26280(tag):
+    """Bounded login: 51435904678 ANR loop burned 55min in shared
+    setup (dump ~3min under ANR x16). Long settle, max 6 dumps."""
+    r = dump(tag + "-immich-setup0"); print("IMMICH SETUP", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag)
+    for step in range(6):
+        r = dump(f"{tag}-immich-server{step}"); r = dismiss_dialogs(r, tag)
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        print("IMMICH SERVER", step, texts(r), flush=True)
+        if edits and (edits[0].get("text") or "") == APP_URL:
+            break
+        if edits:
+            try:
+                set_field(["server", "url"], ["Server URL", "Server", "URL"],
+                          APP_URL, tag + "-immich-server-field")
+            except Exception as e:
+                print("immich server set_field miss", e, flush=True)
+                tap_node(edits[0]); time.sleep(1); clear_field(); type_value(APP_URL)
+            break
+        if exact_nodes(r, "Next"):
+            adb("shell", "input", "tap", "540", "980"); time.sleep(2)
+        else:
+            time.sleep(3)
+    hide_kb()
+    r = dump(tag + "-immich-server-filled")
+    print("IMMICH SERVER FILLED", texts(r), flush=True)
+    nxt = exact_nodes(r, "Next")
+    if nxt:
+        x, y = center(nxt[0]); adb("shell", "input", "tap", str(x), str(y))
+    else:
+        tap_any([], ["Next"], tag + "-immich-next")
+    time.sleep(5)
+    r = dump(tag + "-immich-creds")
+    print("IMMICH CREDS", texts(r), flush=True)
+    login = exact_nodes(r, "Login")
+    if not login:
+        raise RuntimeError(f"immich creds gate: no Login ui={texts(r)}")
+    ly = center(login[0])[1]
+    adb("shell", "input", "tap", "540", str(ly - 347)); time.sleep(1.5)
+    type_value(EMAIL); time.sleep(1)
+    adb("shell", "input", "keyevent", "KEYCODE_TAB"); time.sleep(1)
+    type_value(PASS); time.sleep(1)
+    hide_kb(); time.sleep(1)
+    r = dump(tag + "-immich-creds-filled")
+    print("IMMICH CREDS FILLED", texts(r), flush=True)
+    tap_any([], ["Login"], tag + "-immich-login")
+    time.sleep(45)  # first-login sync; avoid ANR dump storm
+    for i in range(6):
+        r = dump(f"{tag}-immich-after{i}")
+        print("IMMICH AFTER", i, texts(r), flush=True)
+        t = " ".join((x[0] or "") + " " + (x[1] or "") for x in texts(r))
+        if "Invalid Email" in t or "Incorrect" in t:
+            raise RuntimeError(f"immich login rejected ui={texts(r)}")
+        if find(r, substr="isn't responding"):
+            wait = exact_nodes(r, "Wait")
+            if wait:
+                tap_node(wait[0])
+            time.sleep(30); continue
+        r = dismiss_dialogs(r, tag)
+        if exact_nodes(r, "Login"):
+            if i == 2:
+                tap_any([], ["Login"], tag + "-immich-login-retry")
+            time.sleep(20); continue
+        return r
+    raise RuntimeError(f"immich login gate bounded ui={texts(r)}")
+
+
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG)
     for perm in ("READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO",
                  "READ_EXTERNAL_STORAGE", "POST_NOTIFICATIONS"):
         adb("shell", "pm", "grant", pkg, f"android.permission.{perm}"); launch(pkg, tag)
-    setup_immich(tag, APP_URL, EMAIL); time.sleep(6); dump(tag + "-ready")
+    setup_26280(tag); time.sleep(6); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
