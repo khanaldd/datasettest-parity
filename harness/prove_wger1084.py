@@ -80,8 +80,9 @@ def get(ex_ids=None):
             for l in out.get("results", []) if l.get("exercise") in ex_ids] \
         if isinstance(out, dict) else []
     print("logs", logs, "today", TODAY, "earlier", EARLIER, flush=True)
-    return {"today": TODAY, "earlier": EARLIER, "logs": logs,
-            "today_count": sum(1 for l in logs if l["date"] == TODAY)}
+    tc = sum(1 for l in logs if l["date"] == TODAY)
+    print("today_count", tc, flush=True)
+    return {"log_date": "today" if tc else "earlier seeded date"}
 
 
 def wger_setup(tag):
