@@ -1,0 +1,5 @@
+package: name='de.astubenbord.paperless_mobile' versionCode='4023' versionName='2.0.6' platformBuildVersionName='13' platformBuildVersionCode='33' compileSdkVersion='33' compileSdkVersionCodename='13'
+sdkVersion:'21'
+targetSdkVersion:'33'
+uses-permission: name='android.permission.CAMERA'
+uses-permission: name='android.permission.INTERNET'
