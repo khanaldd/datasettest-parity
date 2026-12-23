@@ -130,6 +130,10 @@ with sync_playwright() as p:
         # back on item form: save shopping list item
         try:
             out = fr.evaluate("""() => {
+              const amt = document.querySelector('#display_amount');
+              if (amt) { amt.focus(); amt.value = '2';
+                amt.dispatchEvent(new Event('input',{bubbles:true}));
+                amt.dispatchEvent(new Event('change',{bubbles:true})); }
               const b = document.querySelector('#save-shoppinglist-button');
               if (b) { b.scrollIntoView(); b.click(); }
               return {clicked: !!b};
