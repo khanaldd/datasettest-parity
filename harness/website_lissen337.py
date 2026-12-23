@@ -20,12 +20,11 @@ with sync_playwright() as p:
     if MODE != "explore":
         try_click(pg, ["text=Parity Audiobook", "text=Parity Books"], "book")
         pg.wait_for_timeout(2500); dump_dom(pg, "book")
-        click_any(pg, ["button:has-text('Play')", "[aria-label*='play' i]",
-                       "text=Play"], "play")
+        pg.evaluate("""() => { const b=[...document.querySelectorAll('button')].find(e=>e.textContent.includes('Play')); if(b) b.click(); }""")
+        print("clicked play via evaluate", flush=True)
         pg.wait_for_timeout(3000); dump_dom(pg, "player")
         for i in range(1, 12):
-            click_any(pg, ["[aria-label*='next' i]", "button:has-text('Next')",
-                           ".material-symbols:has-text('skip_next')"], f"next-{i}")
+            pg.evaluate("""() => { const b=[...document.querySelectorAll('button,[aria-label]')].find(e=>(e.getAttribute('aria-label')||'').toLowerCase().includes('next') || e.textContent.includes('skip_next')); if(b) b.click(); }""")
             pg.wait_for_timeout(2000)
             print("web next chapter", i + 1, flush=True)
         dump_dom(pg, "final-chapter")
