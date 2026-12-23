@@ -98,36 +98,35 @@ def describe(tag, idx, text):
 
 def do_task(tag, second=False):
     order = [2, 1, 0] if second else [0, 1, 2]
-    # 51444328024: v1.83 tabs Photos/Search/Sharing/Library (no
-    # Albums tab) + update dialog. Library holds Albums.
+    # 51446253553 actual v1.83 flow: Library -> New album card ->
+    # Create album (name + Select Photos + Create top-right).
+    # Add photos screen: one thumbnail per date section at x~130,
+    # y~700/1110/1520, Done top-right.
     try_tap([], ["Acknowledge"], tag + "-ack"); time.sleep(1.5)
-    if not try_tap([], ["Albums"], tag + "-albums"):
-        tap_any([], ["Library"], tag + "-library"); time.sleep(3)
-        r = dump(tag + "-library-open"); print("LIBRARY", texts(r), flush=True)
-        try_tap([], ["Albums"], tag + "-albums-in-library"); time.sleep(2)
-    dump(tag + "-albums-open")
-    tap_any(["create", "add"], ["Create album", "New album", "Create"],
-            tag + "-create"); time.sleep(2); dump(tag + "-create-form")
+    tap_any([], ["Library"], tag + "-library"); time.sleep(3)
+    r = dump(tag + "-library-open"); print("LIBRARY", texts(r), flush=True)
+    tap_any([], ["New album"], tag + "-create"); time.sleep(2)
+    dump(tag + "-create-form")
     set_field(["name", "title"], ["Album name", "Name", "Title"],
               "Harbour Parity4691", tag + "-album-name")
     dump(tag + "-before-save-album")
-    tap_any(["create", "done", "save"], ["Create", "Done", "Save"],
-            tag + "-album-confirm"); time.sleep(3)
+    tap_any([], ["Select Photos"], tag + "-add-photos"); time.sleep(3)
+    dump(tag + "-picker")
+    for i, y in enumerate([700, 1110, 1520]):
+        adb("shell", "input", "tap", "130", str(y)); time.sleep(1)
+        dump(f"{tag}-select{i}")
+    dump(tag + "-before-save-add")
+    tap_any([], ["Done"], tag + "-add-confirm"); time.sleep(3)
+    dump(tag + "-after-save-add")
+    tap_any([], ["Create"], tag + "-album-confirm"); time.sleep(4)
     dump(tag + "-after-save-album")
-    if try_tap([], ["Add photos", "Add assets", "Add"], tag + "-add-photos"):
-        time.sleep(3); dump(tag + "-picker")
-        for i in range(3):  # select 3 thumbnails (explore-lock grid coords)
-            adb("shell", "input", "tap", str(180 + i * 360), "600")
-            time.sleep(1); dump(f"{tag}-select{i}")
-        dump(tag + "-before-save-add")
-        tap_any(["done", "add", "confirm"], ["Done", "Add", "Confirm"],
-                tag + "-add-confirm"); time.sleep(4)
-        dump(tag + "-after-save-add")
-    tap_any([], ["Harbour Parity4691"], tag + "-album"); time.sleep(3)
+    # Create may land on album page or Library; tap album card if shown.
+    if try_tap([], ["Harbour Parity4691"], tag + "-album"):
+        time.sleep(3)
     dump(tag + "-album-open")
     for n, idx in enumerate(order):
         if n == 0:
-            if not try_tap([], [f"parity4691-{idx+1}", "Photo"], tag + "-photo0"):
+            if not try_tap([], [f"parity4691-{idx+1}"], tag + "-photo0"):
                 adb("shell", "input", "tap", "270", "600"); time.sleep(2)
         else:
             swipe("left" if not second else "right", f"{tag}-next{n}")
