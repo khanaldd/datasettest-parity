@@ -139,8 +139,8 @@ def piwigo_setup(tag):
                or (n.get("content-desc") or "") in ("http://", "http")]
         if hit:
             tap_node(hit[0]); time.sleep(1.5)
-        else:
-            back(); time.sleep(1)
+        # else: tapping selector already toggled https->http
+        # (51309784655 desc changed); back() exited to launcher
     r = dump(tag + "-login-fields")
     edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
     edits.sort(key=lambda n: center(n)[1])
