@@ -27,9 +27,15 @@ with sync_playwright() as p:
         dump_dom(pg, "tour-done")
         if try_click(pg, ["text=Parity Library"], "library"):
             pg.wait_for_timeout(5000); dump_dom(pg, "library")
-        if not try_click(pg, ["text=Parity Test Book"], "book"):
-            pg.goto(BASE + "/books/1", wait_until="networkidle", timeout=90000)
-            pg.wait_for_timeout(3000); dump_dom(pg, "book-direct")
+        # 51458584162: library empty until scan/processing finishes
+        # (~1 min); reload until the book appears.
+        for i in range(10):
+            if "Parity Test Book" in pg.content():
+                break
+            pg.wait_for_timeout(10000)
+            pg.reload(wait_until="networkidle"); pg.wait_for_timeout(2000)
+            dump_dom(pg, f"library-wait{i}")
+        click_any(pg, ["text=Parity Test Book"], "book")
         pg.wait_for_timeout(3000); dump_dom(pg, "book")
         click_any(pg, ["button:has-text('Play')", "[aria-label*='play' i]"], "play")
         pg.wait_for_timeout(3000); dump_dom(pg, "playing")
