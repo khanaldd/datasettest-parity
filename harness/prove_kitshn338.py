@@ -92,7 +92,7 @@ def do_task(tag, second=False):
         r = dump(tag+"-unit-picker")
         print("UNIT PICKER", texts(r)[:20], flush=True)
         if not try_tap([], ["tbsp"], tag+"-pick-tbsp"):
-            type_value("t"); time.sleep(2); dump(tag+"-unit-typed")
+            type_value("tb"); time.sleep(2); dump(tag+"-unit-typed")
             try_tap([], ["tbsp"], tag+"-pick-tbsp2")
         time.sleep(1.5); hide_kb()
     except Exception as e: print("unit miss", e, flush=True)
