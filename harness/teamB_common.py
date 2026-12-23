@@ -13,14 +13,18 @@ def dismiss_anr(tag):
     r = dump(tag + "-immersive-probe")
     if exact_nodes(r, "Got it"):
         tap_exact(["Got it"], tag + "-got-it"); time.sleep(2)
-    for i in range(3):
+    for i in range(5):
         r = dump(f"{tag}-anr{i}")
         if "isn't responding" in flat(r) or "isn’t responding" in flat(r):
-            print("ANR dialog, tapping Wait", tag, flush=True)
-            if try_tap([], ["Wait"], tag + "-anr-wait"):
+            # Pixel Launcher ANR: Wait is inert across repeats
+            # (koharia-72/lagrange-288/lespas-105); Close app kills
+            # the launcher, app underneath continues.
+            print("ANR dialog", tag, "round", i, flush=True)
+            if i == 0 and try_tap([], ["Wait"], tag + "-anr-wait"):
                 time.sleep(4); continue
-            try_tap([], ["Close app"], tag + "-anr-close"); time.sleep(3)
-            continue
+            if try_tap([], ["Close app"], tag + "-anr-close"):
+                time.sleep(4); continue
+            time.sleep(3); continue
         return r
     return dump(tag + "-anr-done")
 
