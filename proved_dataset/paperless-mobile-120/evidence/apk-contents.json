@@ -1,0 +1,18 @@
+{
+  "buggy": {
+    "libs": [
+      "lib/x86_64/libapp.so",
+      "lib/x86_64/libflutter.so",
+      "lib/x86_64/libopencv_java3.so"
+    ],
+    "has_manifest": true
+  },
+  "fixed": {
+    "libs": [
+      "lib/x86_64/libapp.so",
+      "lib/x86_64/libflutter.so",
+      "lib/x86_64/libopencv_java3.so"
+    ],
+    "has_manifest": true
+  }
+}
