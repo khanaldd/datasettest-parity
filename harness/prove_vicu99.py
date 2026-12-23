@@ -110,7 +110,10 @@ def do_task(tag, second=False):
         time.sleep(2); dump(tag + "-project-open")
     tap_any(["fab", "add", "create"], ["New task", "Add task", "Create task", "+"], tag + "-new-task")
     time.sleep(2); dump(tag + "-task-form")
-    set_field(["title", "name"], ["Title", "Task name", "Name"], TITLE, tag + "-title")
+    r = dump(tag + "-title-probe")
+    edits = [n for n in nodes(r) if n.get("class") == "android.widget.EditText"]
+    if edits: tap_node(edits[0]); time.sleep(1)
+    adb("shell", "input", "text", TITLE.replace(" ", "%s")); time.sleep(1)
     d1 = datetime.date.today() + datetime.timedelta(days=1)
     pick_due(tag + "-first", 1, "9:00", d1.strftime("Tomorrow, %b %-d, 9:00 a.m."))
     # reminders -> at due time
