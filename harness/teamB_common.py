@@ -98,16 +98,16 @@ def k9_setup(tag, imap_port, smtp_port):
                           if "EditText" in n.get("class", "")],
                          key=lambda n: center(n)[1])
             is_smtp = "SMTP" in flat(r2)
-            for idx, val in [(1, "10.0.2.2"),
+            for idx, val in [(6, PASS), (1, "10.0.2.2"),
                              (3, str(smtp_port if is_smtp else imap_port)),
                              (5, USER)]:
-                if idx < len(eds):
-                    tap_node(eds[idx]); time.sleep(0.8)
-                    clear_field(); type_value(val); hide_kb()
-            # Password is edits[6] in manual form (51322053156).
-            if len(eds) > 6:
-                tap_node(eds[6]); time.sleep(0.8)
-                clear_field(); type_value(PASS); hide_kb()
+                rr = dump(tag + f"-k9-manual-fill{idx}")
+                eds2 = sorted([n for n in nodes(rr)
+                               if "EditText" in n.get("class", "")],
+                              key=lambda n: center(n)[1])
+                if idx < len(eds2):
+                    tap_node(eds2[idx]); time.sleep(0.8)
+                    clear_field(); type_value(val); hide_kb(); time.sleep(1)
             swipe("up", tag + "-k9-manual-scroll"); time.sleep(1.5)
             r3 = dump(tag + "-k9-manual3")
             print("K9 MANUAL3", texts(r3)[:16], flush=True)
