@@ -73,6 +73,15 @@ with sync_playwright() as p:
         # Right-click the inspector pane coordinates instead.
         print("inspector geom", pg.evaluate("""() => ['inspector-page-trackers','inspector_trackers_list','inspector'].map(id=>{const e=document.getElementById(id); if(!e) return [id,null]; const r=e.getBoundingClientRect(); return [id,r.x,r.y,r.width,r.height,e.innerHTML.slice(0,500)]})"""), flush=True)
         pg.mouse.click(900, 400, button="right")
+        pg.wait_for_timeout(1000); dump_dom(pg, "3b-context-mouse")
+        # list element is zero-height so a coordinate right-click never
+        # lands on it; dispatch the contextmenu event a right-click on
+        # the (empty) trackers list would fire, at pane coordinates.
+        print("contextmenu dispatch", pg.evaluate("""() => {
+          const el = document.getElementById('inspector_trackers_list');
+          const ev = new MouseEvent('contextmenu', {bubbles:true, cancelable:true,
+            clientX:900, clientY:400, button:2});
+          el.dispatchEvent(ev); return ev.defaultPrevented; }"""), flush=True)
         pg.wait_for_timeout(1500); dump_dom(pg, "3b-context")
         print("context body", pg.inner_text("body")[:2000], flush=True)
         clicked = click_any(pg, ["text=Add tracker", "text=Add Tracker", "text=Add"],
