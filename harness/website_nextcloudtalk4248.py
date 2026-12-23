@@ -42,14 +42,12 @@ with sync_playwright() as p:
         pg.hover("text=Set reminder"); pg.wait_for_timeout(1500)
         try_click(pg, ["text=Set reminder"], "remind")
         pg.wait_for_timeout(2000); dump_dom(pg, "remind-menu")
-        click_any(pg, ["text=Custom", "text=Pick a date", "text=Choose"], "custom")
-        pg.wait_for_timeout(2000); dump_dom(pg, "custom-form")
-        for pat, val in [("date", target.strftime("%Y-%m-%d")), ("time", "16:48")]:
-            try: fill_by_label(pg, pat, val, pat)
-            except Exception as e: print("fill miss", pat, e, flush=True)
+        dump_dom(pg, "custom-form")
+        val = target.strftime("%m/%d/%Y") + ", 04:48 PM"
+        pg.locator("input[type='datetime-local'], input[type='text']").last.fill(val, timeout=8000)
+        print("custom datetime", val, flush=True)
         dump_dom(pg, "before-save")
-        click_any(pg, ["button:has-text('Set reminder')", "button:has-text('Save')",
-                       "button:has-text('Confirm')", "button[type=submit]"], "save")
+        click_any(pg, ["text=Set custom reminder"], "save")
         pg.wait_for_timeout(5000); dump_dom(pg, "after-save")
     b.close()
 after = get(); write_result(before, after)
