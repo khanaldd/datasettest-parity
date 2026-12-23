@@ -170,7 +170,7 @@ def do_task(tag, second=False):
         # is the log page (51344829698 workout-open screenshot).
         for pg in range(3):
             r = dump(f"{tag}-gympage{i}-{pg}"); print("WGER GYM PAGE", texts(r), flush=True)
-            if any(k in str(texts(r)) for k in ("Copy", "Weight", "Reps", "Add set", "Log")):
+            if any(k in str(texts(r)) for k in ("Copy", "Weight", "Repetitions", "New entry", "Add set")):
                 break
             adb("shell", "input", "tap", "1010", "2280"); time.sleep(2)
         for j in range(5):
@@ -178,7 +178,10 @@ def do_task(tag, second=False):
             if any(k in str(texts(r)) for k in ("Copy", "Log", "Weight", "Reps", "Save", "Add set")):
                 break
             adb("shell", "input", "swipe", "540", "1800", "540", "700", "400"); time.sleep(1.5)
-        if not try_tap([], ["Copy", "Copy previous", "Previous entry"],
+        r = dump(f"{tag}-entry-probe{i}")
+        if exact_nodes(r, "New entry"):
+            print("wger already on New entry form", flush=True)
+        elif not try_tap([], ["Copy", "Copy previous", "Previous entry"],
                        f"{tag}-copy{i}"):
             tap_any([], ["Log", "Add log", "New entry", "+"], f"{tag}-log{i}")
             time.sleep(2); dump(f"{tag}-logform{i}")
