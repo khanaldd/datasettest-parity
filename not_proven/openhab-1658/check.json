@@ -1,0 +1,8 @@
+{
+  "endpoint": "/rest/items/ParityLamp",
+  "method": "GET",
+  "field": "state",
+  "right": "120,100,<approx45>",
+  "wrong": "0,0,<approx45.0>",
+  "note": "NOT YET RUN; assert hue/saturation, brightness approximate; seed state 120,100,80"
+}
