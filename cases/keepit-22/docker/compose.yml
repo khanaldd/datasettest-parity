@@ -1,0 +1,11 @@
+# batch6 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
+services:
+  app:
+    image: richy1989/keepit:1.0.0
+    ports: ["127.0.0.1:12605:80"]
+    environment:
+      Jwt__Key: "${JWT_KEY:-parity-madeup-jwt-key-0123456789abcdef}"
+      App__AllowRegistration: "true"
+    volumes: [data:/data]
+    restart: "no"
+volumes: {data: {}}

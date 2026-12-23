@@ -1,0 +1,54 @@
+Title: [BUG] mobile: asset description ignores first character typing
+Link: https://github.com/immich-app/immich/issues/4691
+Opened: 2023-10-29T10:35:41Z
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+### The bug
+
+First character is ignored while typing description.
+
+### The OS that Immich Server is running on
+
+Fedora 38
+
+### Version of Immich Server
+
+1.83.0
+
+### Version of Immich Mobile App
+
+1.83.0
+
+### Platform with the issue
+
+- [ ] Server
+- [ ] Web
+- [X] Mobile
+
+### Your docker-compose.yml content
+
+```YAML
+not relevant
+```
+
+### Your .env content
+
+```Shell
+not relevant
+```
+
+### Reproduction steps
+
+```bash
+1. show asset details
+2. tap to description field, field border is shown
+3. type first character of the describtion
+4. close button is shown on the right side and character is ignored
+5. next characters is shown while typing...
+```
+
+### Additional information
+
+_No response_
+----------------------------------------------------------------

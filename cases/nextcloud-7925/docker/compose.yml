@@ -1,0 +1,9 @@
+services:
+  db:
+    image: postgres:13
+    environment: [POSTGRES_DB=nextcloud, POSTGRES_USER=nextcloud, "POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-parity-madeup-pass-123}"]
+  app:
+    image: nextcloud:20.0.6-apache
+    ports: ['127.0.0.1:12502:80']
+    environment: [POSTGRES_HOST=db, POSTGRES_DB=nextcloud, POSTGRES_USER=nextcloud, "POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-parity-madeup-pass-123}", NEXTCLOUD_TRUSTED_DOMAINS=10.0.2.2 localhost]
+    depends_on: [db]

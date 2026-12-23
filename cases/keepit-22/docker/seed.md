@@ -1,0 +1,1 @@
+Seed (TBD at prove prep): made-up account only; confirm internal port, env, volumes, and checklist-items API field/endpoint from upstream 1.0.0 docs/source. Deterministic clipboard seeding route for the 3-line paste must be fixed before prove. Nothing run.

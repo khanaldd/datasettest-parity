@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Placeholder: regenerate pubDates relative to seed time before compose up (A now-8d, B now-2d, C now-30m). -->
+<rss version="2.0"><channel><title>Parity Feed</title><link>http://feed-fixture/</link><description>Parity</description>
+<item><title>Parity A</title><link>http://feed-fixture/a</link><guid>parity-a</guid><pubDate>Mon, 01 Dec 2025 00:00:00 GMT</pubDate></item>
+<item><title>Parity B</title><link>http://feed-fixture/b</link><guid>parity-b</guid><pubDate>Mon, 01 Dec 2025 00:00:00 GMT</pubDate></item>
+<item><title>Parity C</title><link>http://feed-fixture/c</link><guid>parity-c</guid><pubDate>Mon, 01 Dec 2025 00:00:00 GMT</pubDate></item>
+</channel></rss>

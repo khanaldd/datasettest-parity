@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""readyou-398 prove (LOCAL PREP ONLY, not run, NOT PROVEN). Tier B 7.
+Bug: Fever Mark All as Read leaves A/B/C unread on Miniflux server.
+Right: all read. Seed category Parity + feed-fixture feed, reset unread.
+Fever creds env FEVER_USER/FEVER_PASS (made-up defaults, never printed).
+Gate: Fever integration enable route + feed-fixture fetch at explore."""
+import os, sys, time, base64
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from api import Client, wait_health
+
+PORT, PKG = 12507, "me.ash.reader"
+BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+FEVER_USER = os.environ.get("FEVER_USER", USER)
+FEVER_PASS = os.environ.get("FEVER_PASS", PASS)
+_client, _feed, _cat = None, None, None
+
+def client():
+    global _client
+    if _client:
+        return _client
+    c = Client(BASE); wait_health(c, "/", want=(200, 302))
+    c.headers["Authorization"] = "Basic " + base64.b64encode(
+        f"{USER}:{PASS}".encode()).decode()  # memory only
+    _client = c
+    return c
+
+def seed():
+    global _feed, _cat
+    c = client()
+    code, me = c.json("GET", "/v1/me")
+    print("me", code, {k: me.get(k) for k in ("id", "username")}
+          if isinstance(me, dict) else me, flush=True)
+    if code != 200:
+        raise RuntimeError(f"miniflux auth gate {code}")
+    # Fever integration: try user update shapes; explore gate if rejected
+    uid = me.get("id")
+    for body in ({"fever_username": FEVER_USER},
+                 {"integrations": {"fever_enabled": True}}):
+        print("fever enable try", list(body),
+              c.json("PUT", f"/v1/users/{uid}", body)[0], flush=True)
+    code, cats = c.json("GET", "/v1/categories")
+    cat = [x for x in cats if x.get("title") == "Parity"] \
+        if isinstance(cats, list) else []
+    if not cat:
+        code, cat1 = c.json("POST", "/v1/categories", {"title": "Parity"})
+        cat = [cat1] if isinstance(cat1, dict) else []
+    _cat = cat[0].get("id") if cat else None
+    code, feeds = c.json("GET", "/v1/feeds")
+    feed = [f for f in feeds if "parity" in (f.get("feed_url") or "")]
+    if not feed:
+        code, out = c.json("POST", "/v1/feeds",
+                           {"feed_url": "http://feed-fixture/parity.xml",
+                            "category_id": _cat})
+        print("create feed", code, str(out)[:300], flush=True)
+        code, feeds = c.json("GET", "/v1/feeds")
+        feed = [f for f in feeds if "parity" in (f.get("feed_url") or "")]
+    _feed = feed[0].get("id") if feed else None
+    print("cat/feed", _cat, _feed, flush=True)
+    if not _feed:
+        raise RuntimeError("seed gate: feed not created (fixture fetch?)")
+    print("refresh", c.req("PUT", f"/v1/feeds/{_feed}/refresh")[0],
+          flush=True)
+    time.sleep(3)
+    state = get()
+    ids = [e["id"] for e in state["entries"]]
+    if len(ids) < 3:
+        raise RuntimeError(f"seed gate: entries {state}")
+    print("reset unread", c.json("PUT", "/v1/entries",
+          {"entry_ids": ids, "status": "unread"})[0], flush=True)
+    return get()
+
+def get():
+    c = client()
+    code, out = c.json(
+        "GET", f"/v1/entries?feed_id={_feed}&limit=50") if _feed else (0, {})
+    rows = out.get("entries", []) if isinstance(out, dict) else []
+    entries = [{"id": e.get("id"), "title": e.get("title"),
+                "status": e.get("status")} for e in rows
+               if (e.get("title") or "").startswith("Parity")]
+    return {"entries": sorted(entries, key=lambda e: e["title"] or "")}
+
+def do_task(tag, second=False):
+    if not try_tap([], ["Feeds", "Groups", "Subscriptions"], tag + "-feeds"):
+        dump(tag + "-home")
+    time.sleep(2); dump(tag + "-feeds-open")
+    tap_any([], ["Parity"], tag + "-category"); time.sleep(3)
+    dump(tag + "-category-open")
+    if not second:
+        tap_any([], ["Parity Feed", "Parity"], tag + "-feed"); time.sleep(3)
+        dump(tag + "-feed-open")
+        try_tap([], ["Unread"], tag + "-unread"); time.sleep(2)
+        dump(tag + "-unread-open")
+    dump(tag + "-before-save")
+    if not try_tap([], ["Mark All as Read", "Mark all as read"],
+                   tag + "-mark-all"):
+        tap_any(["more", "menu", "overflow", "mark"],
+                ["More options", "Mark as read"], tag + "-mark-menu")
+        time.sleep(2); dump(tag + "-mark-menu-open")
+        tap_any([], ["Mark All as Read", "Mark all as read"],
+                tag + "-mark-all2")  # BUG STEP
+    time.sleep(4); dump(tag + "-after-save")
+    back(); time.sleep(2)
+    swipe("down", tag + "-refresh")  # sync/verification, not counted
+    time.sleep(5); dump(tag + "-refreshed")
+
+def arm(apk, tag, second=False):
+    before = seed(); print(tag, "before", before, flush=True)
+    pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
+    setup_server_login(tag, APP_URL + "/fever/", user=FEVER_USER,
+                       password=FEVER_PASS)
+    time.sleep(6); dump(tag + "-ready")
+    do_task(tag, second=second); time.sleep(4)
+    after = get(); print(tag, "after", after, flush=True)
+    return {"tag": tag, "before": before, "after": after}
+
+if __name__ == "__main__":
+    run_main(arm)

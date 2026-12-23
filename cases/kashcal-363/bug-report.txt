@@ -1,0 +1,52 @@
+# Tags are not applied after duplicating an event
+Source: https://github.com/KashCal/KashCal/issues/363 reporter RobinS-T470s 2026-09-03 verbatim body (136 words):
+
+### Before you file
+
+- [x] I've read [Troubleshooting](https://kashcal.onekash.org/docs/help/troubleshooting) and the [FAQ](https://kashcal.onekash.org/docs/help/faq)
+- [x] I've searched [existing issues](https://github.com/KashCal/KashCal/issues)
+- [x] I'm on the latest version of KashCal
+
+### What happened?
+
+When I duplicate an event that has a tag, the tag is not applied to the new event.
+I don't know whether this is managed server-side or locally. I am using Radicale.
+
+### Steps to reproduce
+
+1. Create an event and apply any tag.
+2. Duplicate this event (tap on it > three dots > duplicate).
+
+### Expected behavior
+
+The tags should be copied as well.
+
+### KashCal version
+
+v2026.08.29
+
+### Android version and device
+
+Android 17 (GrapheneOS) on Pixel 7
+
+### Install source
+
+GitHub Release
+
+### Sync provider
+
+Radicale
+
+### Device calendar
+
+None
+
+### Sync logs or screenshots
+
+```shell
+
+```
+
+### Additional context
+
+_No response_

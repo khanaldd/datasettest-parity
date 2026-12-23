@@ -1,0 +1,5 @@
+APK BEFORE — jtx-1583
+Package: at.techbee.jtx
+Version: 2.09.01.ose (reported, F-Droid)
+URL/Size/Signer/SHA-256: UNKNOWN - resolve exact F-Droid archive asset, verify x86_64/universal + signer at download approval. NOT downloaded.
+Companion: DAVx5 pinned version TBD, cleartext exact-tag verify owed.

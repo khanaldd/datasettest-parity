@@ -1,0 +1,10 @@
+Komelia 0.18.2 first fixed (2026-01-17, changelog first-page-on-switch fix), package io.github.snd_r.komelia
+URL: https://github.com/Snd-R/Komelia/releases/download/0.18.2/Komelia-0.18.2-android-universal.apk
+Size: 92120100 bytes, sha256 af784b5ce9612002c7a3ae87af7dfcefd342399ab81bed9c47d9921a35677c1c (release asset metadata O1, not downloaded)
+Arch: universal; native libs/signer verify at download
+Cleartext: manifest blob identical to 0.18.1, usesCleartextTraffic=true (O1)
+Package: UNKNOWN - verify at download
+Version: UNKNOWN - see bug.md pair, verify at download
+Signer: UNKNOWN - verify both APKs same signer at download
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).

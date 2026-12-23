@@ -1,0 +1,12 @@
+APK BEFORE — paperless-mobile-303
+Version: Paperless Mobile 3.1.1 (reported, IzzyOnDroid)
+Source: official project releases / F-Droid archive (record exact asset URL at download approval; do not mix signers, fresh install each run)
+Package: verify at download
+Size/SHA-256: pending-download (nothing downloaded)
+ABI/x86_64: explicit app-x86_64-release.apk both versions expected (3.1.4 verified; 3.1.1 verify, same signer channel)
+Cleartext G1 exact tags: pubspec + paperless_api pubspec v3.1.1/v3.1.4 dio ^5.0.0, no cronet_http/native_dio_adapter => dart:io; manifests no usesCleartextTraffic/networkSecurityConfig; http://10.0.2.2:12501 expected, confirm at prove.
+Fix evidence: Owner comment 2023-12-12 'Should be resolved in the latest version'; reporter confirmed fixed 2023-12-13; v3.1.4 published 2023-12-10/12 = first-fixed candidate (verify changelog/commit)
+Size: UNKNOWN
+Signer: UNKNOWN - verify both APKs same signer at download
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).

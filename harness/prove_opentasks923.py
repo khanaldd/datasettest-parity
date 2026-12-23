@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""opentasks-923 prove (LOCAL PREP ONLY, not run, NOT PROVEN). Tier B ~11.
+Bug: completed time set 20:00 Europe/Berlin (CEST) syncs as 22:00 Berlin
+(20:00Z). Right: 18:00Z. Companion DAVx5 4.4.3.2-ose (COMPANION_APK) same
+both arms; OpenTasks org.dmfs.tasks is editor only.
+Seed: NC31 + Tasks web 0.17.0 gate, MKCALENDAR parity923 VTODO, delete prior.
+Fixed CEST date: 2026-07-15 (device TZ must be Europe/Berlin - gate printed).
+Check: CalDAV GET VTODO COMPLETED/DTSTART."""
+import os, sys, time
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from nc_common import (nc_client, enable_app, mkcalendar, all_ics,
+                       delete_matching, ics_field, companion_login)
+
+PORT, PKG = 12606, "org.dmfs.tasks"
+BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+TITLE, DATE = "Parity completed task", "2026-07-15"
+
+def seed():
+    c = nc_client(PORT); enable_app(c, "tasks")
+    mkcalendar(c, USER, "parity923", "Parity923", components="VTODO")
+    delete_matching(c, USER, ["parity923"], TITLE)
+    print("TZ gate: device must be Europe/Berlin, date", DATE, flush=True)
+    return get()
+
+def get():
+    c = nc_client(PORT)
+    for cal, href, txt in all_ics(c, USER, ["parity923"]):
+        if TITLE in txt:
+            out = {"completed": ics_field(txt, "COMPLETED"),
+                   "dtstart": ics_field(txt, "DTSTART"),
+                   "status": ics_field(txt, "STATUS")}
+            print("vtodo", out, flush=True); return out
+    return {"completed": None}
+
+def set_datetime(tag, field_labels, typed_date, typed_time):
+    tap_any([], field_labels, tag + "-open"); time.sleep(2)
+    r = dump(tag + "-picker"); print("PICKER", texts(r), flush=True)
+    for val, labs in [(typed_date, ["Date"]), (typed_time, ["Time"])]:
+        try: set_field(["date", "time"], labs, val, tag + "-" + labs[0].lower())
+        except Exception as e: print("picker field miss", val, e, flush=True)
+    dump(tag + "-before-picker-done")
+    try_tap([], ["OK", "Done", "Set"], tag + "-picker-done"); time.sleep(1.5)
+    dump(tag + "-picked")
+
+def do_task(tag, second=False):
+    tap_any(["fab", "add", "create"], ["New task", "Add task", "Create", "+"],
+            tag + "-new"); time.sleep(2); dump(tag + "-form")
+    set_field(["title", "name"], ["Title", "Name", "Task"], TITLE, tag + "-title")
+    if try_tap([], ["Parity923", "List", "Calendar"], tag + "-list-open"):
+        time.sleep(1.5); try_tap([], ["Parity923"], tag + "-list-pick")
+    set_datetime(tag + "-start", ["Start", "Beginning", "Starts"], DATE, "19:00")
+    hide_kb(); dump(tag + "-before-save")
+    tap_any(["save", "done"], ["Save", "Done", "Create"], tag + "-save")
+    time.sleep(3); dump(tag + "-after-save")
+    tap_any([], [TITLE], tag + "-open"); time.sleep(2); dump(tag + "-detail")
+    try_tap(["edit"], ["Edit"], tag + "-edit"); time.sleep(2); dump(tag + "-edit-form")
+    set_datetime(tag + "-completed",
+                 ["Ending", "Completed", "Completion", "End", "Due"], DATE, "20:00")
+    hide_kb(); dump(tag + "-before-save2")
+    tap_any(["save", "done"], ["Save", "Done"], tag + "-save2")
+    time.sleep(3); dump(tag + "-after-save2")
+    sync_davx5(tag)
+
+def sync_davx5(tag):
+    # force companion sync via broadcast/activity attempts, then wait+poll get()
+    adb("shell", "am", "broadcast", "-a", "android.intent.action.SYNC",
+        "-p", "at.bitfire.davdroid")
+    launch("at.bitfire.davdroid", tag + "-davx5")
+    try_tap([], ["Sync all", "Sync", "Refresh"], tag + "-davx5-sync")
+    for i in range(12):
+        time.sleep(5)
+        if get().get("completed"): break
+    dump(tag + "-davx5-synced")
+
+def arm(apk, tag, second=False):
+    before = seed(); print(tag, "before", before, flush=True)
+    if not companion_login(tag, PORT, pkg="at.bitfire.davdroid"):
+        print("COMPANION GATE: DAVx5 COMPANION_APK required", flush=True)
+    pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
+    time.sleep(4); dump(tag + "-ready")
+    do_task(tag, second=second); time.sleep(4)
+    after = get(); print(tag, "after", after, flush=True)
+    return {"tag": tag, "before": before, "after": after}
+
+if __name__ == "__main__":
+    run_main(arm)

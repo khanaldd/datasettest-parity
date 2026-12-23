@@ -1,0 +1,9 @@
+{
+  "endpoint": "CalDAV GET event .ics from calendar-2 collection",
+  "field": "SUMMARY + DESCRIPTION",
+  "right": "Room 2 / edited note, in calendar 2",
+  "wrong": "Room 1 / old note, in calendar 2 (move applied, edits dropped)",
+  "status": "NOT YET RUN",
+  "verdict": "READY-A",
+  "port": 12505
+}

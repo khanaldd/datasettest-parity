@@ -1,0 +1,26 @@
+Title: Workout log not logging on correct date
+Link: https://github.com/wger-project/flutter/issues/1084
+Opened: 2026-01-18
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+### Priority/Impact
+
+None
+
+### Description
+
+On the last version of the android app, when creating a workout log for today (2026-01-18) on my routine, It appear that it saved on a different date' log (2026-01-16). I mostly used the copy to new entry function and adjusted weight and reps. When finishing the workout, I got a "nothing logged yet" although I logged all of my today's sets, I see duplicated entries on 2026-01-16's log that appears to be what I entered today... I have more entries on the 16th than I should..
+
+There also seems to be an issue with the keyboard while entering or modifying an entry, when changing a value in the reps or weight field, the keyboard dissapears at every keystroke and have to focus on the field to get it to show again. (i.e. you wamt to change the weight for an exercise when logging a set, you focus on the weight field, press backspace, keyboard dissapears, have to focus on field again to enter a number, enter a mumber, kb dissapears again, and so on)
+
+Not sure how to copy the app's logs without Android Studio so here are the screenshots. I'll try to check the server's logs when I get home see if I get something on that end.
+
+### Server version
+
+TrueNAS Scale (25.10.1) community app (docker) v.1.0.39 - 2.4-dev (2.4.0a3 / 2.4.0a3+git5a6213c)
+
+### Mobile app version
+
+1.10.0
+----------------------------------------------------------------

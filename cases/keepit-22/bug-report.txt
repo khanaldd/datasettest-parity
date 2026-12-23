@@ -1,0 +1,30 @@
+Title: Pasting multiple lines into a list puts all data on a single list.
+Link: https://github.com/Richy1989/keepIT/issues/22
+Opened: 2026-10-11T21:28:59Z
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+Issue on:
+- Web App 
+- Android app
+
+Description: 
+When pasting a list of data (Below is an example) into a checklist the paste is only a single line instead of multiple items. 
+
+
+```
+1 yellow onion
+2 cloves garlic
+1 15oz. can petite diced tomatoes
+```
+
+Expected: 
+When pasting several lines each new line generates a new list item.
+
+--- EDIT --- 
+Versions are likely helpful 
+Web = keepIT v0.9.2+15f5a75
+App = 0.9.1
+----------------------------------------------------------------
+(Screenshot img tags omitted; text otherwise verbatim.)
+----------------------------------------------------------------

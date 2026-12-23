@@ -1,0 +1,18 @@
+{
+  "case": "nextcloud-7925-share-wrong-folder",
+  "status": "READY-A-not-proven",
+  "tier": "A",
+  "actions_post_signin": 12,
+  "report_words": 263,
+  "field": "share.path",
+  "expected_fixed_and_website": "/A/B",
+  "expected_buggy": "/A (parent folder)",
+  "readback": "GET /ocs/v2.php/apps/files_sharing/api/v1/shares -> path/file_target",
+  "port_loopback": 12502,
+  "blockers": [
+    "prove gate: share record path vs email text only",
+    "device recount",
+    "signer at download"
+  ],
+  "port": 12502
+}

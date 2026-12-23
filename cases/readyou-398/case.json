@@ -1,0 +1,27 @@
+{
+  "case": "readyou-398",
+  "tier": "B",
+  "port": 12507,
+  "compose": "cases/readyou-398/docker/compose.yml",
+  "health": "http://127.0.0.1:12507/",
+  "buggy_apk": {
+    "url": "https://github.com/ReadYouApp/ReadYou/releases/download/0.9.7/ReadYou-0.9.7-61bf5fb.apk",
+    "size_bytes": 5506500,
+    "version": "0.9.7"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/ReadYouApp/ReadYou/releases/download/0.9.8/ReadYou-0.9.8-84156d2.apk",
+    "size_bytes": 4888691,
+    "version": "0.9.8"
+  },
+  "app_script": "harness/prove_readyou398.py",
+  "web_script": "harness/website_readyou398.py",
+  "wrong": {
+    "entries": "Parity A/B/C unread"
+  },
+  "right": {
+    "entries": "Parity A/B/C read"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "Tier B honest actions 7. Fever creds via env FEVER_USER/FEVER_PASS (made-up defaults)."
+}

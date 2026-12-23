@@ -1,0 +1,29 @@
+{
+  "case": "nextcloud-7925",
+  "tier": "A",
+  "port": 12502,
+  "compose": "cases/nextcloud-7925/docker/compose.yml",
+  "health": "http://127.0.0.1:12502/status.php",
+  "buggy_apk": {
+    "url": null,
+    "size_bytes": 19001255,
+    "version": "3.15.0",
+    "asset": "nextcloud-30150090.apk"
+  },
+  "fixed_apk": {
+    "url": null,
+    "size_bytes": 19099303,
+    "version": "3.15.1",
+    "asset": "nextcloud-30150190.apk"
+  },
+  "app_script": "harness/prove_nextcloud7925.py",
+  "web_script": "harness/website_nextcloud7925.py",
+  "wrong": {
+    "share.path": "/ParityA7925"
+  },
+  "right": {
+    "share.path": "/ParityA7925/ParityB7925"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "FLAG: exact APK URLs UNKNOWN in pack; resolve official assets+signer before download. Gate: share record path vs email text only."
+}

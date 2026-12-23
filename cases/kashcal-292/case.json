@@ -1,0 +1,29 @@
+{
+  "case": "kashcal-292",
+  "tier": "A",
+  "port": 12505,
+  "compose": "cases/kashcal-292/docker/compose.yml",
+  "health": "http://127.0.0.1:12505/status.php",
+  "buggy_apk": {
+    "url": null,
+    "size_bytes": 10775780,
+    "version": "2026.07.06",
+    "asset": "KashCal-2026.07.06-release.apk"
+  },
+  "fixed_apk": {
+    "url": null,
+    "size_bytes": 10829465,
+    "version": "2026.07.11",
+    "asset": "KashCal-2026.07.11-release.apk"
+  },
+  "app_script": "harness/prove_kashcal292.py",
+  "web_script": "harness/website_kashcal292.py",
+  "wrong": {
+    "SUMMARY": "Room 1 (in cal2)"
+  },
+  "right": {
+    "SUMMARY": "Room 2 (in cal2)"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "FLAG: exact APK URLs not in pack (asset names/sizes only); resolve official release assets before download."
+}

@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""paperless-mobile-303 prove (LOCAL PREP ONLY, not run, NOT PROVEN). Tier A 15.
+Bug: inbox mark-seen unsets owner. Right: owner retained, inbox tag removed.
+Seed doc owner=test user + inbox tag; reset fields each arm.
+Gate: edit-save must preserve owner before swipe (else record, swipe-only)."""
+import os, sys, time, uuid
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from api import Client, wait_health
+
+PORT, PKG = 12501, "de.astubenbord.paperless_mobile"
+BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+TITLE, NEW_TITLE = "invoice-parity303", "Parity303 electricity invoice"
+_client, _ids = None, {}
+
+def client():
+    global _client
+    if _client:
+        return _client
+    c = Client(BASE); wait_health(c, "/", want=(200, 302))
+    code, tok = c.json("POST", "/api/token/",
+                       {"username": USER, "password": PASS})
+    token = tok.get("token") if isinstance(tok, dict) else None
+    if not token:
+        raise RuntimeError(f"paperless token gate {code} {str(tok)[:300]}")
+    c.headers["Authorization"] = f"Token {token}"  # memory only
+    _client = c
+    return c
+
+def _find(c, path, name):
+    code, data = c.json("GET", path)
+    rows = data.get("results", data) if isinstance(data, dict) else data
+    for r in rows if isinstance(rows, list) else []:
+        if isinstance(r, dict) and r.get("name") == name:
+            return r
+    return None
+
+def _doc(c):
+    code, data = c.json("GET", "/api/documents/?title__icontains=parity303")
+    rows = data.get("results", []) if isinstance(data, dict) else []
+    for r in rows:
+        if "parity303" in (r.get("title") or "").lower():
+            return r
+    return rows[0] if rows else None
+
+def seed():
+    c = client()
+    for path, name, extra in [
+            ("/api/correspondents/", "Parity Energy", {}),
+            ("/api/document_types/", "Invoice", {}),
+            ("/api/tags/", "household", {}),
+            ("/api/tags/", "inbox", {"is_inbox_tag": True})]:
+        if not _find(c, path, name):
+            print("create", path, name,
+                  c.json("POST", path, {"name": name, **extra})[0], flush=True)
+    _ids["corr"] = _find(c, "/api/correspondents/", "Parity Energy")["id"]
+    _ids["type"] = _find(c, "/api/document_types/", "Invoice")["id"]
+    _ids["household"] = _find(c, "/api/tags/", "household")["id"]
+    _ids["inbox"] = _find(c, "/api/tags/", "inbox")["id"]
+    code, users = c.json("GET", "/api/users/")
+    rows = users.get("results", users) if isinstance(users, dict) else users
+    me = [u for u in rows if u.get("username") == USER]
+    _ids["owner"] = me[0]["id"] if me else None
+    print("seed ids", _ids, flush=True)
+    if _ids["owner"] is None:
+        raise RuntimeError("seed gate: test user id not found")
+    doc = _doc(c)
+    if not doc:
+        boundary = uuid.uuid4().hex
+        pdf = (b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n"
+               b"2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
+               b"3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\n"
+               b"trailer<</Root 1 0 R>>\n%%EOF\n")
+        body = (f"--{boundary}\r\nContent-Disposition: form-data; "
+                f'name="document"; filename="invoice-parity303.pdf"\r\n'
+                "Content-Type: application/pdf\r\n\r\n").encode() + pdf + \
+               (f"\r\n--{boundary}\r\nContent-Disposition: form-data; "
+                f'name="title"\r\n\r\n{TITLE}\r\n--{boundary}--\r\n').encode()
+        print("upload", c.req("POST", "/api/documents/post_document/", body,
+              {"Content-Type": f"multipart/form-data; boundary={boundary}"})[0],
+              flush=True)
+        for _ in range(24):
+            time.sleep(5); doc = _doc(c)
+            if doc:
+                break
+    if not doc:
+        raise RuntimeError("seed gate: document not consumed/found")
+    code, out = c.json("PATCH", f"/api/documents/{doc['id']}/",
+                       {"title": TITLE, "correspondent": None,
+                        "document_type": None, "created": "2023-11-10",
+                        "tags": [_ids["inbox"]], "owner": _ids["owner"]})
+    print("reset doc", doc["id"], code, flush=True)
+    return get()
+
+def get():
+    c = client(); doc = _doc(c)
+    if not doc:
+        return {"owner": None}
+    code, d = c.json("GET", f"/api/documents/{doc['id']}/")
+    d = d if isinstance(d, dict) else doc
+    return {"id": d.get("id"), "title": d.get("title"),
+            "owner": d.get("owner"), "tags": d.get("tags"),
+            "correspondent": d.get("correspondent"),
+            "document_type": d.get("document_type"),
+            "created": str(d.get("created"))[:10]}
+
+def pick(tag, field_labels, option):
+    if try_tap([], field_labels, tag + "-open"):
+        time.sleep(2); dump(tag + "-list")
+        try_tap([], [option], tag + "-pick"); time.sleep(1.5)
+        dump(tag + "-picked")
+
+def do_task(tag, second=False):
+    tap_any([], ["Inbox"], tag + "-inbox"); time.sleep(3)
+    dump(tag + "-inbox-open")
+    tap_any([], [TITLE], tag + "-doc"); time.sleep(3); dump(tag + "-doc-open")
+    tap_any(["edit"], ["Edit"], tag + "-edit"); time.sleep(2)
+    dump(tag + "-form")
+    set_field(["title"], ["Title"], NEW_TITLE, tag + "-title")
+    pick(tag + "-corr", ["Correspondent"], "Parity Energy")
+    pick(tag + "-type", ["Document type", "Type"], "Invoice")
+    pick(tag + "-tags", ["Tags", "Tag"], "household")
+    if try_tap([], ["Created", "Created date", "Date"], tag + "-date-open"):
+        time.sleep(2); dump(tag + "-date-picker")
+        try:
+            set_field(["date"], ["Date", "Created"], "2023-11-01",
+                      tag + "-date-typed")
+        except Exception as e:
+            print("typed date miss (picker explore-lock)", e, flush=True)
+            try_tap([], ["1"], tag + "-date-1")
+        dump(tag + "-before-save-date")
+        try_tap([], ["OK", "Done", "Set"], tag + "-date-ok"); time.sleep(1.5)
+    dump(tag + "-before-save-edits")
+    tap_any(["save", "done"], ["Save", "Done"], tag + "-save")
+    time.sleep(5); dump(tag + "-after-save-edits")
+    print(tag, "owner after edit-save (gate)", get(), flush=True)
+    back(); time.sleep(2)
+    tap_any([], ["Inbox"], tag + "-inbox2"); time.sleep(3)
+    dump(tag + "-inbox-again")
+    dump(tag + "-before-save")
+    if second:  # alt route: long-press / menu mark-seen
+        long_press_text(NEW_TITLE, tag + "-longpress")
+        if not try_tap([], ["Mark as seen", "Mark seen", "Seen"],
+                       tag + "-mark-menu"):
+            swipe("left", tag + "-swipe-fallback")
+    else:  # BUG STEP: swipe left to mark as seen
+        r = dump(tag + "-swipe-probe"); f = find(r, substr=NEW_TITLE)
+        if not f:
+            raise RuntimeError(f"inbox doc not found ui={texts(r)}")
+        x, y = center(f[0])
+        adb("shell", "input", "swipe", "950", str(y), "150", str(y), "300")
+        time.sleep(2)
+    dump(tag + "-after-save"); time.sleep(4); dump(tag + "-settled")
+
+def arm(apk, tag, second=False):
+    before = seed(); print(tag, "before", before, flush=True)
+    pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
+    setup_server_login(tag, APP_URL); time.sleep(5); dump(tag + "-ready")
+    do_task(tag, second=second); time.sleep(4)
+    after = get(); print(tag, "after", after, flush=True)
+    return {"tag": tag, "before": before, "after": after}
+
+if __name__ == "__main__":
+    run_main(arm)

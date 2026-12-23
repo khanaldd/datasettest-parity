@@ -1,0 +1,5 @@
+APK BEFORE — jtx-1366
+Package: at.techbee.jtx
+Version: reported 2.07.03-beta03.gplay; .ose candidate 2.07.03.ose UNVERIFIED
+URL/Size/Signer/SHA-256: UNKNOWN - verify official pair x86_64/signer at download approval. NOT downloaded.
+Companion DAVx5 pin + cleartext exact-tag owed.

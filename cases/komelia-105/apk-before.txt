@@ -1,0 +1,10 @@
+Komelia 0.18.1 buggy (reported in issue; GitHub release 2026-01-11), package io.github.snd_r.komelia
+URL: https://github.com/Snd-R/Komelia/releases/download/0.18.1/Komelia-0.18.1-android-universal.apk
+Size: 92120100 bytes, sha256 b749fe941298130933486a76a22e5adf76f635f8196ef6a7cb811b331b275798 (release asset metadata O1, not downloaded)
+Arch: universal, no abiFilters/splits in build config; native libs/signer verify at download
+Cleartext: usesCleartextTraffic=true + nsc cleartextTrafficPermitted=true at 0.18.1 (O1 raw read)
+Package: UNKNOWN - verify at download
+Version: UNKNOWN - see bug.md pair, verify at download
+Signer: UNKNOWN - verify both APKs same signer at download
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).
