@@ -87,11 +87,13 @@ def do_task(tag, second=False):
         print("due target 15th next month", due, flush=True)
         if try_tap([], ["Due date", "Set due date", "Due"], tag + "-due-open"):
             time.sleep(2); dump(tag + "-due-picker")
+            try_tap(["mdtp_next_month_arrow"], ["Next Month"], tag + "-due-next")
+            time.sleep(1.5); dump(tag + "-due-picker2")
             try_tap([], ["15"], tag + "-due-15")
             dump(tag + "-before-save-due")
             tap_any([], ["OK", "Done", "Set"], tag + "-due-ok")
             time.sleep(2); dump(tag + "-after-save-due")
-        if try_tap([], ["Labels", "Add label"], tag + "-labels-open"):
+        if try_tap(["labels"], ["Select Tags", "Labels", "Add label"], tag + "-labels-open"):
             time.sleep(2); dump(tag + "-labels")
             try_tap([], ["Parity"], tag + "-label-parity")
             dump(tag + "-before-save-labels"); back(); time.sleep(1.5)
@@ -103,7 +105,12 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     if str(before.get("color")).upper() != "FF5733":
         raise RuntimeError(f"seed gate: color not FF5733 before run: {before}")
-    companion_login(tag, PORT)
+    for _try in range(3):
+        try:
+            companion_login(tag, PORT); break
+        except Exception as e:
+            print("companion_login retry", _try, e, flush=True)
+            if _try == 2: raise
     pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
     deck_choose_account(tag, PORT)  # round5: Choose account SSO first
     time.sleep(4); dump(tag + "-ready")

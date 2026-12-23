@@ -81,6 +81,11 @@ def do_task(tag, second=False):
     tap_any([], ["Parity Card 1720"], tag + "-card"); time.sleep(3); dump(tag + "-card-open")
     hide_kb(); time.sleep(1)
     swipe("up", tag+"-scroll-desc"); time.sleep(2)
+    # 51435867866: description opens in EDIT mode (raw markdown, eye icon
+    # descriptionToggle). Tap eye -> view/preview mode with real checkboxes
+    # (bug is view-mode tick not persisted).
+    try_tap(["descriptionToggle"], ["Edit description", "Preview"], tag + "-desc-preview")
+    time.sleep(2)
     r = dump(tag + "-checklist"); print("CHECKLIST", texts(r), flush=True)
     order = ["Buy eggs", "Buy milk"] if second else ["Buy milk", "Buy eggs"]
     for item in order:  # BUG STEP: view-mode tick (checkbox left of text)
@@ -92,25 +97,33 @@ def do_task(tag, second=False):
             m = _re.findall(r"\d+", hits[0].get("bounds") or "")
             if len(m) == 4:
                 x1, y1, x2, y2 = map(int, m)
-                line = {"Buy milk": 0, "Buy eggs": 1, "Buy bread": 2}[item]
-                ly = y1 + (y2 - y1) * (2 * line + 1) // 6
-                adb("shell","input","tap","75",str(ly))
+                if "- [" in (hits[0].get("text") or ""):
+                    line = {"Buy milk": 0, "Buy eggs": 1, "Buy bread": 2}[item]
+                    ly = y1 + (y2 - y1) * (2 * line + 1) // 6
+                else:
+                    ly = (y1 + y2) // 2
+                adb("shell","input","tap","130",str(ly))
             else:
                 tap_node(hits[0])
         else:
             tap_any([], [item], tag + "-tick-" + item.split()[-1])
         time.sleep(2); dump(tag + "-ticked-" + item.split()[-1])
     if try_tap([], ["Due date", "Set due date", "Due"], tag + "-due-open"):
-        time.sleep(2); dump(tag + "-due-picker")  # explore-lock: navigate to 2027-01-15
-        try:
-            set_field(["date"], ["Date"], "2027-01-15", tag + "-due-typed")
-        except Exception as e:
-            print("due typed miss (picker nav explore-lock)", e, flush=True)
-            try_tap([], ["15"], tag + "-due-15")
+        time.sleep(2); dump(tag + "-due-picker")
+        # picker opens current month (Dec 2026); target 2027-01-15
+        import datetime as _dt
+        _today = _dt.date.today()
+        _months = (2027 - _today.year) * 12 + (1 - _today.month)
+        for _i in range(max(0, _months)):
+            try_tap(["mdtp_next_month_arrow"], ["Next Month"], tag + "-due-next")
+            time.sleep(1.5)
+        dump(tag + "-due-picker2")
+        if not try_tap([], ["15 January 2027"], tag + "-due-15"):
+            try_tap([], ["15"], tag + "-due-15b")
         dump(tag + "-before-save-due")
         try_tap([], ["OK", "Done", "Set"], tag + "-due-ok"); time.sleep(2)
         dump(tag + "-after-save-due")
-    if try_tap([], ["Labels", "Add label"], tag + "-labels-open"):
+    if try_tap(["labels"], ["Select Tags", "Labels", "Add label"], tag + "-labels-open"):
         time.sleep(2); dump(tag + "-labels"); try_tap([], ["parity"], tag + "-label")
         dump(tag + "-before-save-labels"); back(); time.sleep(1.5)
         dump(tag + "-after-save-labels")
@@ -123,7 +136,12 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     if not before.get("description") or "- [ ] Buy milk" not in before["description"]:
         raise RuntimeError(f"seed gate: checklist not seeded unchecked: {before}")
-    companion_login(tag, PORT)
+    for _try in range(3):  # companion web-login flake (51435867866 buggy-2)
+        try:
+            companion_login(tag, PORT); break
+        except Exception as e:
+            print("companion_login retry", _try, e, flush=True)
+            if _try == 2: raise
     pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
     deck_choose_account(tag, PORT)  # round5: Choose account SSO first
     time.sleep(4); dump(tag + "-ready")
