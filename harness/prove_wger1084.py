@@ -120,6 +120,10 @@ def wger_setup(tag):
     cands.sort(key=lambda n: center(n)[1]); tap_node(cands[-1]); time.sleep(7)
     r = dump(tag + "-after-setup"); print("WGER AFTER SETUP", texts(r), flush=True)
     r = dismiss_dialogs(r, tag)
+    if find(r, substr="Couldn't connect to server"):
+        # App synced exercises then showed this (51302814988); OK -> home.
+        try_tap([], ["OK"], tag + "-conn-ok"); time.sleep(4)
+        r = dump(tag + "-after-ok"); print("WGER AFTER OK", texts(r), flush=True)
     if find(r, substr="Use custom server") or find(r, substr="password is too short"):
         raise RuntimeError(f"wger setup gate: still on login ui={texts(r)}")
 
