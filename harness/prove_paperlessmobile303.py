@@ -220,7 +220,9 @@ def paperless_setup(tag):
         edits.sort(key=lambda n: center(n)[1])
         for node, val, nm in [(edits[0], USER, "user"), (edits[1], PASS, "pass")]:
             tap_node(node); time.sleep(0.8); clear_field()
-            adb("shell", "input", "text", val); time.sleep(0.8)
+            for _ch in val:
+                adb("shell", "input", "text", _ch); time.sleep(0.25)
+            time.sleep(0.8)
             dump(tag + "-" + nm + "-positional")
     else:
         set_field(["username", "user", "email"], ["Username", "User name", "Email", "User"], USER, tag + "-user")
