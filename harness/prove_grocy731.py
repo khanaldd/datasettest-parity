@@ -293,9 +293,24 @@ def pick(tag, labels, value):
     r = dump(tag + "-picker"); print("PICKER", labels, texts(r), flush=True)
     tap_any([], [value], tag + "-value"); time.sleep(1.5); dump(tag + "-picked")
 
+def tap_xy(x, y, name):
+    print("tap_xy", name, x, y, flush=True)
+    adb("shell", "input", "tap", str(x), str(y)); time.sleep(2)
+    dump(name)
+
+def cloud_save(tag):
+    """Cloud FAB bottom-right; keyboard must be hidden first so the
+    FAB sits at its no-keyboard position (965,2230 on 1080x2400)."""
+    hide_kb(); time.sleep(1); dump(tag + "-pre-cloud")
+    tap_xy(965, 2230, tag + "-cloud")
+
 def do_task(tag, second=False):
-    # Home may show a Shopping list tile, a bottom-nav entry, or the
-    # list directly; try labels, then scroll, then gate with the dump.
+    # 51442637492: New entry form never reaches uiautomator idle
+    # ('could not get idle state', cursor/animation), so dump-based
+    # taps on that form are impossible. Layout is fixed on the
+    # 1080x2400 emulator (screenshots 51439240907/51442637492):
+    # list value (270,435), Product (540,600), Amount (450,815),
+    # cloud FAB (965,2230 kb-hidden). Picker/dialog screens dump ok.
     if not try_tap([], ["Shopping list", "Shopping lists"], tag + "-lists"):
         r = dump(tag + "-home"); print("HOME UI", texts(r), flush=True)
         if exact_nodes(r, "Enter data manually"):
@@ -305,25 +320,24 @@ def do_task(tag, second=False):
                 tag + "-lists2")
     time.sleep(2); dump(tag + "-list")
     tap_any(["fab_main", "fab", "add"], ["New entry", "Add", "New", "+"], tag + "-new-entry")
-    # 51439240907: entry form opened (png) but uiautomator dump lagged
-    # on the list page; the list pick then tapped the toolbar title.
-    # Poll until the New entry form is really in the dump.
-    for i in range(10):
-        time.sleep(1.5); r = dump_fresh(tag + "-entry-form")
-        print("ENTRY FORM", texts(r), flush=True)
-        if exact_nodes(r, "New entry") or exact_nodes(r, "Product"):
-            break
-    else:
-        raise RuntimeError(f"grocy new-entry form never appeared ui={texts(r)}")
+    time.sleep(3); dump(tag + "-entry-form")  # png evidence; xml may be stale
+    def pick_list():
+        tap_xy(270, 435, tag + "-list-open")
+        r = dump_fresh(tag + "-list-picker")
+        print("LIST PICKER", texts(r), flush=True)
+        tap_any([], ["Weekend"], tag + "-list-value")
+        time.sleep(2); dump(tag + "-list-picked")
+    def type_product():
+        tap_xy(540, 600, tag + "-product-tap")
+        clear_field(); type_value("Parity Oats 731")
+        time.sleep(1); dump(tag + "-product-typed"); hide_kb(); time.sleep(1)
     if second:  # alt route: product name first, then list selector
-        set_field(["product", "name"], ["Product", "Name"], "Parity Oats 731", tag + "-product")
-        pick(tag + "-list", ["Shopping list", "List"], "Weekend")
+        type_product(); pick_list()
     else:
-        pick(tag + "-list", ["Shopping list", "List"], "Weekend")
-        set_field(["product", "name"], ["Product", "Name"], "Parity Oats 731", tag + "-product")
-    if not try_tap(["fab_main"], ["Continue", "Next", "Create"], tag + "-continue"):
-        raise RuntimeError("grocy continue (cloud FAB) not found")
-    time.sleep(2); r = dump(tag + "-create-product"); print("CREATE", texts(r), flush=True)
+        pick_list(); type_product()
+    cloud_save(tag + "-continue")
+    time.sleep(2); r = dump_fresh(tag + "-create-product")
+    print("CREATE", texts(r), flush=True)
     tap_any([], ["Create new product", "Create product", "Use input as name"],
             tag + "-create-new")  # BUG STEP: list selection lost here (buggy)
     time.sleep(2); dump(tag + "-product-form")
@@ -332,13 +346,13 @@ def do_task(tag, second=False):
     try: pick(tag + "-unit", ["Quantity unit", "Unit"], "Piece")
     except Exception as e: print("unit miss", e, flush=True)
     dump(tag + "-before-save-product")
-    if not try_tap(["fab_main"], ["Continue", "Save", "Next"], tag + "-save-product"):
-        raise RuntimeError("grocy save-product (cloud FAB) not found")
-    time.sleep(2); dump(tag + "-after-save-product")
-    set_field(["amount", "quantity"], ["Amount", "Quantity"], "2", tag + "-amount")
-    hide_kb(); dump(tag + "-before-save")
-    if not try_tap(["fab_main", "save", "done"], ["Save", "Done", "Add"], tag + "-save"):
-        raise RuntimeError("grocy final save (cloud FAB) not found")
+    cloud_save(tag + "-save-product")
+    time.sleep(3); dump(tag + "-after-save-product")
+    # Back on entry form (or list): set amount 2 by coordinates.
+    tap_xy(450, 815, tag + "-amount-tap")
+    clear_field(); type_value("2"); time.sleep(1)
+    dump(tag + "-before-save")
+    cloud_save(tag + "-save")
     time.sleep(4); dump(tag + "-after-save")
 
 def arm(apk, tag, second=False):
