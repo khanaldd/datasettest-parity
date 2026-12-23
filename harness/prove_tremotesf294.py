@@ -221,6 +221,11 @@ def tap_start_now(tag, allow_overflow=True):
         if hit is not None:
             # Taps on menu row never register (51305865843); keyboard:
             # focus starts on Share, DPAD_DOWN -> Start now, ENTER.
+            hit = _start_now_node(r)
+            adb("shell", "input", "tap", "812", str(center(hit)[1])); time.sleep(2)
+            r2 = dump_all(tag + "-after-start-now-tap")
+            if _start_now_node(r2) is None and not find(r2, substr="magnet:"):
+                return
             for keys in (["20", "66"], ["20", "20", "66"]):
                 for k in keys: adb("shell", "input", "keyevent", k); time.sleep(0.6)
                 time.sleep(2); r2 = dump_all(tag + "-after-start-now")
