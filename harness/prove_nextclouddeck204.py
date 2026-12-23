@@ -6,7 +6,7 @@ Made-up accounts only; tokens in memory, never printed."""
 import os, sys, time, re, json
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
-from nc_common import nc_client, ensure_user, enable_app, dav, hrefs, companion_login, deck_choose_account
+from nc_common import nc_client, ensure_user, enable_app, dav, hrefs, companion_login, deck_choose_account, ensure_trusted_and_app
 PORT, PKG = 12904, "it.niedermann.nextcloud.deck"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 
@@ -18,6 +18,7 @@ def seed():
     c = nc_client(PORT, "parityadmin"); ensure_user(c, USER)
     if not enable_app(nc_client(PORT, "parityadmin"), "deck"):
         print("SEED GATE: install Deck server 0.6.4 tarball + occ enable; TZ=UTC emulator", flush=True)
+    ensure_trusted_and_app(PORT, "deck")
     cu = nc_client(PORT)
     for b in _boards(cu):
         if isinstance(b, dict) and b.get("title") == BOARD:
