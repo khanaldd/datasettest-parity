@@ -205,7 +205,10 @@ def paperless_setup(tag):
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     adb("shell", "settings", "put", "global", "auto_time_zone", "0")
-    print("setprop tz", adb("shell", "setprop", "persist.sys.timezone", "Australia/Perth").stdout, flush=True)
+    for _cmd in [("cmd","alarm","set-timezone","Australia/Perth"),
+                 ("service","call","alarm","3","s16","Australia/Perth"),
+                 ("setprop","persist.sys.timezone","Australia/Perth")]:
+        print("tz try",_cmd,adb("shell",*_cmd).stdout,adb("shell",*_cmd).stderr,flush=True)
     adb("shell", "settings", "put", "global", "time_zone", "Australia/Perth")
     print("tz check", adb("shell", "getprop", "persist.sys.timezone").stdout,
           adb("shell", "date").stdout, flush=True)
