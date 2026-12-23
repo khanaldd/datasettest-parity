@@ -112,7 +112,17 @@ def do_task(tag, second=False):
         r = dump(tag + "-songs-results")
         print("KORE SONGS RESULTS", texts(r)[:20], flush=True)
     time.sleep(3); dump(tag + "-results")
-    long_press_text(SONG, tag + "-song-lp")
+    r = dump(tag + "-results2")
+    title_nodes = [n for n in nodes(r) if (n.get("text") or "") == SONG
+                   and "title" in (n.get("resource-id") or "")]
+    if title_nodes:
+        x, y = center(title_nodes[0])
+        adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "900")
+        time.sleep(2)
+    else:
+        long_press_text(SONG, tag + "-song-lp")
+    r = dump(tag + "-song-menu")
+    print("KORE SONG MENU", texts(r)[:20], flush=True)
     dump(tag + "-before-save")
     tap_any([], ["Play"], tag + "-play")
     time.sleep(4); dump(tag + "-after-save")
