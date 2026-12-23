@@ -3,7 +3,7 @@
 # plain :3.3.2 existence unverified and image deprecated 2026-12 — verify exact pinned tag before pull, do not float.
 services:
   grocy:
-    image: lscr.io/linuxserver/grocy:v4.0.0-ls205  # resolution 2026-12-22 exact pin, see ../bug.md; NOT run
+    image: lscr.io/linuxserver/grocy:v3.3.2-ls199  # 51437801949: buggy 3.2.1 supports server <=3.3.2 only (Compatibility issues dialog vs 4.0.0); bug.md fallback to verified 3.3.x ls-tag
     environment:
       - PUID=1000
       - PGID=1000
