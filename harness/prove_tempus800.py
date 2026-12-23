@@ -101,16 +101,22 @@ def remove_track(title, tag):
 
 def do_task(tag, second=False):
     r = dump(tag + "-task0"); dismiss_dialogs(r, tag); time.sleep(2)
-    # Search for seeded playlist (Playlists section unreachable in Library)
-    try_tap(["action_search"], ["Search"], tag + "-search-open"); time.sleep(2)
-    r = dump(tag + "-search-ui"); print("SEARCH UI", texts(r), flush=True)
-    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
-    if edits:
-        tap_node(edits[0]); time.sleep(1)
-        for word in NAMES[0].split(" "):
-            adb("shell", "input", "text", word); adb("shell", "input", "text", "%s"); time.sleep(0.6)
-        time.sleep(3); dump(tag + "-search-results")
-    tap_any([], [NAMES[0]], tag + "-open-playlist"); time.sleep(3)
+    # Library page sections (seeded playlist may surface Playlists)
+    adb("shell", "input", "tap", "540", "2230"); time.sleep(2)
+    opened = False
+    for i in range(12):
+        r = dump(tag + f"-libscroll{i}"); print("LIBSCROLL", i, texts(r)[:25], flush=True)
+        if exact_nodes(r, NAMES[0]):
+            tap_any([], [NAMES[0]], tag + "-open-playlist"); opened = True; break
+        if exact_nodes(r, "Playlists"):
+            tap_any([], ["Playlists"], tag + "-playlists"); time.sleep(2)
+            r = dump(tag + "-playlists-list"); print("PLAYLISTS LIST", texts(r), flush=True)
+            if exact_nodes(r, NAMES[0]):
+                tap_any([], [NAMES[0]], tag + "-open-playlist"); opened = True; break
+        adb("shell", "input", "swipe", "1040", "1900", "1040", "450", "800"); time.sleep(1.5)
+    if not opened:
+        raise RuntimeError("tempus800 playlist not reachable in Library")
+    time.sleep(3)
     r = dump(tag + "-playlist-open"); print("PLAYLIST OPEN", texts(r), flush=True)
     dump(tag + "-before-save")
     if second:
