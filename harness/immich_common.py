@@ -61,7 +61,7 @@ def setup_immich(tag, app_url, email):
     r = dump(tag + "-immich-creds-filled"); r = _anr_wait(r, tag)
     print("IMMICH CREDS FILLED", texts(r), flush=True)
     tap_any([], ["Login"], tag + "-immich-login")
-    for i in range(10):
+    for i in range(16):
         time.sleep(4)
         r = dump(f"{tag}-immich-after{i}"); r = dismiss_dialogs(r, tag)
         r = _anr_wait(r, tag)
@@ -71,6 +71,9 @@ def setup_immich(tag, app_url, email):
             raise RuntimeError(f"immich login rejected ui={texts(r)}")
         if find(r, substr="isn't responding"):
             r = _anr_wait(r, tag); continue
+        if exact_nodes(r, "Login") and i in (5, 10):
+            tap_any([], ["Login"], tag + "-immich-login-retry")
+            continue
         if not exact_nodes(r, "Login"):
             return r
     raise RuntimeError(f"immich login gate: still on login ui={texts(r)}")

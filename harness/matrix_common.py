@@ -145,7 +145,12 @@ def setup_matrix(tag, app_url, room_name):
                         and "homeserver" not in flat.lower():
                     continue
                 print("mx advancing via", lab, flush=True)
-                try_tap([], [lab], tag + "-mx-advance")
+                hit = exact_nodes(r, lab)
+                if hit:
+                    x, y = center(hit[0])
+                    adb("shell", "input", "tap", str(x), str(y))
+                else:
+                    try_tap([], [lab], tag + "-mx-advance")
                 _t.sleep(3); acted = True; break
         if acted:
             continue

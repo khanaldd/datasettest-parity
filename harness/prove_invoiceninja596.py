@@ -8,7 +8,7 @@ import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from api import Client, wait_health
-from invoice_common import auth, rows, statics_id, seed_common, EMAIL
+from invoice_common import setup_invoice, auth, rows, statics_id, seed_common, EMAIL
 PORT = 12700
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 PKG = 'com.invoiceninja.app'
@@ -49,7 +49,7 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:800], flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL, user=EMAIL); time.sleep(5); dump(tag + "-ready")
+    setup_invoice(tag, APP_URL); time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", str(after)[:800], flush=True)
     return {"tag": tag, "before": before, "after": after}

@@ -98,3 +98,35 @@ def seed_common(port, amount, recurring=False):
     if recurring:
         delete_amount(c, "/api/v1/recurring_expenses", amount)
     return c
+
+
+def setup_invoice(tag, app_url):
+    """51308217021 Flutter login: Self-Hosted toggle, Email/Password/
+    URL fields (single EditText exposed). Coordinate fill."""
+    import time as _t
+    from common import (dump, texts, exact_nodes, tap_any, try_tap,
+                        hide_kb, adb, clear_field, type_value, PASS,
+                        dismiss_dialogs, center)
+    r = dump(tag + "-inv-setup0"); print("INV SETUP", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag)
+    if exact_nodes(r, "Self-Hosted"):
+        tap_any([], ["Self-Hosted"], tag + "-inv-selfhosted"); _t.sleep(2)
+    r = dump(tag + "-inv-form"); print("INV FORM", texts(r), flush=True)
+    # screenshot-locked field centres (1080x2400): Email 1150,
+    # Password 1310, URL ~1470 (appears in self-hosted mode)
+    for val, y, name in [(EMAIL, 1150, "email"), (PASS, 1310, "pass"),
+                         (app_url, 1470, "url")]:
+        adb("shell", "input", "tap", "540", str(y)); _t.sleep(1)
+        clear_field(); type_value(val); _t.sleep(0.5)
+        dump(tag + f"-inv-{name}-typed")
+    hide_kb()
+    r = dump(tag + "-inv-filled"); print("INV FILLED", texts(r), flush=True)
+    tap_any([], ["Login with email", "Login"], tag + "-inv-login")
+    for i in range(10):
+        _t.sleep(4)
+        r = dump(f"{tag}-inv-after{i}"); r = dismiss_dialogs(r, tag)
+        print("INV AFTER", i, texts(r), flush=True)
+        flat = " ".join((x[0] or "") + " " + (x[1] or "") for x in texts(r))
+        if "Select Platform" not in flat:
+            return r
+    raise RuntimeError(f"invoice app login gate ui={texts(r)}")
