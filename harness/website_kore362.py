@@ -15,7 +15,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={"width": 1280, "height": 900})
     pg.goto(WEB + "/", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); dump_dom(pg, "landing")
-    try: login_generic(pg, USER, PASS, "web-login")
+    try: login_generic(pg, "kodi", "kodi", "web-login")
     except Exception as e: print("login miss (explore)", e, flush=True)
     if MODE != "explore":
         try_click(pg, ['text=Music'], "step0")
