@@ -69,6 +69,8 @@ def k9_setup(tag, imap_port, smtp_port):
                 "android.intent.category.LAUNCHER", "1"); time.sleep(4); continue
         if exact_nodes(r, "Get started"):
             tap_exact(["Get started"], tag + "-k9-start"); continue
+        if exact_nodes(r, "Normal password"):
+            tap_exact(["Normal password"], tag + "-k9-auth-type"); continue
         if exact_nodes(r, "Configure manually"):
             tap_exact(["Configure manually"], tag + "-k9-manual-cfg"); continue
         if exact_nodes(r, "Account type") and exact_nodes(r, "IMAP"):
@@ -338,9 +340,6 @@ def koharia_onboarding(tag):
                 time.sleep(3)
                 tap_exact(["Allow", "ALLOW"], tag + "-koh-allow")
                 time.sleep(3); continue
-            if tap_exact(["Download", "Documents", "Pictures", "Movies",
-                          "Music", "Alarms"], tag + "-koh-pick-folder"):
-                time.sleep(3); continue
             if tap_exact(["CREATE NEW FOLDER", "Create new folder"],
                          tag + "-koh-new-folder"):
                 time.sleep(2)
@@ -350,6 +349,9 @@ def koharia_onboarding(tag):
                 except Exception as e:
                     print("koh folder name miss", e, flush=True)
                 tap_exact(["OK", "Create", "CREATE"], tag + "-koh-folder-ok")
+                time.sleep(3); continue
+            if tap_exact(["Documents", "Pictures", "Movies",
+                          "Music", "Alarms"], tag + "-koh-pick-folder"):
                 time.sleep(3); continue
             back(); time.sleep(2); continue
         if "Select a folder" in t and "No storage location set" in t:
@@ -385,3 +387,29 @@ def kitshn_onboarding(tag):
             return r
         time.sleep(2)
     return dump(tag + "-kit-home")
+
+
+def kashcal_open_event(tag, title):
+    """Month view hides event chips; switch to Agenda via drawer."""
+    import datetime as _dt
+    for attempt in range(4):
+        r = dump(tag + f"-open-probe{attempt}")
+        print("KASHCAL OPEN", attempt, texts(r)[:14], flush=True)
+        if exact_nodes(r, title):
+            tap_exact([title], tag + "-open-event"); time.sleep(2); return True
+        if attempt == 0:
+            # drawer -> Agenda
+            hit = [n for n in nodes(r)
+                   if (n.get("content-desc") or "") in
+                   ("Open drawer", "Open navigation drawer", "Menu")]
+            if hit:
+                tap_node(hit[0]); time.sleep(2)
+                tap_exact(["Agenda"], tag + "-agenda"); time.sleep(2); continue
+            adb("shell", "input", "swipe", "0", "1200", "700", "1200", "300")
+            time.sleep(2)
+            tap_exact(["Agenda"], tag + "-agenda2"); time.sleep(2); continue
+        if attempt == 1:
+            tap_exact([str(_dt.date.today().day)], tag + "-today-cell")
+            time.sleep(2); continue
+        swipe("up", tag + "-open-scroll"); time.sleep(2)
+    raise RuntimeError(f"kashcal gate: event {title!r} not openable")
