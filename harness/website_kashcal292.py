@@ -40,6 +40,11 @@ with sync_playwright() as p:
         pg.wait_for_timeout(3000); editor_dump(pg, "event")
         click_button(pg, ["Edit"], "edit")
         pg.wait_for_timeout(3000); editor_dump(pg, "edit-form")
+        # Popover calendar selector sits under the timezone toast and
+        # its dropdown did not open (51382610832); full editor shows
+        # the selector clear on the right.
+        click_button(pg, ["More details"], "more-details")
+        pg.wait_for_timeout(3000); editor_dump(pg, "full-editor")
         pick_calendar(pg, CALS[0], CALS[1], "cal2")
         pg.evaluate("""() => { const el=[...document.querySelectorAll('input')]
           .find(e=>e.value=='Room 1');

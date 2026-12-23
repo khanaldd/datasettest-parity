@@ -44,7 +44,11 @@ with sync_playwright() as p:
         tagged = False
         try:
             fill_by_label(pg, "categor|tag", TAG, "tag")
-            pg.keyboard.press("Enter"); pg.wait_for_timeout(1500)
+            pg.wait_for_timeout(1500); editor_dump(pg, "tag-typed")
+            # Dropdown option row must be clicked; Enter alone left
+            # it unselected and Save did nothing (51382623983).
+            try_click_text(pg, TAG, "tag-option")
+            pg.wait_for_timeout(1200); editor_dump(pg, "tag-picked")
             tagged = True
         except Exception as e:
             print("tag fill miss", e, flush=True)

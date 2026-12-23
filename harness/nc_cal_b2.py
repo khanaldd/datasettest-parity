@@ -97,6 +97,23 @@ def editor_dump(pg, tag):
     return info
 
 
+def close_toasts(pg):
+    # Timezone toast overlays top-right Save / calendar selector
+    # (kashcal-292/363 attempt 2, 51382610832/51382623983).
+    for _ in range(3):
+        pts = pg.evaluate("""() => [...document.querySelectorAll(
+          '.toast-close,button[aria-label=Close]')]
+          .map(b=>{const r=b.getBoundingClientRect();
+            return {x:r.x+r.width/2,y:r.y+r.height/2,w:r.width,
+              cls:(b.className||'').toString()};})
+          .filter(c=>c.w>0 && /toast/.test(c.cls))""")
+        if not pts:
+            return
+        print("close_toasts", pts, flush=True)
+        pg.mouse.click(pts[0]["x"], pts[0]["y"])
+        pg.wait_for_timeout(700)
+
+
 def click_text(pg, text, tag, min_x=320):
     """Real mouse click on exact-text leaf at x>=min_x (editor area,
     never the sidebar). Returns rect info or raises."""
@@ -128,6 +145,7 @@ def try_click_text(pg, text, tag, min_x=320):
 
 
 def click_button(pg, texts, tag, min_x=320):
+    close_toasts(pg)
     for t in texts:
         cands = pg.evaluate("""([text, minX]) => {
           return [...document.querySelectorAll('button,[role=button]')]
@@ -150,6 +168,7 @@ def click_button(pg, texts, tag, min_x=320):
 def pick_calendar(pg, current, target, tag):
     """Open editor calendar selector (showing `current`) and pick
     `target` from the dropdown options; verify selector shows target."""
+    close_toasts(pg)
     editor_dump(pg, tag + "-before-pick")
     click_text(pg, current, tag + "-open-selector")
     pg.wait_for_timeout(1200)
