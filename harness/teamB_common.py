@@ -65,6 +65,14 @@ def k9_setup(tag, imap_port, smtp_port):
     # Old targetSdk runtime-permission group screen.
     _perm_repeats = 0
     for step in range(44):
+        # Legacy permission-review screen must be Continued before
+        # dismiss_anr, which breaks it into a blank inert screen
+        # (k9-1250 51387374513).
+        r0 = dump(tag + f"-k9pre{step}")
+        if "Choose what to allow" in flat(r0):
+            print("k9 permission review Continue", step, flush=True)
+            adb("shell", "input", "tap", "976", "2266")
+            time.sleep(4); continue
         r = dismiss_anr(tag + f"-k9{step}")
         t = flat(r)
         print("K9 SETUP", step, texts(r)[:14], flush=True)
