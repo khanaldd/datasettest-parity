@@ -69,6 +69,8 @@ def k9_setup(tag, imap_port, smtp_port):
                 "android.intent.category.LAUNCHER", "1"); time.sleep(4); continue
         if exact_nodes(r, "Get started"):
             tap_exact(["Get started"], tag + "-k9-start"); continue
+        if exact_nodes(r, "Account type") and exact_nodes(r, "IMAP"):
+            tap_exact(["IMAP"], tag + "-k9-imap-type"); continue
         if exact_nodes(r, "Add an email account"):
             tap_exact(["Add an email account"], tag + "-k9-add-email"); continue
         edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
@@ -132,7 +134,7 @@ def kashcal_setup(tag, app_url, user=None):
         sig = tuple(texts(r)); done = tried.setdefault(sig, set())
         acted = False
         for lab in ("Calendar Accounts", "Calendar accounts",
-                    "Add account", "Add CalDAV account", "CalDAV",
+                    "Add CalDAV", "Add account", "Add CalDAV account", "CalDAV",
                     "Nextcloud", "Accounts", "Account", "Sync",
                     "Settings", "Connect account", "Connect"):
             if lab not in done and exact_nodes(r, lab):
@@ -220,12 +222,14 @@ def davx5_setup(tag, app_url, collections=()):
                 if hit:
                     print("davx5 collection present", c, flush=True)
             break
-        if exact_nodes(r, "Login with URL and user name"):
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        if exact_nodes(r, "Login with URL and user name") and not edits \
+                and "Base URL" not in t:
             # Row is a selector; Continue at bottom advances (51301611936).
+            # Form screen reuses same title (51304592485): form branch below.
             tap_exact(["Login with URL and user name"], tag + "-dav-entry")
             tap_exact(["Continue"], tag + "-dav-continue"); continue
-        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
-        if edits:
+        if edits or "Base URL" in t:
             fill_present([
                 (["Base URL", "Server address", "URL"], app_url, "url"),
                 (["User name", "Username", "Email"], USER, "user"),
@@ -309,6 +313,27 @@ def koharia_onboarding(tag):
         print("KOHARIA ONBOARD", step, texts(r)[:12], flush=True)
         if [n for n in nodes(r) if "EditText" in n.get("class", "")]:
             return r
+        if "documentsui" in str(texts(r)) or "use this folder" in t:
+            # SAF picker: root unusable; open a real folder then confirm.
+            if tap_exact(["Use this folder", "USE THIS FOLDER"],
+                         tag + "-koh-use-folder"):
+                time.sleep(3)
+                tap_exact(["Allow", "ALLOW"], tag + "-koh-allow")
+                time.sleep(3); continue
+            if tap_exact(["Download", "Documents", "Pictures", "Movies",
+                          "Music", "Alarms"], tag + "-koh-pick-folder"):
+                time.sleep(3); continue
+            if tap_exact(["CREATE NEW FOLDER", "Create new folder"],
+                         tag + "-koh-new-folder"):
+                time.sleep(2)
+                try:
+                    set_field(["name"], ["Folder name", "Name"], "Parity",
+                              tag + "-koh-folder-name"); hide_kb()
+                except Exception as e:
+                    print("koh folder name miss", e, flush=True)
+                tap_exact(["OK", "Create", "CREATE"], tag + "-koh-folder-ok")
+                time.sleep(3); continue
+            back(); time.sleep(2); continue
         if "Select a folder" in t and "No storage location set" in t:
             # Try Next first; folder may be optional.
             if tap_exact(["Next"], tag + "-koh-next"):
@@ -331,3 +356,18 @@ def dismiss_update(tag):
     r = dump(tag + "-upd-probe")
     if "New version is available" in flat(r):
         tap_exact(["Dismiss", "Not now", "Later"], tag + "-upd-dismiss")
+
+
+def kitshn_onboarding(tag):
+    """kitshn welcome: Next (content-desc) chain to home/bottom nav."""
+    for i in range(8):
+        r = dump(tag + f"-kit-onboard{i}")
+        t = flat(r)
+        print("KITSHN ONBOARD", i, texts(r)[:12], flush=True)
+        if "Have fun cooking" not in t and "Welcome" not in t:
+            return r
+        if not tap_exact(["Next", "Continue", "Done", "Skip", "Get started"],
+                         tag + "-kit-next"):
+            return r
+        time.sleep(2)
+    return dump(tag + "-kit-home")
