@@ -86,7 +86,14 @@ def do_task(tag, second=False):
     if not comp or not os.path.exists(comp):
         comp = resolve_firefox()
     install_discover(comp, tag+"-firefox", "org.mozilla.firefox")
-    launch("org.mozilla.firefox", tag+"-ff"); time.sleep(4); dump(tag+"-ff-home")
+    launch("org.mozilla.firefox", tag+"-ff"); time.sleep(4)
+    for i in range(5):
+        r = dump(tag+f"-ff-home{i}"); print("FF UI", texts(r), flush=True)
+        if find(r, substr="Search or enter address"): break
+        if not try_tap([], ["Continue", "Start browsing", "Not now", "Skip",
+                            "Use Firefox as default", "Maybe later"], tag+f"-ff-onboard{i}"):
+            break
+        time.sleep(2)
     set_field(["url","address","search"], ["Search or enter address", "Address"], URL, tag+"-ff-url")
     adb("shell","input","keyevent","KEYCODE_ENTER"); time.sleep(8); dump(tag+"-ff-page")
     tap_any(["menu"], ["Menu", "More options"], tag+"-ff-menu"); time.sleep(2); dump(tag+"-ff-menu-open")
