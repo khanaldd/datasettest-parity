@@ -266,8 +266,16 @@ def do_task(tag, second=False):
     time.sleep(3); r = dump(tag + "-after-save-duplicate")
     print("JTX AFTER DUP", texts(r), flush=True)
     # copy may open directly in editor/detail, or return to list
-    flat = " ".join((x[0] or "") for x in texts(r))
-    if "Summary" not in flat and "Description" not in flat:
+    editor = [n for n in exact_nodes(r, CHILD)
+              if "EditText" in n.get("class", "")]
+    if not editor:
+        # fixed: duplicate stays on detail; go back to list, open
+        # second subtask under parent (51436928517)
+        for i in range(3):
+            adb("shell", "input", "tap", "95", "212"); time.sleep(2)
+            r = dump(tag + f"-back-list{i}")
+            if exact_nodes(r, "Journals"):
+                break
         open_task(tag + "-open-copy", CHILD, nth=1)
     # edit pencil FAB if on detail (not editor)
     r = dump(tag + "-copy-pre-edit")
