@@ -70,7 +70,12 @@ def arm(apk, tag, second=False):
     pkg = install_discover(apk, tag, PKG)
     # Pre-grant contacts (only dangerous perm, targetSdk22) so the
     # blank permissioncontroller grant screen may not appear.
-    adb("shell", "pm", "grant", PKG, "android.permission.READ_CONTACTS")
+    for perm in ("READ_CONTACTS", "WRITE_CONTACTS", "GET_ACCOUNTS",
+                 "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE",
+                 "READ_CALENDAR", "WRITE_CALENDAR"):
+        adb("shell", "pm", "grant", PKG, f"android.permission.{perm}")
+        adb("shell", "cmd", "appops", "set", "--uid", PKG,
+            perm, "allow")
     launch(pkg, tag)
     pass  # setup inside do_task (mail_setup)
     time.sleep(5); dump(tag + "-ready")
