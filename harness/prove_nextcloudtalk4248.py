@@ -5,7 +5,7 @@ Right: run-date+10d 16:48. Check GET spreed reminder API. Pin TZ in runner."""
 import os, sys, time, datetime, urllib.parse
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
-from nc_common import nc_client, enable_app
+from nc_common import nc_client, enable_app, ensure_trusted_and_app
 
 PORT, PKG = 12401, "com.nextcloud.talk2"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -23,6 +23,7 @@ def target_wrong():
 
 def seed():
     global _token
+    ensure_trusted_and_app(PORT, "spreed")
     c = nc_client(PORT)
     if not enable_app(c, "spreed"):
         raise RuntimeError("seed gate: spreed (Talk) server app not installed/enabled")
