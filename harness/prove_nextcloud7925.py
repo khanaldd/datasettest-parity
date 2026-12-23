@@ -97,9 +97,28 @@ def do_task(tag, second=False):
     try_tap([], ["OK", "Done", "Close"], tag + "-share-done")
     time.sleep(2); dump(tag + "-settled")
 
+def pre_login(tag):
+    # 51435890709: Pixel Launcher ANR dialog overlays What's-new screen;
+    # setup taps on "Log in" never landed. Dismiss ANR (Wait), then tap
+    # login button by rid, before generic setup.
+    for i in range(8):
+        r = dump(tag + "-prelogin")
+        print("PRELOGIN UI", i, texts(r), flush=True)
+        if exact_nodes(r, "Wait") or exact_nodes(r, "Close app"):
+            try_tap(["aerr_wait"], ["Wait"], tag + "-anr-wait")
+            time.sleep(3); continue
+        if [n for n in nodes(r) if "EditText" in n.get("class", "")]:
+            return
+        login = [n for n in nodes(r)
+                 if (n.get("resource-id") or "").endswith(":id/login")]
+        if login:
+            tap_node(login[0]); time.sleep(3); continue
+        time.sleep(2)
+
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
+    pre_login(tag)
     setup_server_login(tag, APP_URL); time.sleep(6); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
