@@ -13,7 +13,7 @@ PORT = 12705
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 PKG = 'de.kitshn.android'
 ENDPOINTS = ['/api/shopping-list-entry/', '/api/recipe/', '/api/shopping-list/']
-STEPS = [('tap', ['Recipes']), ('tap', ['Parity Stew']), ('tap', ['More', 'More options', 'Menu', 'Overflow']), ('tap', ['Add to shopping list', 'Shopping list']), ('tap', ['Parity List', 'Shopping list']), ('save', [])]
+STEPS = [('tap', ['Recipes']), ('tap', ['Parity Stew']), ('tap', ['More', 'More options', 'Menu', 'Overflow']), ('tap', ['Add to shopping', 'Add to shopping list', 'Shopping list']), ('tap', ['Parity List', 'Shopping list']), ('save', [])]
 _token = None
 def client():
     c = Client(BASE); wait_health(c, "/", want=(200, 302, 401, 403, 404)); return c
