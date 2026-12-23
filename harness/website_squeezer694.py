@@ -34,9 +34,14 @@ with sync_playwright() as p:
             print("LINKS", links[:60], flush=True)
             if "Alarm" in body: break
         dump_dom(pg, "before-save")
-        pg.select_option("#pref_alarmsEnabled", label="On")
-        pg.select_option("#alarm_enable_new", label="On")
-        pg.fill("#alarmtime_new", "09:00")
+        pg.evaluate("""() => {
+          const set = (id, v) => { const e = document.getElementById(id);
+            if (e) { e.value = v; e.dispatchEvent(new Event('change', {bubbles:true})); } };
+          set('pref_alarmsEnabled', '1'); set('alarm_enable_new', '1');
+          set('alarmtime_new', '09:00');
+          return [document.getElementById('pref_alarmsEnabled')?.value,
+                  document.getElementById('alarmtime_new')?.value];
+        }""")
         dump_dom(pg, "alarm-form")
         try_click(pg, ["#saveSettings", "button:has-text('Save')",
                        "input[name='saveSettings']", "text=Save"], "step5")
