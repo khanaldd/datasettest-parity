@@ -17,6 +17,14 @@ NAMES = ["Parity Edit 800", "Parity Edit 800 Renamed"]
 def seed():
     ND.seed_base()
     ND.delete_playlists(NAMES)
+    resp = ND.subsonic("createPlaylist.view", name=NAMES[0], songId=ND.song_ids[TRACKS[0]])
+    pid = (resp.get("playlist") or {}).get("id")
+    if not pid:
+        found = ND.find_playlist([NAMES[0]]); pid = found.get("id") if found else None
+    for tr in TRACKS[1:]:
+        print("seed add", tr, ND.subsonic("updatePlaylist.view", playlistId=pid,
+              songIdToAdd=ND.song_ids[tr]).get("status"), flush=True)
+    print("seeded playlist", get(), flush=True)
     return get()
 
 def get():
@@ -92,88 +100,34 @@ def remove_track(title, tag):
     tap_any([], ["Remove", "Delete", "Remove from playlist"], tag + "-remove-pick")
 
 def do_task(tag, second=False):
-    r = dump(tag + "-task0")
-    dismiss_dialogs(r, tag)  # battery dialog may reappear after login
-    dump(tag + "-task0b")
-    for i in range(4):
-        r = dump(tag + f"-home{i}")
-        if exact_nodes(r, "Playlists"): break
-        adb("shell", "input", "tap", "540", "2230"); time.sleep(2)
-        r = dump(tag + "-library-open"); print("TEMPUS LIBRARY", texts(r), flush=True)
-    # 51344887147: Music Library is an artist index, no Playlists.
-    # Playlists section is further down the Library page itself.
-    for i in range(10):
-        if exact_nodes(dump(tag + f"-libscroll{i}"), "Playlists"): break
-        # Artists carousel traps center swipes; swipe right edge.
-        adb("shell", "input", "swipe", "1040", "1900", "1040", "450", "800"); time.sleep(1.5)
-    if not exact_nodes(dump(tag + "-lib-end"), "Playlists"):
-        try_tap([], ["Home"], tag + "-go-home0"); time.sleep(2)
-        if try_tap([], ["Reorganize"], tag + "-reorganize"):
-            time.sleep(2); r = dump(tag + "-reorganize-ui"); print("TEMPUS REORG", texts(r), flush=True)
-            for i in range(8):
-                if exact_nodes(dump(tag + f"-reorgscroll{i}"), "Playlists"): break
-                adb("shell", "input", "swipe", "540", "1900", "540", "600", "700"); time.sleep(1.2)
-            try_tap([], ["Playlists"], tag + "-reorg-playlists"); time.sleep(1)
-            try_tap([], ["Done", "Save", "OK"], tag + "-reorg-done"); time.sleep(2)
-            dump(tag + "-after-reorg")
-        try_tap([], ["Home"], tag + "-go-home"); time.sleep(2)
-        for i in range(6):
-            if exact_nodes(dump(tag + f"-homescroll{i}"), "Playlists"): break
-            adb("shell", "input", "swipe", "1040", "1900", "1040", "450", "800"); time.sleep(1.5)
-    tap_any([], ["Playlists"], tag + "-playlists")
-    time.sleep(2); dump(tag + "-playlists-list")
-    tap_any(["fab", "add", "create"], ["New playlist", "Create playlist", "Add", "+"],
-            tag + "-new")
-    time.sleep(1.5)
-    set_field(["name", "title"], ["Name", "Playlist name", "Title"], NAMES[0], tag + "-name")
-    if try_tap([], ["Add tracks", "Add songs", "Add"], tag + "-add-tracks"):
-        time.sleep(2); dump(tag + "-track-picker")
-        for t in TRACKS:
-            tap_any([], [t], tag + f"-pick-{t[-1]}")
-            time.sleep(0.8)
-        try_tap([], ["Done", "Save", "Add", "OK"], tag + "-picker-done")
-    else:
-        tap_any([], ["Create", "Save", "OK", "Done"], tag + "-create")
-        time.sleep(2)
-        tap_any([], [NAMES[0]], tag + "-open-created")
-        time.sleep(2)
-        tap_any([], ["Add tracks", "Add songs", "Add"], tag + "-add-tracks2")
-        time.sleep(2)
-        for t in TRACKS:
-            tap_any([], [t], tag + f"-pick-{t[-1]}")
-            time.sleep(0.8)
-        try_tap([], ["Done", "Save", "Add", "OK"], tag + "-picker-done")
-    time.sleep(2); dump(tag + "-created")
-    back(); time.sleep(1)
-    tap_any([], ["Playlists"], tag + "-playlists2")
-    time.sleep(2); dump(tag + "-list-before-edit")
+    r = dump(tag + "-task0"); dismiss_dialogs(r, tag); time.sleep(2)
+    # Search for seeded playlist (Playlists section unreachable in Library)
+    try_tap(["action_search"], ["Search"], tag + "-search-open"); time.sleep(2)
+    r = dump(tag + "-search-ui"); print("SEARCH UI", texts(r), flush=True)
+    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    if edits:
+        tap_node(edits[0]); time.sleep(1)
+        for word in NAMES[0].split(" "):
+            adb("shell", "input", "text", word); adb("shell", "input", "text", "%s"); time.sleep(0.6)
+        time.sleep(3); dump(tag + "-search-results")
+    tap_any([], [NAMES[0]], tag + "-open-playlist"); time.sleep(3)
+    r = dump(tag + "-playlist-open"); print("PLAYLIST OPEN", texts(r), flush=True)
+    dump(tag + "-before-save")
     if second:
-        # Alt route: open playlist, edit from inside.
-        tap_any([], [NAMES[0]], tag + "-open")
-        time.sleep(2)
         if not try_tap([], ["Edit", "Edit playlist", "Edit details"], tag + "-edit-inside"):
-            tap_any([], ["More options"], tag + "-overflow")
-            tap_any([], ["Edit", "Edit playlist", "Edit details"], tag + "-edit-menu")
+            tap_any(["more","overflow"], ["More options"], tag + "-overflow")
+            time.sleep(1.5); dump(tag + "-edit-menu")
+            tap_any([], ["Edit", "Edit playlist", "Edit details"], tag + "-edit-menu-pick")
     else:
-        # Report route: overflow on playlist in the list.
-        r = dump(tag + "-overflow-probe")
-        rows = [n for n in nodes(r) if NAMES[0].lower() in n.get("text", "").lower()]
-        done = False
-        if rows:
-            ly = center(rows[0])[1]
-            icons = [n for n in nodes(r) if "more" in (n.get("content-desc", "") + n.get("resource-id", "")).lower()
-                     and abs(center(n)[1] - ly) < 120]
-            if icons:
-                tap_node(icons[0]); done = True
-        if not done:
+        if not try_tap(["more","overflow"], ["More options"], tag + "-overflow"):
             long_press_text(NAMES[0], tag + "-longpress")
-        time.sleep(1.2); dump(tag + "-edit-menu")
+        time.sleep(1.5); r = dump(tag + "-edit-menu"); print("EDIT MENU", texts(r), flush=True)
         tap_any([], ["Edit", "Edit playlist", "Edit details"], tag + "-edit")
-    time.sleep(2); dump(tag + "-editor")
+    time.sleep(2); r = dump(tag + "-editor"); print("EDITOR", texts(r), flush=True)
     set_field(["name", "title"], ["Name", "Playlist name", "Title"], NAMES[1], tag + "-rename")
     remove_track(TRACKS[3], tag + "-remove4")
     drag_track_above(TRACKS[2], TRACKS[1], tag + "-drag3")
-    back(); dump(tag + "-before-save")
+    dump(tag + "-before-save2")
     tap_any(["save", "done"], ["Save", "Done", "OK"], tag + "-save")
     time.sleep(4); dump(tag + "-after-save")
 
