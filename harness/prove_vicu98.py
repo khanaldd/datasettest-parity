@@ -102,9 +102,9 @@ def do_task(tag, second=False):
     else:
         set_field(["due", "date", "when", "text"], ["Due date", "Date", "When"], typed, tag + "-typed")
     dump(tag + "-before-save")
-    tap_any([], ["Done", "OK", "Confirm", "Set"], tag + "-typed-done")
+    try_tap([], ["Done", "OK", "Confirm", "Set"], tag + "-typed-done")
     time.sleep(2); dump(tag + "-after-typed-done")
-    tap_any(["save", "done"], ["Save", "Create", "Done", "Add"], tag + "-save")
+    try_tap(["save", "done"], ["Save", "Create", "Done", "Add"], tag + "-save")
     time.sleep(4); dump(tag + "-after-save")
 
 def arm(apk, tag, second=False):
