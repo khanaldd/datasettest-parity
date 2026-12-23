@@ -6,6 +6,7 @@ import os, sys, time, base64, subprocess
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from api import Client, wait_health
+from teamB_common import dismiss_anr, tap_exact
 
 PORT = 12807
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -68,8 +69,13 @@ def get():
     out = rpc("Playlist.GetItems",
               {"playlistid": 0, "properties": ["title"]})
     items = (out or {}).get("result", {}).get("items", [])
-    return {"items": items, "labels": [i.get("label") or i.get("title")
-                                       for i in items]}
+    labels = [i.get("label") or i.get("title") for i in items]
+    print("kore playlist labels", labels, flush=True)
+    if labels == [SONG]:
+        return {"playlist": [SONG]}
+    if not labels:
+        return {"playlist": []}
+    return {"playlist": "random/other songs != [Parity Song E]"}
 
 def do_task(tag, second=False):
     try_tap([], ["Music"], tag + "-music"); time.sleep(2); dump(tag + "-music-open")
@@ -93,6 +99,14 @@ def kore_setup(tag):
             try_tap([], [lab], tag + "-entry"); time.sleep(2)
             r = dump(tag + "-kore-entry"); print("KORE ENTRY UI", texts(r), flush=True)
             break
+    # 51299145885: Next -> 'No media center found', Next again = manual.
+    for i in range(3):
+        r = dump(tag + f"-kore-manual{i}")
+        if [n for n in nodes(r) if "EditText" in n.get("class", "")]:
+            break
+        if not tap_exact(["NEXT", "Next"], tag + "-kore-next"):
+            break
+        time.sleep(2)
     set_field([], ["Media center name", "Name"], "Parity", tag + "-name")
     set_field([], ["Address"], "10.0.2.2", tag + "-address")
     set_field([], ["Port"], str(PORT), tag + "-port")
