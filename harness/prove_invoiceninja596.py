@@ -35,24 +35,23 @@ def drawer(tag):
 
 def do_task(tag, second=False):
     drawer(tag)
-    for n, (kind, labels) in enumerate(STEPS):
-        name = f"{tag}-step{n}-{kind}"
-        if kind == "fab":
-            adb("shell", "input", "tap", "955", "2225"); time.sleep(3)
-            dump(name + "-after")
-        elif kind == "tap":
-            if second and n == 0:  # alt route: scroll first
-                swipe("up", name + "-alt-scroll")
-            tap_any([], labels, name); time.sleep(2); dump(name + "-after")
-        elif kind == "field":
-            dump(tag + "-before-save")
-            set_field([labels[0].lower()], labels[:1], labels[1], name); hide_kb()
-        elif kind == "swipe_up":
-            swipe("up", name)
-        elif kind == "save":
-            dump(tag + "-before-save")
-            try_tap(["save", "done", "confirm"], ["Save", "Done", "Confirm", "Add", "OK", "Back"], name)
-            time.sleep(3); dump(tag + "-after-save")
+    tap_any([], ["Recurring Expenses"], tag+"-recurring"); time.sleep(3)
+    adb("shell", "input", "tap", "955", "2225"); time.sleep(3)
+    dump(tag+"-form")
+    adb("shell", "input", "tap", "540", "560"); time.sleep(2)
+    dump(tag+"-vendor-picker")
+    tap_any([], ["Parity Vendor"], tag+"-pick-vendor"); time.sleep(2)
+    dump(tag+"-vendor-picked")
+    adb("shell", "input", "tap", "540", "1355"); time.sleep(1)
+    clear_field(); type_value("120"); hide_kb(); dump(tag+"-amount")
+    swipe("up", tag+"-scroll"); time.sleep(1); dump(tag+"-scrolled")
+    try_tap([], ["Convert currency", "Convert"], tag+"-convert")
+    time.sleep(2); dump(tag+"-convert-after")
+    try_tap([], ["US Dollar", "USD"], tag+"-usd")
+    time.sleep(1); dump(tag+"-before-save")
+    adb("shell", "input", "tap", "838", "200"); time.sleep(4)
+    dump(tag+"-after-save")
+
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:800], flush=True)
     pkg = install_discover(apk, tag, PKG)
