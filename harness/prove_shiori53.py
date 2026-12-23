@@ -91,7 +91,7 @@ def do_task(tag, second=False):
         r = dump(tag+f"-ff-home{i}"); print("FF UI", texts(r), flush=True)
         if find(r, substr="Search or enter address"): break
         if not try_tap([], ["Continue", "Start browsing", "Not now", "Skip",
-                            "Use Firefox as default", "Maybe later"], tag+f"-ff-onboard{i}"):
+                            "Use Firefox as default", "Maybe later", "Cancel"], tag+f"-ff-onboard{i}"):
             break
         time.sleep(2)
     set_field(["url","address","search"], ["Search or enter address", "Address"], URL, tag+"-ff-url")
