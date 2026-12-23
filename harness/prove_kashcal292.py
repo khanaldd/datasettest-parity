@@ -75,6 +75,8 @@ def do_task(tag, second=False):
                   "Old note 292", tag + "-note")
     except Exception as e:
         print("note miss", e, flush=True)
+    set_field(["title", "summary"], ["Title", "Event title"], "Room 1",
+              tag + "-title2"); hide_kb()
     choose_calendar(tag + "-create", CALS[0])
     dump(tag + "-before-save-create")
     tap_any(["save", "done"], ["Save", "Done"], tag + "-save-create")
