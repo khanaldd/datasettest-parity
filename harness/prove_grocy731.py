@@ -338,8 +338,13 @@ def do_task(tag, second=False):
     cloud_save(tag + "-continue")
     time.sleep(2); r = dump_fresh(tag + "-create-product")
     print("CREATE", texts(r), flush=True)
-    tap_any([], ["Create new product", "Create product", "Use input as name"],
+    # Unknown-input dialog: radio 'Create new product and use input
+    # as name' + Proceed (51447248898).
+    tap_any([], ["Create new product and use input as name",
+                 "Create new product", "Create product"],
             tag + "-create-new")  # BUG STEP: list selection lost here (buggy)
+    time.sleep(1)
+    try_tap([], ["Proceed"], tag + "-create-proceed")
     time.sleep(2); dump(tag + "-product-form")
     try: pick(tag + "-location", ["Location"], "Pantry")
     except Exception as e: print("location miss", e, flush=True)
