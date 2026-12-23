@@ -1,0 +1,19 @@
+{
+  "status": "KILL-CHECK FAILED",
+  "reason": "mon-series-edit: CalDAV state {'occurrences': 'Mon 16:00 Tue 17:00 Wed 16:00 Thu 16:00 Fri 16:00'} != expected {'occurrences': 'Mon 16:00 Tue 17:00 Thu 16:00 Fri 16:00'} (raw ICS in simplecalendar2103-state.json)",
+  "before": {
+    "occurrences": null
+  },
+  "after": {
+    "occurrences": "Mon 16:00 Tue 17:00 Wed 16:00 Thu 16:00 Fri 16:00"
+  },
+  "right": {
+    "occurrences": "Mon 16:00 Tue 17:00 Thu 16:00 Fri 16:00"
+  },
+  "scope_buttons_seen": [
+    "Update this occurrence",
+    "Delete this occurrence",
+    "Update entire series"
+  ],
+  "target_monday": "2027-01-11"
+}

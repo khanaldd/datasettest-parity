@@ -1,0 +1,27 @@
+Title: [Bug] Editing a recurring event restores changed/deleted event occurrences
+URL: https://github.com/SimpleMobileTools/Simple-Calendar/issues/2103
+Created: 2023-06-06T01:25:25Z
+Words: 251
+
+### Steps to reproduce
+1. Create a recurring event.
+2. Change or delete an occurrence of the event, using the "Update/Delete the selected occurrence only" radio option.
+3. Edit the recurring event, using either the "Update this and all future occurrences" OR "Update all occurrences" radio option.
+
+### Expected Behavior
+All _still-existing_ occurrences of the original recurring event are updated, while changed/deleted occurrences that had been updated or deleted stay that way.
+
+### Actual Behavior
+The changed/deleted occurrence is created anew, with the updated event data. If the occurrence had been changed, the changed version event _does_ still exist. 
+
+It's like Simple Calendar is "forgetting" that certain occurrences have been changed/deleted, and is creating the recurring event from scratch.
+
+### Example scenario
+1. Create "pick up kids from school" recurring at 2pm weekly on M,T,W,Th,F.
+2.  Next Tuesday the kids have a field trip, so _change_ pick-up event to 5pm for that date only. Next Wednesday they'll take the bus home, so _delete_ that date only.
+3. The kids have begun after-school football, so change the start time of all 2pm occurrences to 4pm.
+4. Observe that a 4pm occurrence has been created on both Tuesday and Wednesday. The 5pm Tuesday event still exists.
+
+### Additional info
+My calendars are synced with a remote CalDAV server, so it's possible this bug only exists for CalDAV calendars. I haven't tested it with a local-only calendar yet.
+I use Simple Calendar v6.21.9 Pro (F-droid install), running GrapheneOS 13 on a Google Pixel 7.

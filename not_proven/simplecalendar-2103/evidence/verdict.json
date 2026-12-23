@@ -1,0 +1,23 @@
+{
+  "case": "simplecalendar-2103",
+  "mode": "website",
+  "status": "NOT_PROVEN",
+  "runs": [
+    {
+      "tag": "website",
+      "before": {
+        "occurrences": null
+      },
+      "after": {
+        "occurrences": "Mon 16:00 Tue 17:00 Wed 16:00 Thu 16:00 Fri 16:00"
+      }
+    }
+  ],
+  "app-results.json_error": "[Errno 2] No such file or directory: 'evidence/app-results.json'",
+  "counts": {
+    "buggy_wrong": "0/0",
+    "fixed_right": "0/0",
+    "website_right": false,
+    "second_route_after": null
+  }
+}

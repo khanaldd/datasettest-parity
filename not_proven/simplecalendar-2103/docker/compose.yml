@@ -1,0 +1,24 @@
+# simplecalendar-2103 ready-to-prove, NOT run, NOT PROVEN.
+# Made-up admin only: parity / harness common.py PASS default, so the
+# harness Basic-auth (USER/PASS) matches the auto-installed admin.
+# (Pack draft bugs fixed: SQLITE_DATABASE present, env indentation,
+# no ${...} seed placeholders.) Calendar app is NOT in this image:
+# harness seed installs/enables it and enforces pin 6.7.2 via
+# occ app:list (pinned-tarball fallback, fail-closed; see seed.md).
+# Record image digest at prove time; never latest.
+# DAVx5 on emulator points at http://10.0.2.2:10300 (cleartext=true
+# in DAVx5 4.4.3.2-ose network_security_config, screening-verified).
+services:
+  nextcloud:
+    image: nextcloud:34.0.6-apache
+    ports:
+      - "127.0.0.1:10300:80"
+    environment:
+      SQLITE_DATABASE: nextcloud
+      NEXTCLOUD_ADMIN_USER: parity
+      NEXTCLOUD_ADMIN_PASSWORD: parity-madeup-pass-123
+      NEXTCLOUD_TRUSTED_DOMAINS: "127.0.0.1 10.0.2.2"
+    volumes:
+      - nextcloud-data:/var/www/html
+volumes:
+  nextcloud-data:
