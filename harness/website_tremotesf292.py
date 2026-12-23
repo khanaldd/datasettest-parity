@@ -22,14 +22,17 @@ with sync_playwright() as p:
         except Exception as e: print("speed fail",sel,e)
     pg.wait_for_timeout(1500); pg.screenshot(path=f"{EVID}/web-speed.png"); print(pg.content()[:12000])
     # Fill alt speed inputs by id/name/label heuristics
-    filled=pg.evaluate("""() => {
+    ids=pg.evaluate("""() => {
       const inputs=[...document.querySelectorAll('input')];
-      const info=inputs.map(i=>({id:i.id,name:i.name,type:i.type,value:i.value,label:(i.labels&&i.labels[0]?i.labels[0].textContent:'')}));
-      function set(el,v){ if(!el) return false; el.focus(); el.value=v; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); el.blur(); return true;}
-      let dl=inputs.find(i=>/alt.*down|download.*alt|turtle.*down/i.test(i.id+i.name)) || inputs.filter(i=>i.type=='number'||i.type=='text')[2];
-      let ul=inputs.find(i=>/alt.*up|upload.*alt|turtle.*up/i.test(i.id+i.name)) || inputs.filter(i=>i.type=='number'||i.type=='text')[3];
-      return {info, dl:set(dl,'111'), ul:set(ul,'222'), dlId:dl&&dl.id, ulId:ul&&ul.id};
+      const lab=i=>(i.labels&&i.labels[0]?i.labels[0].textContent.trim():'');
+      const dl=inputs.find(i=>i.type=='number'&&/^Download/.test(lab(i)));
+      const ul=inputs.find(i=>i.type=='number'&&/^Upload/.test(lab(i)));
+      return {dlId:dl&&dl.id,ulId:ul&&ul.id,dlVal:dl&&dl.value,ulVal:ul&&ul.value,info:inputs.map(i=>({id:i.id,type:i.type,value:i.value,label:lab(i)}))};
     }""")
+    print("alt ids",ids)
+    pg.fill("#"+ids["dlId"],"111"); pg.keyboard.press("Tab"); pg.wait_for_timeout(800)
+    pg.fill("#"+ids["ulId"],"222"); pg.keyboard.press("Tab"); pg.wait_for_timeout(800)
+    filled=ids
     print("filled",filled)
     pg.wait_for_timeout(2500); pg.screenshot(path=f"{EVID}/web-after.png")
     b.close()
