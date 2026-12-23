@@ -64,6 +64,10 @@ def get():
     return {"description": card.get("description")}
 
 def do_task(tag, second=False):
+    r = dump(tag+"-drawer-probe")
+    acct = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("accountName")]
+    if acct:
+        tap_node(acct[0]); time.sleep(5); dump(tag+"-drawer-closed")
     tap_any([], ["Parity Board 1720"], tag + "-board"); time.sleep(3)
     tap_any([], ["Parity Card 1720"], tag + "-card"); time.sleep(2); dump(tag + "-card-open")
     tap_any(["description"], ["Buy milk", "Description"], tag + "-desc-view")
