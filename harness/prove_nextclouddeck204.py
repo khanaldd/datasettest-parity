@@ -39,7 +39,14 @@ def seed():
             code, card = cu.json("POST", f"/index.php/apps/deck/api/v1.0/boards/{bid}/stacks/{stacks['Stack A']}/cards",
                                  {"title": "Parity card 204", "type": "plain", "order": 1, "duedate": due})
             print("seed card", due, code, str(card)[:500], flush=True)
-            if isinstance(card, dict) and card.get("id"): break
+            if isinstance(card, dict) and card.get("id"):
+                cid = card["id"]
+                for due2 in (due, "2027-01-15T14:30:00.000Z", 1799994600):
+                    code2, upd = cu.json("PUT", f"/index.php/apps/deck/api/v1.0/boards/{bid}/stacks/{stacks['Stack A']}/cards/{cid}",
+                                         {"title": "Parity card 204", "type": "plain", "order": 1, "duedate": due2, "owner": USER})
+                    print("seed card duedate update", due2, code2, str(upd)[:400], flush=True)
+                    if isinstance(upd, dict) and upd.get("duedate"): break
+                break
     return get()
 def get():
     cu = nc_client(PORT); out = []
