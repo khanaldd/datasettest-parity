@@ -98,35 +98,38 @@ def do_task(tag, second=False):
     r = dump(tag + "-when-sheet"); print("WHEN SHEET", texts(r), flush=True)
     try_tap([], ["Tomorrow"], tag + "-tomorrow"); time.sleep(1.5)
     r = dump(tag + "-tomorrow-picked"); print("TOMORROW PICKED", texts(r), flush=True)
-    if try_tap([], ["Custom", "Other time…", "Other time"], tag + "-custom-time"):
+    if try_tap([], ["Other time…", "Other time", "Custom"], tag + "-custom-time"):
         time.sleep(2); r = dump(tag + "-time-picker"); print("TIME PICKER", texts(r), flush=True)
-        try:
-            set_field(["time"], ["Time"], "1:05", tag + "-time-typed")
-        except Exception as e:
-            print("time typed miss", e, flush=True)
-            try_tap([], ["1"], tag + "-hour1"); time.sleep(1); dump(tag + "-minute-probe")
-            try_tap([], ["05", "5"], tag + "-min05"); time.sleep(1)
-        try_tap([], ["PM", "p.m."], tag + "-pm")
+        # clock dial: desc taps 1 o'clock, then 0 minutes, PM (spec 1:00 PM)
+        try_tap([], ["1 o'clock"], tag + "-hour1"); time.sleep(1.5)
+        r = dump(tag + "-minute-picker"); print("MINUTE PICKER", texts(r), flush=True)
+        try_tap([], ["0 minutes"], tag + "-min0"); time.sleep(1)
+        try_tap([], ["PM"], tag + "-pm"); time.sleep(0.8)
         dump(tag + "-time-set")
         try_tap([], ["OK", "Done", "Set", "Confirm"], tag + "-time-ok"); time.sleep(2)
-    r = dump(tag + "-picker-done-probe"); print("PICKER DONE PROBE", texts(r), flush=True)
-    try_tap([], ["Done"], tag + "-picker-done"); time.sleep(2)
     r = dump(tag + "-due-chip"); print("DUE CHIP", texts(r), flush=True)
-    # Reopen date/time and hand-type (BUG STEP)
+    # Detail route for hand-typed date/time text (quick sheet has none)
+    try_tap([], ["Show all details"], tag + "-show-details"); time.sleep(2)
+    r = dump(tag + "-detail"); print("VICU98 DETAIL", texts(r), flush=True)
     cands = [n for n in nodes(r) if "Tomorrow" in (n.get("text") or "")
              and "CheckBox" not in n.get("class", "")]
     if cands: tap_node(cands[-1]); time.sleep(2)
-    else: try_tap([], ["When"], tag + "-when-reopen"); time.sleep(2)
-    r = dump(tag + "-when-reopened"); print("WHEN REOPENED", texts(r), flush=True)
-    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    else: try_tap(["due","date","when"], ["Due date","Date","When","Due"], tag + "-due-open"); time.sleep(2)
+    r = dump(tag + "-due-picker"); print("DUE PICKER", texts(r), flush=True)
+    if try_tap([], ["Pick a date…", "Pick a date"], tag + "-pick-date"):
+        time.sleep(2); r = dump(tag + "-calendar"); print("VICU98 CALENDAR", texts(r), flush=True)
+    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")
+             and TITLE not in (n.get("text") or "")]
     print("vicu98 date edits", [(n.get("text"), n.get("bounds")) for n in edits], flush=True)
-    if edits:
-        tap_node(edits[0]); time.sleep(1); clear_field()
-        for word in typed.split(" "):
-            adb("shell", "input", "text", word); adb("shell", "input", "text", "%s"); time.sleep(0.6)
-        time.sleep(1.5); dump(tag + "-date-typed")
+    if not edits:
+        raise RuntimeError(f"vicu98 date/time text field not found ui={texts(r)}")
+    tap_node(edits[0]); time.sleep(1); clear_field()
+    for word in typed.split(" "):
+        adb("shell", "input", "text", word); adb("shell", "input", "text", "%s"); time.sleep(0.6)
+    time.sleep(1.5); dump(tag + "-date-typed")
+    hide_kb(); time.sleep(1)
     try_tap([], ["Done", "OK", "Confirm"], tag + "-date-done"); time.sleep(2)
-    dump(tag + "-due-final")
+    r = dump(tag + "-due-final"); print("DUE FINAL", texts(r), flush=True)
     dump(tag + "-before-save")
     try_tap([], ["Save task", "Save", "Create", "Done", "Add"], tag + "-save")
     time.sleep(4); dump(tag + "-after-save")
