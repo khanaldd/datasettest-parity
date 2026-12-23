@@ -127,6 +127,7 @@ def do_task(tag, second=False):
     time.sleep(2); dump(tag + "-after-save-rename")
     back(); time.sleep(2); dump(tag + "-back-to-list")
     menu_action(tag + "-move", "parity-notes-copy", "Move")
+    try_tap([], ["Parity Files 4222"], tag + "-dest-parent"); time.sleep(2)
     tap_any([], ["Archive 4222"], tag + "-dest-archive")
     dump(tag + "-before-save-move")
     tap_any([], ["Move", "Paste", "Move here", "Select"], tag + "-move-confirm")
