@@ -137,13 +137,31 @@ def do_task(tag, second=False):
     tap_any(["update", "save", "done"], ["Update", "Save", "Done"], tag + "-update")
     time.sleep(5); dump(tag + "-after-save")
 
+def _dump_anr(tag, tries=4):
+    """51447804975: ANR already at server Next. Tap Wait, settle,
+    re-dump; bounded so ANR cannot burn an hour."""
+    r = dump(tag)
+    for i in range(tries):
+        if not find(r, substr="isn't responding"):
+            return r
+        print("ANR at", tag, "wait", i, flush=True)
+        wait = exact_nodes(r, "Wait")
+        if wait:
+            tap_node(wait[0])
+        else:
+            adb("shell", "input", "tap", "540", "1363")
+        time.sleep(20)
+        r = dump(f"{tag}-anr{i}")
+    return r
+
+
 def setup_26280(tag):
     """Bounded login: 51435904678 ANR loop burned 55min in shared
     setup (dump ~3min under ANR x16). Long settle, max 6 dumps."""
-    r = dump(tag + "-immich-setup0"); print("IMMICH SETUP", texts(r), flush=True)
+    r = _dump_anr(tag + "-immich-setup0"); print("IMMICH SETUP", texts(r), flush=True)
     r = dismiss_dialogs(r, tag)
     for step in range(6):
-        r = dump(f"{tag}-immich-server{step}"); r = dismiss_dialogs(r, tag)
+        r = _dump_anr(f"{tag}-immich-server{step}"); r = dismiss_dialogs(r, tag)
         edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
         print("IMMICH SERVER", step, texts(r), flush=True)
         if edits and (edits[0].get("text") or "") == APP_URL:
@@ -161,15 +179,20 @@ def setup_26280(tag):
         else:
             time.sleep(3)
     hide_kb()
-    r = dump(tag + "-immich-server-filled")
+    r = _dump_anr(tag + "-immich-server-filled")
     print("IMMICH SERVER FILLED", texts(r), flush=True)
-    nxt = exact_nodes(r, "Next")
-    if nxt:
-        x, y = center(nxt[0]); adb("shell", "input", "tap", str(x), str(y))
+    for _try in range(3):
+        nxt = exact_nodes(r, "Next")
+        if nxt:
+            x, y = center(nxt[0]); adb("shell", "input", "tap", str(x), str(y))
+            break
+        if exact_nodes(r, "Login"):
+            break
+        time.sleep(10); r = _dump_anr(tag + f"-immich-next-retry{_try}")
     else:
-        tap_any([], ["Next"], tag + "-immich-next")
+        raise RuntimeError(f"immich next gate ui={texts(r)}")
     time.sleep(5)
-    r = dump(tag + "-immich-creds")
+    r = _dump_anr(tag + "-immich-creds")
     print("IMMICH CREDS", texts(r), flush=True)
     login = exact_nodes(r, "Login")
     if not login:
@@ -180,12 +203,12 @@ def setup_26280(tag):
     adb("shell", "input", "keyevent", "KEYCODE_TAB"); time.sleep(1)
     type_value(PASS); time.sleep(1)
     hide_kb(); time.sleep(1)
-    r = dump(tag + "-immich-creds-filled")
+    r = _dump_anr(tag + "-immich-creds-filled")
     print("IMMICH CREDS FILLED", texts(r), flush=True)
     tap_any([], ["Login"], tag + "-immich-login")
     time.sleep(45)  # first-login sync; avoid ANR dump storm
     for i in range(6):
-        r = dump(f"{tag}-immich-after{i}")
+        r = _dump_anr(f"{tag}-immich-after{i}")
         print("IMMICH AFTER", i, texts(r), flush=True)
         t = " ".join((x[0] or "") + " " + (x[1] or "") for x in texts(r))
         if "Invalid Email" in t or "Incorrect" in t:
@@ -207,6 +230,7 @@ def setup_26280(tag):
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG)
+    adb("shell", "dumpsys", "deviceidle", "whitelist", "+" + pkg)
     for perm in ("READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO",
                  "READ_EXTERNAL_STORAGE", "POST_NOTIFICATIONS"):
         adb("shell", "pm", "grant", pkg, f"android.permission.{perm}"); launch(pkg, tag)
