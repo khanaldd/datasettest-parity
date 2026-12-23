@@ -63,26 +63,27 @@ with sync_playwright() as p:
         except Exception as e:
             print("frame dom fail", fr.url, str(e)[:150], flush=True); continue
         if not info["tas"]: continue
-        try:
-            fr.fill("textarea", MAGNET, timeout=4000); filled=fr.url; print("magnet filled in frame", filled, flush=True)
-        except Exception as e:
-            print("frame fill fail", str(e)[:200], flush=True)
-            fr.evaluate("""(m)=>{const t=document.querySelector('textarea');t.focus();t.value=m;
-              t.dispatchEvent(new Event('input',{bubbles:true}));t.dispatchEvent(new Event('change',{bubbles:true}));}""", MAGNET)
-            filled=fr.url+"-js"
-        sel_info=fr.evaluate("""() => {const out=[];
+        # One atomic evaluate: frame detaches between calls (51330368450)
+        res=fr.evaluate("""(m)=>{const t=document.querySelector('textarea');t.focus();t.value=m;
+          t.dispatchEvent(new Event('input',{bubbles:true}));t.dispatchEvent(new Event('change',{bubbles:true}));
+          const out=[];
           for(const s of document.querySelectorAll('select')){
             const opts=[...s.options].map(o=>o.text.trim());
             const cat=opts.findIndex(o=>o=='parity-cat');
+            const auto=opts.findIndex(o=>o=='Automatic');
             if(cat>=0){s.selectedIndex=cat;s.dispatchEvent(new Event('change',{bubbles:true}));}
+            if(auto>=0 && s.id=='autoTMM'){s.selectedIndex=auto;s.dispatchEvent(new Event('change',{bubbles:true}));}
             out.push({id:s.id,opts,chosen:s.options[s.selectedIndex]?.text});}
-          return out;}""")
-        print("frame selects", sel_info, flush=True)
+          const btn=[...document.querySelectorAll('button,input[type=button],input[type=submit]')]
+            .find(e=>(e.textContent||e.value||'').trim()=='Download');
+          return {val:t.value.slice(0,30),sels:out,btn:!!btn};}""", MAGNET)
+        print("frame filled+selected", res, flush=True); filled=fr.url
         dump_dom(pg, "3-filled")
-        for sel in ["button:has-text('Download')","input[value='Download']","button:has-text('Add')"]:
-            try:
-                fr.click(sel, timeout=4000); print("frame confirm clicked", sel, flush=True); break
-            except Exception as e: print("frame confirm fail", sel, str(e)[:150], flush=True)
+        try:
+            fr.evaluate("""()=>{const btn=[...document.querySelectorAll('button,input[type=button],input[type=submit]')]
+              .find(e=>(e.textContent||e.value||'').trim()=='Download'); if(btn) btn.click(); return !!btn;}""")
+            print("frame Download clicked via JS", flush=True)
+        except Exception as e: print("frame download click fail", str(e)[:200], flush=True)
         break
     if not filled:
         raise RuntimeError("website magnet field not found in any frame")
