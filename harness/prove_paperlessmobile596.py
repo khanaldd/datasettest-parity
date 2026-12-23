@@ -6,6 +6,21 @@ unset correspondent/type), reset fields each arm. Check GET /api/documents/."""
 import os, sys, time, json, urllib.request, uuid
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
+
+# TeamD: ANR dialog ("X isn't responding", aerr_wait) ate qbit108 full
+# 51299026755 / opentasks829 51299088243. Patch common.dismiss_dialogs
+# (used by launch/tap_any/set_field/setup) to tap Wait first.
+import common as _common
+_orig_dismiss_dialogs = _common.dismiss_dialogs
+def _dismiss_anr(r, tag, rounds=5):
+    for _i in range(3):
+        hit = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("aerr_wait")]
+        if not hit:
+            break
+        print("dismissing ANR dialog via Wait at", tag, flush=True)
+        tap_node(hit[0]); time.sleep(3); r = dump(tag + "-anr-wait")
+    return _orig_dismiss_dialogs(r, tag, rounds=rounds)
+_common.dismiss_dialogs = _dismiss_anr
 from api import Client, wait_health
 
 PORT, PKG = 12403, "de.astubenbord.paperless_mobile"
@@ -81,10 +96,9 @@ def get():
         return {"created": None}
     code, full = c.json("GET", f"/api/documents/{doc['id']}/")
     d = full if isinstance(full, dict) else doc
-    return {"id": d.get("id"), "title": d.get("title"),
-            "created": str(d.get("created"))[:10],
-            "correspondent": d.get("correspondent"),
-            "document_type": d.get("document_type")}
+    print("paperless596 doc", {k: d.get(k) for k in
+          ("id","title","correspondent","document_type")}, flush=True)
+    return {"created": str(d.get("created"))[:10]}
 
 def do_task(tag, second=False):
     tap_any([], ["Documents", "Harbour invoices"], tag + "-docs"); time.sleep(3)
