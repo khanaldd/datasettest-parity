@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""Team-B shared setup walkers (cases jtx/k9/kashcal/keepit/kitshn/
+koharia/komelia/kore/lagrange/lespas). Explore-driven: every screen
+dumped, exact labels only, made-up accounts only."""
+import os, time
+from common import *  # noqa: F401,F403
+
+def flat(r):
+    return " ".join(((n.get("text") or "") + " " + (n.get("content-desc") or ""))
+                    for n in nodes(r))
+
+def dismiss_anr(tag):
+    for i in range(3):
+        r = dump(f"{tag}-anr{i}")
+        if "isn't responding" in flat(r) or "isn’t responding" in flat(r):
+            print("ANR dialog, tapping Wait", tag, flush=True)
+            if try_tap([], ["Wait"], tag + "-anr-wait"):
+                time.sleep(4); continue
+            try_tap([], ["Close app"], tag + "-anr-close"); time.sleep(3)
+            continue
+        return r
+    return dump(tag + "-anr-done")
+
+def tap_exact(labels, tag):
+    r = dump(tag + "-probe")
+    for lab in labels:
+        if exact_nodes(r, lab):
+            print("tap_exact", tag, lab, flush=True)
+            try_tap([], [lab], tag); time.sleep(2.5); return lab
+    return None
+
+def fill_present(pairs, tag):
+    """pairs: [(labels, value, name)] fill only if a matching label/field
+    is on screen; returns set of filled names."""
+    filled = set()
+    for labels, val, name in pairs:
+        r = dump(f"{tag}-{name}-probe")
+        t = flat(r).lower()
+        if not any(l.lower() in t for l in labels):
+            continue
+        try:
+            set_field([l.lower().replace(" ", "") for l in labels], labels,
+                      val, f"{tag}-{name}")
+            filled.add(name); hide_kb()
+        except Exception as e:
+            print("fill_present miss", name, e, flush=True)
+    return filled
+
+def k9_setup(tag, imap_port, smtp_port):
+    """K-9 welcome (24.0: Get started) and old 5.108 permission/account
+    flow. Stepwise: fill whatever fields exist, advance exact labels,
+    stop when mailbox/subject UI appears or form exhausted."""
+    # Old targetSdk runtime-permission group screen.
+    for step in range(24):
+        r = dismiss_anr(tag + f"-k9{step}")
+        t = flat(r)
+        print("K9 SETUP", step, texts(r)[:14], flush=True)
+        if any(s in t for s in ("Parity original", "Parity draft")) and step > 2:
+            break
+        if "Choose what to allow" in t:
+            if tap_exact(["Continue", "Allow", "Done", "Next"], tag + "-k9-perm"):
+                continue
+            # switches screen: tap bottom-right area via Continue bounds
+            adb("shell", "input", "tap", "900", "2280"); time.sleep(2); continue
+        if exact_nodes(r, "Get started"):
+            tap_exact(["Get started"], tag + "-k9-start"); continue
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        if edits:
+            # Order matters: specific server fields before generic.
+            filled = fill_present([
+                (["Email address", "Email"], "parity@example.invalid", "email"),
+                (["IMAP server", "Incoming server"], "10.0.2.2", "imap-host"),
+                (["SMTP server", "Outgoing server"], "10.0.2.2", "smtp-host"),
+                (["Username", "User name"], USER, "user"),
+                (["Password"], PASS, "pass"),
+            ], tag + f"-k9{step}")
+            # Port field: label Port with IMAP/SMTP context on screen.
+            r2 = dump(tag + f"-k9{step}-portprobe")
+            if "Port" in flat(r2):
+                port = smtp_port if "SMTP" in flat(r2) or "Outgoing" in flat(r2) else imap_port
+                try:
+                    set_field(["port"], ["Port"], str(port), tag + f"-k9{step}-port")
+                    hide_kb()
+                except Exception as e:
+                    print("k9 port miss", e, flush=True)
+            # Security dropdown -> None (plain local server).
+            r2 = dump(tag + f"-k9{step}-secprobe")
+            if "Security" in flat(r2) and not exact_nodes(r2, "None"):
+                if tap_exact(["Security", "Security type"], tag + "-k9-sec"):
+                    tap_exact(["None", "No encryption"], tag + "-k9-sec-none")
+            if tap_exact(["Manual setup", "Manual"], tag + "-k9-manual"):
+                continue
+            if tap_exact(["Next", "Done", "Save", "Finish", "Sign in",
+                          "Continue"], tag + "-k9-next"):
+                time.sleep(4); continue
+            print("k9: form with no advance", texts(r2), flush=True); break
+        # No fields: advance / finish screens.
+        if tap_exact(["Manual setup", "Manual", "Set up a new account",
+                      "Add account", "Next", "Done", "Finish", "Continue",
+                      "OK", "Skip"], tag + "-k9-advance"):
+            time.sleep(3); continue
+        break
+    r = dump(tag + "-k9-ready")
+    print("K9 READY", texts(r)[:16], flush=True)
+    return r
+
+def kashcal_setup(tag, app_url, user=None):
+    """KashCal: dismiss Apple sheet, walk drawer/menu -> Settings/
+    Accounts -> Add account/CalDAV until a form, then generic login.
+    (From kashcal-340 explore 51284051063 route.)"""
+    user = user or USER
+    r = dismiss_anr(tag + "-kash")
+    print("KASHCAL HOME", texts(r)[:14], flush=True)
+    tap_exact(["Not Now", "Not now"], tag + "-kash-notnow")
+    tried = {}
+    for step in range(10):
+        r = dump(f"{tag}-kash-route{step}"); r = dismiss_dialogs(r, tag)
+        print("KASHCAL ROUTE", step, texts(r)[:16], flush=True)
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        t = flat(r).lower()
+        if edits and any(k in t for k in ("server", "caldav", "url",
+                                          "username", "password",
+                                          "account", "nextcloud")):
+            break
+        sig = tuple(texts(r)); done = tried.setdefault(sig, set())
+        acted = False
+        for lab in ("Add account", "Add CalDAV account", "CalDAV",
+                    "Nextcloud", "Accounts", "Account", "Sync",
+                    "Settings", "Connect account", "Connect"):
+            if lab not in done and exact_nodes(r, lab):
+                done.add(lab); try_tap([], [lab], tag + "-kash-tap")
+                time.sleep(2.5); acted = True; break
+        if acted:
+            continue
+        for desc in ("Open drawer", "More menu", "More options", "Settings",
+                     "Open navigation drawer"):
+            if desc in done:
+                continue
+            hit = [n for n in nodes(r) if (n.get("content-desc") or "") == desc]
+            if hit:
+                done.add(desc); tap_node(hit[0]); time.sleep(2.5)
+                acted = True; break
+        if not acted:
+            raise RuntimeError(f"kashcal gate: no route to account form "
+                               f"step {step} ui={texts(r)}")
+    else:
+        raise RuntimeError("kashcal gate: account form never appeared")
+    setup_server_login(tag, app_url, user=user)
+
+def lespas_setup(tag, port, user=None):
+    """LesPas welcome: https:// prefix toggle, host:port only, then
+    Nextcloud WebView login/grant chain. (lespas-40 51294259612.)"""
+    user = user or USER
+    r = dismiss_anr(tag + "-lespas")
+    print("LESPAS SETUP UI", texts(r)[:14], flush=True)
+    for lab in ("https://", "https"):
+        if exact_nodes(r, lab) or find(r, substr=lab):
+            try_tap([], [lab], tag + "-lespas-prefix"); time.sleep(1.5); break
+    r = dump(tag + "-lespas-prefix2")
+    print("LESPAS PREFIX UI", texts(r)[:14], flush=True)
+    set_field(["host", "server", "url"], ["Host", "Server", "Address"],
+              f"10.0.2.2:{port}", tag + "-lespas-host")
+    r = dump(tag + "-lespas-host2"); flat_t = flat(r)
+    if "https://10.0.2.2" in flat_t or "http://http" in flat_t:
+        raise RuntimeError(f"lespas setup gate: scheme duplication ui={texts(r)}")
+    hide_kb()
+    if not try_tap([], ["Next", "Continue", "Connect", "Log in", "Login"],
+                   tag + "-lespas-next"):
+        adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+    time.sleep(5)
+    for step in range(10):
+        r = dump(f"{tag}-lespas-login{step}"); r = dismiss_dialogs(r, tag)
+        print("LESPAS LOGIN UI", step, texts(r)[:14], flush=True)
+        if exact_nodes(r, "Grant access"):
+            try_tap([], ["Grant access"], tag + "-lespas-grant")
+            time.sleep(4); continue
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        if len(edits) >= 2 or exact_nodes(r, "Password"):
+            try:
+                set_field(["username", "user"], ["Username", "User name"],
+                          user, tag + "-lespas-user")
+            except Exception as e:
+                print("lespas user miss", e, flush=True)
+            set_field(["password"], ["Password"], PASS, tag + "-lespas-pass")
+            hide_kb(); try_tap([], ["Log in", "Login"], tag + "-lespas-submit")
+            time.sleep(6); continue
+        if exact_nodes(r, "Log in") or exact_nodes(r, "Login"):
+            try_tap([], ["Log in", "Login"], tag + "-lespas-entry")
+            time.sleep(5); continue
+        if not texts(r):
+            time.sleep(5); continue
+        break
+    r = dump(tag + "-lespas-ready")
+    print("LESPAS READY UI", texts(r)[:14], flush=True)
+    if "Welcome to Les Pas" in flat(r):
+        raise RuntimeError(f"lespas setup gate: still on welcome ui={texts(r)}")
+    return r
+
+def davx5_setup(tag, app_url, collections=()):
+    """DAVx5: welcome -> Login with URL and user name -> base URL/user/
+    pass -> LOGIN -> account creation -> enable collections -> sync."""
+    for step in range(16):
+        r = dismiss_anr(tag + f"-dav{step}")
+        t = flat(r)
+        print("DAVX5", step, texts(r)[:16], flush=True)
+        if collections and all(c in t for c in collections):
+            for c in collections:
+                # Tap collection row only if a switch nearby is off:
+                # tap_exact on the name toggles in DAVx5 list.
+                rr = dump(tag + "-dav-coll")
+                hit = exact_nodes(rr, c)
+                if hit:
+                    print("davx5 collection present", c, flush=True)
+            break
+        if tap_exact(["Login with URL and user name",
+                      "Login with URL and username"], tag + "-dav-entry"):
+            continue
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        if edits:
+            fill_present([
+                (["Base URL", "Server address", "URL"], app_url, "url"),
+                (["User name", "Username", "Email"], USER, "user"),
+                (["Password"], PASS, "pass"),
+                (["Account name"], "Parity DAV", "acct"),
+            ], tag + f"-dav{step}")
+            if tap_exact(["LOGIN", "Log in", "Login", "Next", "Create account",
+                          "Done", "Finish"], tag + "-dav-next"):
+                time.sleep(6); continue
+            break
+        if tap_exact(["Next", "Continue", "Done", "Finish", "OK",
+                      "Create account", "Add account"], tag + "-dav-advance"):
+            time.sleep(4); continue
+        break
+    # Enable collections: open account if needed, tap each collection.
+    for c in collections:
+        r = dump(tag + "-dav-enable-probe")
+        if c not in flat(r):
+            tap_exact(["Parity DAV", USER], tag + "-dav-open-acct")
+            time.sleep(3)
+        # CalDAV tab / task lists may need tab tap.
+        tap_exact(["CalDAV", "Tasks"], tag + "-dav-tab")
+        rr = dump(tag + "-dav-coll2")
+        print("DAVX5 collections UI", texts(rr)[:20], flush=True)
+        if exact_nodes(rr, c):
+            # Only tap if switch unchecked: find checkable near row.
+            hit = exact_nodes(rr, c)[0]
+            cy = center(hit)[1]
+            switches = [n for n in nodes(rr)
+                        if n.get("checkable") == "true"
+                        and abs(center(n)[1] - cy) < 120]
+            if switches and switches[0].get("checked") != "true":
+                tap_node(switches[0]); time.sleep(2)
+                print("davx5 enabled", c, flush=True)
+            elif not switches:
+                print("davx5 no switch near", c, "(may already sync)",
+                      flush=True)
+    tap_exact(["Sync", "Refresh"], tag + "-dav-sync")
+    time.sleep(8); dump(tag + "-dav-ready")
+
+def tandoor_seed_user_space(compose, user=None):
+    """Create made-up Tandoor user+space via venv python in container.
+    51297452742: plain `python manage.py` = system python, no Django;
+    image venv is ./venv (source venv/bin/activate)."""
+    import subprocess
+    user = user or USER
+    script = (
+        "import os;"
+        "from django.contrib.auth.models import Group, User;"
+        "from django_scopes import scopes_disabled;"
+        "ctx = scopes_disabled(); ctx.__enter__();"
+        "[Group.objects.get_or_create(name=n) for n in ('guest','user','admin')];"
+        "u, _ = User.objects.get_or_create(username=os.environ.get('PARITY_USER','parity'));"
+        "u.set_password(os.environ.get('PARITY_PASS','parity-madeup-pass-123'));"
+        "u.is_staff = True; u.is_superuser = True; u.save();"
+        "from cookbook.models import UserSpace;"
+        "print('userspace exists', UserSpace.objects.filter(user=u).exists());"
+        "exec(\"if not UserSpace.objects.filter(user=u).exists():\\n"
+        "    from cookbook.helper.permission_helper import create_space_for_user\\n"
+        "    create_space_for_user(u, name='Parity Space')\");"
+        "print('tandoor seed ok')")
+    env = dict(os.environ); env["PARITY_USER"] = user; env["PARITY_PASS"] = PASS
+    for py in ("venv/bin/python", "/opt/recipes/venv/bin/python", "python"):
+        r = subprocess.run(
+            ["docker", "compose", "-f", compose, "exec", "-T",
+             "-e", "PARITY_USER", "-e", "PARITY_PASS", "web", py,
+             "manage.py", "shell", "-c", script],
+            capture_output=True, text=True, timeout=240, env=env)
+        print("tandoor seed via", py, "rc", r.returncode,
+              (r.stdout or "")[-400:], (r.stderr or "")[-400:], flush=True)
+        if r.returncode == 0 and "tandoor seed ok" in (r.stdout or ""):
+            return True
+    return False
