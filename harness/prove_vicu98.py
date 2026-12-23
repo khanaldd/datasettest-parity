@@ -26,6 +26,7 @@ def get():
     if not cand:
         return {"title": TITLE, "due_offset_days": None, "due_time": None}
     offset, hhmm = due_parts(cand[-1])
+    if hhmm == "23:59": hhmm = None  # date-only stored end-of-day
     return {"title": TITLE, "due_offset_days": offset, "due_time": hhmm}
 
 
