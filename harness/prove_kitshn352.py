@@ -8,7 +8,7 @@ import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from api import Client, wait_health
-from teamB_common import tandoor_seed_user_space, dismiss_anr
+from teamB_common import tandoor_seed_user_space, dismiss_anr, kitshn_onboarding
 PORT = 12705
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 PKG = 'de.kitshn.android'
@@ -94,6 +94,7 @@ def get():
         return {"shopping_entries_exclude": ["salt", "water"]}
     return {"shopping_entries": names}
 def do_task(tag, second=False):
+    kitshn_onboarding(tag)
     for n, (kind, labels) in enumerate(STEPS):
         name = f"{tag}-step{n}-{kind}"
         if kind == "tap":
