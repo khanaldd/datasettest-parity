@@ -48,7 +48,8 @@ def setup_account(tag):
     r = dismiss_dialogs(r, tag)
     print("SETUP UI", texts(r), flush=True)
     if not [n for n in nodes(r) if "EditText" in n.get("class", "")]:
-        if try_tap([], ["Add server", "Add account", "Login", "Sign in"], tag + "-add"):
+        # 51300774137: Subsonic servers list, Add is desc/rid action_add.
+        if try_tap(["action_add"], ["Add", "Add server", "Add account", "Login", "Sign in"], tag + "-add"):
             time.sleep(2)
             r = dump(tag + "-setup1")
             dismiss_dialogs(r, tag)
