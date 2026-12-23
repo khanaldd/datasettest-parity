@@ -90,7 +90,8 @@ def do_task(tag, second=False):
         print("JTX COLL PICKER", texts(r), flush=True)
         try_tap([], [COLL], tag + "-coll-pick"); time.sleep(2)
         dump(tag + "-coll-picked")
-    set_field(["title", "summary"], ["Title", "Summary"], TITLE, tag + "-title")
+    adb("shell", "input", "tap", "540", "850"); time.sleep(1)
+    clear_field(); type_value(TITLE); hide_kb(); dump(tag + "-title-typed")
     try:
         set_field(["description"], ["Description"], "All-day task 1366",
                   tag + "-desc")

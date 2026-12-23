@@ -157,6 +157,9 @@ def setup_matrix(tag, app_url, room_name):
                         ["Sign in", "Sign In", "Log in", "Login", "Continue"],
                         tag + "-mx-submit")
             _t.sleep(8); continue
+        if find(r, rid="bottom_action_rooms"):
+            tap_rid("bottom_action_rooms", tag + "-mx-rooms")
+            _t.sleep(4); continue
         acted = False
         for lab in ["I already have an account", "Sign in", "Log in",
                     "Login", "Select a custom homeserver", "Other", "Change homeserver", "Use other homeserver",
