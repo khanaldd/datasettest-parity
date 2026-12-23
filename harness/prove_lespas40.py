@@ -89,6 +89,9 @@ def do_task(tag, second=False):
     # 51301552655: More options menu has Camera Roll/Search/Unhide/Sort/Settings
     try_tap([], ["More options"], tag+"-more"); time.sleep(2); dump(tag+"-menu")
     tap_any([], ["Unhide"], tag+"-unhide-menu"); time.sleep(3); dump(tag+"-hidden-shown")
+    r = dump(tag+"-hidden-probe0")
+    if exact_nodes(r, "Camera Roll"):  # menu still open, Unhide toggles in place
+        back(); time.sleep(3); dump(tag+"-hidden-back")
     r = dump(tag+"-hidden-probe"); print("HIDDEN UI", texts(r), flush=True)
     if exact_nodes(r, ".ParityTrip"):
         long_press_text(".ParityTrip", tag+"-hidden-lp")
