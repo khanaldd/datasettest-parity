@@ -87,7 +87,7 @@ def tasks_setup(tag):
     hide_kb(); dump(tag + "-setup-filled")
     swipe("up", tag + "-form-scroll"); time.sleep(1); dump(tag + "-form-scrolled")
     tap_any(["login", "connect", "save", "done", "next"],
-            ["Log in", "Login", "Sign in", "Connect", "Save", "Done", "Next", "Add account"],
+            ["Log in", "Login", "Sign in", "Connect", "Save", "Done", "Next", "Add"],
             tag + "-submit")
     time.sleep(8); r = dump(tag + "-after-setup"); print("TASKS AFTER SETUP", texts(r), flush=True)
     r = dismiss_dialogs(r, tag)
