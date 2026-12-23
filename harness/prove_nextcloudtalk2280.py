@@ -105,7 +105,13 @@ def arm(apk, tag, second=False):
     # 51437694264: force-stop+relaunch triggered "Unsupported server" dialog
     # (ready screen was Talk list before); do not relaunch, just settle.
     time.sleep(10); dump(tag+"-settled")
-    do_task(tag, second=second); time.sleep(5)
+    try:
+        do_task(tag, second=second)
+    except Exception:
+        out = adb("shell", "logcat", "-d", "-t", "400").stdout
+        print("LOGCAT TAIL", out[-6000:], flush=True)
+        raise
+    time.sleep(5)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
 
