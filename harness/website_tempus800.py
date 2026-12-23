@@ -25,7 +25,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(2500); dump_dom(pg, "playlist")
         pg.goto(ND.base + "/app/#/playlist", wait_until="networkidle", timeout=60000)
         pg.wait_for_timeout(2500); dump_dom(pg, "overflow")
-        try_click(pg, ["text=EDIT", "button:has-text('EDIT')", "text=Edit"], "edit")
+        pg.mouse.click(1200, 205); pg.wait_for_timeout(1500)
         pg.wait_for_timeout(1500); dump_dom(pg, "editor")
         try:
             fill_by_label(pg, "name", NAMES[1], "rename")
