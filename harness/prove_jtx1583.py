@@ -251,6 +251,10 @@ def do_task(tag, second=False):
         # detail bottom bar: Create copy icon (74,2238) 51412147555
         if not try_tap([], ["Create copy"], tag + "-duplicate"):
             adb("shell", "input", "tap", "74", "2238"); time.sleep(2)
+        r = dump(tag + "-copy-menu")
+        print("JTX COPY MENU", texts(r), flush=True)
+        try_tap([], ["Copy as Todo", "Copy as Task", "Todo"], tag + "-copy-as-todo")
+        time.sleep(3)
     time.sleep(3); r = dump(tag + "-after-save-duplicate")
     print("JTX AFTER DUP", texts(r), flush=True)
     # copy may open directly in editor/detail, or return to list
