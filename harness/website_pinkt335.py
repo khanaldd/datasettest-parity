@@ -26,10 +26,13 @@ with sync_playwright() as p:
             except Exception as e: print("fill skip", name, e)
         try: pg.check("input[name=unread]", timeout=3000)
         except Exception as e: print("unread check skip", e)
-        pg.click("button[type=submit], input[type=submit]"); pg.wait_for_timeout(3000)
-        print("web mid", get())
+        pg.click("button:has-text('Save')", timeout=10000); pg.wait_for_timeout(3000); pg.screenshot(path=f"{EVID}/web-created.png"); print("created url",pg.url); print("web mid", get())
         # edit the bookmark and uncheck unread
         pg.goto(BASE + "/bookmarks", wait_until="networkidle", timeout=60000)
+        if "/login" in pg.url:
+            pg.fill("input[name=username]", USER); pg.fill("input[name=password]", PASS)
+            pg.click("button[type=submit], input[type=submit]"); pg.wait_for_timeout(2500)
+            pg.goto(BASE + "/bookmarks", wait_until="networkidle", timeout=60000)
         pg.wait_for_timeout(1500); pg.screenshot(path=f"{EVID}/web-list.png")
         pg.click(f"text={TITLE}", timeout=10000); pg.wait_for_timeout(1500)
         for sel in ["text=Edit", "a:has-text('Edit')"]:
@@ -37,7 +40,7 @@ with sync_playwright() as p:
             except Exception as e: print("edit click fail", sel, e)
         pg.wait_for_timeout(1500); pg.screenshot(path=f"{EVID}/web-edit.png"); print(pg.content()[:8000])
         pg.uncheck("input[name=unread]", timeout=10000)
-        pg.click("button[type=submit], input[type=submit]"); pg.wait_for_timeout(3000)
+        pg.click("button:has-text('Save')", timeout=10000); pg.wait_for_timeout(3000)
         pg.screenshot(path=f"{EVID}/web-after.png")
     b.close()
 after = get(); print("website after", after)
