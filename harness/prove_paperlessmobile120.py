@@ -73,11 +73,21 @@ def do_task(tag, second=False):
     tmp = os.path.join(tempfile.gettempdir(), FN); open(tmp, "wb").write(pdf)
     print("push pdf", adb("push", tmp, f"/sdcard/Download/{FN}").stdout, flush=True)
     # share-intent route is load-bearing (in-app picker may not trigger)
-    adb("shell","am","start","-a","android.intent.action.VIEW","-d",f"file:///sdcard/Download/{FN}","-t","application/pdf")
-    time.sleep(3); dump(tag+"-viewer")
-    try_tap(["share"], ["Share"], tag+"-share"); time.sleep(2); dump(tag+"-share-sheet")
-    tap_any([], ["Paperless Mobile", "Paperless"], tag+"-pick-paperless"); time.sleep(2)
-    try_tap([], ["Just once"], tag+"-just-once"); time.sleep(4); dump(tag+"-upload-form")
+    # 51311717834: VIEW opened chooser, app landed on Documents (no
+    # upload form). SEND with STREAM extra is the share route.
+    adb("shell",f"am start -a android.intent.action.SEND -t application/pdf --eu android.intent.extra.STREAM file:///sdcard/Download/{FN} -f 1")
+    time.sleep(3); r=dump(tag+"-share-sheet"); print("SHARE",texts(r),flush=True)
+    if not any("Paperless" in ((n.get("text") or "")+(n.get("content-desc") or "")) for n in nodes(r)):
+        adb("shell","am","start","-a","android.intent.action.VIEW","-d",f"file:///sdcard/Download/{FN}","-t","application/pdf")
+        time.sleep(3); dump(tag+"-viewer")
+    for _try in range(3):
+        r=dump(tag+f"-chooser{_try}"); print("CHOOSER",texts(r),flush=True)
+        flat=" ".join((n.get("text") or "")+(n.get("content-desc") or "") for n in nodes(r))
+        if "Correspondent" in flat or "Upload" in flat: break
+        hit=[n for n in nodes(r) if (n.get("text") or "")=="Paperless Mobile"]
+        if hit: tap_node(hit[0]); time.sleep(2)
+        try_tap([], ["Just once"], tag+"-just-once"); time.sleep(4)
+    dump(tag+"-upload-form")
     print("VISIBLE-FAULT: record pre-filled title in dump; never self-correct", flush=True)
     for lab, val in [("Correspondent","Parity Receipts"),("Document type","Receipt"),("Tag","parity-120")]:
         try:
