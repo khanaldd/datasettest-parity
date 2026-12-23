@@ -147,7 +147,11 @@ def pick(tag, field_labels, option):
         dump(tag + "-picked")
 
 def _fresh(tag):
-    for i in range(3):
+    state = adb("get-state").stdout.strip()
+    print("device state", tag, state, flush=True)
+    if state != "device":
+        raise RuntimeError(f"emulator offline at {tag}: {state}")
+    for i in range(2):
         adb("shell", "rm", "-f", "/sdcard/w.xml")
         out = adb("shell", "uiautomator", "dump", "/sdcard/w.xml")
         print("uiautomator", tag, out.stdout, out.stderr, flush=True)
@@ -202,10 +206,9 @@ def do_task(tag, second=False):
     tap_any([], ["Inbox"], tag + "-inbox2"); time.sleep(3)
     dump(tag + "-inbox-again")
     dump(tag + "-before-save")
-    if second:  # alt route: long-press / menu mark-seen
-        long_press_text(NEW_TITLE, tag + "-longpress2")
-        if not try_tap([], ["Mark as seen", "Mark seen", "Seen"],
-                       tag + "-mark-menu"):
+    if second:  # alt route: "All seen" button (long-press killed
+        # emulator 51440405595/51442443329)
+        if not try_tap([], ["All seen"], tag + "-all-seen"):
             swipe("left", tag + "-swipe-fallback")
     else:  # BUG STEP: swipe left to mark as seen
         r = dump(tag + "-swipe-probe"); f = find(r, substr=NEW_TITLE)
