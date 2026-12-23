@@ -38,8 +38,15 @@ def do_task(tag, second=False):
     time.sleep(2); dump(tag + "-offline-on")
     tap_any([], [ITEM], tag + "-dl-item"); time.sleep(2)
     tap_any([], ["Play"], tag + "-play"); time.sleep(6); dump(tag + "-playing")
-    # seek near end and let it finish (explore-lock player controls)
-    swipe("right", tag + "-seek"); time.sleep(8); dump(tag + "-before-save")
+    # seek near end and let it finish (51301684881: Played stayed
+    # false, position>0 - single swipe insufficient)
+    adb("shell", "input", "tap", "540", "1200"); time.sleep(2)
+    r = dump(tag + "-controls"); print("FINDROID CONTROLS", texts(r), flush=True)
+    for i in range(8):
+        swipe("right", f"{tag}-seek{i}"); time.sleep(3)
+        r = dump(f"{tag}-seek{i}")
+        print("FINDROID SEEK", i, texts(r), flush=True)
+    time.sleep(15); dump(tag + "-before-save")
     back(); time.sleep(3); dump(tag + "-finished")
     if second:
         adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
