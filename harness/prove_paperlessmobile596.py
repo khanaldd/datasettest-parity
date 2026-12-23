@@ -113,11 +113,19 @@ def get():
     return {"created": str(d.get("created"))[:10]}
 
 def do_task(tag, second=False):
-    tap_any([], ["Documents", "Harbour invoices"], tag + "-docs"); time.sleep(3)
-    dump(tag + "-docs-open")
-    set_field(["search"], ["Search"], TITLE, tag + "-search"); time.sleep(3)
-    dump(tag + "-results")
-    tap_any([], [TITLE], tag + "-doc"); time.sleep(3); dump(tag + "-doc-open")
+    # 51311740287: "Documents" substring hit Search documents bar; tap
+    # bottom-nav tab desc/coords, then doc row (non-EditText) directly.
+    r=dump(tag+"-home"); print("HOME",texts(r),flush=True)
+    tab=[n for n in nodes(r) if (n.get("content-desc") or "").startswith("Documents")]
+    if tab: tap_node(tab[-1])
+    else: adb("shell","input","tap","324","2232")
+    time.sleep(3); r=dump(tag + "-docs-open"); print("DOCS",texts(r),flush=True)
+    for i in range(3):
+        hit=[n for n in nodes(r) if TITLE in ((n.get("text") or "")+(n.get("content-desc") or "")) and "EditText" not in n.get("class","")]
+        if hit: tap_node(hit[0]); break
+        swipe("up",tag+f"-docs-scroll{i}"); time.sleep(2); r=dump(tag+f"-docs{i}")
+    else: raise RuntimeError(f"doc row not found ui={texts(r)}")
+    time.sleep(3); dump(tag + "-doc-open")
     tap_any(["edit"], ["Edit"], tag + "-edit"); time.sleep(2); dump(tag + "-form")
     set_field(["title"], ["Title"], NEW_TITLE, tag + "-title")
     if try_tap([], ["Correspondent"], tag + "-corr-open"):
