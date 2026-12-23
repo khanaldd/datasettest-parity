@@ -21,9 +21,11 @@ with sync_playwright() as p:
                      ("input[name=password], input#password, input[type=password]", PASS)]:
         try: pg.fill(sel, val, timeout=5000)
         except Exception as e: print("login fill fail", sel, e)
-    for sel in ["button:has-text('Login')", "button:has-text('Sign in')", "button[type=submit]"]:
+    print("login controls", pg.evaluate("() => [...document.querySelectorAll('button,input,a')].map(e=>({tag:e.tagName,type:e.type||'',id:e.id,name:e.name||'',text:(e.textContent||e.value||'').trim().slice(0,60),href:e.href||''}))"))
+    for sel in ["input[type=submit]", "button:has-text('Login')", "button:has-text('Sign in')", "button[type=submit]", "text=Login", "text=Sign in"]:
         try: pg.click(sel, timeout=4000); break
         except Exception as e: print("login click fail", sel, e)
+    pg.keyboard.press("Enter")
     pg.wait_for_timeout(3000); pg.screenshot(path=f"{EVID}/web-home.png"); print(pg.content()[:8000])
     if MODE != "explore":
         for sel in ["text=New bookmark", "button:has-text('New')", "a:has-text('New')", "[aria-label*='add' i]"]:
@@ -50,7 +52,8 @@ with sync_playwright() as p:
         }""", URL)
         print("filled", filled)
         pg.wait_for_timeout(1000); pg.screenshot(path=f"{EVID}/web-filled.png")
-        for sel in ["button:has-text('Save')", "button[type=submit]"]:
+        print("save controls", pg.evaluate("() => [...document.querySelectorAll('button,input,a')].map(e=>({tag:e.tagName,type:e.type||'',id:e.id,name:e.name||'',text:(e.textContent||e.value||'').trim().slice(0,60)}))"))
+        for sel in ["input[type=submit]", "button:has-text('Save')", "button[type=submit]", "text=Save"]:
             try: pg.click(sel, timeout=4000); break
             except Exception as e: print("save click fail", sel, e)
         pg.wait_for_timeout(3000); pg.screenshot(path=f"{EVID}/web-after.png")
