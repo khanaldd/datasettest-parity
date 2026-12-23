@@ -165,7 +165,13 @@ def do_task(tag, second=False):
     # 51458252829: Inbox card tap opens viewer and kills emulator
     # (device offline) even for PNG doc. Documents tab opens
     # overview (cf 596) with Edit, no viewer.
-    tap_any([], ["Documents"], tag + "-documents"); time.sleep(3)
+    r0 = dump(tag + "-home")
+    tab = [n for n in nodes(r0) if (n.get("content-desc") or "").startswith("Documents")]
+    if tab:
+        tap_node(tab[-1])
+    else:
+        adb("shell", "input", "tap", "324", "2232")
+    time.sleep(3)
     r = dump(tag + "-documents-open"); print("DOCS", texts(r), flush=True)
     hit = [n for n in nodes(r) if TITLE in ((n.get("text") or "") + (n.get("content-desc") or "")) and "EditText" not in n.get("class", "")]
     if hit:
