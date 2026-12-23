@@ -117,8 +117,10 @@ def readyou_setup(tag, url, user, password):
         r = _common.dismiss_dialogs(r, tag)
         if [n for n in nodes(r) if "EditText" in n.get("class", "")]:
             break
+        if any((n.get("text") or "") == "Add accounts" for n in nodes(r)) and not any((n.get("text") or "") == "FreshRSS" for n in nodes(r)):
+            swipe("up", tag + f"-welcome-scroll{step}"); time.sleep(1.5); continue
         acted = False
-        for lab in ["Agree", "Add accounts", "Add account", "FreshRSS", "Self-Hosted", "Services", "Accounts", "Settings", "Next", "Continue", "Sign in", "Log in"]:
+        for lab in ["Agree", "FreshRSS", "Add accounts", "Add account", "Self-Hosted", "Services", "Accounts", "Settings", "Next", "Continue", "Sign in", "Log in"]:
             hit = [n for n in nodes(r) if (n.get("text") or "") == lab
                    or (n.get("content-desc") or "") == lab]
             if hit:
