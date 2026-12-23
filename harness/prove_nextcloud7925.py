@@ -71,9 +71,15 @@ def do_task(tag, second=False):
     long_press_text(B, tag + "-b-longpress"); time.sleep(2); dump(tag+"-b-menu")
     tap_any([], ["Share"], tag + "-share-menu")
     time.sleep(3); dump(tag + "-share-open")
-    set_field(["share", "email", "search", "user"],
-              ["Share with", "Email", "Search", "Name or email"],
-              EMAIL, tag + "-email")
+    r = dump(tag+"-share-form"); print("SHARE FORM", texts(r), flush=True)
+    fields = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    if fields:
+        tap_node(fields[0]); time.sleep(1); clear_field(); type_value(EMAIL); time.sleep(3)
+        dump(tag+"-email-typed")
+    else:
+        set_field(["share", "email", "search", "user"],
+                  ["Share with", "Email", "Search", "Name or email"],
+                  EMAIL, tag + "-email")
     time.sleep(3); dump(tag + "-email-typed")
     dump(tag + "-before-save")
     # BUG STEP: tap the email share option that pops up
