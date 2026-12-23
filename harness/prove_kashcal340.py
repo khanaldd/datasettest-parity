@@ -81,7 +81,10 @@ def get():
     u = user_client()
     for href in event_hrefs(u):
         code, txt = u.req("GET", href)
-        if TITLE not in txt:
+        sm = re.search(r"^SUMMARY[^:]*:(.+)$", txt, re.M)
+        print("ics summary raw", sm.group(1).strip() if sm else None,
+              "href", href, flush=True)
+        if "ATTENDEE" not in txt and TITLE not in txt:
             continue
         m = re.search(r"^ORGANIZER[^:]*:(.+)$", txt, re.M)
         org = m.group(1).strip() if m else None
