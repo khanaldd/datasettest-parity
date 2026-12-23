@@ -73,7 +73,7 @@ def do_task(tag, second=False):
         r = dump(tag+"-card-menu"); print("CARD MENU", texts(r), flush=True)
         # move = drag card onto Stack B tab
         dump(tag+"-before-save")
-        adb("shell","input","swipe","400","500","355","338","1800"); time.sleep(3)
+        adb("shell","input","draganddrop","400","500","355","338","2500"); time.sleep(3)
         r = dump(tag+"-after-drag"); print("AFTER DRAG", texts(r), flush=True)
         if exact_nodes(r, "Stack B"):
             try_tap([], ["Stack B"], tag+"-stack-b-tab"); time.sleep(3); dump(tag+"-stack-b")
