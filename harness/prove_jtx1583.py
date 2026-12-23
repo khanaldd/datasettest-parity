@@ -116,28 +116,28 @@ def create_task(tag, title, desc, day, parent=None):
     r = dump(tag + "-form"); print("JTX FORM", texts(r), flush=True)
     if not pick_collection(tag):
         print("JTX COLL GATE: parity1583 not in picker", flush=True)
-    # Summary: tap exact label node (coord 850 missed box border)
-    r = dump(tag + "-summary0")
-    if exact_nodes(r, "Select date"):
-        try_tap([], ["Cancel"], tag + "-sheet-cancel"); time.sleep(1.5)
-        r = dump(tag + "-summary0b")
-    hit = exact_nodes(r, "Summary")
-    if hit:
-        x, y = center(hit[0])
-        adb("shell", "input", "tap", str(x), str(y)); time.sleep(1)
-    else:
-        adb("shell", "input", "tap", "540", "770"); time.sleep(1)
-    for attempt in range(3):
-        clear_field(); type_value(title); hide_kb()
-        r = dump(tag + f"-title-typed{attempt}")
-        if exact_nodes(r, title):
-            break
-        print("title retry", attempt, texts(r)[:10], flush=True)
+    # Summary box centre (label tap left Quick-add bar focused,
+    # title typed there in fixed-1 51423798243)
+    for attempt in range(4):
+        r = dump(tag + f"-summary{attempt}")
+        if exact_nodes(r, "Select date"):
+            try_tap([], ["Cancel"], tag + "-sheet-cancel"); time.sleep(1.5)
+            continue
         hit = exact_nodes(r, "Summary")
         if hit:
             x, y = center(hit[0])
-            adb("shell", "input", "tap", str(x), str(y + 40))
-            time.sleep(1)
+            adb("shell", "input", "tap", "540", str(y + 20))
+        else:
+            adb("shell", "input", "tap", "540", "940")
+        time.sleep(1)
+        clear_field(); type_value(title); hide_kb()
+        r = dump(tag + f"-title-typed{attempt}")
+        ok = [n for n in exact_nodes(r, title)
+              if "EditText" in n.get("class", "")
+              and center(n)[1] > 600]
+        print("title attempt", attempt, "ok", bool(ok), flush=True)
+        if ok:
+            break
     r = dump(tag + "-title-typed")
     print("JTX TITLE", title, texts(r)[:12], flush=True)
     try:
