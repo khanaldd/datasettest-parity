@@ -60,8 +60,15 @@ def do_task(tag, second=False):
     acct = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("accountName")]
     if acct:
         tap_node(acct[0]); time.sleep(5); dump(tag+"-drawer-closed")
-    tap_any([], ["Parity"], tag + "-board"); time.sleep(3); dump(tag + "-board-open")
-    tap_any([], ["Parity colour card"], tag + "-card"); time.sleep(2); dump(tag + "-card-open")
+    r = dump(tag+"-board-probe"); print("BOARD PROBE", texts(r), flush=True)
+    if exact_nodes(r, "Enter search term"):
+        back(); time.sleep(2); r = dump(tag+"-board-probe2")
+    if not exact_nodes(r, "Parity colour card"):
+        tap_any([], ["Parity"], tag + "-board"); time.sleep(4)
+        r = dump(tag+"-board-open"); print("BOARD OPEN", texts(r), flush=True)
+        if exact_nodes(r, "Enter search term"):
+            back(); time.sleep(2)
+    tap_any([], ["Parity colour card"], tag + "-card"); time.sleep(3); dump(tag + "-card-open")
     if not second:
         tap_any(["title"], ["Parity colour card"], tag + "-title-open"); time.sleep(1.5)
         set_field(["title"], ["Title"], "Parity colour card updated", tag + "-title")
