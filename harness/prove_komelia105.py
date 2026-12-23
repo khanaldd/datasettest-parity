@@ -92,6 +92,19 @@ def get():
 def do_task(tag, second=False):
     r = dump(tag + "-home-probe")
     print("KOMELIA HOME", texts(r)[:20], flush=True)
+    if exact_nodes(r, "Parity Book 1"):
+        tap_any([], ["Parity Book 1"], tag + "-book1-card"); time.sleep(2)
+        dump(tag + "-book1-detail")
+        tap_any([], ["Read", "Continue reading", "Start reading"],
+                tag + "-read"); time.sleep(3); dump(tag + "-reader-p1")
+        swipe("left", tag + "-next-p2"); time.sleep(2)
+        swipe("left", tag + "-next-book2p1"); time.sleep(3)
+        dump(tag + "-reader-book2")
+        if second:
+            adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(2)
+        else:
+            try_tap([], ["Close", "Exit", "Back"], tag + "-exit-reader")
+        time.sleep(3); dump(tag + "-after-save"); return
     if try_tap([], ["Libraries"], tag + "-libraries-tab"):
         time.sleep(2); r = dump(tag + "-libraries-open")
         print("KOMELIA LIBRARIES", texts(r)[:20], flush=True)
