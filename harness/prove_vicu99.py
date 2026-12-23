@@ -171,6 +171,17 @@ def do_task(tag, second=False):
             tag + "-reminder-at-due")
     time.sleep(1.5); dump(tag + "-reminder-set")
     try_tap([], ["Done", "OK", "Save"], tag + "-reminder-done")
+    if not second:
+        # 51437801886: reopen-edit route gave RIGHT on buggy 3/3.
+        # Variant: change due in the SAME create session, after the
+        # at-due reminder is set, before first save (report wording:
+        # 'when the task's when date/time is changed').
+        d2 = datetime.date.today() + datetime.timedelta(days=2)
+        pick_due(tag + "-second", 2, "10:30", d2.strftime("%b %-d, 10:30 a.m."))
+        dump(tag + "-before-save")
+        try_tap(["save", "done"], ["Save task", "Save", "Create", "Done", "Add"], tag + "-save")
+        time.sleep(4); dump(tag + "-after-save")
+        return
     dump(tag + "-before-save")
     try_tap(["save", "done"], ["Save task", "Save", "Create", "Done", "Add"], tag + "-save")
     time.sleep(4); dump(tag + "-after-save")
