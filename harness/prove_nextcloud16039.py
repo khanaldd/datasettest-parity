@@ -231,7 +231,7 @@ def do_task(tag, second=False):
     time.sleep(2); dump(tag + "-sharing")
     # Edit existing public link (pencil/edit icon or label row).
     if not try_tap(["edit"], ["Edit link", "Edit share", "Edit"], tag + "-edit-link"):
-        tap_any([], ["Harbour client copy", "Share link", "Public link"], tag + "-link-row")
+        tap_any([], ["Link", "Harbour client copy", "Share link", "Public link"], tag + "-link-row")
     time.sleep(2); dump(tag + "-share-editor")
     def label_step():
         set_field(["label"], ["Label", "Share label"], "Harbour client copy v2", tag + "-label")
