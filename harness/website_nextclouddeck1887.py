@@ -29,17 +29,34 @@ with sync_playwright() as p:
         click_any(pg, ["a:text-is('Parity')", "text='Parity'"], "board"); pg.wait_for_timeout(3000); dump_dom(pg, "board")
         pg.locator("text='Parity colour card'").first.click(position={"x": 60, "y": 55})
         pg.wait_for_timeout(2500); dump_dom(pg, "card")
-        for pat, val in [("title", "Parity colour card updated"),
-                         ("description", "Updated from Parity journey")]:
-            try: fill_by_label(pg, pat, val, pat)
-            except Exception as e: print("fill miss", pat, e, flush=True)
-            pg.wait_for_timeout(800); dump_dom(pg, "filled-"+pat)
-        try_click(pg, ["text=Due date", "[aria-label*='due' i]"], "due-open")
+        # 51458946586: title heading click-to-edit, description rich text
+        pg.locator("text='Parity colour card'").first.click()
+        pg.wait_for_timeout(1200); dump_dom(pg, "title-edit")
+        try:
+            pg.locator(".modal-container input[type=text], .modal input[type=text]").first.fill(
+                "Parity colour card updated", timeout=4000)
+            pg.keyboard.press("Enter")
+        except Exception as e:
+            print("title fill miss", e, flush=True)
+            pg.keyboard.press("Control+a")
+            pg.keyboard.type("Parity colour card updated"); pg.keyboard.press("Enter")
+        pg.wait_for_timeout(1500); dump_dom(pg, "filled-title")
+        pg.locator("text='Seeded card'").first.click()
+        pg.wait_for_timeout(1000)
+        pg.keyboard.press("Control+a")
+        pg.keyboard.type("Updated from Parity journey")
+        pg.wait_for_timeout(1500); dump_dom(pg, "filled-description")
+        try_click(pg, ["text=Add due date", "text=Due date"], "due-open")
         pg.wait_for_timeout(1500); dump_dom(pg, "due-picker")
-        try_click(pg, ["td:has-text('15')", "button:has-text('15')"], "due-15")
-        try_click(pg, ["text=Labels", "[aria-label*='label' i]"], "labels-open")
+        # next month then 15th (journey: 15th of next month)
+        try_click(pg, ["[aria-label*='next' i]"], "due-next")
+        pg.wait_for_timeout(800); dump_dom(pg, "due-picker2")
+        try_click(pg, ["button:text-is('15')", "td:text-is('15')"], "due-15")
+        pg.wait_for_timeout(1000); dump_dom(pg, "due-set")
+        try_click(pg, ["text=Select or create a tag"], "labels-open")
         pg.wait_for_timeout(1500); dump_dom(pg, "labels")
-        check_by_label(pg, "Parity", True, "label-parity")
+        try_click(pg, ["text='Parity'"], "label-parity")
+        pg.wait_for_timeout(1000); dump_dom(pg, "label-set")
         dump_dom(pg, "before-save")
         click_any(pg, ["button:has-text('Save')", "button:has-text('Done')",
                        "[aria-label*='close' i]", "button[type=submit]"], "save")
