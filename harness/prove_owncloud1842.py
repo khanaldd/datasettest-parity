@@ -77,20 +77,14 @@ def seed():
         print("webdav put alt", code, str(txt)[:200], flush=True)
     return get()
 def _auth_ok(token, pw):
-    import re as _re
+    # Public-link WebDAV with basic auth token:password (CSRF-free)
+    import base64 as _b64
     c = Client(BASE)
-    # 412 without CSRF (51340178115): GET link page first, extract token
-    code, txt = c.req("GET", f"/index.php/s/{token}")
-    print("public page", code, str(txt)[:300], flush=True)
-    m=_re.search(r"requesttoken[^A-Za-z0-9]+([A-Za-z0-9+/=._-]+)", str(txt))
-    form={"password": pw}
-    if m: form["requesttoken"]=m.group(1)
-    for path in (f"/index.php/s/{token}/authenticate", f"/s/{token}/authenticate"):
-        code, txt = c.req("POST", path, form, form=True)
-        print("public auth", path, code, str(txt)[:300], flush=True)
-        if FN in str(txt) or "Download" in str(txt):
-            return True
-        if code in (200, 302) and "password" not in str(txt).lower():
+    auth=_b64.b64encode(f"{token}:{pw}".encode()).decode()
+    for path in (f"/public.php/dav/files/{token}/{FN}", f"/public.php/webdav/{FN}"):
+        code, txt = c.req("GET", path, headers={"Authorization": f"Basic {auth}"})
+        print("public dav", path, code, str(txt)[:200], flush=True)
+        if code==200 and "parity share" in str(txt):
             return True
     return False
 def get():
