@@ -204,8 +204,11 @@ def paperless_setup(tag):
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
-    adb("shell", "setprop", "persist.sys.timezone", "Australia/Perth")
+    adb("shell", "settings", "put", "global", "auto_time_zone", "0")
+    print("setprop tz", adb("shell", "setprop", "persist.sys.timezone", "Australia/Perth").stdout, flush=True)
     adb("shell", "settings", "put", "global", "time_zone", "Australia/Perth")
+    print("tz check", adb("shell", "getprop", "persist.sys.timezone").stdout,
+          adb("shell", "date").stdout, flush=True)
     pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
     paperless_setup(tag); time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
