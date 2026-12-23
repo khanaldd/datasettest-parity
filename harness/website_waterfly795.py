@@ -20,7 +20,7 @@ with sync_playwright() as p:
         pg.goto(BASE + "/transactions/create/withdrawal",
                 wait_until="networkidle", timeout=90000)
         pg.wait_for_timeout(3000); dump_dom(pg, "create")
-        for i in range(6):
+        for i in range(15):
             try:
                 pg.click("button:has-text('Next')", timeout=2000); pg.wait_for_timeout(1000)
             except Exception:
@@ -44,6 +44,10 @@ with sync_playwright() as p:
                 pg.click(f"text={val}", timeout=5000); pg.wait_for_timeout(1000)
             except Exception as e:
                 print("autocomplete miss", ph, e, flush=True)
+        for sel in [".introjs-skipbutton", "button:has-text('Skip')", ".introjs-tooltip .introjs-skipbutton"]:
+            try: pg.click(sel, timeout=1500)
+            except Exception: pass
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(1000)
         dump_dom(pg, "before-save")
         click_any(pg, ["button:has-text('Submit')", "button:has-text('Store')",
                        "button[type=submit]"], "save")
