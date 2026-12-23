@@ -163,7 +163,7 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:900], flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL, extra_fields=[(["token","pat"],["Personal access token","Access token","Token"], os.environ.get("PARITY_PAT",""), "pat")])
+    waterfly_setup(tag)
     time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", str(after)[:900], flush=True)
