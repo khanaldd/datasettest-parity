@@ -93,7 +93,7 @@ def do_task(tag, second=False):
         for nm,xy in [("scanner",("375","2230")),("menu",("115","200"))]:
             adb("shell","input","tap",xy[0],xy[1]); time.sleep(3)
             r=dump(tag+"-"+nm); print(nm.upper(),texts(r),flush=True)
-            if try_tap([], ["Upload","Import","Add document","From file","Choose file","Gallery","Files"], tag+"-"+nm+"-upload"):
+            if try_tap([], ["Upload","Import","Add document","From file","Choose file","Gallery","Files"], tag+"-"+nm+"-upload") or (nm=="scanner" and try_tap([],["Upload"],tag+"-scanner-upload2")):
                 time.sleep(3); r=dump(tag+"-"+nm+"-picker"); print("PICKER",texts(r),flush=True)
                 try_tap([], [FN,"Kassenbon"], tag+"-pick-file"); time.sleep(4)
                 r=dump(tag+"-upload-form2"); print("UPLOAD FORM2",texts(r),flush=True)
