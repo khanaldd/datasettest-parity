@@ -7,7 +7,7 @@ import os, sys, time, re
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from nc_common import nc_client, enable_app, dav, hrefs
-from teamB_common import kashcal_setup
+from teamB_common import kashcal_setup, kashcal_open_event
 
 PORT, PKG = 12506, "org.onekash.kashcal"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -95,7 +95,7 @@ def do_task(tag, second=False):
     time.sleep(5); dump(tag + "-after-save-create")
     orig = get(); print(tag, "original state (CATEGORIES gate)", orig,
                         flush=True)
-    tap_any([], [TITLE], tag + "-open"); time.sleep(2); dump(tag + "-event-open")
+    kashcal_open_event(tag, TITLE); time.sleep(2); dump(tag + "-event-open")
     dump(tag + "-before-save-duplicate")
     if second:
         back(); time.sleep(1)
