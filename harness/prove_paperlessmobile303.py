@@ -144,9 +144,12 @@ def do_task(tag, second=False):
     try_tap([], ["Got it!"], tag + "-got-it"); time.sleep(1.5)
     r=dump(tag+"-doc-probe2"); print("DOC PROBE",texts(r),flush=True)
     hit=[n for n in nodes(r) if TITLE in ((n.get("text") or "")+(n.get("content-desc") or ""))]
-    if hit: tap_node(hit[0])
+    if hit:
+        _x,_y=center(hit[0]); adb("shell","input","tap","540",str(max(100,_y-150)))
     else: tap_any([], [TITLE], tag + "-doc")
-    time.sleep(4); r=dump(tag + "-doc-open"); print("DOC OPEN",texts(r),flush=True)
+    for _w in range(4):
+        time.sleep(4); r=dump(tag + "-doc-open"); print("DOC OPEN",texts(r),flush=True)
+        if texts(r): break
     tap_any(["edit"], ["Edit"], tag + "-edit"); time.sleep(2)
     dump(tag + "-form")
     set_field(["title"], ["Title"], NEW_TITLE, tag + "-title")
