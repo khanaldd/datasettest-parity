@@ -34,7 +34,8 @@ def player_id(timeout=120):
 
 def seed():
     pid = player_id()
-    for a in get(pid)["alarms"]:
+    out = rpc(pid, ["alarms", "0", "10", "filter:all"])
+    for a in (out or {}).get("result", {}).get("alarms_loop", []):
         rpc(pid, ["alarm", "delete", f"id:{a.get('id')}"])
     return get(pid)
 
