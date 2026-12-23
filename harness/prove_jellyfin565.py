@@ -58,16 +58,14 @@ def external_player(tag):
     adb("shell", "input", "tap", "250", "1395"); time.sleep(3)
     r = dump(tag + "-client-settings")
     print("JF CLIENT SETTINGS", texts(r), flush=True)
-    if True:
-        if True:
-            time.sleep(3); r = dump(tag + "-playback")
-            print("JF PLAYBACK", texts(r), flush=True)
-            for lab in ("External player", "Use external player",
-                        "Video player", "Player"):
-                if try_tap([], [lab], tag + "-extplayer"):
-                    time.sleep(3); r = dump(tag + "-extplayer")
-                    print("JF EXTPLAYER", texts(r), flush=True)
-                    break
+    # Video player type row (300,900) -> External player (51315419597)
+    adb("shell", "input", "tap", "300", "900"); time.sleep(3)
+    r = dump(tag + "-player-type"); print("JF PLAYER TYPE", texts(r), flush=True)
+    for lab in ("External player", "External"):
+        if try_tap([], [lab], tag + "-extplayer"):
+            time.sleep(3); r = dump(tag + "-extplayer")
+            print("JF EXTPLAYER", texts(r), flush=True)
+            break
     # back to home
     for _ in range(4):
         back(); time.sleep(2)
