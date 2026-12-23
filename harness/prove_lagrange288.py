@@ -151,8 +151,13 @@ def do_task(tag, second=False):
     tap_any(["play"], ["Play"], tag + "-play")
     time.sleep(3); dump(tag + "-playing")
     for track in ["3", "4"]:
-        tap_any([], ["Tracks", "Chapters", "Track list", "Contents"],
-                tag + f"-tracks-{track}")
+        if not try_tap([], ["Tracks", "Chapters", "Track list", "Contents",
+                            "Select audiobook chapter"],
+                       tag + f"-tracks-{track}"):
+            r = dump(tag + "-chapter-probe")
+            hit = [n for n in nodes(r) if (n.get("content-desc") or "")
+                   == "Select audiobook chapter"]
+            if hit: tap_node(hit[0]); time.sleep(2)
         time.sleep(2); r = dump(tag + f"-track-list-{track}")
         print("TRACKS", texts(r), flush=True)
         tap_any([], [f"Track {track}", f"track0{track}", track], tag + f"-track{track}")
@@ -160,12 +165,14 @@ def do_task(tag, second=False):
         try_tap(["play"], ["Play"], tag + f"-play{track}")
         time.sleep(3)
         for i in range(2 if track == "3" else 1):
-            if not try_tap(["forward", "seek"], ["+30", "30s", "Forward", "Seek forward"],
+            if not try_tap(["forward", "seek"], ["+30", "30s", "Forward",
+                                                 "Seek forward",
+                                                 "Skip forward 30 seconds"],
                            tag + f"-seek{track}-{i}"):
                 print("seek control miss (explore)", flush=True)
             time.sleep(2); dump(tag + f"-seeked{track}-{i}")
     dump(tag + "-before-save")  # before pause (progress sync point)
-    tap_any(["pause"], ["Pause"], tag + "-pause")
+    tap_any(["pause"], ["Pause", "Pause audiobook"], tag + "-pause")
     time.sleep(6); dump(tag + "-after-save")  # sync wait
     back(); time.sleep(2); dump(tag + "-book-after")
 
