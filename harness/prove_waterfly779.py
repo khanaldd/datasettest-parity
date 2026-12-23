@@ -92,32 +92,77 @@ def get():
             out.append({"date": s.get("date"), "amount": s.get("amount"), "description": s.get("description")})
     print("oslo txns", out, flush=True)
     if not out: return {"date": None}
-    d = str(out[0].get("date") or "")
-    return {"date": "Europe/Oslo local +02:00" if d.endswith("+02:00") else "UTC wall time (2h early summer)"}
+    # Classify by instant vs now: right = saved at local now; wrong =
+    # UTC wall time stored as Oslo local, i.e. 1h (winter) / 2h (summer)
+    # in the past. Offset alone cannot distinguish in winter.
+    import datetime
+    raw = str(out[0].get("date") or "")
+    try:
+        dt = datetime.datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        if dt.tzinfo is None: dt = dt.replace(tzinfo=datetime.timezone.utc)
+        delta_min = (dt - datetime.datetime.now(datetime.timezone.utc)).total_seconds() / 60
+    except Exception:
+        delta_min = None
+    print("oslo raw date", raw, "delta_min_vs_now", delta_min, flush=True)
+    if delta_min is not None and abs(delta_min) <= 25:
+        return {"date": "Europe/Oslo local +02:00"}
+    if delta_min is not None and -150 <= delta_min <= -40:
+        return {"date": "UTC wall time (2h early summer)"}
+    return {"date": raw}
 def do_task(tag, second=False):
     adb("shell","setprop","persist.sys.timezone","Europe/Oslo")
     epoch = os.environ.get("FIXED_EPOCH", "")
     if epoch: adb("shell","date","-s",f"@{epoch}")
     dump(tag+"-home")
-    tap_any(["add","fab"], ["Add Transaction", "Add transaction", "New transaction", "+"], tag+"-add"); time.sleep(3); dump(tag+"-form")
+    tap_any(["add","fab"], ["Add Transaction", "Add transaction", "New transaction", "+"], tag+"-add"); time.sleep(3)
+    r = dump(tag+"-form"); print("WATERFLY FORM", texts(r), flush=True)
     print("default date/time in dump is the bug surface: NEVER touch it", flush=True)
-    for j in range(4):
-        r = dump(tag + f"-formscroll{j}"); print("WATERFLY FORM SCROLL", texts(r), flush=True)
-        if exact_nodes(r, "Description"): break
-        adb("shell", "input", "swipe", "540", "1800", "540", "700", "400"); time.sleep(1.5)
-    set_field(["description"], ["Description"], "Parity Oslo shop", tag+"-desc")
-    set_field(["amount"], ["Amount"], "42.50", tag+"-amount"); hide_kb()
-    for lab, val in [("Source","Parity Checking"),("Destination","Parity Store"),("Category","Parity Food"),("Budget","Parity Monthly")]:
+    # 51344857877: fields are Transaction Title / amount row / Source
+    # Account / Destination Account / Category / Tags (no "Description");
+    # generic set_field overwrote title with amount. Fill positionally:
+    # EditTexts in order at top of form = [title, amount, ...].
+    hide_kb(); time.sleep(1)
+    r = dump(tag+"-form-top")
+    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    print("waterfly top edits", [(n.get("text"), n.get("bounds")) for n in edits], flush=True)
+    if len(edits) < 2:
+        raise RuntimeError(f"waterfly form edits<2 ui={texts(r)}")
+    tap_node(edits[0]); time.sleep(0.8); clear_field(); type_value("Parity Oslo shop"); hide_kb()
+    r = dump(tag+"-desc-done"); print("WATERFLY DESC", texts(r), flush=True)
+    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    # amount is the EditText whose current text is not the description,
+    # preferring the one below the title field
+    amt = next((n for n in edits if (n.get("text") or "") != "Parity Oslo shop"), None)
+    if amt is None: raise RuntimeError(f"waterfly amount field not found ui={texts(r)}")
+    tap_node(amt); time.sleep(0.8); clear_field(); type_value("42.50"); hide_kb()
+    r = dump(tag+"-amount-done"); print("WATERFLY AMOUNT", texts(r), flush=True)
+    for lab, val in [("Source Account","Parity Checking"),("Destination Account","Parity Store"),
+                     ("Category","Parity Food"),("Budget","Parity Monthly")]:
+        for attempt in range(4):
+            r = dump(tag+"-"+lab.lower().replace(" ","-")+"-probe")
+            if exact_nodes(r, lab) or exact_nodes(r, val):
+                break
+            adb("shell", "input", "swipe", "540", "1800", "540", "700", "400"); time.sleep(1.2)
         try:
-            tap_any([], [lab], tag+"-"+lab.lower()); time.sleep(2); dump(tag+"-"+lab.lower()+"-picker")
-            tap_any([], [val], tag+"-pick-"+val.lower().replace(" ","-")); time.sleep(2)
+            if not exact_nodes(r, val):
+                tap_any([], [lab], tag+"-"+lab.lower().replace(" ","-")); time.sleep(2)
+                r = dump(tag+"-"+lab.lower().replace(" ","-")+"-picker"); print("PICKER", lab, texts(r), flush=True)
+                tap_any([], [val], tag+"-pick-"+val.lower().replace(" ","-")); time.sleep(2)
         except Exception as e: print("picker miss", lab, e, flush=True)
+    # tags + note further down
+    for attempt in range(4):
+        r = dump(tag+f"-tags-probe{attempt}")
+        if exact_nodes(r, "Tags"): break
+        adb("shell", "input", "swipe", "540", "1800", "540", "700", "400"); time.sleep(1.2)
     try:
-        tap_any([], ["Tags", "Tag"], tag+"-tags"); time.sleep(2); dump(tag+"-tags-picker")
+        tap_any([], ["Tags"], tag+"-tags"); time.sleep(2); dump(tag+"-tags-picker")
         tap_any([], ["parity-779"], tag+"-pick-tag"); time.sleep(1.5)
     except Exception as e: print("tag miss", e, flush=True)
     try: set_field(["notes","note"], ["Notes", "Note"], "oslo tz", tag+"-note"); hide_kb()
     except Exception as e: print("note miss", e, flush=True)
+    # scroll back to top so Save (top bar) is reachable / visible in dump
+    for _ in range(3):
+        adb("shell", "input", "swipe", "540", "700", "540", "1800", "400"); time.sleep(0.8)
     dump(tag+"-before-save")
     tap_any(["save","submit"], ["Save", "Submit", "Create"], tag+"-save"); time.sleep(6); dump(tag+"-after-save")
 
