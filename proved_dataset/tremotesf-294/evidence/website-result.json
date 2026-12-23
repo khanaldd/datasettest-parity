@@ -1,0 +1,16 @@
+{
+  "tag": "website",
+  "before": {
+    "parity-active_status": 4,
+    "parity-queued_status": 0
+  },
+  "after": {
+    "status": 4
+  },
+  "samples": [
+    4,
+    4,
+    4
+  ],
+  "menu_item_clicked": "Resume now"
+}
