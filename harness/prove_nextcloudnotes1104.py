@@ -32,6 +32,11 @@ def get():
     cand = [r for r in rows if "Example note" in str(r.get("title"))]
     return {"title": cand[0]["title"] if cand else None}
 def do_task(tag, second=False):
+    for _i in range(6):
+        r = dump(tag+"-pre-task")
+        if exact_nodes(r, "Allow"):
+            try_tap([], ["Allow"], tag+"-pre-allow"); time.sleep(4); continue
+        break
     try_tap([], [USER, "parity", "Account"], tag+"-account"); time.sleep(3); dump(tag+"-list")
     tap_any(["fab","new","create"], ["New note", "Create note", "+"], tag+"-new"); time.sleep(2); dump(tag+"-editor")
     set_field(["title","content","edit"], ["Title", "Note"], TITLE, tag+"-title")
@@ -49,7 +54,7 @@ def arm(apk, tag, second=False):
         raise RuntimeError("companion gate: Nextcloud Files companion missing (51294285431 Files-not-installed dialog); pin companion_apk in case.json and push workflow+harness+cases together")
     adb("shell","am","force-stop",pkg); time.sleep(1)
     launch(pkg, tag+"-notes")
-    for step in range(8):
+    for step in range(16):
         r = dump(f"{tag}-choose{step}"); r = dismiss_dialogs(r, tag)
         print("NOTES CHOOSE", step, texts(r), flush=True)
         if any("com.nextcloud.client" in (n.get("resource-id") or "") for n in nodes(r)):
