@@ -83,7 +83,11 @@ def menu_action(tag, item, action):
         long_press_text(item, tag + "-longpress")
     if not try_tap(["overflow", "more"], ["More", "⋮"], tag + "-overflow"):
         dump(tag + "-menu-probe")
-    tap_any([], [action], tag + "-" + action.lower())
+    r = dump(tag + "-menu")
+    hit = [n for n in nodes(r) if (n.get("text") or "") == action]
+    if not hit:
+        raise RuntimeError(f"menu action {action} not exact in {texts(r)}")
+    tap_node(hit[0])
     time.sleep(2); dump(tag + "-after-" + action.lower())
 
 def do_task(tag, second=False):
@@ -121,6 +125,7 @@ def do_task(tag, second=False):
     dump(tag + "-before-save-rename")
     tap_any([], ["OK", "Rename", "Save"], tag + "-rename-ok")
     time.sleep(2); dump(tag + "-after-save-rename")
+    back(); time.sleep(2); dump(tag + "-back-to-list")
     menu_action(tag + "-move", "parity-notes-copy", "Move")
     tap_any([], ["Archive 4222"], tag + "-dest-archive")
     dump(tag + "-before-save-move")
