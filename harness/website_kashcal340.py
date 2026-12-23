@@ -7,6 +7,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from prove_kashcal340 import seed, get, BASE, ORG, TITLE, ATTENDEE
 from common import PASS
 from web_common import *  # noqa: F401,F403
+from nc_web_common import dismiss_nc_wizard
 from playwright.sync_api import sync_playwright
 
 before = seed(); print("website before", before, flush=True)
@@ -15,8 +16,11 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={"width": 1280, "height": 900})
     pg.goto(BASE + "/login", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); login_generic(pg, ORG, PASS, "web-login")
+    dismiss_nc_wizard(pg, "wizard-login")
     pg.goto(BASE + "/apps/calendar/", wait_until="networkidle", timeout=90000)
-    pg.wait_for_timeout(4000); dump_dom(pg, "calendar")
+    pg.wait_for_timeout(4000); dismiss_nc_wizard(pg, "wizard-cal")
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(1500)
+    dump_dom(pg, "calendar")
     if MODE != "explore":
         click_any(pg, ["[aria-label='Create new event']",
                        "button:has-text('New event')",
