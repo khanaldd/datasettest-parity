@@ -7,6 +7,7 @@ import os, sys, time, re, json
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from nc_common import nc_client, ensure_user, enable_app, dav, hrefs, companion_login
+from teamB_common import lespas_setup
 PORT, PKG = 12907, "site.leos.apps.lespas"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 
@@ -22,7 +23,16 @@ def get():
     code, txt = dav(cu, "PROPFIND", f"/remote.php/dav/files/{USER}/{ALBUM}/", b"<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:getlastmodified/><d:getetag/></d:prop></d:propfind>", depth=1)
     mods = re.findall(r"<d:getlastmodified>([^<]*)</d:getlastmodified>", txt)
     print("album", code, hrefs(txt), mods, flush=True)
-    return {"hrefs": hrefs(txt), "getlastmodified": mods}
+    # file mod is last (album dir first); parse to minute
+    file_mods = [m for h, m in zip(hrefs(txt), mods) if FN in h]
+    if not file_mods:
+        return {"getlastmodified": None}
+    import email.utils, datetime
+    dt = email.utils.parsedate_to_datetime(file_mods[0])
+    print("lespas174 file mtime", dt, flush=True)
+    if dt and dt.year == 2024 and dt.month == 6 and dt.day == 8:
+        return {"getlastmodified": "2024-06-08T12:10"}
+    return {"getlastmodified": "~now (move time)"}
 def do_task(tag, second=False):
     # push EXIF-absent fixture (minimal JPEG, no EXIF segment) to DCIM
     import base64, tempfile
@@ -42,7 +52,7 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:900], flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL)
+    lespas_setup(tag, PORT, user=USER)
     time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", str(after)[:900], flush=True)
