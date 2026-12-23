@@ -10,6 +10,7 @@ fallback), scan, progress reset before each arm."""
 import os, sys, json, time, subprocess, urllib.request, urllib.error
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
+from common import dismiss_permission_dialog, dismiss_dialogs, exact_nodes
 
 PORT, PKG = 12205, "org.grakovne.lissen"
 BASE = f"http://127.0.0.1:{PORT}"
