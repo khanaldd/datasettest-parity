@@ -202,6 +202,14 @@ def paperless_setup(tag):
             break
         swipe("up", tag + f"-creds-scroll{sc}"); time.sleep(1.5)
         r = dump(tag + f"-creds{sc}"); print("CREDS UI scrolled", texts(r), flush=True)
+    # 51311728815: v3.1.1 server screen has 1 EditText + Sign In;
+    # user/pass appear only after Sign In. Tap it, re-dump.
+    for _try in range(3):
+        _ed=[n for n in nodes(r) if "EditText" in n.get("class","")]
+        _lab=any((n.get("text") or "") in ("Username","Password") or (n.get("content-desc") or "") in ("Username","Password") for n in nodes(r))
+        if len(_ed)>=2 or _lab: break
+        if not try_tap([], ["Sign In","Sign in","Continue","Next"], tag+"-advance"): break
+        time.sleep(4); r=dump(tag+"-creds-adv"); print("CREDS ADV",texts(r),flush=True)
     edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
     labelled = any((n.get("text") or "") in ("Username", "Password")
                    or (n.get("content-desc") or "") in ("Username", "Password")
