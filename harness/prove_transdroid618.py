@@ -287,7 +287,11 @@ def setup_server(tag):
     # visible in the dump. Exact 'Add new server' first; the bare
     # 'Servers' header is no longer a route at all.
     categories = [
-        ("add", ["Add new server", "Add server", "Add a server", "Add", "+"],
+        # Round4 51280875781: after Add new server the chooser row is
+        # exactly 'Add normal, custom server' (comma) -- exact-match
+        # walk missed it and raised with the row visible.
+        ("add", ["Add normal, custom server", "Add new server",
+                 "Add server", "Add a server", "Add", "+"],
          ["add_server", "fab"], ["Add new server", "Add server", "Add"]),
         ("settings", ["SETTINGS", "Settings"], ["action_settings"], []),
         ("overflow", [], [], ["More options"]),

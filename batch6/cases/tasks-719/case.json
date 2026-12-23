@@ -1,0 +1,29 @@
+{
+  "case": "tasks-719",
+  "tier": "B",
+  "port": 12607,
+  "compose": "batch6/cases/tasks-719/docker/compose.yml",
+  "health": "http://127.0.0.1:12607/status.php",
+  "buggy_apk": {
+    "url": "https://ftp.lysator.liu.se/pub/fdroid/archive/org.tasks_534.apk",
+    "size_bytes": 6189763,
+    "version": "6.0.6 vc534"
+  },
+  "fixed_apk": {
+    "url": "https://ftp.lysator.liu.se/pub/fdroid/archive/org.tasks_547.apk",
+    "size_bytes": 6281019,
+    "version": "6.3.1 vc547"
+  },
+  "app_script": "batch6/harness/prove_tasks719.py",
+  "web_script": "batch6/harness/website_tasks719.py",
+  "wrong": {
+    "percent_complete": "0",
+    "status": "COMPLETED"
+  },
+  "right": {
+    "percent_complete": "100",
+    "status": "COMPLETED"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "Cleartext exact-tag gate; if http refused REJECT."
+}

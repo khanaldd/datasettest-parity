@@ -56,14 +56,41 @@ def seed_torrent_metainfo():
     return base64.b64encode(benc({b"info": info})).decode()
 
 def torrents():
-    return rpc("torrent-get", {"fields": ["id", "name", "status", "trackers", "trackerStats"]})["arguments"]["torrents"]
+    return rpc("torrent-get", {"fields": ["id", "name", "status", "trackers",
+               "trackerStats", "secondsDownloading", "secondsSeeding",
+               "rateDownload", "eta", "percentDone", "downloadedEver",
+               "activityDate", "addedDate"]})["arguments"]["torrents"]
 
 def seed():
     ids = [t["id"] for t in torrents()]
     if ids:
         rpc("torrent-remove", {"ids": ids, "delete-local-data": True}); time.sleep(1)
-    r = rpc("torrent-add", {"metainfo": seed_torrent_metainfo(), "paused": True})
+    # Round4 51280882333: opening details crashed deterministically,
+    # ArithmeticException divide-by-zero in InfoPageBindingUtils
+    # .transferSpeed -- a never-started paused torrent has
+    # secondsDownloading=0. Seed UNPAUSED, let it download-check for
+    # a few seconds so secondsDownloading>0, then stop it. Same
+    # tracker task, no Info-page crash trigger.
+    r = rpc("torrent-add", {"metainfo": seed_torrent_metainfo(), "paused": False})
     print("seed add", r, flush=True)
+    for _ in range(30):
+        ts = [t for t in torrents() if t["name"] == "Parity Tracker 78"]
+        if ts and (ts[0].get("secondsDownloading", 0) >= 2
+                   or ts[0].get("secondsSeeding", 0) >= 2):
+            print("seed downloading-seconds ok",
+                  {k: ts[0].get(k) for k in ("status", "secondsDownloading",
+                   "secondsSeeding", "eta", "percentDone")}, flush=True)
+            break
+        time.sleep(1)
+    else:
+        print("seed WARNING secondsDownloading still 0; details may "
+              "crash (divide-by-zero), long-press route will be tried",
+              flush=True)
+    ids = [t["id"] for t in torrents() if t["name"] == "Parity Tracker 78"]
+    if ids:
+        rpc("torrent-stop", {"ids": ids}); time.sleep(2)
+        print("seed stopped", [{k: t.get(k) for k in
+              ("status", "secondsDownloading")} for t in torrents()], flush=True)
     for _ in range(15):
         ts = [t for t in torrents() if t["name"] == "Parity Tracker 78"]
         if ts:
@@ -344,7 +371,7 @@ def reopen_torrent(tag, why):
     and must not be read as the tracker bug either way."""
     print(f"open_trackers: recovering from {why}", flush=True)
     last = None
-    for attempt in range(3):
+    for attempt in range(2):  # deterministic crash: do not reopen 3x
         r = dump_all(tag + f"-recover-probe{attempt}")
         state = screen_state(r)
         if state == "crash":
@@ -367,10 +394,51 @@ def reopen_torrent(tag, why):
             return r
         if last in ("crash", "launcher"):
             _crash_logcat(tag + f"-open{attempt}")
-            continue  # dismiss + relaunch + tap again
+            # Avoid another identical reopen: ensure the torrent has
+            # downloading seconds (transferSpeed divide-by-zero), then
+            # try the long-press menu route which may reach Trackers
+            # without rendering the Info page at all.
+            try:
+                ids = [t["id"] for t in torrents()
+                       if t["name"] == "Parity Tracker 78"]
+                rpc("torrent-start", {"ids": ids}); time.sleep(4)
+                rpc("torrent-stop", {"ids": ids}); time.sleep(1)
+                print("reopen: torrent start/stop for secondsDownloading",
+                      [{k: t.get(k) for k in ("status", "secondsDownloading")}
+                       for t in torrents()], flush=True)
+            except Exception as e:
+                print("reopen: torrent start/stop failed", e, flush=True)
+            continue
         break
     raise RuntimeError(f"reopen torrent landed on {last} after retries "
                        f"(deterministic crash? compare MODE=explore-fixed) ui={texts(r)}")
+
+def try_longpress_trackers(tag):
+    """Alternative route avoiding the Info page (and its crash):
+    long-press torrent -> Trackers/Edit trackers menu entry.
+    Returns True only if a Trackers screen is actually reached."""
+    try:
+        r = ensure_torrent_list(tag + "-lp")
+    except Exception as e:
+        print("longpress route: no list", e, flush=True); return False
+    torrent = find(r, substr="Parity Tracker 78")
+    if not torrent:
+        return False
+    long_press(torrent[0]); r = dump_all(tag + "-lp-menu")
+    print("LONGPRESS MENU", texts(r), flush=True)
+    for lab in ("Trackers", "Edit trackers", "Tracker", "Properties"):
+        hit = [n for n in nodes(r)
+               if (n.get("text") or "").strip().lower() == lab.lower()]
+        if hit:
+            tap_node(hit[0]); time.sleep(2)
+            r = dump_all(tag + "-lp-trackers")
+            if screen_state(r) != "crash":
+                return True
+    print("longpress route: no trackers entry in menu", flush=True)
+    if screen_state(r) in ("menu", "other"):
+        back(); time.sleep(1)
+    return False
+
 
 def open_trackers(tag, second=False):
     r = ensure_torrent_list(tag)
@@ -413,6 +481,10 @@ def open_trackers(tag, second=False):
             if recoveries > 2:
                 raise RuntimeError(f"kept leaving details (state={state}, "
                                    f"tabs seen={seen_tabs}) ui={texts(r)}")
+            # Crash/launcher: try long-press route first (avoids
+            # reopening the crashing Info page), else reopen once.
+            if try_longpress_trackers(tag + f"-alt{i}"):
+                return
             r = reopen_torrent(tag, f"state={state} at details{i}")
             last_tabs, last_action = None, None
             continue
@@ -488,7 +560,27 @@ def main():
     buggy = os.environ["BUGGY_APK"]; fixed = os.environ["FIXED_APK"]
     results = []
     if mode == "explore":
-        results.append(arm(buggy, "explore-buggy"))
+        try:
+            results.append(arm(buggy, "explore-buggy"))
+        except Exception as e:
+            # Deterministic-crash comparison: record the buggy failure
+            # (not a pass), then run the fixed APK the same way so the
+            # log shows whether the crash is buggy-only or both.
+            print("explore-buggy FAILED, running explore-fixed comparison:",
+                  e, flush=True)
+            results.append({"tag": "explore-buggy", "error": str(e)[:500],
+                            "after": get()})
+            try:
+                results.append(arm(fixed, "explore-fixed"))
+            except Exception as e2:
+                results.append({"tag": "explore-fixed",
+                                "error": str(e2)[:500], "after": get()})
+                print("explore-fixed also FAILED:", e2, flush=True)
+            json.dump(results, open(os.path.join(
+                os.environ.get("EVIDENCE_DIR", "evidence"),
+                "app-results.json"), "w"), indent=2)
+            print(json.dumps(results, indent=2))
+            raise
     elif mode == "explore-fixed":
         results.append(arm(fixed, "explore-fixed"))
     else:

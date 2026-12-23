@@ -1,0 +1,9 @@
+{
+  "endpoint": "CalDAV GET task .ics in Nextcloud task list (exact path at seed)",
+  "field": "VTODO PERCENT-COMPLETE (with STATUS:COMPLETED)",
+  "right": "100",
+  "wrong": "0 (seeded value left unchanged)",
+  "status": "NOT YET RUN",
+  "verdict": "READY-B",
+  "port": 12607
+}

@@ -314,6 +314,51 @@ def tap_add_bookmark(tag):
     raise RuntimeError("no add-bookmark control found; see CLICKABLES dump above ui=" + str(texts(r)))
 
 
+def save_bookmark(tag):
+    """Tap exact 'Save' only, verify via API, retry with refocus.
+
+    Round4 51280890790: toggle+back() left the form with no Save node,
+    substring tap hit the 'Save bookmark' title, nothing stored
+    (present=false). Never substring-match Save; never back() first.
+    If exact Save is absent, refocus the Title field (Save reappears
+    while editing in earlier dumps), then exact-tap; last resort is
+    the known Save bounds centre [929,181][996,224] -> (962,202),
+    verified by the API poll, not assumed."""
+    for attempt in range(4):
+        r = dump(f"{tag}-save-probe{attempt}")
+        print("SAVE UI", texts(r), flush=True)
+        hit = [n for n in nodes(r)
+               if (n.get("text") or "").strip() == "Save"
+               or (n.get("content-desc") or "").strip() == "Save"]
+        if hit:
+            print("tap exact Save", hit[0].get("bounds"), flush=True)
+            tap_node(hit[0])
+        elif attempt == 0:
+            title = [n for n in nodes(r) if "EditText" in n.get("class", "")
+                     and (n.get("text") or "") == TITLE]
+            if title:
+                print("exact Save absent; refocusing Title field", flush=True)
+                tap_node(title[0]); time.sleep(1.5); continue
+            print("exact Save absent; tapping known Save centre", flush=True)
+            adb("shell", "input", "tap", "962", "202")
+        else:
+            print("exact Save still absent; tapping known Save centre",
+                  flush=True)
+            adb("shell", "input", "tap", "962", "202")
+        time.sleep(3)
+        r = dump(f"{tag}-after-save{attempt}")
+        print("AFTER SAVE", texts(r), flush=True)
+        mid = get()
+        print(tag, "save poll", attempt, mid, flush=True)
+        if mid.get("present"):
+            return mid
+        # Form still open and nothing stored: loop (refocus/exact tap).
+        if not any("Save bookmark" in (n.get("text") or "")
+                   for n in nodes(r)):
+            break
+    return get()
+
+
 def create_bookmark(tag):
     tap_add_bookmark(tag)
     time.sleep(1.5)
@@ -331,11 +376,11 @@ def create_bookmark(tag):
         except Exception as e:
             print("tag field miss", t, e, flush=True); break
     toggle_near("Read later", True, tag + "-readlater-on")
-    back()
-    tap_any(["id/save", "id/done"], ["Save", "Add bookmark", "Done"], tag + "-save")
-    time.sleep(3)
+    # No back() here: it hid the Save action in round4. Exact-Save tap
+    # with API verification instead.
+    mid = save_bookmark(tag)
     r = dump(tag + "-after-create"); print("AFTER CREATE", texts(r), flush=True)
-    mid = get(); print(tag, "mid (expect unread=true)", mid, flush=True)
+    print(tag, "mid (expect unread=true)", mid, flush=True)
     if mid != {"unread": True, "present": True}:
         raise RuntimeError(f"create did not store unread=true: {mid}")
 
@@ -351,8 +396,7 @@ def do_task(tag, second=False):
         tap_any([], ["Edit"], tag + "-edit")
         time.sleep(1.5)
         toggle_near("Read later", False, tag + "-readlater-off")
-        back()
-        tap_any(["id/save", "id/done"], ["Save", "Done"], tag + "-save2")
+        save_bookmark(tag + "-edit")
     time.sleep(3)
     dump(tag + "-after-remove")
 

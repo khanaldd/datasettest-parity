@@ -1,0 +1,7 @@
+APK BEFORE — tasks-719: org.tasks 6.0.6 vc534, 5.9M, F-Droid archive https://ftp.lysator.liu.se/pub/fdroid/archive/org.tasks_534.apk (listing via apt.izzysoft.de/fdroid/index/apk/org.tasks?repo=archive). Cleartext http://10.0.2.2 exact-tag UNVERIFIED (HOLD gate). No APK downloaded in screening.
+Package: UNKNOWN - verify at download
+Version: UNKNOWN - see bug.md pair, verify at download
+Size: UNKNOWN
+Signer: UNKNOWN - verify both APKs same signer at download
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).

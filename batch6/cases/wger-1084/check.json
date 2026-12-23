@@ -1,0 +1,14 @@
+{
+  "endpoint": "GET wger API workout log read-back (exact route confirm at seed)",
+  "method": "GET",
+  "field": "log date / session date",
+  "right": "today (seeded date)",
+  "wrong": "earlier seeded date",
+  "verdict": "READY-B",
+  "tier": "B",
+  "honest_actions": 11,
+  "note": "READY-B screening only NOT PROVEN; pair 1.10.0->1.10.1, server wger/server:2.4 digest-pinned; verbatim body retrieved O2/N1 (255w) but not copied into pack (quote limit) - parent capture at merge/prove-prep",
+  "port": 12604,
+  "report_words": 255,
+  "substantive_words": 130
+}

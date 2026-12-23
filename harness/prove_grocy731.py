@@ -92,13 +92,116 @@ def get():
             "amount": int(float(it.get("amount") or 0)),
             "shopping_list": next(iter(lst))}
 
+def ensure_api_key():
+    """Create/read a Grocy API key via the session-authenticated API.
+
+    Manual login may ask for server URL + API key (QR flow encodes
+    both) rather than username/password. Key value is never printed.
+    Tries existing keys, then creation variants; returns '' if none."""
+    c = client()
+    env_key = os.environ.get("GROCY_API_KEY", "")
+    if env_key:
+        return env_key
+    for body in (None, {"description": "parity"},
+                 {"user_id": 1, "description": "parity"}, {}):
+        if body is not None:
+            code, d = c.json("POST", "/api/objects/api_keys", body)
+            print("api_keys create try", code, str(d)[:200], flush=True)
+        rows = objects(c, "api_keys")
+        print("api_keys rows", len(rows),
+              [sorted(r.keys()) for r in rows[:2]], flush=True)
+        for r in rows:
+            key = r.get("api_key") or r.get("key") or ""
+            if key:
+                return key
+    return ""
+
+def setup_grocy(tag):
+    """Round4 51280960233 flow, locked from the log:
+    Get started -> Own server -> camera permission (deny) -> QR Login
+    screen -> 'Enter data manually' -> manual form. The generic
+    setup_server_login tapped the 'Login' TITLE and then hunted for
+    Shopping list on the login screen. Here: dismiss permission,
+    tap enter_manually, fill whatever fields the manual form shows
+    (server URL first; API key if asked, else admin/admin), submit
+    with an exact clickable button, and gate on leaving Login."""
+    r = dump(tag + "-setup0"); print("SETUP UI", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag)
+    if exact_nodes(r, "Get started"):
+        tap_any([], ["Get started"], tag + "-entry"); time.sleep(2)
+        r = dump(tag + "-type"); print("TYPE UI", texts(r), flush=True)
+    if exact_nodes(r, "Own server"):
+        tap_any([], ["Own server"], tag + "-own-server"); time.sleep(2)
+    r = dump(tag + "-login-screen"); print("LOGIN UI", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag)  # camera permission prompt
+    r = dump(tag + "-login-screen2"); print("LOGIN UI2", texts(r), flush=True)
+    if find(r, rid="enter_manually") or exact_nodes(r, "Enter data manually"):
+        tap_any(["enter_manually"], ["Enter data manually"], tag + "-manual")
+        time.sleep(2)
+    r = dump(tag + "-manual-form"); print("MANUAL UI", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag)
+    # Server URL: labelled field, else first EditText.
+    try:
+        set_field(["server", "url", "host", "address"],
+                  ["Server URL", "Server address", "Server", "URL", "Host"],
+                  APP_URL, tag + "-server")
+    except Exception as e:
+        print("server field miss, trying first EditText", e, flush=True)
+        edits = [n for n in nodes(dump(tag + "-server-fallback"))
+                 if "EditText" in n.get("class", "")]
+        if not edits:
+            raise RuntimeError(f"grocy manual form has no EditText ui={texts(r)}")
+        set_field_by_label("Server", APP_URL, tag + "-server-first")
+    r = dump(tag + "-after-server"); print("AFTER SERVER UI", texts(r), flush=True)
+    labels = " ".join((n.get("text") or "") for n in nodes(r)).lower()
+    if "api key" in labels or "api-key" in labels:
+        key = ensure_api_key()
+        if not key:
+            raise RuntimeError("grocy manual form needs API key but "
+                               "ensure_api_key() got none (see api_keys log)")
+        set_field(["api_key", "apikey", "key"], ["API key", "API-Key", "Key"],
+                  key, tag + "-apikey")
+    if "username" in labels or "user name" in labels:
+        set_field(["username", "user"], ["Username", "User name", "User"],
+                  "admin", tag + "-user")
+    if "password" in labels:
+        set_field(["password"], ["Password"], "admin", tag + "-pass")
+    hide_kb()
+    r = dump(tag + "-setup-filled"); print("SETUP FILLED", texts(r), flush=True)
+    # Submit: exact clickable Login/Connect/Save/Done only (tap_any
+    # exact-click phase); the 'Login' title is not clickable.
+    tap_any(["login", "connect", "save", "done", "next"],
+            ["Login", "Log in", "Connect", "Save", "Done", "Next"],
+            tag + "-submit")
+    for i in range(8):
+        time.sleep(3)
+        r = dump(tag + f"-after-setup{i}")
+        print("AFTER SETUP", texts(r), flush=True)
+        r = dismiss_dialogs(r, tag)
+        t = " ".join((x[0] or "") for x in texts(r))
+        if "Enter data manually" in t:
+            raise RuntimeError(f"grocy still on QR login screen after submit ui={texts(r)}")
+        if "Shopping" in t or "Grocy" in t and "Login" not in t:
+            return
+    print("grocy after-setup state unclear, proceeding to lists gate",
+          texts(r), flush=True)
+
+
 def pick(tag, labels, value):
     tap_any([], labels, tag + "-open"); time.sleep(2)
     r = dump(tag + "-picker"); print("PICKER", labels, texts(r), flush=True)
     tap_any([], [value], tag + "-value"); time.sleep(1.5); dump(tag + "-picked")
 
 def do_task(tag, second=False):
-    tap_any([], ["Shopping list", "Shopping lists"], tag + "-lists")
+    # Home may show a Shopping list tile, a bottom-nav entry, or the
+    # list directly; try labels, then scroll, then gate with the dump.
+    if not try_tap([], ["Shopping list", "Shopping lists"], tag + "-lists"):
+        r = dump(tag + "-home"); print("HOME UI", texts(r), flush=True)
+        if exact_nodes(r, "Enter data manually"):
+            raise RuntimeError(f"grocy not logged in (QR login screen) ui={texts(r)}")
+        scroll_to("Shopping", tag + "-lists-scroll")
+        tap_any([], ["Shopping list", "Shopping lists", "Shopping"],
+                tag + "-lists2")
     time.sleep(2); dump(tag + "-list")
     tap_any(["fab", "add"], ["New entry", "Add", "New", "+"], tag + "-new-entry")
     time.sleep(2); dump(tag + "-entry-form")
@@ -129,9 +232,7 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL, user="admin", password="admin",
-                       extra_fields=[(["api_key", "apikey"], ["API key"],
-                                      os.environ.get("GROCY_API_KEY", ""), "apikey")])
+    setup_grocy(tag)
     do_task(tag, second=second); time.sleep(3)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}

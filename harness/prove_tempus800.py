@@ -42,16 +42,16 @@ def setup_account(tag):
     # it; dismiss again here in case it appears after the permission
     # prompt, and after login. Never tap Download now/Support me.
     r = dump(tag + "-setup0"); print("SETUP UI", texts(r), flush=True)
-    for i in range(3):
-        if dismiss_update_dialog(r, tag) or dismiss_permission_dialog(r, tag):
-            r = dump(tag + f"-setup0-{i}"); print("SETUP UI", texts(r), flush=True)
-            continue
-        break
+    # Round4 51280930198: notification -> update -> 'Battery
+    # Optimizations' (Don't ask again/Ignore/Disable) stacked; the
+    # battery dialog blocked the server field. Dismiss whole chain.
+    r = dismiss_dialogs(r, tag)
+    print("SETUP UI", texts(r), flush=True)
     if not [n for n in nodes(r) if "EditText" in n.get("class", "")]:
         if try_tap([], ["Add server", "Add account", "Login", "Sign in"], tag + "-add"):
             time.sleep(2)
             r = dump(tag + "-setup1")
-            dismiss_update_dialog(r, tag)
+            dismiss_dialogs(r, tag)
     set_field(["server", "url", "host", "address"],
               ["Server address", "Server URL", "Server", "URL", "Host", "Address"],
               ND.app_url, tag + "-server")
@@ -62,8 +62,8 @@ def setup_account(tag):
             tag + "-login")
     time.sleep(6)
     r = dump(tag + "-after-setup"); print("AFTER SETUP", texts(r), flush=True)
-    if dismiss_update_dialog(r, tag) or dismiss_permission_dialog(r, tag):
-        r = dump(tag + "-after-setup2"); print("AFTER SETUP2", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag)
+    print("AFTER SETUP2", texts(r), flush=True)
 
 def drag_track_above(moving, target, tag):
     r = dump(tag + "-drag-probe"); print("DRAG UI", texts(r), flush=True)
@@ -92,8 +92,8 @@ def remove_track(title, tag):
 
 def do_task(tag, second=False):
     r = dump(tag + "-task0")
-    if dismiss_update_dialog(r, tag) or dismiss_permission_dialog(r, tag):
-        dump(tag + "-task0b")
+    dismiss_dialogs(r, tag)  # battery dialog may reappear after login
+    dump(tag + "-task0b")
     tap_any([], ["Playlists"], tag + "-playlists")
     time.sleep(2); dump(tag + "-playlists-list")
     tap_any(["fab", "add", "create"], ["New playlist", "Create playlist", "Add", "+"],

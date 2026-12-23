@@ -1,0 +1,10 @@
+package: com.nextcloud.client
+version: 3.15.0 (stable-3.15.0, 2021-02-02)
+source: GitHub release nextcloud-30150090.apk 19001255 B; F-Droid archive ABIs incl x86_64
+cleartext: usesCleartextTraffic=true + network_security_config base-config permitted (source tag verified)
+downloaded: NO
+URL: UNKNOWN - resolve exact official asset URL before download approval (do not guess)
+Size: UNKNOWN
+Signer: UNKNOWN - verify both APKs same signer at download
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).

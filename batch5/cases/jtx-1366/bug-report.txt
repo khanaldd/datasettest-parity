@@ -1,0 +1,29 @@
+Title: [Bug] Time is added automatically to start date when updating due date
+Link: https://github.com/TechbeeAT/jtxBoard/issues/1366
+Opened: 2024-04-24T20:52:53Z
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+### Discussed in https://github.com/TechbeeAT/jtxBoard/discussions/1334
+
+<div type='discussions-op-text'>
+
+<sup>Originally posted by **burningT** April 14, 2024</sup>
+**Describe the bug**
+When a task contains two date entries with no time and one of them is modified, the other one is added with the time 0:00.
+
+**To Reproduce**
+1. Create and dave a task with start date 2024-04-08 and due date 2024-04-09. Ensure no time is set.
+2. Change and save the due date to 2024-04-10.
+4. See start time being 2024-04-08 0:00
+
+**Expected behavior**
+Only the inzended date change occurs.
+
+**Device and version**
+ - SHIFT6mq
+ - Android version: 10
+ - jtx Board version: 2.07.03-beta03.gplay
+ - Downloaded from: Google Play
+</div>
+----------------------------------------------------------------

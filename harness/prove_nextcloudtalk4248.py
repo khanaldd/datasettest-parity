@@ -23,9 +23,15 @@ def target_wrong():
 
 def seed():
     global _token
-    c = nc_client(PORT); enable_app(c, "spreed")
+    c = nc_client(PORT)
+    if not enable_app(c, "spreed"):
+        raise RuntimeError("seed gate: spreed (Talk) server app not installed/enabled")
     code, rooms = c.json("GET", "/ocs/v2.php/apps/spreed/api/v4/room?format=json")
-    data = rooms.get("ocs", {}).get("data", []) if isinstance(rooms, dict) else []
+    # Round4: rooms payload was a list -> AttributeError on .get.
+    data = (rooms.get("ocs", {}).get("data", [])
+            if isinstance(rooms, dict) else rooms if isinstance(rooms, list) else [])
+    if isinstance(data, dict):
+        data = [data]
     for r in data if isinstance(data, list) else []:
         if isinstance(r, dict) and r.get("displayName") == ROOM:
             _token = r.get("token")
@@ -33,6 +39,10 @@ def seed():
         code, room = c.json("POST", "/ocs/v2.php/apps/spreed/api/v4/room?format=json",
                             {"roomType": 2, "roomName": ROOM}, form=True)
         d = room.get("ocs", {}).get("data", {}) if isinstance(room, dict) else {}
+        if isinstance(d, list):
+            d = d[0] if d else {}
+        if not isinstance(d, dict) or not d.get("token"):
+            raise RuntimeError(f"seed gate: room create failed code={code} room={str(room)[:500]}")
         _token = d.get("token")
     t, w = target_wrong()
     print("seed room token", _token, "target", t, int(t.timestamp()),

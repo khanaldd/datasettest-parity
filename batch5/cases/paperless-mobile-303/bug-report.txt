@@ -1,0 +1,117 @@
+Title: [Bug]: Marking an inbox document as seen unsets the owner property
+Link: https://github.com/astubenbord/paperless-mobile/issues/303
+Opened: 2023-11-13
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+### What happened?
+
+When a document in the Inbox tab is marked as seen by swiping left, the owner property is unset instead of being retained as expected
+
+### Steps to reproduce
+
+1. Upload a document with an inbox tag set (when using webui the owner value is set to logged in user)
+
+2. Open the Paperless Mobile app
+
+3. Go to the Inbox tab
+
+4. Mark the document as seen by swiping left
+
+5. The inbox tags are removed as expected but the owner is unset
+
+I marked the document as seen at `00:40` in the logs but nothing of significance is logged.
+
+### Log output from the app
+
+```
+
+11-14 00:39:01.609 30230 30271 I flutter : Logging files to /storage/emulated/0/Android/data/de.astubenbord.paperless_mobile/files/documents/logs/2023-11-14.log.
+
+11-14 00:39:01.696 30230 30271 I flutter : 2023-11-14 00:39:01.696      DEBUG   --- [      AuthenticationCubit] - restoreSession           : Trying to restore previous session...
+
+11-14 00:39:01.700 30230 30271 I flutter : dynamic_color: Core palette detected.
+
+11-14 00:39:01.703 30230 30271 I flutter : 2023-11-14 00:39:01.703      DEBUG   --- [      AuthenticationCubit] - restoreSession           : Reading encrypted credentials...
+
+11-14 00:39:01.704 30230 30271 I flutter : 2023-11-14 00:39:01.704      DEBUG   --- [      AuthenticationCubit] - restoreSession           : Credentials successfully retrieved.
+
+11-14 00:39:01.706 30230 30271 I flutter : 2023-11-14 00:39:01.706      DEBUG   --- [      AuthenticationCubit] - restoreSession           : Setting refresh rate to 61.000003814697266
+
+11-14 00:39:02.116 30230 30271 I flutter : 2023-11-14 00:39:02.116      DEBUG   --- [      AuthenticationCubit] - restoreSession           : Credentials successfully retrieved.
+
+11-14 00:39:02.117 30230 30271 I flutter : 2023-11-14 00:39:02.117      DEBUG   --- [      AuthenticationCubit] - restoreSession           : Updating security context...
+
+11-14 00:39:02.120 30230 30271 I flutter : 2023-11-14 00:39:02.120      DEBUG   --- [      AuthenticationCubit] - restoreSession           : Security context successfully updated.
+
+11-14 00:39:02.845 30230 30271 I flutter : 2023-11-14 00:39:02.845      DEBUG   --- [      AuthenticationCubit] - restoreSession           : Trying to update remote paperless user...
+
+11-14 00:39:02.846 30230 30271 I flutter : 2023-11-14 00:39:02.846      DEBUG   --- [      AuthenticationCubit] - _getApiVersion           : Trying to fetch API version...
+
+11-14 00:39:03.427 30230 30271 I flutter : 2023-11-14 00:39:03.427      DEBUG   --- [      AuthenticationCubit] - _getApiVersion           : Successfully retrieved API version (3).
+
+11-14 00:39:03.430 30230 30271 I flutter : 2023-11-14 00:39:03.430      DEBUG   --- [      AuthenticationCubit] - _updateRemoteUser        : Trying to update remote user object...
+
+11-14 00:39:03.886 30230 30271 I flutter : 2023-11-14 00:39:03.886      DEBUG   --- [      AuthenticationCubit] - _updateRemoteUser        : Successfully updated remote user object.
+
+11-14 00:39:03.887 30230 30271 I flutter : 2023-11-14 00:39:03.887      DEBUG   --- [      AuthenticationCubit] - restoreSession           : Successfully updated remote paperless user.
+
+11-14 00:39:03.889 30230 30271 I flutter : 2023-11-14 00:39:03.889      DEBUG   --- [      AuthenticationCubit] - restoreSession           : Previous session successfully restored.
+
+11-14 00:39:04.611 30230 30271 I flutter : 2023-11-14 00:39:04.611      INFO    --- [               InboxCubit] - refreshItemsInInboxCount : Checking for new documents in inbox...
+
+11-14 00:39:04.611 30230 30271 I flutter : 2023-11-14 00:39:04.611      INFO    --- [               InboxCubit] - refreshItemsInInboxCount : No new documents found in inbox.
+
+11-14 00:39:33.915 30230 30271 I flutter : 2023-11-14 00:39:33.915      INFO    --- [               InboxCubit] - refreshItemsInInboxCount : Checking for new documents in inbox...
+
+11-14 00:39:34.689 30230 30271 I flutter : 2023-11-14 00:39:34.689      INFO    --- [               InboxCubit] - refreshItemsInInboxCount : No new documents found in inbox.
+
+11-14 00:40:03.906 30230 30271 I flutter : 2023-11-14 00:40:03.906      INFO    --- [               InboxCubit] - refreshItemsInInboxCount : Checking for new documents in inbox...
+
+11-14 00:40:04.150 30230 30271 I flutter : 2023-11-14 00:40:04.150      INFO    --- [               InboxCubit] - refreshItemsInInboxCount : Checking for new documents in inbox...
+
+11-14 00:40:33.909 30230 30271 I flutter : 2023-11-14 00:40:33.909      INFO    --- [               InboxCubit] - refreshItemsInInboxCount : Checking for new documents in inbox...
+
+11-14 00:40:34.689 30230 30271 I flutter : 2023-11-14 00:40:34.689      INFO    --- [               InboxCubit] - refreshItemsInInboxCount : No new documents found in inbox.
+
+11-14 00:40:39.695 30230 30271 I flutter : App either paused or hidden, stopping periodic query for inbox changes.
+
+11-14 00:40:40.099 30230 30271 I flutter : App either paused or hidden, stopping periodic query for inbox changes.
+
+11-14 00:40:40.099 30230 30271 I flutter : App either paused or hidden, stopping periodic query for inbox changes.
+
+```
+
+### Screenshots
+
+Since Paperless Mobile doesn't show owner value afaik, I have attached screenshots of the documents from Paperless-ngx webui. The two documents were created by a mail rule at once. One of them which was marked as seen has the Owner value unset while the other one with an inbox tag has it.
+
+### Paperless-ng*x Version
+
+1.17.4
+
+### Paperless-Mobile Version
+
+3.1.1 (IzzyOnDroid)
+
+### Device
+
+Realme 7 Pro
+
+### Operating System Version
+
+Android 12
+
+### Device Locale
+
+English (India)
+
+### Selected Locale
+
+English (UK)
+
+### Additional Context
+
+*No response*
+----------------------------------------------------------------
+----------------------------------------------------------------

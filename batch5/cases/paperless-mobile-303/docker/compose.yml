@@ -1,0 +1,13 @@
+# DRAFT ONLY - not run. Pinned tag verify on registry at prove time; sidecars (db/redis/etc.) per upstream docs for this version.
+services:
+  app:
+    image: ghcr.io/paperless-ngx/paperless-ngx:1.17.4
+    ports:
+      - "127.0.0.1:12501:8000"
+    environment:
+      PAPERLESS_ADMIN_USER: ${PAPERLESS_ADMIN_USER:-parity}
+      PAPERLESS_ADMIN_PASSWORD: ${PAPERLESS_ADMIN_PASSWORD:-parity-madeup-pass-123}
+    volumes:
+      - data:/data
+volumes:
+  data:

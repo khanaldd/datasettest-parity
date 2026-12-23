@@ -1,0 +1,4 @@
+APK AFTER — jtx-1583
+Package: at.techbee.jtx
+Version: 2.10.1 milestone / candidate 2.10.01.ose first-fixed (fix f8e7dd517913) - exact archive versionName UNVERIFIED
+URL/Size/Signer/SHA-256: UNKNOWN - verify same signer + x86_64 at download approval. NOT downloaded.

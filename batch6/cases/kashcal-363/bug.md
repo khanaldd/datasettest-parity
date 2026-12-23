@@ -1,0 +1,12 @@
+# kashcal-363 — READY-A — duplicated event loses its tag (CATEGORIES) — NOT YET RUN
+- Issue: https://github.com/KashCal/KashCal/issues/363 (2026-09-03, closed 2026-09-04; reporter RobinS-T470s on Radicale confirmed "Yes, it works now!" 2026-09-04)
+- App: KashCal (org.onekash.kashcal), direct CalDAV (no DAVx5). Buggy v2026.08.29 (reported version, last pre-fix) -> fixed v2026.09.04. Release note v2026.09.04: "Fixed duplicated events losing their tags, so a duplicate now carries the original's categories, #363".
+- Wrong server data: duplicate event saved to CalDAV server without CATEGORIES (tag lost); original keeps it. Right: duplicate carries same CATEGORIES as original. Reporter used Radicale; pack uses Nextcloud (same CalDAV CATEGORIES storage + website reference; Radicale has no calendar web UI). Prove gate: confirm tag->CATEGORIES write on NC in buggy build original event first; if NC-specific tag handling differs, fall back to Radicale pinned image + NC web as reference-only oracle (parent ruling).
+- Cleartext exact tags: network_security_config.xml base-config cleartextTrafficPermitted="true" at BOTH v2026.08.29 and v2026.09.04 (git show at tags 2026-12-22). Plain http://10.0.2.2:9861.
+- APK pair official GitHub releases (apk-before/after.txt); no abiFilters/splits in app/build.gradle.kts at v2026.08.29 (minSdk31). Prove gate: x86_64/universal + signer continuity after download approval.
+- Docker: library/nextcloud:32.0.10-apache (Docker Hub tag verified 2026-12-22), port 9861. Prove gates: pin Calendar server app version at seed (must support categories + duplicate in web editor; NC docs: basic editor can duplicate, advanced editor has Categories).
+- Cap: KashCal 1/3 merged + kashcal-340 claimed this wave -> 3/3 FULL with this pack. kashcal-86 therefore HOLD cap-blocked.
+- Actions honest post-sign-in core 14 (sync/verify excluded): 1 new event, 2 title, 3 location, 4 note, 5 tag field open, 6 type/select tag, 7 start-date open, 8 pick date, 9 save original, 10 open event, 11 overflow menu, 12 duplicate, 13 change copy date (picker open+pick counted as one step here, conservative), 14 save copy. Tier A (>=12), floor 12 even dropping location/note.
+- Website: Nextcloud Calendar web: create same tagged event, duplicate it, move copy to same new date, save; expect copy CATEGORIES preserved.
+- Check: CalDAV GET both events; duplicate's CATEGORIES field (check.json).
+Status: NOT-YET-RUN. Screening only; nothing downloaded/run/posted/pushed/PC-written.

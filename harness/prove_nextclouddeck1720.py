@@ -14,7 +14,9 @@ DESC = "- [ ] Buy milk\n- [ ] Buy eggs\n- [ ] Buy bread"
 _ids = {}
 
 def seed():
-    c = nc_client(PORT); enable_app(c, "deck")
+    c = nc_client(PORT)
+    if not enable_app(c, "deck"):
+        raise RuntimeError("seed gate: deck server app not installed/enabled")
     code, boards = c.json("GET", API + "/boards")
     if isinstance(boards, list):
         for b in boards:
@@ -23,14 +25,28 @@ def seed():
     code, board = c.json("POST", API + "/boards",
                          {"title": "Parity Board 1720", "color": "FF5733"})
     bid = board.get("id") if isinstance(board, dict) else find_id(board, "Parity Board 1720")
+    if not bid:
+        raise RuntimeError(f"seed gate: board create failed code={code} board={str(board)[:500]}")
     code, stack = c.json("POST", f"{API}/boards/{bid}/stacks", {"title": "To do", "order": 1})
     sid = stack.get("id") if isinstance(stack, dict) else None
+    if not sid:
+        raise RuntimeError(f"seed gate: stack create failed code={code} stack={str(stack)[:500]}")
     c.json("POST", f"{API}/boards/{bid}/labels", {"title": "parity", "color": "FF5733"})
     code, card = c.json("POST", f"{API}/boards/{bid}/stacks/{sid}/cards",
                         {"title": "Parity Card 1720", "type": "plain",
                          "order": 1, "description": DESC})
-    _ids.update(board=bid, stack=sid,
-                card=card.get("id") if isinstance(card, dict) else None)
+    cid = card.get("id") if isinstance(card, dict) else None
+    if not cid:
+        raise RuntimeError(f"seed gate: card create failed code={code} card={str(card)[:500]}")
+    # Deck card-create may ignore description; set it explicitly and
+    # verify the unchecked checklist is really stored before any arm.
+    if not (isinstance(card, dict) and "- [ ] Buy milk" in (card.get("description") or "")):
+        code, upd = c.json("PUT", f"{API}/boards/{bid}/stacks/{sid}/cards/{cid}",
+                           {"title": "Parity Card 1720", "type": "plain",
+                            "order": 1, "description": DESC,
+                            "owner": USER})
+        print("card description update", code, str(upd)[:400], flush=True)
+    _ids.update(board=bid, stack=sid, card=cid)
     print("seed ids", _ids, flush=True)
     return get()
 

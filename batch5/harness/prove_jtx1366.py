@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""jtx-1366 prove (LOCAL PREP ONLY, not run, NOT PROVEN). Tier A 20-21.
+Bug: editing due date adds 00:00 time to all-day DTSTART.
+Right: DTSTART;VALUE=DATE:<day15>, DUE date-only day20.
+Seed empty VTODO collection; task built in-app. DAVx5 companion.
+Picker days are current-month day numbers; dumps record month shown."""
+import os, sys, time, re
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from nc_common import nc_client, enable_app, dav, hrefs
+
+PORT, PKG = 12504, "at.techbee.jtx"
+BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+COLL, TITLE = "parity1366", "Parity allday 1366"
+
+def cal_path():
+    return f"/remote.php/dav/calendars/{USER}/{COLL}/"
+
+def seed():
+    c = nc_client(PORT); enable_app(c, "tasks")
+    body = (b'<?xml version="1.0"?><c:mkcalendar xmlns:d="DAV:" '
+            b'xmlns:c="urn:ietf:params:xml:ns:caldav"><d:set><d:prop>'
+            b"<d:displayname>" + COLL.encode() + b"</d:displayname>"
+            b"<c:supported-calendar-component-set>"
+            b'<c:comp name="VTODO"/></c:supported-calendar-component-set>'
+            b"</d:prop></d:set></c:mkcalendar>")
+    print("mkcalendar", dav(c, "MKCALENDAR", cal_path(), body)[0], flush=True)
+    code, txt = dav(c, "PROPFIND", cal_path(), depth=1,
+                    body=b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:">'
+                         b"<d:prop><d:getetag/></d:prop></d:propfind>")
+    for h in hrefs(txt):
+        if h.endswith(".ics"):
+            print("delete prior", h, c.req("DELETE", h)[0], flush=True)
+    return get()
+
+def get():
+    c = nc_client(PORT); tasks = []
+    code, txt = dav(c, "PROPFIND", cal_path(), depth=1,
+                    body=b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:">'
+                         b"<d:prop><d:getetag/></d:prop></d:propfind>")
+    for h in hrefs(txt):
+        if h.endswith(".ics"):
+            code2, ics = c.req("GET", h)
+            t = {"raw_dtstart": None, "raw_due": None}
+            for line in ics.splitlines():
+                if line.startswith("DTSTART"):
+                    t["raw_dtstart"] = line.strip()
+                if line.startswith("DUE"):
+                    t["raw_due"] = line.strip()
+                if line.startswith("SUMMARY"):
+                    t["SUMMARY"] = line.split(":", 1)[-1].strip()
+            tasks.append(t)
+    return {"tasks": tasks}
+
+def pick_date(tag, labels, day):
+    tap_any([], labels, tag + "-open"); time.sleep(2)
+    dump(tag + "-picker")
+    # all-day / no-time toggle must stay ON (date-only); record state
+    r = dump(tag + "-picker-state")
+    print("picker ui", texts(r), flush=True)
+    try_tap([], [day], tag + "-day")
+    dump(tag + "-before-save-date")
+    try_tap([], ["OK", "Done", "Set"], tag + "-ok"); time.sleep(1.5)
+    dump(tag + "-after-save-date")
+
+def sync(tag):
+    if try_tap([], ["Sync", "Refresh"], tag + "-sync"):
+        time.sleep(6)
+    dump(tag + "-synced")
+
+def do_task(tag, second=False):
+    tap_any([], [COLL], tag + "-coll"); time.sleep(3); dump(tag + "-coll-open")
+    tap_any(["add", "fab", "create"], ["Add task", "New task", "+", "Add"],
+            tag + "-add"); time.sleep(2); dump(tag + "-form")
+    set_field(["title", "summary"], ["Title", "Summary"], TITLE, tag + "-title")
+    try:
+        set_field(["description"], ["Description"], "All-day task 1366",
+                  tag + "-desc")
+    except Exception as e:
+        print("desc miss", e, flush=True)
+    pick_date(tag + "-start", ["Start", "Start date"], "15")
+    pick_date(tag + "-due", ["Due", "Due date"], "16")
+    if try_tap([], ["Priority"], tag + "-prio-open"):
+        time.sleep(1.5); dump(tag + "-prio-list")
+        try_tap([], ["High", "1"], tag + "-prio-pick"); time.sleep(1)
+    try:
+        set_field(["categor"], ["Categories", "Category"], "parity",
+                  tag + "-cat")
+        adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(1)
+    except Exception as e:
+        print("category miss", e, flush=True)
+    dump(tag + "-before-save-create")
+    tap_any(["save", "done"], ["Save", "Done"], tag + "-save-create")
+    time.sleep(4); dump(tag + "-after-save-create")
+    sync(tag + "-post-create")
+    print(tag, "created state (gate date-only)", get(), flush=True)
+    tap_any([], [TITLE], tag + "-open"); time.sleep(2); dump(tag + "-open-state")
+    tap_any(["edit"], ["Edit"], tag + "-edit"); time.sleep(2)
+    dump(tag + "-edit-form")
+    pick_date(tag + "-due2", ["Due", "Due date"], "20")
+    dump(tag + "-before-save")
+    tap_any(["save", "done"], ["Save", "Done"], tag + "-save")  # BUG STEP
+    time.sleep(4); dump(tag + "-after-save")
+    sync(tag + "-post-edit")
+    for i in range(6):
+        state = get(); print("poll", i, state, flush=True)
+        if state["tasks"]:
+            break
+        time.sleep(10)
+
+def arm(apk, tag, second=False):
+    before = seed(); print(tag, "before", before, flush=True)
+    comp = os.environ.get("COMPANION_APK", "")
+    if comp:
+        install_discover(comp, tag + "-davx5", "at.bitfire.davdroid")
+        launch("at.bitfire.davdroid", tag + "-davx5")
+        setup_server_login(tag + "-davx5", APP_URL + "/remote.php/dav")
+        time.sleep(4); dump(tag + "-davx5-ready")
+        try_tap([], [COLL], tag + "-davx5-enable"); sync(tag + "-davx5")
+    else:
+        print("COMPANION GATE: COMPANION_APK (DAVx5) not set", flush=True)
+    pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
+    time.sleep(5); dump(tag + "-ready")
+    do_task(tag, second=second); time.sleep(4)
+    after = get(); print(tag, "after", after, flush=True)
+    return {"tag": tag, "before": before, "after": after}
+
+if __name__ == "__main__":
+    run_main(arm)

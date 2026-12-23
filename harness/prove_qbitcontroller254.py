@@ -206,12 +206,14 @@ def do_task(tag, second=False):
         raise RuntimeError(f"qbit254 do_task reached on server form ui={texts(r)}")
     tap_any([], ["RSS"], tag + "-rss-tab")
     time.sleep(2); dump(tag + "-rss")
-    # Rules entry: label or content-desc (icon-only in Compose);
-    # overflow only if a More-options desc actually exists.
-    if not try_tap([], ["Rules", "RSS rules", "Download rules", "RSS Rules"], tag + "-rules"):
+    # Rules entry: round4 51280922353 RSS screen top icons are desc
+    # Add / Refresh All / 'RSS Downloader' -- that last icon IS the
+    # rules entry (no Rules label, no More-options overflow exists).
+    if not try_tap([], ["RSS Downloader", "Rules", "RSS rules",
+                        "Download rules", "RSS Rules"], tag + "-rules"):
         if not try_tap([], ["More options"], tag + "-overflow"):
             r = dump(tag + "-rss-norules")
-            raise RuntimeError(f"qbit254 no Rules entry or overflow on RSS screen ui={texts(r)}")
+            raise RuntimeError(f"qbit254 no RSS Downloader/Rules entry on RSS screen ui={texts(r)}")
         time.sleep(1.2); dump(tag + "-rss-menu")
         tap_any([], ["Rules", "RSS rules", "Download rules"], tag + "-rules-menu")
     time.sleep(2); dump(tag + "-rules-list")

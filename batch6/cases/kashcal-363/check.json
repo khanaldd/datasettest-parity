@@ -1,0 +1,9 @@
+{
+  "endpoint": "CalDAV GET duplicated event .ics from calendar collection",
+  "field": "CATEGORIES",
+  "right": "duplicate carries original tag in CATEGORIES",
+  "wrong": "duplicate has no CATEGORIES (tag lost), original retains it",
+  "status": "NOT YET RUN",
+  "verdict": "READY-A",
+  "port": 12601
+}

@@ -1,0 +1,7 @@
+APK BEFORE — opentasks-923: org.dmfs.tasks 1.2.4 vc80100, 3M, F-Droid archive https://ftp.lysator.liu.se/pub/fdroid/archive/org.dmfs.tasks_80100.apk (listing via apt.izzysoft.de/fdroid/index/apk/org.dmfs.tasks?repo=archive). Companion DAVx5 at.bitfire.davdroid pin 4.4.3.2-ose candidate, same both arms. ABI/signer/cleartext-companion verify at download. No APK downloaded in screening.
+Package: UNKNOWN - verify at download
+Version: UNKNOWN - see bug.md pair, verify at download
+Size: UNKNOWN
+Signer: UNKNOWN - verify both APKs same signer at download
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).

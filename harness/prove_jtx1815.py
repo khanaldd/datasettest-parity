@@ -21,7 +21,11 @@ def cal_path(name):
     return f"/remote.php/dav/calendars/{USER}/{name}/"
 
 def seed():
-    c = nc_client(PORT); enable_app(c, "tasks")
+    c = nc_client(PORT)  # ensure_installed inside: round4 DAV 302s
+    # were the web installer (installed=false), not a DAV failure.
+    if not enable_app(c, "tasks"):
+        print("tasks app not enabled; CalDAV VTODO seed continues "
+              "(DAV is core), web Tasks route may be unavailable", flush=True)
     for name in (SRC, DST):
         body = (b'<?xml version="1.0"?><c:mkcalendar xmlns:d="DAV:" '
                 b'xmlns:c="urn:ietf:params:xml:ns:caldav"><d:set><d:prop>'
@@ -39,9 +43,18 @@ def seed():
                 print("delete prior", h, c.req("DELETE", h)[0], flush=True)
     code, txt = c.req("PUT", cal_path(SRC) + UID + ".ics", ICS.encode(),
                       {"Content-Type": "text/calendar"})
-    print("seed put", code, flush=True)
+    print("seed put", code, str(txt)[:300], flush=True)
+    if code in (301, 302, 303, 307, 308):
+        raise RuntimeError(f"seed gate: VTODO PUT {code} redirect "
+                           "(Nextcloud not installed / trusted domain?) "
+                           f"body={str(txt)[:300]}")
     if code not in (200, 201, 204):
-        raise RuntimeError(f"seed gate: VTODO PUT {code}")
+        raise RuntimeError(f"seed gate: VTODO PUT {code} body={str(txt)[:300]}")
+    # Verify stored, not just accepted.
+    code, txt = c.req("GET", cal_path(SRC) + UID + ".ics")
+    print("seed get-back", code, "CREATED" in txt, flush=True)
+    if code != 200 or UID not in txt:
+        raise RuntimeError(f"seed gate: VTODO not stored, GET {code}")
     return get()
 
 def _parse(txt):

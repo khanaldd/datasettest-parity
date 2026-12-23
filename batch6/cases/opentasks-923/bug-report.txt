@@ -1,0 +1,23 @@
+Title: Completed task time displayed differently in overview vs edit mode
+Link: https://github.com/dmfs/opentasks/issues/923
+Opened: 2020-02-24
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+I noticed that the time displayed from a completed task in overview mode is not the same like in edit mode.
+
+OS: LineageOS 16
+App-Version: 1.2.4 (F-Droid)
+
+Example:
+1. create new task
+2. set beginning time to current time less some minutes (eg. 13:25)
+3. set ending time to current time (eg. 13:30)
+4. save task
+
+Now in overview mode of this task the beginning time is the same, but the ending time is 14:30 instead of 13:30.
+When editing the task again the ending time is correct with 13:30.
+
+I guess this is something with the time zone, I'm in Germany (GMT +01:00)
+Maybe this is the same bug as in https://github.com/dmfs/opentasks/issues/224 ?
+----------------------------------------------------------------

@@ -1,0 +1,27 @@
+{
+  "case": "immich-4691",
+  "tier": "A",
+  "port": 12500,
+  "compose": "batch5/cases/immich-4691/docker/compose.yml",
+  "health": "http://127.0.0.1:12500/",
+  "buggy_apk": {
+    "url": "https://github.com/immich-app/immich/releases/download/v1.83.0/app-x86_64-release.apk",
+    "size_bytes": 26980331,
+    "version": "1.83.0"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/immich-app/immich/releases/download/v1.84.0/app-x86_64-release.apk",
+    "size_bytes": 26964151,
+    "version": "1.84.0"
+  },
+  "app_script": "batch5/harness/prove_immich4691.py",
+  "web_script": "batch5/harness/website_immich4691.py",
+  "wrong": {
+    "description": "lpha/ravo/harlie (first char dropped)"
+  },
+  "right": {
+    "description": "Alpha/Bravo/Charlie full"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "Visible dropped char: record self-correction; type once only."
+}

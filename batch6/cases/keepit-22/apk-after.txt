@@ -1,0 +1,11 @@
+package: TBD (not stated in pack; verify at download-list stage)
+version: 1.0.0 (fixed; keepit-v1.0.0-universal.apk, 2026-10-13, 6,545,101 B, official GitHub release per pack)
+fix: commit 6782afa6d1bff58f6b13708fd56e92141127b5e5 "Fixes #22" 2026-10-11
+cleartext: network_security_config base-config cleartextTrafficPermitted="true" at exact tag (pack-verified)
+x86_64: UNVERIFIED (universal APK; native libs TBD at download)
+signer: TBD at download (continuity vs before)
+downloaded: NO
+URL: UNKNOWN - resolve exact official asset URL before download approval (do not guess)
+Size: UNKNOWN
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).

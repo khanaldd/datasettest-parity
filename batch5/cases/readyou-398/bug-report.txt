@@ -1,0 +1,32 @@
+Title: "Mark Feed/Category as Read" buttons do not correctly update articles as read on remote Fever repositories
+Link: https://github.com/ReadYouApp/ReadYou/issues/398
+Opened: 2023-05-14
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+**1. Environment**
+
+-   Device: Pixel 4a 5G
+-   OS: Android 13
+-   APP: Read You compiled from `main`; connected to [Miniflux](https://miniflux.app/) via Fever
+
+**2. Describe the bug**
+
+As stated in the title, when in the "Flow" view for either a feed or a category, pressing any variant of the "Mark as Read" buttons on the top bar (e.g. `7d`, `3d`, `1d`, or `Mark All as Read`) does not update article read status on the remote Fever repository correctly (Miniflux, in my case).
+
+On my environment, the bug manifests itself in two separate ways:
+
+1. When pressing any of the set time intervals (eg. `7d`, `3d`, or `1d`), the remote repository always marks ALL articles from the feed or category as read, even if the article was published within the timeframe where it should be kept unread. As an example, let's say I have three stories in a feed:
+
+- Article 1, published 8 days ago
+- Article 2, published 2 days ago
+- Article 3, published 30 minutes ago
+
+When pressing the `7d` or `3d` buttons, for example, only Article 1 should be marked as read. Pressing `1d` should mark Article 1 and Article 2 as read. None of these options should ever mark Article 3 as read. However, when pressing any of these buttons, all three articles get marked as read.
+
+2. When pressing the `Mark All as Read` button, the remote repository doesn't do anything, and leaves ALL stories in the feed as unread.
+
+I believe this may be an explanation for #383: while the app may locally indicate that all stories in a feed were read after pressing `Mark All as Read`, the remote server won't. Prior to #363 (which is not yet shipped in the current `0.9.7` release), the app would re-synchronize the entire Fever repository - and since the stories the user thought they marked as read were never actually marked as read by the remote, they'd appear as unread again when Read You re-synced.
+
+To be clear, the bug is still present on the app when compiled from `main`; it's just that it's not as directly visible to the user since incremental sync allows the read/unread mismatch between Read You and the Fever server to persist. It should still be fixed.
+----------------------------------------------------------------

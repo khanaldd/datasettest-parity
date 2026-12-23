@@ -1,0 +1,15 @@
+{
+  "endpoint": "/v1/entries?status=unread (filter titles Parity A-C; exact feed id recorded at prove time)",
+  "field": "entry status for Parity A, B, C",
+  "method": "GET",
+  "note": "NOT YET RUN; seed API key from env",
+  "right": "A,B,C all read (none in unread list)",
+  "wrong": "A,B,C all unread after Mark All + sync",
+  "base": "http://127.0.0.1:12602",
+  "auth": "X-Auth-Token header, seed API key from env (never in files)",
+  "verdict": "READY-B",
+  "tier": "B (sub-12 authorized M1)",
+  "honest_actions": 7,
+  "resolution": "M1 2026-12-22 READY-B; see ../RESOLUTION-M1-tierB.md",
+  "port": 12602
+}
