@@ -20,6 +20,7 @@ def seed():
 
 def get():
     code, d = _client.json("GET", "/api/v1/tasks/all")
+    print("vicu98 list code", code, type(d), str(d)[:500], flush=True)
     rows = d if isinstance(d, list) else []
     cand = [r for r in rows if str(r.get("title") or "").startswith("Parity Vicu")]
     print("vicu98 cand", [(r.get("title"), r.get("due_date")) for r in cand], flush=True)
