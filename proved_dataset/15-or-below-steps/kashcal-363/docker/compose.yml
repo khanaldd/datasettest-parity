@@ -1,0 +1,15 @@
+# Draft only - NOT run. Seed made-up account + Calendar app at proof; pin Calendar app version then.
+services:
+  nextcloud:
+    image: library/nextcloud:32.0.10-apache
+    ports:
+      - "127.0.0.1:12506:80"
+    environment:
+      NEXTCLOUD_ADMIN_USER: ${NC_ADMIN_USER:-parity}
+      NEXTCLOUD_ADMIN_PASSWORD: ${NC_ADMIN_PASSWORD:-parity-madeup-pass-123}
+      NEXTCLOUD_TRUSTED_DOMAINS: "127.0.0.1 10.0.2.2"
+      SQLITE_DATABASE: nextcloud
+    volumes:
+      - nc-data:/var/www/html
+volumes:
+  nc-data:
