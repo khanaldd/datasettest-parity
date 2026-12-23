@@ -275,7 +275,8 @@ def do_task(tag, second=False):
     except Exception as e:
         print("feed toggle miss, tapping feed row", e, flush=True)
         tap_any([], ["ParityFeed"], tag + "-feed-row")
-    back(); dump(tag + "-before-save")
+    dump(tag + "-before-save")
+    # back() discards edits; Save Rule icon top-right (51325252912)
     if not try_tap(["save", "fab", "done"], ["Save Rule", "Save", "OK", "Done"], tag + "-save"):
         print("save not present; rule may already be in list", flush=True)
     time.sleep(4); dump(tag + "-after-save")
