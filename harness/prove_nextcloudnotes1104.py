@@ -13,7 +13,7 @@ BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 TITLE = '2021-03-24 - Example note title'
 def seed():
     c = nc_client(PORT, "parityadmin"); ensure_user(c, USER)
-    if not enable_app(c, "notes"):
+    if not enable_app(nc_client(PORT, "parityadmin"), "notes"):
         print("SEED GATE: install Notes server Notes 3.6.4 via occ, occ app:list verify, abort if different", flush=True)
     cu = nc_client(PORT)
     code, notes = cu.json("GET", "/index.php/apps/notes/api/v1/notes")
@@ -45,6 +45,7 @@ def arm(apk, tag, second=False):
     launch(pkg, tag)
     if not companion_login(tag, PORT):
         raise RuntimeError("companion gate: Nextcloud Files companion missing (51294285431 Files-not-installed dialog); pin companion_apk in case.json and push workflow+harness+cases together")
+    adb("shell","am","force-stop",pkg); time.sleep(1)
     launch(pkg, tag+"-notes")
     for step in range(8):
         r = dump(f"{tag}-choose{step}"); r = dismiss_dialogs(r, tag)
