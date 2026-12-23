@@ -23,11 +23,16 @@ with sync_playwright() as p:
         pg.wait_for_timeout(1000)
     if MODE != "explore":
         try_click(pg, ["text=Shopping List", "text=Shopping"], "shopping"); dump_dom(pg, "shopping")
-        try_click(pg, ["button:has-text('Add')", "[aria-label*='Add' i]"], "add"); dump_dom(pg, "form")
-        fill_by_label(pg, "food|ingredient|name", "olive oil", "food")
-        fill_by_label(pg, "amount", "2", "amount")
-        fill_by_label(pg, "unit", "tbsp", "unit")
+        dump_dom(pg, "form")
+        # Single free-text entry: "e.g. 100 g Potatoes"
+        pg.evaluate("""() => { const el=[...document.querySelectorAll('input')]
+          .find(e=>e.type=='text'); if (el) { el.focus();
+            el.value='2 tbsp olive oil';
+            el.dispatchEvent(new Event('input',{bubbles:true}));
+            el.dispatchEvent(new Event('change',{bubbles:true})); } }""")
+        pg.wait_for_timeout(1500); dump_dom(pg, "typed")
         dump_dom(pg, "before-save")
+        pg.keyboard.press("Enter")
         try_click(pg, ["button:has-text('Save')", "button:has-text('Add')", "button[type=submit]"], "save")
         pg.wait_for_timeout(3000); dump_dom(pg, "after-save")
     b.close()
