@@ -64,13 +64,9 @@ def do_task(tag, second=False):
     tap_any([], [A], tag + "-open-a"); time.sleep(3); dump(tag + "-a-open")
     new_folder(tag + "-b", B)
     dump(tag + "-b-listed")
-    if second:  # alt route: B overflow menu -> Share
-        long_press_text(B, tag + "-b-longpress")
-        tap_any([], ["Share"], tag + "-share-menu")
-    else:
-        if not try_tap(["share"], ["Share"], tag + "-share-icon"):
-            long_press_text(B, tag + "-b-longpress")
-            tap_any([], ["Share"], tag + "-share-menu")
+    # 51301608725: share-icon tap opened B folder. Long-press B row in A.
+    long_press_text(B, tag + "-b-longpress"); time.sleep(2); dump(tag+"-b-menu")
+    tap_any([], ["Share"], tag + "-share-menu")
     time.sleep(3); dump(tag + "-share-open")
     set_field(["share", "email", "search", "user"],
               ["Share with", "Email", "Search", "Name or email"],
