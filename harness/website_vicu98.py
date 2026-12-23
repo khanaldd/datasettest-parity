@@ -30,15 +30,33 @@ with sync_playwright() as p:
         pg.reload(wait_until="networkidle"); pg.wait_for_timeout(2500); dump_dom(pg, "reloaded")
         click_any(pg, [f"text={TITLE}", f"a:has-text('{TITLE}')", f"button:has-text('{TITLE}')"], "open-task")
         pg.wait_for_timeout(2000); dump_dom(pg, "task-detail")
-        # due tomorrow 13:05 via date/time inputs (typed if present)
-        d = datetime.date.today() + datetime.timedelta(days=1)
-        for pat, val in [("due|date", d.isoformat()), ("time", "13:05")]:
-            try: fill_by_label(pg, pat, val, "due-" + pat)
-            except Exception as e: print("due fill miss", pat, e, flush=True)
-        try_click(pg, ["text=Due date", "button:has-text('Due')"], "due-open")
+        # 51447539163: due via SET DUE DATE -> picker (Tomorrow quick
+        # select, hh:mm inputs, CONFIRM). No Save button for due.
+        if not try_click(pg, ["button:has-text('SET DUE DATE')",
+                              "text=SET DUE DATE"], "due-open"):
+            click_any(pg, ["text=Due Date", "text=Click here to set a due date"],
+                      "due-open")
         pg.wait_for_timeout(1500); dump_dom(pg, "due-picker")
-        dump_dom(pg, "before-save")
-        click_any(pg, ["button:has-text('Save')", "button[type=submit]"], "save")
+        click_any(pg, ["text=Tomorrow"], "due-tomorrow")
+        pg.wait_for_timeout(1000)
+        out = pg.evaluate("""() => {
+          const ins = [...document.querySelectorAll('input')]
+            .filter(i => i.offsetParent !== null);
+          const info = ins.map(i => ({type:i.type, value:i.value,
+            cls:i.className, ph:i.placeholder}));
+          const nums = ins.filter(i => /^\d{1,2}$/.test(i.value || ''));
+          if (nums.length >= 2) {
+            const set = (el, v) => { el.focus(); el.value = v;
+              el.dispatchEvent(new Event('input',{bubbles:true}));
+              el.dispatchEvent(new Event('change',{bubbles:true})); };
+            set(nums[nums.length-2], '13');
+            set(nums[nums.length-1], '05');
+          }
+          return {info, nums: nums.map(i=>i.value)};
+        }""")
+        print("due time set", out, flush=True)
+        pg.wait_for_timeout(800); dump_dom(pg, "before-save")
+        click_any(pg, ["button:has-text('CONFIRM')", "text=CONFIRM"], "due-confirm")
         pg.wait_for_timeout(3500); dump_dom(pg, "after-save")
     b.close()
 after = get(); write_result(before, after)
