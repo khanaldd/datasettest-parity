@@ -48,9 +48,31 @@ def seed():
                        {"exercise": _ex, "date": today, "reps": 8, "weight": 40,
                         "repetitions_unit": 1, "weight_unit": 1, "rir": None})
     print("seed previous log rir=null", code, out, flush=True)
+    code, out = c.json("GET", "/api/v2/routine/?limit=50")
+    for r in out.get("results", []) if isinstance(out, dict) else []:
+        if r.get("name") == "Parity Routine 990":
+            print("delete routine", r["id"], c.req("DELETE", f"/api/v2/routine/{r['id']}/")[0], flush=True)
     code, out = c.json("POST", "/api/v2/routine/",
                        {"name": "Parity Routine 990", "start": today, "end": today})
     print("routine", code, out, flush=True)
+    rid = out.get("id") if isinstance(out, dict) else None
+    if rid:
+        code, day = c.json("POST", "/api/v2/day/",
+                           {"routine": rid, "order": 1, "name": "Day 1",
+                            "description": "", "is_rest": False,
+                            "need_logs_to_advance": False})
+        print("day", code, day, flush=True)
+        did = day.get("id") if isinstance(day, dict) else None
+        if did:
+            code, slot = c.json("POST", "/api/v2/slot/",
+                                {"day": did, "order": 1, "comment": ""})
+            print("slot", code, slot, flush=True)
+            sid = slot.get("id") if isinstance(slot, dict) else None
+            if sid:
+                code, entry = c.json("POST", "/api/v2/slot-entry/",
+                                     {"slot": sid, "exercise": _ex, "order": 1,
+                                      "type": "normal", "comment": ""})
+                print("slot-entry", code, entry, flush=True)
     return get()
 def get():
     c = auth_client()
@@ -105,21 +127,36 @@ def wger_setup(tag):
         raise RuntimeError(f"wger setup gate: still on login ui={texts(r)}")
 
 def do_task(tag, second=False):
-    for n, (kind, labels) in enumerate(STEPS):
-        name = f"{tag}-step{n}-{kind}"
-        if kind == "tap":
-            if second and n == 0:  # alt route: scroll first
-                swipe("up", name + "-alt-scroll")
-            tap_any([], labels, name); time.sleep(2); dump(name + "-after")
-        elif kind == "field":
-            dump(tag + "-before-save")
-            set_field([labels[0].lower()], labels[:1], labels[1], name); hide_kb()
-        elif kind == "swipe_up":
-            swipe("up", name)
-        elif kind == "save":
-            dump(tag + "-before-save")
-            try_tap(["save", "done", "confirm"], ["Save", "Done", "Confirm", "Add", "OK", "Back"], name)
-            time.sleep(3); dump(tag + "-after-save")
+    # Gym-mode route as wger-1084 (51344829698): dashboard routine ->
+    # Day 1 -> Start -> exercise detail -> next-arrow log page -> copy
+    # previous set -> save. Dumps at every page for label locking.
+    r = dump(tag + "-dashboard"); print("WGER990 DASH", texts(r), flush=True)
+    if exact_nodes(r, "Go to detail page"):
+        tap_any([], ["Go to detail page"], tag + "-routine")
+    else:
+        tap_any([], ["Parity Routine 990", "Workout", "Routines"], tag + "-routine")
+    time.sleep(3); r = dump(tag + "-routine-detail"); print("WGER990 ROUTINE", texts(r), flush=True)
+    if exact_nodes(r, "Day 1"):
+        tap_any([], ["Day 1"], tag + "-day1"); time.sleep(3)
+        r = dump(tag + "-day-open"); print("WGER990 DAY", texts(r), flush=True)
+    if exact_nodes(r, "Start"):
+        tap_any([], ["Start"], tag + "-start"); time.sleep(3)
+    for pg in range(4):
+        r = dump(f"{tag}-gympage{pg}"); print("WGER990 GYM PAGE", texts(r), flush=True)
+        if any(k in str(texts(r)) for k in ("Copy", "Previous", "Weight", "Reps", "RiR", "Add set")):
+            break
+        adb("shell", "input", "tap", "1010", "2280"); time.sleep(2)
+    dump(tag + "-before-save")
+    if not try_tap([], ["Copy", "Copy previous", "Previous entry", "Previous entries"], tag + "-copy"):
+        # previous-entries affordance may be an icon / menu item
+        r = dump(tag + "-copy-probe"); print("WGER990 COPY PROBE", texts(r), flush=True)
+        adb("shell", "input", "tap", "1010", "200"); time.sleep(2)
+        r = dump(tag + "-menu"); print("WGER990 MENU", texts(r), flush=True)
+        tap_any([], ["Copy", "Copy previous", "Previous entries", "Previous", "History"], tag + "-copy2")
+    time.sleep(2); r = dump(tag + "-copied"); print("WGER990 COPIED", texts(r), flush=True)
+    tap_any(["save", "done"], ["Save", "Done", "Add", "Confirm"], tag + "-save")
+    time.sleep(4); dump(tag + "-after-save")
+
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:800], flush=True)
     pkg = install_discover(apk, tag, PKG)
