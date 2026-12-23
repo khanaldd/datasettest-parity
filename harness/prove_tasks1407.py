@@ -136,7 +136,9 @@ def do_task(tag, second=False):
         adb("shell", "input", "tap", "1020", "200")  # selection overflow; time.sleep(2)
         r = dump(tag + "-copy-menu2"); print("COPY MENU2", texts(r), flush=True)
         tap_any([], ["Copy", "Duplicate"], tag + "-copy2")
-    time.sleep(3)
+    time.sleep(2); r = dump(tag + "-copy-dialog"); print("COPY DIALOG", texts(r), flush=True)
+    if exact_nodes(r, "Copy selected tasks?"):
+        try_tap([], ["OK"], tag + "-copy-ok"); time.sleep(3)
     r = dump(tag + "-after-copy"); print("AFTER COPY", texts(r), flush=True)
     long_press_text("Parity parent", tag + "-longpress-copy"); time.sleep(2)
     r = dump(tag + "-move-menu"); print("MOVE MENU", texts(r), flush=True)
