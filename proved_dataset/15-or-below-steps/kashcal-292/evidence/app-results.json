@@ -1,0 +1,65 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "SUMMARY": null
+    },
+    "after": {
+      "SUMMARY": "Room 1 (in cal2)"
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "SUMMARY": null
+    },
+    "after": {
+      "SUMMARY": "Room 1 (in cal2)"
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "SUMMARY": null
+    },
+    "after": {
+      "SUMMARY": "Room 1 (in cal2)"
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "SUMMARY": null
+    },
+    "after": {
+      "SUMMARY": "Room 2 (in cal2)"
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "SUMMARY": null
+    },
+    "after": {
+      "SUMMARY": "Room 2 (in cal2)"
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "SUMMARY": null
+    },
+    "after": {
+      "SUMMARY": "Room 2 (in cal2)"
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "SUMMARY": null
+    },
+    "after": {
+      "SUMMARY": "Room 1 (in cal2)"
+    }
+  }
+]

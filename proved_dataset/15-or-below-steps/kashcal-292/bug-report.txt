@@ -1,0 +1,70 @@
+Title: Changes to the title and note are not carried over after synchronisation when switching calendars.
+Link: https://github.com/KashCal/KashCal/issues/292
+Opened: 2026-07-08T21:57:21Z
+Author: bjm39
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+### Before you file
+
+- [x] I've read [Troubleshooting](https://kashcal.onekash.org/docs/help/troubleshooting) and the [FAQ](https://kashcal.onekash.org/docs/help/faq)
+- [x] I've searched [existing issues](https://github.com/KashCal/KashCal/issues)
+- [x] I'm on the latest version of KashCal
+
+### What happened?
+
+If I create an event with the title ‘Room 1’
+in calendar number 1 and with the note: ‘Room 1 from 1 July to 10 July’.
+And if I subsequently decide to assign this event to calendar number 2 whilst changing ‘Room 1’ to ‘Room 2’
+in both the event title and the note.
+Then, on Nextcloud, the calendar has indeed been changed (from number 1 to number 2) but not the title or the note of the event, which has remained as ‘Room 1’.
+I tested this with the Samsung calendar and all the data was updated on Nextcloud.
+
+### Steps to reproduce
+
+Create an event with a number in the title and the note.
+Assign it to a calendar.
+Synchronise with Nextcloud.
+Check the data on Nextcloud.
+Return to KashCal to edit the event created earlier.
+Assign it to a different calendar.
+Change the number in the title and in the note.
+Save and synchronise.
+Return to Nextcloud to check.
+The calendar has been successfully updated,
+but not the title or the note.
+
+### Expected behavior
+
+
+Editing the assigned calendar, title and note in Nextcloud
+
+### KashCal version
+
+V2026.07.05
+
+### Android version and device
+
+Android 16
+
+### Install source
+
+F-Droid
+
+### Sync provider
+
+Nextcloud
+
+### Device calendar
+
+None
+
+### Sync logs or screenshots
+
+```shell
+
+```
+
+### Additional context
+
+Nextcloud on Yunohost
