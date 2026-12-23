@@ -19,8 +19,10 @@ with sync_playwright() as p:
     except Exception as e: print("login miss (explore)", e, flush=True)
     if MODE != "explore":
         pid = player_id()
-        for url in [f"/settings/index.html?player={pid}",
-                    "/settings/index.html"]:
+        for url in [f"/settings/player/alarm.html?playerid={pid}",
+                    f"/plugins/Alarm/settings/alarm.html?playerid={pid}",
+                    f"/settings/player/basic.html?playerid={pid}",
+                    f"/settings/index.html?player={pid}"]:
             pg.goto(WEB + url, wait_until="networkidle", timeout=90000)
             pg.wait_for_timeout(3000); dump_dom(pg, "settings-direct")
             body = pg.inner_text("body")
@@ -28,7 +30,9 @@ with sync_playwright() as p:
             for fr in pg.frames:
                 try: print("FRAME", fr.url, fr.inner_text("body")[:1500], flush=True)
                 except Exception as e: print("frame miss", e, flush=True)
-            if "Alarm" in body or "Player" in body: break
+            links = pg.eval_on_selector_all("a", "els => els.map(e => [e.innerText, e.href])")
+            print("LINKS", links[:60], flush=True)
+            if "Alarm" in body: break
         try_click(pg, ['text=Player'], "step1")
         pg.wait_for_timeout(2000); dump_dom(pg, "player-page")
         print("PLAYER BODY", pg.inner_text("body")[:2000], flush=True)
