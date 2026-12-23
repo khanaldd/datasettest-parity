@@ -150,8 +150,18 @@ def do_task(tag, second=False):
     for _w in range(4):
         time.sleep(4); r=dump(tag + "-doc-open"); print("DOC OPEN",texts(r),flush=True)
         if texts(r): break
-    tap_any(["edit"], ["Edit"], tag + "-edit"); time.sleep(2)
-    dump(tag + "-form")
+    # 51435893059: PDF viewer dump/screencap empty (no a11y tree);
+    # toolbar pencil is 2nd icon top-right. Tap by coordinate, then
+    # the edit form should expose semantics. Retry neighbouring x.
+    if not try_tap(["edit"], ["Edit"], tag + "-edit"):
+        for _px in (912, 864, 960):
+            print("edit coord tap", _px, flush=True)
+            adb("shell", "input", "tap", str(_px), "190"); time.sleep(3)
+            r = dump(tag + "-form-probe"); print("FORM PROBE", texts(r), flush=True)
+            if texts(r):
+                break
+    time.sleep(2)
+    r = dump(tag + "-form"); print("FORM", texts(r), flush=True)
     set_field(["title"], ["Title"], NEW_TITLE, tag + "-title")
     pick(tag + "-corr", ["Correspondent"], "Parity Energy")
     pick(tag + "-type", ["Document type", "Type"], "Invoice")
