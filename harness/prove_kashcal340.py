@@ -115,9 +115,10 @@ def do_task(tag, second=False):
                    "parity note 340", tag + "-note")
     except Exception as e: print("note miss", e, flush=True)
     # calendar selector -> Parity340 if present
-    if try_tap([], ["Calendar"], tag + "-calendar-open"):
+    if try_tap([], ["Local", "Calendar"], tag + "-calendar-open"):
         time.sleep(1.5); dump(tag + "-calendars")
-        try_tap([], ["Parity340", "Personal"], tag + "-calendar-pick")
+        try_tap([], ["Parity340", "parity340"], tag + "-calendar-pick")
+        time.sleep(1.5); dump(tag + "-calendar-picked")
     # Default start/end rows are datetime text (51310803381); keep defaults.
     hide_kb(); swipe("up", tag + "-form-scroll"); time.sleep(2)
     dump(tag + "-form-scrolled")
