@@ -142,7 +142,7 @@ def do_task(tag, second=False):
     adb("shell","input","tap","540","810"); time.sleep(0.8)
     adb("shell", r"input text Hello\&World"); time.sleep(1)
     dump(tag+"-password-typed")
-    hide_kb(); dump(tag + "-before-save2")
+    dump(tag + "-before-save2")  # hide_kb back cancels dialog
     tap_any(["save", "done", "confirm", "ok"],
             ["Save", "Done", "Confirm", "Add", "OK"], tag + "-save")
     time.sleep(4); dump(tag + "-after-save")
