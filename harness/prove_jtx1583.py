@@ -180,6 +180,25 @@ def sync(tag):
     swipe("down", tag + "-refresh"); time.sleep(8)
     dump(tag + "-synced")
 
+def open_task(tag, title, nth=0):
+    ensure_jtx(tag)
+    r = dump(tag + "-open0")
+    hits = exact_nodes(r, title)
+    if len(hits) <= nth:
+        # child nested under parent in list: use Search tasks
+        adb("shell", "input", "tap", "540", "212"); time.sleep(2)
+        clear_field(); type_value(title); time.sleep(3)
+        r = dump(tag + "-search")
+        print("JTX SEARCH", title, texts(r), flush=True)
+        hits = exact_nodes(r, title)
+    if len(hits) <= nth:
+        raise RuntimeError(f"jtx open gate {title} hits={len(hits)} ui={texts(r)}")
+    x, y = center(hits[nth])
+    adb("shell", "input", "tap", str(x), str(y)); time.sleep(3)
+    r = dump(tag + "-opened")
+    print("JTX OPENED", title, texts(r), flush=True)
+    return r
+
 def do_task(tag, second=False):
     ensure_jtx(tag)
     try_tap([], ["Tasks"], tag + "-tasks-tab"); time.sleep(3)
@@ -188,30 +207,33 @@ def do_task(tag, second=False):
     create_task(tag + "-child", CHILD, "Child description", "16",
                 parent=PARENT)
     sync(tag + "-post-create")
-    r = dump(tag + "-pre-open-child")
-    print("JTX PRE OPEN", texts(r)[:16], flush=True)
-    if not exact_nodes(r, CHILD):
-        adb("shell", "input", "tap", "95", "212"); time.sleep(3)
-        r = dump(tag + "-pre-open-child2")
-        print("JTX PRE OPEN2", texts(r)[:16], flush=True)
-    tap_any([], [CHILD], tag + "-open-child"); time.sleep(2)
-    dump(tag + "-child-open")
+    print("post-create server", get(), flush=True)
+    open_task(tag + "-open-child", CHILD)
     dump(tag + "-before-save-duplicate")
     if second:
-        back(); time.sleep(1)
+        adb("shell", "input", "tap", "95", "212"); time.sleep(2)
         long_press_text(CHILD, tag + "-child-longpress")
+        time.sleep(2); r = dump(tag + "-longpress-menu")
+        print("JTX LP MENU", texts(r), flush=True)
         tap_any([], ["Duplicate", "Copy"], tag + "-duplicate")
     else:
         if not try_tap([], ["Duplicate", "Copy"], tag + "-duplicate"):
-            tap_any(["more", "menu", "overflow"], ["More options"],
-                    tag + "-menu"); time.sleep(1.5); dump(tag + "-menu-open")
+            # detail overflow top-right
+            adb("shell", "input", "tap", "975", "212"); time.sleep(2)
+            r = dump(tag + "-menu-open")
+            print("JTX MENU", texts(r), flush=True)
             tap_any([], ["Duplicate", "Copy"], tag + "-duplicate2")
-    time.sleep(3); dump(tag + "-after-save-duplicate")  # BUG STEP above
-    # open the copy (second CHILD row / copy title) and edit it
-    tap_any([], [CHILD], tag + "-open-copy"); time.sleep(2)
-    dump(tag + "-copy-open")
-    # edit pencil FAB bottom-right on detail
-    adb("shell", "input", "tap", "955", "2225"); time.sleep(2)
+    time.sleep(3); r = dump(tag + "-after-save-duplicate")
+    print("JTX AFTER DUP", texts(r), flush=True)
+    # copy may open directly in editor/detail, or return to list
+    flat = " ".join((x[0] or "") for x in texts(r))
+    if "Summary" not in flat and "Description" not in flat:
+        open_task(tag + "-open-copy", CHILD, nth=1)
+    # edit pencil FAB if on detail (not editor)
+    r = dump(tag + "-copy-pre-edit")
+    flat = " ".join((x[0] or "") for x in texts(r))
+    if "Summary" not in flat:
+        adb("shell", "input", "tap", "955", "2225"); time.sleep(2)
     dump(tag + "-copy-form")
     try:
         set_field(["description"], ["Description"], COPY_DESC, tag + "-copy-desc")
@@ -225,11 +247,12 @@ def do_task(tag, second=False):
     adb("shell", "input", "tap", "955", "2225")
     time.sleep(4); dump(tag + "-after-save")
     sync(tag + "-post-copy")
-    for i in range(6):
+    for i in range(8):
         state = get(); print("poll", i, state, flush=True)
         if state.get("copy_description"):
             break
         time.sleep(10)
+        sync(tag + f"-poll-sync{i}")
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
