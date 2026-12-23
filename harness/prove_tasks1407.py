@@ -67,7 +67,8 @@ def tasks_setup(tag):
         if exact_nodes(r, "More options"):
             try_tap([], ["More options"], tag + f"-walk{step}-more"); time.sleep(2); continue
         # drawer: swipe from left edge
-        adb("shell", "input", "swipe", "10", "1200", "700", "1200", "300"); time.sleep(2)
+        back(); time.sleep(1)  # close overflow menu if open
+        adb("shell", "input", "swipe", "0", "1200", "900", "1200", "600"); time.sleep(2)
         r = dump(tag + f"-walk{step}-drawer"); print("TASKS DRAWER", texts(r), flush=True)
         if not any(exact_nodes(r, lab) for lab in ("Settings", "Accounts", "Add account")):
             raise RuntimeError(f"tasks setup gate: no route to account form ui={texts(r)}")
