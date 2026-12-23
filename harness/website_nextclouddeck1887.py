@@ -30,7 +30,7 @@ with sync_playwright() as p:
         click_any(pg, ["text='Parity colour card'"], "card")
         pg.wait_for_timeout(2500); dump_dom(pg, "card")
         # 51458946586: title heading click-to-edit, description rich text
-        pg.locator("text='Parity colour card'").first.click()
+        pg.locator(".modal-container h2, .modal h2").first.click(timeout=8000)
         pg.wait_for_timeout(1200); dump_dom(pg, "title-edit")
         try:
             pg.locator(".modal-container input[type=text], .modal input[type=text]").first.fill(
