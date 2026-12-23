@@ -25,7 +25,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(2500); dump_dom(pg, "playlist")
         pg.goto(ND.base + "/app/#/playlist", wait_until="networkidle", timeout=60000)
         pg.wait_for_timeout(2500); dump_dom(pg, "overflow")
-        try_click(pg, ["text=Edit", "button:has-text('Edit')", "[aria-label*='edit' i]"], "edit")
+        try_click(pg, ["text=EDIT", "button:has-text('EDIT')", "text=Edit"], "edit")
         pg.wait_for_timeout(1500); dump_dom(pg, "editor")
         try:
             fill_by_label(pg, "name", NAMES[1], "rename")
@@ -37,6 +37,9 @@ with sync_playwright() as p:
                 print("rename input miss", e2, flush=True)
         # save rename first if dialog open
         try_click(pg, ["button:has-text('Save')"], "rename-save"); pg.wait_for_timeout(2000)
+        dump_dom(pg, "after-rename")
+        try_click(pg, [f"text={NAMES[1]}", f"text={NAMES[0]}"], "reopen-playlist")
+        pg.wait_for_timeout(2500); dump_dom(pg, "reopened")
         row4 = pg.locator(f"tr:has-text('{TRACKS[3]}')").first
         try:
             row4.locator("input[type=checkbox]").first.check(timeout=4000)
