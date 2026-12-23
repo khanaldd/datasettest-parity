@@ -123,7 +123,7 @@ def do_task(tag, second=False):
         edits = [n for n in nodes(r) if "EditText" in n.get("class", "")
                  and ("Tomorrow" in (n.get("text") or "") or "Dec" in (n.get("text") or ""))]
         if edits: break
-        swipe("up", tag + f"-cal-scroll{i}"); time.sleep(1.5)
+        adb("shell", "input", "swipe", "540", "2150", "540", "800", "400"); time.sleep(1.5)
         r = dump(tag + f"-cal-scroll{i}-after"); print("CAL SCROLL", texts(r), flush=True)
     print("vicu98 date edits", [(n.get("text"), n.get("bounds")) for n in edits], flush=True)
     if not edits:
