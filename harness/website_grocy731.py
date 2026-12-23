@@ -12,7 +12,11 @@ with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
     pg = b.new_page(viewport={"width": 1280, "height": 900})
     pg.goto(BASE + "/login", wait_until="networkidle", timeout=90000)
-    pg.wait_for_timeout(2500); login_generic(pg, "admin", "admin", "web-login")
+    pg.wait_for_timeout(2500); dump_dom(pg, "web-login-0")
+    fill_any(pg, ["input[name=username]"], "admin", "web-login-user")
+    fill_any(pg, ["input[name=password]"], "admin", "web-login-pass")
+    click_any(pg, ["#login-button", "button:has-text('OK')"], "web-login-submit")
+    pg.wait_for_timeout(3500); dump_dom(pg, "web-login-after")
     pg.goto(BASE + "/shoppinglist", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); dump_dom(pg, "shoppinglist")
     if MODE != "explore":
