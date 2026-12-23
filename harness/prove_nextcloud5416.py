@@ -30,9 +30,17 @@ def do_task(tag, second=False):
     # "text document" (creator_name). Tap that exact row.
     tap_any([], ["text document", "New file", "Create file", "New text file"], tag+"-new-file"); time.sleep(2); dump(tag+"-name-form")
     # unicode typing explore-lock: adb input text may drop ü/ß; dump shows field, never self-correct silently
-    set_field(["name","filename","title"], ["File name", "Name", "Filename"], "Grüße", tag+"-name")
+    # 51301597476: dialog EditText rid=filename prefilled ".md";
+    # generic set_field checked a different field ("Filename").
+    r = dump(tag+"-name-form2"); print("NAME FORM", texts(r), flush=True)
+    hits = find(r, rid="filename")
+    if hits:
+        tap_node(hits[0]); time.sleep(1); clear_field(); type_value("Grüße.md")
+    else:
+        set_field(["filename"], ["Filename"], "Grüße.md", tag+"-name")
+    r = dump(tag+"-name-typed2"); print("NAME TYPED", texts(r), flush=True)
     dump(tag+"-name-typed")
-    try_tap([], ["Markdown", ".md", "Text file", "Plain text"], tag+"-type"); time.sleep(1.5); dump(tag+"-type-picked")
+    try_tap([], ["Empty file"], tag+"-type"); time.sleep(1.5); dump(tag+"-type-picked")
     dump(tag+"-before-save")
     tap_any(["create","save","done"], ["Create", "Save", "Done", "OK"], tag+"-create"); time.sleep(5); dump(tag+"-after-save")
     try_tap([], ["OK", "Close"], tag+"-dismiss-error"); time.sleep(2); dump(tag+"-list")
