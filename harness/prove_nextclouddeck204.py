@@ -66,8 +66,12 @@ def do_task(tag, second=False):
     tap_any([], [BOARD], tag+"-board"); time.sleep(3); dump(tag+"-board-open")
     r = dump(tag+"-board-probe")
     if exact_nodes(r, "Parity card 204"):
-        long_press_text("Parity card 204", tag+"-card-lp"); time.sleep(1.5); dump(tag+"-card-menu")
-        if try_tap([], ["Move card", "Move", "Move to stack"], tag+"-move"):
+        r = dump(tag+"-card-probe")
+        menus = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("card_menu")]
+        if menus: tap_node(menus[0]); time.sleep(2)
+        else: long_press_text("Parity card 204", tag+"-card-lp"); time.sleep(1.5)
+        r = dump(tag+"-card-menu"); print("CARD MENU", texts(r), flush=True)
+        if try_tap([], ["Move card", "Move", "Move to stack", "Move to another stack"], tag+"-move"):
             time.sleep(2); dump(tag+"-move-dialog"); dump(tag+"-before-save")
             tap_any([], ["Stack B"], tag+"-pick-stack-b"); time.sleep(4); dump(tag+"-after-save")
             return
