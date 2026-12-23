@@ -19,7 +19,7 @@ with sync_playwright() as p:
     try: login_element_web(pg, USER, PASS, "web-login")
     except Exception as e: print("login miss (explore)", e, flush=True)
     if MODE != "explore":
-        try_click(pg, ['text=Parity 1506'], "step0")
+        pg.locator('text=Parity 1506').last.click(timeout=5000); pg.wait_for_timeout(2500); dump_dom(pg, 'step0-room')
         try: fill_any(pg, ["[contenteditable='true']", 'textarea'], '@par', "step1")
         except Exception as e: print("fill miss", e, flush=True)
         try_click(pg, ['text=paritybot'], "step2")

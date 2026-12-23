@@ -19,7 +19,7 @@ with sync_playwright() as p:
     try: login_element_web(pg, USER, PASS, "web-login")
     except Exception as e: print("login miss (explore)", e, flush=True)
     if MODE != "explore":
-        try_click(pg, ['text=Parity 3997'], "step0")
+        pg.locator('text=Parity 3997').last.click(timeout=5000); pg.wait_for_timeout(2500); dump_dom(pg, 'step0-room')
         try_click(pg, ['text=parity root 3997'], "step1")
         try_click(pg, ["[aria-label*='thread' i]", 'text=Thread'], "step2")
         try_click(pg, ["[aria-label*='options' i]", "[aria-label*='Forward' i]"], "step3")
