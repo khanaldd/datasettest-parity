@@ -26,12 +26,20 @@ from common import *  # noqa: F401,F403  (install/launch/tap_any/set_field/USER/
 import common as _common
 _orig_dismiss_dialogs = _common.dismiss_dialogs
 def _dismiss_anr(r, tag, rounds=5):
-    for _i in range(3):
-        hit = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("aerr_wait")]
+    for _i in range(6):
+        title = " ".join((n.get("text") or "") for n in nodes(r)
+                         if (n.get("resource-id") or "").endswith("alertTitle"))
+        if "isn't responding" not in title and "keeps stopping" not in title:
+            break
+        # Launcher/SystemUI ANR: Close app is safe and unblocks the app.
+        # App ANR: Wait (never Close, that kills the arm).
+        rid = "aerr_close" if ("Launcher" in title or "System UI" in title
+                               or "keeps stopping" in title) else "aerr_wait"
+        hit = [n for n in nodes(r) if (n.get("resource-id") or "").endswith(rid)]
         if not hit:
             break
-        print("dismissing ANR dialog via Wait at", tag, flush=True)
-        tap_node(hit[0]); time.sleep(3); r = dump(tag + "-anr-wait")
+        print("dismissing ANR dialog", title, "via", rid, "at", tag, flush=True)
+        tap_node(hit[0]); time.sleep(4); r = dump(tag + "-anr-wait")
     return _orig_dismiss_dialogs(r, tag, rounds=rounds)
 _common.dismiss_dialogs = _dismiss_anr
 
@@ -232,7 +240,7 @@ def do_task(tag, second=False):
         time.sleep(1.2); dump(tag + "-rss-menu")
         tap_any([], ["Rules", "RSS rules", "Download rules"], tag + "-rules-menu")
     time.sleep(2); dump(tag + "-rules-list")
-    tap_any(["fab", "add_rule", "add"], ["Add rule", "New rule", "Add", "+"], tag + "-add-rule")
+    tap_any(["fab", "add_rule", "add"], ["Create Rule", "Add rule", "New rule", "Add", "+"], tag + "-add-rule")
     time.sleep(1.5)
     set_field(["name", "rule_name"], ["Rule name", "Name"], "parity-rule", tag + "-rule-name")
     tap_any([], ["Create", "OK", "Add", "Save"], tag + "-create")
