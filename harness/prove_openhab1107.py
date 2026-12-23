@@ -7,6 +7,7 @@ Method logged per arm; explore first."""
 import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from openhab_common import *
+from openhab_common import _contains, _exact, _edits, _type_into, _bounds
 
 PORT, LABEL = 12122, "Setpoint"
 def normalize(raw):
