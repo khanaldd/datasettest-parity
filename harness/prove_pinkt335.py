@@ -401,6 +401,16 @@ def create_bookmark(tag):
         except Exception as e:
             print("tag field miss", t, e, flush=True); break
     toggle_near("Read later", True, tag + "-readlater-on")
+    for attempt in range(3):
+        r = dump(tag + f"-readlater-verify{attempt}")
+        checks = [n for n in nodes(r) if n.get("checkable") == "true"]
+        print("readlater checkable states", [n.get("checked") for n in checks], flush=True)
+        if any(n.get("checked") == "true" for n in checks):
+            break
+        lab = [n for n in nodes(r) if (n.get("text") or "") == "Read later"]
+        if lab:
+            # tap row right side where switch lives
+            x, y = center(lab[0]); adb("shell", "input", "tap", "950", str(y)); time.sleep(1.5)
     # No back() here: it hid the Save action in round4. Exact-Save tap
     # with API verification instead.
     mid = save_bookmark(tag)
