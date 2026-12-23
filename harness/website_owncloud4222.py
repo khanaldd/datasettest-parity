@@ -56,7 +56,9 @@ with sync_playwright() as p:
         # parity-notes-copy (original unchanged).
         import tempfile, os as _os, shutil
         with pg.expect_download(timeout=30000) as _dl:
-            click_any(pg, ["text=Download", "a:has-text('Download')"], "download")
+            print("download click", pg.evaluate("""()=>{const els=[...document.querySelectorAll('a,button,li,span')];
+              const a=els.filter(e=>(e.textContent||'').trim()=='Download'&&e.offsetParent).pop();
+              if(a){a.click();return true;} return false;}"""), flush=True)
         _path=_dl.value.path(); print("downloaded",_path,flush=True)
         _dest=_os.path.join(tempfile.gettempdir(),"parity-notes-copy")
         shutil.copyfile(_path,_dest)
