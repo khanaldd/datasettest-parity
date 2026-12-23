@@ -17,10 +17,10 @@
   "app_script": "harness/prove_nextclouddeck1720.py",
   "web_script": "harness/website_nextclouddeck1720.py",
   "wrong": {
-    "description": "- [ ] Buy milk / - [ ] Buy eggs"
+    "description": "- [ ] Buy milk\n- [ ] Buy eggs\n- [ ] Buy bread"
   },
   "right": {
-    "description": "- [x] Buy milk / - [x] Buy eggs"
+    "description": "- [x] Buy milk\n- [x] Buy eggs\n- [ ] Buy bread"
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
   "companion_apk": {
