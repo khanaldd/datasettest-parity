@@ -109,7 +109,11 @@ def arm(apk, tag, second=False):
         raise RuntimeError("companion gate: COMPANION_APK=DAVx5 "
                            "4.4.3.2-ose required (workflow downloads it)")
     for disp in ("List 1", "List 2"):  # enable collections in DAVx5
-        try_tap([], [disp], tag + "-davx5-enable-" + disp.replace(" ", ""))
+        _r=dump(tag+"-davx5-coll"); print("COLLECTIONS",texts(_r),flush=True)
+        _hit=[n for n in nodes(_r) if (n.get("text") or "")==disp]
+        if _hit:
+            _x,_y=center(_hit[0]); adb("shell","input","tap","970",str(_y)); print("enable switch",disp,_y,flush=True)
+        else: print("collection not found",disp,flush=True)
         time.sleep(1)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag); time.sleep(3); dump(tag + "-ready")
@@ -163,6 +167,8 @@ def _davx5_setup(tag, app_url, user=None, password=None, extra_fields=()):
         if try_tap([], ["Create account","Create","Next","Finish","Done"], tag+f"-davx5-create{i}"):
             time.sleep(5); continue
         break
+    for perm in ("READ_CALENDAR","WRITE_CALENDAR","READ_CONTACTS","WRITE_CONTACTS","GET_ACCOUNTS","POST_NOTIFICATIONS"):
+        adb("shell","pm","grant","at.bitfire.davdroid",f"android.permission.{perm}")
     return True
 _nc.setup_server_login = _davx5_setup
 
