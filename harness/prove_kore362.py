@@ -130,7 +130,10 @@ def do_task(tag, second=False):
     r = dump(tag + "-song-menu")
     print("KORE SONG MENU", texts(r)[:20], flush=True)
     dump(tag + "-before-save")
-    tap_any([], ["Play"], tag + "-play")
+    # Menu Play with empty songid left playlist empty (51383198785);
+    # queueing is the other half of #362: Add to playlist first.
+    # Second route uses Play.
+    tap_any([], ["Play" if second else "Add to playlist"], tag + "-play")
     time.sleep(6); dump(tag + "-after-save")
     # 51330001320: Play tapped, playlist stayed empty. Poll server;
     # if still empty, direct tap on song row (play) as second try.
