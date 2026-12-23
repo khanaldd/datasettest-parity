@@ -1,7 +1,7 @@
 # DRAFT ONLY - not run. Pinned tag verify on registry at prove time; sidecars (db/redis/etc.) per upstream docs for this version.
 services:
   app:
-    image: nextcloud:24.0.3-apache
+    image: nextcloud:25.0.13-apache # fallback per bug.md gate: app14.1 says NC24.0.3/spreed14 unsupported (run 51435880041); NC25/spreed15
     ports:
       - "127.0.0.1:12407:80"
     environment:
