@@ -59,7 +59,7 @@ def do_task(tag, second=False):
         swipe("up", tag + "-info-swipe"); time.sleep(2)
         r = dump(tag + "-info-panel"); print("INFO PANEL", texts(r), flush=True)
     time.sleep(2); dump(tag+"-info-open")
-    adb("shell", "input", "tap", "540", "1304"); dump(tag+"-edit-loc"); time.sleep(2); dump(tag+"-loc-form")
+    adb("shell", "input", "tap", "540", "1200"); time.sleep(2); dump(tag+"-loc-row"); adb("shell", "input", "tap", "540", "1304"); time.sleep(2); dump(tag+"-edit-loc"); time.sleep(2); dump(tag+"-loc-form")
     fields = [("Latitude", "45.4642"), ("Longitude", "9.1900")]
     if second: fields = fields[::-1]  # alt order, same no-Done rule
     ys = {"Latitude": 1147, "Longitude": 1357}
