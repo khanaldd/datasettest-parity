@@ -7,6 +7,7 @@ import os, sys, time, re
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from nc_common import nc_client, enable_app, dav, hrefs
+from teamB_common import kashcal_setup
 
 PORT, PKG = 12506, "org.onekash.kashcal"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -46,7 +47,16 @@ def get():
                 m = re.search(rf"^{f}[^:]*:(.+)$", ics, re.M)
                 e[f] = m.group(1).strip() if m else None
             events.append(e)
-    return {"events": events}
+    print("kashcal363 raw events", events, flush=True)
+    if len(events) < 2:
+        return {"CATEGORIES": None}
+    # duplicate = event whose UID differs / second event; tag check
+    cats = [e.get("CATEGORIES") for e in events]
+    if all(c and TAG in c for c in cats):
+        return {"CATEGORIES": "original tag on duplicate"}
+    if any(c and TAG in c for c in cats):
+        return {"CATEGORIES": "absent on duplicate"}
+    return {"CATEGORIES": "absent everywhere"}
 
 def do_task(tag, second=False):
     tap_any(["add", "fab", "create"],
@@ -110,14 +120,14 @@ def do_task(tag, second=False):
     time.sleep(6); dump(tag + "-after-save")
     for i in range(6):
         state = get(); print("poll", i, state, flush=True)
-        if len(state["events"]) >= 2:
+        if state.get("CATEGORIES"):
             break
         time.sleep(10)
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
-    setup_server_login(tag, APP_URL + "/remote.php/dav")
+    kashcal_setup(tag, APP_URL + "/remote.php/dav")
     time.sleep(6); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
