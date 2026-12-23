@@ -56,7 +56,14 @@ def pick_due(tag, day_offset, hhmm_label, typed):
         # +2d has no chip (Tomorrow/Weekend/Next week only): tap the due
         # text / calendar affordance if present, else day number grid.
         r = dump(tag + "-day-probe"); print("VICU99 DAY PROBE", texts(r), flush=True)
-        if not try_tap([], [day.strftime("%a %-d"), day.strftime("%b %-d"), str(day.day)], tag + "-day-num"):
+        # 51350306599 picker has "Pick a date…" -> calendar grid.
+        if try_tap([], ["Pick a date…", "Pick a date"], tag + "-pick-date"):
+            time.sleep(2); r = dump(tag + "-calendar"); print("VICU99 CALENDAR", texts(r), flush=True)
+            if not try_tap([], [str(day.day)], tag + "-cal-day"):
+                print("vicu99 cal day miss", day.day, flush=True)
+            time.sleep(1); dump(tag + "-cal-picked")
+            try_tap([], ["Done", "OK", "Confirm", "Set"], tag + "-cal-done")
+        elif not try_tap([], [day.strftime("%a %-d"), day.strftime("%b %-d"), str(day.day)], tag + "-day-num"):
             cands = [n for n in nodes(r) if "Dec" in (n.get("text") or "") or "calendar" in (n.get("content-desc") or "").lower()]
             print("vicu99 calendar cands", [(n.get("text"), n.get("content-desc"), n.get("bounds")) for n in cands], flush=True)
             if cands:
