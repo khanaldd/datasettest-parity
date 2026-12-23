@@ -7,7 +7,7 @@ import os, sys, time, re
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from nc_common import nc_client, enable_app, dav, hrefs
-from teamB_common import kashcal_setup
+from teamB_common import kashcal_setup, kashcal_open_event
 
 PORT, PKG = 12505, "org.onekash.kashcal"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -80,7 +80,7 @@ def do_task(tag, second=False):
     tap_any(["save", "done"], ["Save", "Done"], tag + "-save-create")
     time.sleep(5); dump(tag + "-after-save-create")
     print(tag, "created state", get(), flush=True)
-    tap_any([], ["Room 1"], tag + "-open"); time.sleep(2)
+    kashcal_open_event(tag, "Room 1"); time.sleep(2)
     dump(tag + "-event-open")
     tap_any(["edit"], ["Edit"], tag + "-edit"); time.sleep(2)
     dump(tag + "-edit-form")
