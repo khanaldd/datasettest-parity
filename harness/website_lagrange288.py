@@ -4,8 +4,7 @@ Parity Test Book into track 3/4 equivalent, pause. Expect progress >50%.
 Explore: seed+login+DOM only. Web player shape is a pack gate."""
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
-from prove_lagrange288 import seed, get, BASE, EMAIL
-from common import PASS
+from prove_lagrange288 import seed, get, BASE, EMAIL, LPASS
 from web_common import *  # noqa: F401,F403
 from playwright.sync_api import sync_playwright
 
@@ -14,7 +13,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
     pg = b.new_page(viewport={"width": 1280, "height": 900})
     pg.goto(BASE + "/login", wait_until="networkidle", timeout=90000)
-    pg.wait_for_timeout(3000); login_generic(pg, EMAIL, PASS, "web-login")
+    pg.wait_for_timeout(3000); login_generic(pg, EMAIL, LPASS, "web-login")
     dump_dom(pg, "home")
     if MODE != "explore":
         click_any(pg, ["text=Parity Test Book"], "book")

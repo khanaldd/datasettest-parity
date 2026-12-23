@@ -20,6 +20,7 @@ EMAIL = "parity@example.invalid"
 LPASS = "Parity-madeup-pass-123"
 BOOT = os.environ.get("SETUP_BOOTSTRAP_TOKEN", "parity-madeup-bootstrap-123")
 _c = None
+_baseline_session = 0
 
 def fixture():
     here = os.path.dirname(os.path.abspath(__file__))
@@ -131,55 +132,47 @@ def relogin():
     return c
 
 def seed():
+    global _baseline_session
     c = relogin()
-    # reset progress attempts (best-effort, printed)
+    # Reset attempts (best-effort, printed). 51450807832: real progress
+    # lives in /sessions (endProgress + bookFileId); per-file
+    # /progress percentage stayed 0 even at 99.6% session progress.
     for method, path, body in [
+            ("DELETE", "/api/v1/books/1/sessions", None),
             ("DELETE", "/api/v1/books/1/progress", None),
             ("POST", "/api/v1/books/1/progress/reset", {}),
-            ("PUT", "/api/v1/books/1/progress",
-             {"percentage": 0, "positionSeconds": 0})]:
+            ("POST", "/api/v1/books/1/read-status", {"status": "unread"}),
+            ("PUT", "/api/v1/books/1/read-status", {"status": "unread"}),
+            ("DELETE", "/api/v1/books/1/read-status", None)]:
         print("progress reset try", method, path,
               c.json(method, path, body)[0], flush=True)
     time.sleep(2)
     found = discover(c)
     print("discover endpoints ok", [p for p, _ in found], flush=True)
+    # Baseline: only sessions created after this seed count for the
+    # arm, so stale progress from prior arms cannot contaminate.
+    code, d = c.json("GET", "/api/v1/books/1/sessions?pageSize=100")
+    items = d.get("items") or [] if isinstance(d, dict) else []
+    _baseline_session = max([i.get("id") or 0 for i in items], default=0)
+    print("lagrange baseline session", _baseline_session,
+          "existing", len(items), flush=True)
     return get()
 
 def get():
     c = relogin()
-    # /api/v1/books/1/progress: per-file percentage (51389906969:
-    # buggy all zero). Max percentage + its fileId = bucket/track.
-    code, rows = c.json("GET", "/api/v1/books/1/progress")
-    print("lagrange progress rows", code, str(rows)[:1200], flush=True)
-    for path in ("/api/v1/books/1", "/api/v1/books/1/sessions"):
-        code2, d2 = c.json("GET", path)
-        print("lagrange discover", path, code2, str(d2)[:3000], flush=True)
-    if code == 200 and isinstance(rows, list) and rows:
-        best_row = max(rows, key=lambda r: r.get("percentage") or 0)
-        pct = float(best_row.get("percentage") or 0)
-        if pct <= 1.0 and pct > 0:
-            pct *= 100
+    code, d = c.json("GET", "/api/v1/books/1/sessions?pageSize=100")
+    items = d.get("items") or [] if isinstance(d, dict) else []
+    fresh = [i for i in items if (i.get("id") or 0) > _baseline_session]
+    print("lagrange sessions", code, "total", len(items),
+          "fresh", [(i.get("id"), i.get("bookFileId"),
+                     i.get("endProgress")) for i in fresh], flush=True)
+    if fresh:
+        latest = max(fresh, key=lambda i: i.get("id") or 0)
+        pct = float(latest.get("endProgress") or 0)
         bucket = "<=30" if pct <= 30 else ">50" if pct > 50 else "30-50"
-        track = best_row.get("fileId") if pct > 0 else 1
-        return {"progress_bucket": bucket, "asset_track": track}
-    best = {"progress_bucket": "unknown", "asset_track": None}
-    for path, txt in discover(c):
-        if "Parity Test Book" not in txt and "progress" not in txt.lower():
-            continue
-        print("progress candidate", path, txt[:6000], flush=True)
-        pcts = [float(x) for x in re.findall(
-            r'"(?:progressPercent|progress_percent|percent|progress)"\s*:\s*([0-9.]+)', txt)]
-        tracks = [int(x) for x in re.findall(
-            r'"(?:audioAssetId|assetId|trackIndex|track)"\s*:\s*"?(\d+)', txt)]
-        if pcts:
-            pct = max(pcts)
-            if pct <= 1.0:
-                pct *= 100
-            best["progress_bucket"] = "<=30" if pct <= 30 else ">50" if pct > 50 else "30-50"
-            print("progress pct", pct, "tracks", tracks, flush=True)
-        if tracks:
-            best["asset_track"] = max(tracks)
-    return best
+        return {"progress_bucket": bucket,
+                "asset_track": latest.get("bookFileId")}
+    return {"progress_bucket": "unknown", "asset_track": None}
 
 def do_task(tag, second=False):
     tap_any([], ["Library", "Books", "Audiobooks"], tag + "-library")
