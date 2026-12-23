@@ -100,13 +100,13 @@ def pick_collection(tag, target):
     detail row not clickable). Screencap probe + coord taps,
     verify form shows target."""
     import subprocess as _sp
-    for cand_y in (530, 700, 870, 620, 760, 1040):
+    for cand_y in (670, 660, 680, 650, 700, 620):  # 51460698312: dst item ~670
         adb("shell", "input", "tap", "855", "412"); time.sleep(2)
         with open(os.path.join(os.environ.get("EVIDENCE_DIR", "evidence"),
                                f"{tag}-coll-dropdown-{cand_y}.png"), "wb") as f:
             f.write(_sp.run(["adb", "exec-out", "screencap", "-p"],
                             capture_output=True).stdout)
-        adb("shell", "input", "tap", "260", str(cand_y)); time.sleep(2)
+        adb("shell", "input", "tap", "170", str(cand_y)); time.sleep(2)
         r = dump(f"{tag}-coll-after-{cand_y}")
         t = " ".join((x[0] or "") for x in texts(r))
         print("JTX COLL TRY", cand_y, texts(r)[:6], flush=True)
