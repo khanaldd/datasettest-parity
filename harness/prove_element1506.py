@@ -26,7 +26,7 @@ def get():
 def do_task(tag, second=False):
     tap_any([], ["Parity 1506"], tag + "-room"); time.sleep(3); dump(tag + "-room-open")
     # markdown ON is seeded setup (explore: Settings>Preferences); record dump
-    tap_any(["composer", "message"], ["Send a message", "Message"], tag + "-composer")
+    adb("shell", "input", "tap", "450", "2280"); time.sleep(2); dump(tag + "-composer")
     type_text("@par", tag + "-mention-type"); time.sleep(2); dump(tag + "-suggest")
     tap_any([], ["paritybot"], tag + "-mention-pick"); time.sleep(1)
     type_text(": parity hello", tag + "-body-type")
