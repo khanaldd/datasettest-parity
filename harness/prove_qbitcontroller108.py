@@ -173,10 +173,14 @@ def dismiss_permission(r, tag):
     was permission_message/allow/deny), so add-open retried against
     the dialog for its whole timeout and failed. Check for it after
     setup and inside tap_any, not just in launch()."""
-    anr = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("aerr_wait")]
-    if anr:  # 51299026755 Pixel Launcher ANR blocked add-server
-        print("dismissing ANR dialog via Wait at", tag, flush=True)
-        tap_node(anr[0]); time.sleep(3); return True
+    title = " ".join((n.get("text") or "") for n in nodes(r)
+                     if (n.get("resource-id") or "").endswith("alertTitle"))
+    if "isn't responding" in title:  # 51299026755 Pixel Launcher ANR
+        rid = "aerr_close" if ("Launcher" in title or "System UI" in title) else "aerr_wait"
+        anr = [n for n in nodes(r) if (n.get("resource-id") or "").endswith(rid)]
+        if anr:
+            print("dismissing ANR", title, "via", rid, "at", tag, flush=True)
+            tap_node(anr[0]); time.sleep(4); return True
     if find(r, rid="permission_deny_button"):
         print("dismissing notification permission dialog at", tag, flush=True)
         tap_rid("permission_deny_button", tag + "-deny-notif"); time.sleep(2)
