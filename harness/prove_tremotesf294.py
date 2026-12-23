@@ -248,7 +248,7 @@ def do_task(tag, second=False):
             tap_start_now(tag + "-details", allow_overflow=False)
         except Exception as e:
             print("second-route details menu failed, falling back to list long-press:", e, flush=True)
-            back(); time.sleep(1)
+            back(); time.sleep(1); back(); time.sleep(1)  # close overflow, then leave details (51285346300)
             r = dump_all(tag + "-list2")
             queued = find(r, substr="parity-queued")
             if not queued:
@@ -273,6 +273,10 @@ def arm(apk, tag, second=False):
             break
     after = get()
     print(tag, "status samples", samples, "after", after, flush=True)
+    if after.get("status") != 4:
+        qid = [t["id"] for t in torrents() if t["name"] == "parity-queued"][0]
+        print(tag, "RPC probe torrent-start-now", rpc("torrent-start-now", {"ids": [qid]}), flush=True)
+        time.sleep(3); print(tag, "RPC probe status", get(), flush=True)
     return {"tag": tag, "before": before, "after": after, "samples": samples,
             "route": "properties-start-now" if second else "list-long-press-start-now"}
 
