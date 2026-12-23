@@ -16,7 +16,7 @@ def _boards(cu):
     return data if isinstance(data, list) else []
 def seed():
     c = nc_client(PORT, "parityadmin"); ensure_user(c, USER)
-    if not enable_app(c, "deck"):
+    if not enable_app(nc_client(PORT, "parityadmin"), "deck"):
         print("SEED GATE: install Deck server 0.6.4 tarball + occ enable; TZ=UTC emulator", flush=True)
     cu = nc_client(PORT)
     for b in _boards(cu):
@@ -92,6 +92,7 @@ def arm(apk, tag, second=False):
     launch(pkg, tag)
     if not companion_login(tag, PORT):
         raise RuntimeError("companion gate: Nextcloud Files companion missing (51294277416 Files-not-installed dialog); pin companion_apk in case.json and push workflow+harness+cases together")
+    adb("shell","am","force-stop",pkg); time.sleep(1)
     launch(pkg, tag+"-deck")
     deck_choose_account(tag, PORT)
     time.sleep(5); dump(tag + "-ready")
