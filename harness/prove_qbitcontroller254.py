@@ -254,7 +254,9 @@ def do_task(tag, second=False):
         set_field(["must_not_contain"], ["Must not contain"], "sample", tag + "-mustnot")
     def selects():
         pick_dropdown(["Category"], ["parity-cat"], tag + "-cat")
-        pick_dropdown(["Torrent content layout", "Content layout", "Layout"],
+        try: scroll_to("Content Layout", tag + "-layout-scroll")
+        except Exception as e: print("layout scroll miss", e, flush=True)
+        pick_dropdown(["Torrent Content Layout", "Torrent content layout", "Content Layout", "Content layout", "Layout"],
                       ["Don't create subfolder", "Don’t create subfolder",
                        "No subfolder", "Don't create a subfolder"], tag + "-layout")
     if second:  # alt route: selects before text fields
