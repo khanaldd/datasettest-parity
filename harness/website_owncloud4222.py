@@ -34,14 +34,11 @@ with sync_playwright() as p:
         pg.wait_for_timeout(2500); dump_dom(pg, "in-folder")
         row = pg.locator("tr:has-text('parity-notes'), [data-file='parity-notes']").first
         # ownCloud web: ... actions menu in row (51331366390 screenshot)
-        try:
-            row.hover(timeout=4000); pg.wait_for_timeout(800)
-            menu=row.locator("a.action-menu, .fileActionsMenu, a[class*=action]").first
-            menu.click(timeout=4000); print("row actions menu clicked", flush=True)
-        except Exception as e:
-            print("row menu miss", str(e)[:250], flush=True)
-            pg.evaluate("""()=>{const tr=[...document.querySelectorAll('tr')].find(r=>r.textContent.includes('parity-notes'));
-              const a=tr&&tr.querySelector('a.action-menu,.fileActionsMenu'); if(a) a.click(); return !!a;}""")
+        box=row.bounding_box(); print("row box",box,flush=True)
+        if box:
+            pg.mouse.move(box["x"]+box["width"]*0.82, box["y"]+box["height"]/2); pg.wait_for_timeout(800)
+            pg.mouse.click(box["x"]+box["width"]*0.82, box["y"]+box["height"]/2); pg.wait_for_timeout(1500)
+        print("menu dom", pg.evaluate("() => [...document.querySelectorAll('a,li')].map(e=>(e.textContent||'').trim()).filter(x=>x).slice(0,60)"), flush=True)
         pg.wait_for_timeout(1500); dump_dom(pg, "file-menu")
         click_any(pg, ["text=Copy", "button:has-text('Copy')"], "copy")
         pg.wait_for_timeout(2000); dump_dom(pg, "copy-dest")
