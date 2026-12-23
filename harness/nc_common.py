@@ -192,7 +192,8 @@ def deck_choose_account(tag, port):
         if "Keep your data secure" in t or "Sign up with provider" in t:
             raise RuntimeError(f"deck SSO gate: companion Files not signed in ui={texts(r)}")
         if "Welcome to Nextcloud Deck" not in t \
-                and "Choose account" not in t \
+                and "Choose account" not in t and "Choose an account" not in t \
+                and "@10.0.2.2" not in t \
                 and not find(r, rid="add_button"):
             # Past sign-in (board list / empty state / syncing).
             if step == 0:
