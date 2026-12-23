@@ -49,8 +49,12 @@ with sync_playwright() as p:
             except Exception: pass
         pg.keyboard.press("Escape"); pg.wait_for_timeout(1000)
         dump_dom(pg, "before-save")
-        click_any(pg, ["button:has-text('Submit')", "button:has-text('Store')",
-                       "button[type=submit]"], "save")
+        print("submit click", pg.evaluate("""() => {
+          const els=[...document.querySelectorAll('button,input[type=submit]')];
+          const el=els.find(e=>(e.textContent||e.value||'').trim()==='Submit');
+          if(el){el.scrollIntoView(); el.click(); return 'clicked '+el.tagName;}
+          return 'not found '+els.map(e=>(e.textContent||e.value||'').trim()).join('|');
+        }"""), flush=True)
         pg.wait_for_timeout(4000); dump_dom(pg, "after-save")
     b.close()
 after = get(); write_result(before, after)
