@@ -24,7 +24,7 @@
   anchored at Mon occurrence with **"Update this and all future"**
   (no "all events" button in NC web; master-anchored this-and-all-future
   is the equivalent — anchoring at Thu splits the series and leaves Mon
-  14:00, which is NOT the right-data). Scope buttons at Calendar 6.6.8
+  14:00, which is NOT the right-data). Scope buttons at Calendar 6.7.2
   source-verified in screening ("Update this occurrence" / "Update this
   and all future" / "Delete this occurrence").
 - **Hard website-first kill-check:** dispatch mode=website before any
@@ -33,8 +33,8 @@
   left unshifted at 14:00, or series splits to a new UID leaving Mon
   14:00. Website script enforces: nonzero exit + `KILL-CHECK FAILED` +
   `evidence/kill-check.json`.
-- Server: nextcloud:32.0.15-apache, port 10300 (free in prove cases),
-  Calendar app **6.6.8 pin enforced at seed** (docker/seed.md).
+- Server: nextcloud:34.0.6-apache, port 10300 (free in prove cases),
+  Calendar app **6.7.2 pin enforced at seed** (docker/seed.md).
   Companion DAVx5 4.4.3.2-ose via COMPANION_APK (cleartext=true at exact
   tag, screening-verified) to http://10.0.2.2:10300. TZ UTC pinned
   app+server+web. Dates: first Monday >= 14 days out, derived in harness.
@@ -46,7 +46,7 @@
   evidence; parent must judge before counting route-dependence.
 - Prove-time gates still open: APK pair + DAVx5 SHA-256/signer/x86_64
   at download (in-runner), NC image digest record, Calendar tarball URL
-  if appstore does not serve exactly 6.6.8, app UI labels (explore run
+  if appstore does not serve exactly 6.7.2, app UI labels (explore run
   dumps every screen).
 
 ## Post-sign-in actions (floor 20 / ceil 24, tier A; NOT a >20 floor)

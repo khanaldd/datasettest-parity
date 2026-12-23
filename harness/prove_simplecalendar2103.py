@@ -26,11 +26,11 @@ PORT, PKG = 10300, "com.simplemobiletools.calendar.pro"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 CAL, CAL_DISPLAY = "personal", "Personal"
 TITLE = "pick up kids from school"
-CALENDAR_PIN = "6.6.8"  # NC32 appstore stable; 6.6.8/NC31 all-future hangs before PUT (51445780351)
+CALENDAR_PIN = "6.7.2"  # NC32 appstore stable; 6.7.2/NC31 all-future hangs before PUT (51445780351)
 CALENDAR_TARBALL_URL = os.environ.get(
     "CALENDAR_TARBALL_URL",
     "https://github.com/nextcloud-releases/calendar/releases/download/"
-    "v6.6.8/calendar.tar.gz")  # unverified offline; env-overridable
+    "v6.7.2/calendar.tar.gz")  # unverified offline; env-overridable
 RIGHT = {"occurrences": "Mon 16:00 Tue 17:00 Thu 16:00 Fri 16:00"}
 WRONG = {"occurrences":
          "Mon 16:00 Tue 16:00 Tue 17:00 Wed 16:00 Thu 16:00 Fri 16:00"}
@@ -156,7 +156,7 @@ def get():
     return state
 
 
-# ---------- seed: Calendar 6.6.8 pin (fail-closed) + reset ----------
+# ---------- seed: Calendar 6.7.2 pin (fail-closed) + reset ----------
 
 def _docker_exec(*args, timeout=300):
     """docker exec in the container publishing PORT (nc_common.occ
@@ -186,9 +186,9 @@ def _calendar_version():
 
 
 def ensure_calendar_pinned(c):
-    """Calendar app is not in nextcloud:32.0.15-apache and
+    """Calendar app is not in nextcloud:34.0.6-apache and
     `occ app:install` takes no version, so: enable_app first
-    (appstore latest-compatible; may already be exactly 6.6.8),
+    (appstore latest-compatible; may already be exactly 6.7.2),
     verify via occ app:list, else replace with pinned tarball in
     custom_apps and re-verify. Raise if still unpinned: never run
     arms (or the kill-check) on an unpinned Calendar."""

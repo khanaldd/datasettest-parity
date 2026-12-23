@@ -8,17 +8,17 @@
 - Seed/reset per harness `seed()` before every arm (buggy x3, fixed x3,
   second-route, website), in this order:
   1. `nc_client` (wait status.php, web-installer fallback) as `parity`.
-  2. Calendar app pin **6.6.8** enforced fail-closed:
+  2. Calendar app pin **6.7.2** enforced fail-closed:
      `enable_app(calendar)` (appstore latest-compatible first), then
      `occ app:list` version check via docker exec (nc_common.occ
-     precedent: deck/notes/talk). If version != 6.6.8, pinned tarball
+     precedent: deck/notes/talk). If version != 6.7.2, pinned tarball
      fallback inside container as www-data: download
      `$CALENDAR_TARBALL_URL` (default
-     https://github.com/nextcloud-releases/calendar/releases/download/v6.6.8/calendar.tar.gz
+     https://github.com/nextcloud-releases/calendar/releases/download/v6.7.2/calendar.tar.gz
      — **URL unverified offline, no download was made building this pack**;
      override env if the asset path differs), extract to
      `custom_apps/`, `occ app:enable calendar`, re-check `occ app:list`.
-     Still != 6.6.8 => seed raises; do not run arms on an unpinned
+     Still != 6.7.2 => seed raises; do not run arms on an unpinned
      Calendar. Version recorded to `evidence/calendar-version.json`.
      Note: `occ app:install` has no version argument, hence tarball route.
   3. Trusted domains 127.0.0.1 + 10.0.2.2 (compose + occ re-assert),
@@ -43,5 +43,5 @@
 - **Kill-check order: dispatch mode=website FIRST.** Website script
   fails loudly (nonzero, `KILL-CHECK FAILED` log,
   `evidence/kill-check.json`) if the occurrence-scope buttons are
-  absent at Calendar 6.6.8 or final CalDAV state != right. On kill:
+  absent at Calendar 6.7.2 or final CalDAV state != right. On kill:
   stop, no APK arms, no API-oracle substitution (screening ledger §1).
