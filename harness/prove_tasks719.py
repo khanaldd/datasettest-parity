@@ -36,9 +36,8 @@ def get():
     for cal, href, txt in all_ics(c, USER, ["parity719"]):
         if TITLE in txt:
             out = {"percent_complete": ics_field(txt, "PERCENT-COMPLETE"),
-                   "status": ics_field(txt, "STATUS"),
-                   "completed": ics_field(txt, "COMPLETED")}
-            print("vtodo", out, flush=True); return out
+                   "status": ics_field(txt, "STATUS")}
+            print("vtodo", out, "completed", ics_field(txt, "COMPLETED"), flush=True); return out
     return {"percent_complete": None}
 
 
