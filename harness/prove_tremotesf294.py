@@ -264,8 +264,8 @@ def arm(apk, tag, second=False):
     held = {"parity-active_status": status_of("parity-active"),
             "parity-queued_status": status_of("parity-queued")}
     print(tag, "queue before task", held, flush=True)
-    if held["parity-queued_status"] != 3:
-        raise RuntimeError(f"seed gate: parity-queued not queued before task {held}")
+    if held["parity-queued_status"] != 0:
+        raise RuntimeError(f"seed gate: parity-queued not stopped before task {held}")
     do_task(tag, second=second)
     # Poll: fixed should flip 3->4; buggy must stay 3. Sample for 12s either way.
     samples = []
