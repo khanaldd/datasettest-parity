@@ -94,13 +94,21 @@ def seed():
     doc = _doc(c)
     if not doc:
         boundary = uuid.uuid4().hex
-        pdf = (b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n"
-               b"2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
-               b"3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\n"
-               b"trailer<</Root 1 0 R>>\n%%EOF\n")
+        # 51444339424: opening seeded minimal PDF kills emulator
+        # (device offline). Seed a PNG image document instead.
+        import struct, zlib
+        def _chunk(t, d):
+            c = struct.pack(">I", len(d)) + t + d
+            return c + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+        w, h = 800, 1000
+        raw = b"".join(b"\x00" + b"\xff\xff\xff" * w for _ in range(h))
+        png = (b"\x89PNG\r\n\x1a\n"
+               + _chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+               + _chunk(b"IDAT", zlib.compress(raw))
+               + _chunk(b"IEND", b""))
         body = (f"--{boundary}\r\nContent-Disposition: form-data; "
-                f'name="document"; filename="invoice-parity303.pdf"\r\n'
-                "Content-Type: application/pdf\r\n\r\n").encode() + pdf + \
+                f'name="document"; filename="invoice-parity303.png"\r\n'
+                "Content-Type: image/png\r\n\r\n").encode() + png + \
                (f"\r\n--{boundary}\r\nContent-Disposition: form-data; "
                 f'name="title"\r\n\r\n{TITLE}\r\n--{boundary}--\r\n').encode()
         print("upload", c.req("POST", "/api/documents/post_document/", body,
