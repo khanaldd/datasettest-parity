@@ -113,7 +113,10 @@ def ensure_api_key():
                 if v.lower() not in ("parity",) and len(v) >= 32:
                     return v
         return ""
-    for path in ("/manageapikeys", "/api-keys", "/api-keys/new", "/user/api-keys"):
+    for path in ("/manageapikeys/new?description=parity",
+                 "/manageapikeys/create?description=parity",
+                 "/manageapikeys", "/api-keys", "/api-keys/new",
+                 "/user/api-keys"):
         code, html = c.req("GET", path)
         print("api-keys page", path, code, len(html or ""), flush=True)
         if code == 200:
