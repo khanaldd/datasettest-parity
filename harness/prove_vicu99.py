@@ -133,7 +133,9 @@ def do_task(tag, second=False):
     r = dump(tag + "-title-probe")
     edits = [n for n in nodes(r) if n.get("class") == "android.widget.EditText"]
     if edits: tap_node(edits[0]); time.sleep(1)
-    adb("shell", "input", "text", TITLE.replace(" ", "%s")); time.sleep(1)
+    for chunk in ["Parity", "%sVicu", "%s99"]:  # slow typing, 51353407494 mangled
+        adb("shell", "input", "text", chunk); time.sleep(0.9)
+    time.sleep(1); dump(tag + "-title-typed")
     d1 = datetime.date.today() + datetime.timedelta(days=1)
     pick_due(tag + "-first", 1, "9:00", d1.strftime("Tomorrow, %b %-d, 9:00 a.m."))
     # reminders -> at due time
