@@ -1,0 +1,11 @@
+Title: [Bug] Date/time field: manual edit clears the time on done
+Link: https://github.com/rendyhd/Vicu-Mobile/issues/98
+Opened: 2026-11-07T12:59:33Z
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+When editing a task's date and time, after setting a time (e.g. 1 p.m.) and opening the date picker, typing a time by hand in the date/time text field (e.g. "1:05 p.m.") and pressing done clears the time entirely.
+
+I'd expect a raw text field like this to accept a manual edit instead of dropping it.
+----------------------------------------------------------------
+----------------------------------------------------------------
