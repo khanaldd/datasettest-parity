@@ -15,6 +15,8 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
     pg.goto(BASE + "/apps/calendar/", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(6000); dump_dom(pg, "calendar")
+    try_click(pg, ["[aria-label='Close']"], "first-run-close")
+    pg.wait_for_timeout(2000); dump_dom(pg, "calendar2")
     if MODE != "explore":
         click_any(pg, ["[aria-label='Create new event']",
                        "button:has-text('New event')",
