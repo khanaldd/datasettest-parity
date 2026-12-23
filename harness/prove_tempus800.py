@@ -110,6 +110,9 @@ def do_task(tag, second=False):
         try_tap([], ["Home"], tag + "-go-home0"); time.sleep(2)
         if try_tap([], ["Reorganize"], tag + "-reorganize"):
             time.sleep(2); r = dump(tag + "-reorganize-ui"); print("TEMPUS REORG", texts(r), flush=True)
+            for i in range(8):
+                if exact_nodes(dump(tag + f"-reorgscroll{i}"), "Playlists"): break
+                adb("shell", "input", "swipe", "540", "1900", "540", "600", "700"); time.sleep(1.2)
             try_tap([], ["Playlists"], tag + "-reorg-playlists"); time.sleep(1)
             try_tap([], ["Done", "Save", "OK"], tag + "-reorg-done"); time.sleep(2)
             dump(tag + "-after-reorg")
