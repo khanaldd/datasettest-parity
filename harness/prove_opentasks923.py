@@ -122,8 +122,12 @@ def _davx5_setup(tag, app_url, user=None, password=None, extra_fields=()):
     for step in range(12):
         r = dump(tag + f"-davx5-probe{step}"); print("DAVX5 UI", texts(r), flush=True)
         if any("Login with URL and user name" in (n.get("text") or "") for n in nodes(r)):
-            tap_any([], ["Login with URL and user name"], tag + "-davx5-generic")
-            time.sleep(2); dump(tag + "-davx5-form"); break
+            hit=[n for n in nodes(r) if (n.get("text") or "")=="Login with URL and user name"]
+            x,y=center(hit[0]); adb("shell","input","tap","540",str(y))
+            time.sleep(3); r=dump(tag + "-davx5-form"); print("DAVX5 FORM", texts(r), flush=True)
+            if any("Login with URL and user name" in (n.get("text") or "") for n in nodes(r)):
+                tap_node(hit[0]); time.sleep(3); dump(tag + "-davx5-form2")
+            break
         acted=False
         for lab in ["Next","Add account","Get started","Continue","Skip","Done","Allow"]:
             hit=[n for n in nodes(r) if (n.get("text") or "")==lab or (n.get("content-desc") or "")==lab]
