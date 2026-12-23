@@ -92,9 +92,19 @@ def do_task(tag, second=False):
     if edits: tap_node(edits[0]); time.sleep(1)
     # Slow chunked typing: one-shot adb text mangled title in 51333363893
     # ("Parity Vicu 9 Tomorrow...8") as the parser live-edits the field.
-    for chunk in [TITLE, " " + typed]:
-        adb("shell", "input", "text", chunk.replace(" ", "%s")); time.sleep(1.5)
-    time.sleep(2); r = dump(tag + "-title-typed"); print("VICU98 TYPED UI", texts(r), flush=True)
+    for attempt in range(3):
+        if attempt:
+            tap_node(edits[0]); time.sleep(0.8); clear_field(); time.sleep(0.8)
+        for chunk in [TITLE, " " + typed]:
+            for word in chunk.split(" "):
+                if word:
+                    adb("shell", "input", "text", word.replace(" ", "%s"))
+                adb("shell", "input", "text", "%s"); time.sleep(0.7)
+        time.sleep(2); r = dump(tag + "-title-typed"); print("VICU98 TYPED UI", texts(r), flush=True)
+        vals = [(n.get("text") or "") for n in nodes(r) if n.get("class") == "android.widget.EditText"]
+        if any(v.startswith(TITLE) and "1:05" in v for v in vals):
+            break
+        print("vicu98 typed mangled, retry", attempt, vals, flush=True)
     dump(tag + "-before-save")
     try_tap([], ["Save task", "Save", "Create", "Done", "Add"], tag + "-save")
     time.sleep(4); dump(tag + "-after-save")
