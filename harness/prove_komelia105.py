@@ -114,7 +114,13 @@ def do_task(tag, second=False):
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
-    dismiss_anr(tag); dismiss_update(tag); setup_server_login(tag, APP_URL, user=f"{USER}@example.com")
+    dismiss_anr(tag); dismiss_update(tag)
+    try:
+        setup_server_login(tag, APP_URL, user=f"{USER}@example.com")
+    except RuntimeError:
+        dismiss_anr(tag + "-retry"); time.sleep(3)
+        dismiss_update(tag + "-retry")
+        setup_server_login(tag + "-retry", APP_URL, user=f"{USER}@example.com")
     time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(5)
     after = get(); print(tag, "after", after, flush=True)
