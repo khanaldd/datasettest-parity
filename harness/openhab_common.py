@@ -123,6 +123,12 @@ def setup_server(tag, port, widget_label):
         r = dump(f"{tag}-setup{step}"); tx = texts(r)
         print(f"SETUP {step} url_done={url_done} demo_done={demo_done}", tx, flush=True)
         flat = " | ".join([(x[0] or "") + " " + (x[1] or "") for x in tx]).lower()
+        if "isn't responding" in flat:
+            rid = "aerr_close" if ("system ui" in flat or "launcher" in flat) else "aerr_wait"
+            hit = [n for n in nodes(r) if (n.get("resource-id") or "").endswith(rid)]
+            if hit:
+                print("openhab dismiss ANR via", rid, flush=True)
+                tap_node(hit[0]); time.sleep(4); continue
         if find(r, rid="permission_deny_button"):
             tap_rid_safe("permission_deny_button", tag + "-deny2"); time.sleep(1); continue
         if _contains(r, "unsaved changes"):
