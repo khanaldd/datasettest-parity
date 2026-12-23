@@ -138,6 +138,9 @@ def seed():
     # lives in /sessions (endProgress + bookFileId); per-file
     # /progress percentage stayed 0 even at 99.6% session progress.
     for method, path, body in [
+            ("DELETE", "/api/v1/books/1/audio-progress", None),
+            ("PUT", "/api/v1/books/1/audio-progress",
+             {"percentage": 0, "currentFileId": 1, "positionSeconds": 0}),
             ("DELETE", "/api/v1/books/1/sessions", None),
             ("DELETE", "/api/v1/books/1/progress", None),
             ("POST", "/api/v1/books/1/progress/reset", {}),
@@ -160,25 +163,17 @@ def seed():
 
 def get():
     c = relogin()
-    code, d = c.json("GET", "/api/v1/books/1/sessions?pageSize=100")
-    items = d.get("items") or [] if isinstance(d, dict) else []
-    fresh = [i for i in items if (i.get("id") or 0) > _baseline_session]
-    print("lagrange sessions", code, "total", len(items),
-          "fresh", [(i.get("id"), i.get("bookFileId"),
-                     i.get("endProgress")) for i in fresh], flush=True)
-    for path in ("/api/v1/books/1/audio-progress",
-                 "/api/v1/books/1/playback-progress",
-                 "/api/v1/books/1/audiobook-progress",
-                 "/api/v1/books/1/editions",
-                 "/api/v1/books/1/manifest"):
-        code3, d3 = c.json("GET", path)
-        print("lagrange audio discover", path, code3, str(d3)[:800], flush=True)
-    if fresh:
-        latest = max(fresh, key=lambda i: i.get("id") or 0)
-        pct = float(latest.get("endProgress") or 0)
+    # 51455157430: true saved progress is /audio-progress
+    # (buggy natural route: percentage 25, currentFileId 1,
+    # positionSeconds 60). /sessions endProgress is misleading
+    # (showed file4/100 on buggy).
+    code, d = c.json("GET", "/api/v1/books/1/audio-progress")
+    print("lagrange audio-progress", code, str(d)[:600], flush=True)
+    if code == 200 and isinstance(d, dict) and d.get("percentage") is not None:
+        pct = float(d["percentage"])
         bucket = "<=30" if pct <= 30 else ">50" if pct > 50 else "30-50"
         return {"progress_bucket": bucket,
-                "asset_track": latest.get("bookFileId")}
+                "asset_track": d.get("currentFileId")}
     return {"progress_bucket": "unknown", "asset_track": None}
 
 def do_task(tag, second=False):
