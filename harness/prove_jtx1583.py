@@ -246,9 +246,11 @@ def do_task(tag, second=False):
         adb("shell", "input", "tap", "984", "212"); time.sleep(2)
         r = dump(tag + "-more-menu")
         print("JTX MORE MENU", texts(r), flush=True)
-        if not try_tap([], ["Duplicate", "Copy", "Create copy"],
+        if not try_tap([], ["Duplicate", "Create copy"],
                        tag + "-duplicate"):
-            adb("shell", "input", "tap", "540", "1200"); time.sleep(1)
+            # More menu has no duplicate (Copy to clipboard only,
+            # 51450332939); dismiss and use Create copy icon
+            back(); time.sleep(1.5)
             if not try_tap([], ["Create copy"], tag + "-duplicate2"):
                 adb("shell", "input", "tap", "74", "2238"); time.sleep(2)
         r = dump(tag + "-copy-menu")
