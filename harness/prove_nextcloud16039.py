@@ -260,18 +260,15 @@ def do_task(tag, second=False):
         try: toggle_near("Set expiration date", True, tag + "-expiry-on")
         except Exception as e: print("expiry toggle miss", e, flush=True)
         time.sleep(1); dump(tag + "-expiry")
-        # Date field may be editable text or a picker.
-        try:
-            set_field(["expiration", "expiry", "date"], ["Expiration date", "Expiry", "Date"],
-                      "2027-01-15", tag + "-expiry-date")
-        except Exception as e:
-            print("expiry text field miss, picker route", e, flush=True)
-            if try_tap([], ["Set expiration date", "Expiration date", "Expiry date"], tag + "-expiry-open"):
-                time.sleep(1.5); dump(tag + "-date-picker")
-                # Picker navigation to 2027-01-15 is explore-lock territory:
-                # tap day 15 if visible, confirm; dumps show month/year controls.
-                try_tap([], ["15"], tag + "-day15")
-                tap_any([], ["OK", "Done", "Set"], tag + "-date-ok")
+        hide_kb(); time.sleep(1)
+        # calendar icon under expiry toggle (51468040411)
+        adb("shell", "input", "tap", "985", "965"); time.sleep(2)
+        dump(tag + "-date-picker")
+        try_tap([], ["Next month"], tag + "-next-month"); time.sleep(1.5)
+        dump(tag + "-date-picker2")
+        try_tap([], ["15"], tag + "-day15"); time.sleep(1)
+        tap_any([], ["OK", "Done", "Set"], tag + "-date-ok"); time.sleep(2)
+        dump(tag + "-expiry-set")
     # View only radio is at top; do it before scrolling (51462155437)
     if not try_tap([], ["View only"], tag + "-viewonly-first"):
         print("view-only first miss", flush=True)
