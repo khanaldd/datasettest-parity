@@ -1,0 +1,9 @@
+https://github.com/van-geaux/lagrange-reader/releases/download/v2.0.0/Lagrange-2.0.0-x86_64.apk
+Release: https://github.com/van-geaux/lagrange-reader/releases/tag/v2.0.0
+Package: com.vangeaux.lagrange version 2.0.0 vc27 size 30369570 (HEAD)
+Signer: unknown-verify at download. SHA256: pending download.
+NOT downloaded (screening only).
+Version: UNKNOWN - see bug.md pair, verify at download
+Size: UNKNOWN
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).

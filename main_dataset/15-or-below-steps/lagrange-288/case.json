@@ -1,0 +1,27 @@
+{
+  "case": "lagrange-288",
+  "tier": "A",
+  "port": 12306,
+  "compose": "cases/lagrange-288/docker/compose.yml",
+  "health": "http://127.0.0.1:12306/",
+  "buggy_apk": {
+    "url": "https://github.com/van-geaux/lagrange-reader/releases/download/v2.0.0/Lagrange-2.0.0-x86_64.apk",
+    "size_bytes": 30369570,
+    "version": "2.0.0"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/van-geaux/lagrange-reader/releases/download/v2.1.0/Lagrange-2.1.0-x86_64.apk",
+    "size_bytes": 30902674,
+    "version": "2.1.0"
+  },
+  "app_script": "harness/prove_lagrange288.py",
+  "web_script": "harness/website_lagrange288.py",
+  "wrong": {
+    "progress_bucket": "<=30",
+    "asset_track": 1
+  },
+  "right": {
+    "progress_bucket": ">50",
+    "asset_track": 4
+  }
+}

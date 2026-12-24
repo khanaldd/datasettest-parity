@@ -1,0 +1,104 @@
+{
+  "case": "lagrange-288",
+  "mode": "full",
+  "status": "ROUTE-DEPENDENT",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "progress_bucket": "unknown",
+        "asset_track": null
+      },
+      "after": {
+        "progress_bucket": "<=30",
+        "asset_track": 1
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "progress_bucket": "<=30",
+        "asset_track": 1
+      },
+      "after": {
+        "progress_bucket": "<=30",
+        "asset_track": 1
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "progress_bucket": "<=30",
+        "asset_track": 1
+      },
+      "after": {
+        "progress_bucket": "<=30",
+        "asset_track": 1
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "progress_bucket": "<=30",
+        "asset_track": 1
+      },
+      "after": {
+        "progress_bucket": ">50",
+        "asset_track": 4
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "progress_bucket": ">50",
+        "asset_track": 4
+      },
+      "after": {
+        "progress_bucket": ">50",
+        "asset_track": 4
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "progress_bucket": ">50",
+        "asset_track": 4
+      },
+      "after": {
+        "progress_bucket": ">50",
+        "asset_track": 4
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "progress_bucket": ">50",
+        "asset_track": 4
+      },
+      "after": {
+        "progress_bucket": ">50",
+        "asset_track": 4
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "progress_bucket": ">50",
+        "asset_track": 4
+      },
+      "after": {
+        "progress_bucket": ">50",
+        "asset_track": 4
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "progress_bucket": ">50",
+      "asset_track": 4
+    }
+  }
+}

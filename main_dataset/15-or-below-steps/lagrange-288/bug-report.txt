@@ -1,0 +1,52 @@
+Title: Multipart audiobook progress stuck at first-track percentage
+Link: https://github.com/van-geaux/lagrange-reader/issues/288
+Opened: 2026-10-12T20:54:31Z
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+### Summary
+
+When playing a **multipart** audiobook (multiple audio files/assets per book), listening progress gets stuck at a low percentage equal to the first track's share of the whole book, no matter how far I actually listen. Single-file audiobooks (e.g. one M4B) are not affected.
+
+For a 20-part MP3 audiobook (~10.6h total, track 1 ≈ 31min), progress caps at ~4.86% (track 1 duration / total duration).
+
+### Environment
+
+- Lagrange Reader: v2.0.0 (versionCode 27)
+- BookOrbit server: v3.3.0
+- Device: Android (physical device)
+- Book: multipart MP3 audiobook, 20 tracks
+
+### Steps to reproduce
+
+1. Open a multipart MP3 audiobook with many tracks.
+2. Listen past the end of track 1 into later tracks.
+3. Open the books detail page in the web ui and check the audio editions playback progress.
+
+### Expected
+
+Listening progress reflects the currently playing track and advances across the whole book as I move through later tracks.
+
+### Actual
+
+Progress stays stuck at roughly the first track's share of the whole book. Position within the current track appears to advance, but the overall percentage never climbs past the track-1 ceiling even after listening well into later tracks.
+
+### Root cause
+
+`activeBookSummaryForActiveFile()` in `app/src/main/java/com/vangeaux/lagrange/ReadiumAudioPlayback.kt` rebuilds the active `BookSummary` for the currently playing file but does not copy `audioAssetId` / `audioManifestRevision`, so those retain the base book's values (track 1):
+
+```kotlin
+return book.copy(
+    fileId = activeFile.book.fileId,
+    streamUrl = activeFile.book.streamUrl,
+    downloadUrl = activeFile.book.downloadUrl,
+    format = activeFile.book.format,
+    localPath = activeFile.book.localPath
+    // audioAssetId / audioManifestRevision NOT copied -> stays track 1
+)
+```
+
+The correct per-track values already exist on `activeFile` / `activeFile.book` (populated from the manifest in `BookOrbitRepository.applyAudiobookManifest`, around the `audioAssetId = asset.assetId` mapping). The reported position is per-track and correct; only the asset identity is wrong, so every progress update is attributed to track 1.
+
+That stale summary then flows unchanged through the progress pipeline: `publishProgress` -> `onAudioPlaybackProgress` / `onProgress` -> `queueProgress` (`audioAssetId = book.audioAssetId`) -> `postAudiobookProgress`.
+----------------------------------------------------------------
