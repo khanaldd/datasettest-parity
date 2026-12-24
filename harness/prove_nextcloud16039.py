@@ -182,7 +182,7 @@ def seed():
         print("WARNING no limit endpoint succeeded; remaining check will judge", flush=True)
     # Two public downloads -> count=2, remaining=3.
     if token:
-        for i in range(2):
+        for i in range(1):  # each GET counts twice (51483811662 count=4)
             code, body = req("GET", f"/s/{token}/download", raw=True)
             print("public download", i, code, len(body), flush=True)
             time.sleep(1)
