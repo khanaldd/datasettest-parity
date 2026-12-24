@@ -37,16 +37,15 @@ with sync_playwright() as p:
         pg.wait_for_timeout(4000); dump_dom(pg, "after-save-add")
         pg.mouse.click(295, 550); pg.wait_for_timeout(3000)
         dump_dom(pg, "photo")
-        for i, desc in enumerate(DESCS):
-            try_click(pg, ["[aria-label*='info' i]",
-                           "button:has-text('Info')"], f"info{i}")
+        for i, desc in enumerate([DESCS[2], DESCS[1], DESCS[0]]):
+            pg.mouse.click(1075, 40)  # info icon top-right
             pg.wait_for_timeout(2000); dump_dom(pg, f"info{i}-open")
             fill_by_label(pg, "description", desc, f"desc{i}")
             dump_dom(pg, f"desc{i}-before-save")
             pg.keyboard.press("Tab"); pg.wait_for_timeout(3000)
             dump_dom(pg, f"desc{i}-after-save")
             print(f"web desc{i} check", get(), flush=True)
-            try_click(pg, ["[aria-label*='next' i]"], f"next{i}")
+            pg.mouse.click(1235, 450)  # next photo arrow
             pg.wait_for_timeout(2000)
         dump_dom(pg, "before-save"); dump_dom(pg, "after-save")
     b.close()
