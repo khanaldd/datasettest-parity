@@ -125,51 +125,19 @@ def describe(tag, idx, text):
     time.sleep(1.5); dump(f"{tag}-desc{idx}-empty")
     time.sleep(3); _type_keys(text); dump(f"{tag}-desc{idx}-typed")  # once only
     dump(f"{tag}-desc{idx}-before-save")
-    # Diagnostic save-trigger ladder (51511968245: 7 prior triggers all
-    # left server empty; field clears locally). Check API after EACH
-    # distinct action, stop at first that saves, log its name.
-    def _saved(step):
-        time.sleep(4); dump(f"{tag}-desc{idx}-try-{step}")
-        d = get()["descriptions"][idx]
-        print(f"SAVE-LADDER {tag} desc{idx} step={step} server={d!r}", flush=True)
-        return bool(d)
-    def _key(code): adb("shell", "input", "keyevent", str(code))
-    def _tap(x, y): adb("shell", "input", "tap", str(x), str(y))
-    ladder = [
-        ("wait", lambda: time.sleep(6)),
-        ("tab", lambda: _key(61)),
-        ("dpad-down", lambda: _key(20)),
-        ("esc", lambda: _key(111)),
-        ("enter", lambda: _key(66)),
-        ("tap-date", lambda: _tap(300, 950)),
-        ("tap-details", lambda: _tap(100, 1170)),
-        ("tap-filename", lambda: _tap(540, 1300)),
-        ("ime-chevron", lambda: _tap(110, 2330)),
-        ("tap-scrim", lambda: _tap(540, 500)),
-        ("info-toggle", lambda: _tap(1015, 200)),
-        ("info-reopen", lambda: _tap(1015, 200)),
-        ("drag-sheet", lambda: adb("shell", "input", "swipe", "540", "1850", "540", "2350", "600")),
-        ("back1", lambda: back()),
-        ("back2", lambda: back()),
-    ]
-    hit = None
-    for step, fn in ladder:
-        fn()
-        if _saved(step):
-            hit = step; break
-    print(f"SAVE-LADDER-RESULT {tag} desc{idx} hit={hit}", flush=True)
-    try:
-        lc = adb("shell", "logcat", "-d", "-t", "800").stdout or ""
-        keep = [ln for ln in lc.splitlines() if any(k in ln.lower() for k in ("immich", "description", "asset"))]
-        print("LOGCAT", "\n".join(keep[-40:]), flush=True)
-    except Exception as e:
-        print("logcat err", e, flush=True)
-    if hit:
-        hide_kb(); time.sleep(1)
-        adb("shell", "input", "swipe", "540", "1850", "540", "2350", "600")
-        time.sleep(2)
-    dump(f"{tag}-desc{idx}-after-save")
-    print(f"desc{idx} post-ladder check", get(), flush=True)
+    # 51520886853: Tab focus-loss cleared field locally, server stayed
+    # empty; typed screenshot shows IME composing underline on last
+    # word. Commit composing (space+delete, text unchanged), then Tab
+    # blur as the save trigger, API-check, drag sheet down, swipe next.
+    adb("shell", "input", "keyevent", "62"); time.sleep(1)
+    adb("shell", "input", "keyevent", "67"); time.sleep(1)
+    dump(f"{tag}-desc{idx}-committed")
+    adb("shell", "input", "keyevent", "61"); time.sleep(5)
+    dump(f"{tag}-desc{idx}-entered")
+    print(f"desc{idx} post-tab check", get(), flush=True)
+    adb("shell", "input", "swipe", "540", "1850", "540", "2350", "600")
+    time.sleep(2); dump(f"{tag}-desc{idx}-after-save")
+    print(f"desc{idx} post-close check", get(), flush=True)
 
 def do_task(tag, second=False):
     order = [2, 1, 0] if second else [0, 1, 2]
