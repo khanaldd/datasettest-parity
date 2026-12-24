@@ -1,0 +1,65 @@
+# Adapted from official Immich v1.83.0 docker/docker-compose.yml (raw read 2026-12-22).
+# NOT RUN. All Immich images pinned v1.83.0; sidecars digest-pinned as upstream.
+# Env from shell only: DB_USERNAME, DB_PASSWORD, DB_DATABASE_NAME, TYPESENSE_API_KEY.
+services:
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:v1.83.0
+    command: ["start.sh", "immich"]
+    volumes:
+      - upload:/usr/src/app/upload
+    environment:
+      DB_HOSTNAME: database
+      DB_USERNAME: ${DB_USERNAME:-parity}
+      DB_PASSWORD: ${DB_PASSWORD:-parity-madeup-pass-123}
+      DB_DATABASE_NAME: ${DB_DATABASE_NAME:-paritydb}
+      REDIS_HOSTNAME: redis
+      TYPESENSE_HOST: typesense
+      TYPESENSE_API_KEY: ${TYPESENSE_API_KEY:-parity-madeup-typesense}
+    depends_on: [redis, database, typesense]
+  immich-microservices:
+    image: ghcr.io/immich-app/immich-server:v1.83.0
+    command: ["start.sh", "microservices"]
+    volumes:
+      - upload:/usr/src/app/upload
+    environment:
+      DB_HOSTNAME: database
+      DB_USERNAME: ${DB_USERNAME:-parity}
+      DB_PASSWORD: ${DB_PASSWORD:-parity-madeup-pass-123}
+      DB_DATABASE_NAME: ${DB_DATABASE_NAME:-paritydb}
+      REDIS_HOSTNAME: redis
+      TYPESENSE_HOST: typesense
+      TYPESENSE_API_KEY: ${TYPESENSE_API_KEY:-parity-madeup-typesense}
+    depends_on: [redis, database, typesense]
+  immich-machine-learning:
+    image: ghcr.io/immich-app/immich-machine-learning:v1.83.0
+    volumes:
+      - model-cache:/cache
+  immich-web:
+    image: ghcr.io/immich-app/immich-web:v1.83.0
+  typesense:
+    image: typesense/typesense:0.24.1@sha256:9bcff2b829f12074426ca044b56160ca9d777a0c488303469143dd9f8259d4dd
+    environment:
+      TYPESENSE_API_KEY: ${TYPESENSE_API_KEY:-parity-madeup-typesense}
+      TYPESENSE_DATA_DIR: /data
+    volumes:
+      - tsdata:/data
+  redis:
+    image: redis:6.2-alpine@sha256:70a7a5b641117670beae0d80658430853896b5ef269ccf00d1827427e3263fa3
+  database:
+    image: postgres:14-alpine@sha256:28407a9961e76f2d285dc6991e8e48893503cc3836a4755bbc2d40bcc272a441
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-parity-madeup-pass-123}
+      POSTGRES_USER: ${DB_USERNAME:-parity}
+      POSTGRES_DB: ${DB_DATABASE_NAME:-paritydb}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  immich-proxy:
+    image: ghcr.io/immich-app/immich-proxy:v1.83.0
+    ports:
+      - "127.0.0.1:12500:8080"
+    depends_on: [immich-server, immich-web]
+volumes:
+  pgdata:
+  model-cache:
+  tsdata:
+  upload:

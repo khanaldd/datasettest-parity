@@ -1,0 +1,10 @@
+{
+  "api": "GET http://127.0.0.1:12500/api/assets/{assetId} (verify exact v1.83 path at seed)",
+  "auth": "made-up test account only, credentials supplied at prove time, none stored here",
+  "field": "exifInfo.description",
+  "note": "NOT YET RUN - screening only; record any agent self-correction of the visible dropped character",
+  "right": "Alpha harbour at dawn / Bravo pier at noon / Charlie boats at dusk",
+  "wrong": "lpha harbour at dawn / ravo pier at noon / harlie boats at dusk",
+  "port": 12500,
+  "status": "NOT YET RUN"
+}

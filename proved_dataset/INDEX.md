@@ -38,7 +38,6 @@ Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/.
 | lespas-105 | PROVEN | 3/3 | 3/3 | True | 12 | https://github.com/khanaldd/datasettest-parity/actions/runs/51493641388 |
 | nextcloud-talk-2280 | PROVEN | 3/3 | 3/3 | True | 13 | https://github.com/khanaldd/datasettest-parity/actions/runs/51508351917 |
 | immich-26280 | PROVEN | 3/3 | 3/3 | True | 11 | https://github.com/khanaldd/datasettest-parity/actions/runs/51511923505 |
-| nextcloud-talk-4248 | PROVEN | 3/3 | 3/3 | True | 15 | https://github.com/khanaldd/datasettest-parity/actions/runs/51527720669 |
 ## above-15-steps (2)
 
 | case | status | buggy wrong | fixed right | website right | verified steps | run |
@@ -47,4 +46,4 @@ Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/.
 | owncloud-4222 | PROVEN | 3/3 | 3/3 | True | 18 | https://github.com/khanaldd/datasettest-parity/actions/runs/51378911394 |
 | vicu-98 | PROVEN | 3/3 | 3/3 | True | 16 | https://github.com/khanaldd/datasettest-parity/actions/runs/51456807332 |
 | paperless-mobile-303 | ROUTE-DEPENDENT | 3/3 | 3/3 | True | 16 | https://github.com/khanaldd/datasettest-parity/actions/runs/51481971492 |
-| nextcloud-16039 | PROVEN | 3/3 | 3/3 | True | 18 | https://github.com/khanaldd/datasettest-parity/actions/runs/51513366162 |
+| immich-4691 | PROVEN | 3/3 | 3/3 | True | 13 | https://github.com/khanaldd/datasettest-parity/actions/runs/51547710644 |

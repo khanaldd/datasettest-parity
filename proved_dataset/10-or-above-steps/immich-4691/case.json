@@ -1,0 +1,35 @@
+{
+  "case": "immich-4691",
+  "tier": "A",
+  "port": 12500,
+  "compose": "cases/immich-4691/docker/compose.yml",
+  "health": "http://127.0.0.1:12500/",
+  "buggy_apk": {
+    "url": "https://github.com/immich-app/immich/releases/download/v1.83.0/app-x86_64-release.apk",
+    "size_bytes": 26980331,
+    "version": "1.83.0"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/immich-app/immich/releases/download/v1.84.0/app-x86_64-release.apk",
+    "size_bytes": 26964151,
+    "version": "1.84.0"
+  },
+  "app_script": "harness/prove_immich4691.py",
+  "web_script": "harness/website_immich4691.py",
+  "wrong": {
+    "descriptions": [
+      "",
+      "",
+      ""
+    ]
+  },
+  "right": {
+    "descriptions": [
+      "Alpha harbour at dawn",
+      "Bravo pier at noon",
+      "Charlie boats at dusk"
+    ]
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "Observed 2026-12-24: buggy field shows dropped first char (harlie...), blur/close resets controller and server stays empty (51524538094); fixed saves full (51527210505); website full (51542298839). Wrong = empty, not dropped-char text."
+}

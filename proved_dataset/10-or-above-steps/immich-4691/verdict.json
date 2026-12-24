@@ -1,0 +1,155 @@
+{
+  "case": "immich-4691",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "descriptions": [
+          "",
+          "",
+          ""
+        ]
+      },
+      "after": {
+        "descriptions": [
+          "",
+          "",
+          ""
+        ]
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "descriptions": [
+          "",
+          "",
+          ""
+        ]
+      },
+      "after": {
+        "descriptions": [
+          "",
+          "",
+          ""
+        ]
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "descriptions": [
+          "",
+          "",
+          ""
+        ]
+      },
+      "after": {
+        "descriptions": [
+          "",
+          "",
+          ""
+        ]
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "descriptions": [
+          "",
+          "",
+          ""
+        ]
+      },
+      "after": {
+        "descriptions": [
+          "Alpha harbour at dawn",
+          "Bravo pier at noon",
+          "Charlie boats at dusk"
+        ]
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "descriptions": [
+          "",
+          "",
+          ""
+        ]
+      },
+      "after": {
+        "descriptions": [
+          "Alpha harbour at dawn",
+          "Bravo pier at noon",
+          "Charlie boats at dusk"
+        ]
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "descriptions": [
+          "",
+          "",
+          ""
+        ]
+      },
+      "after": {
+        "descriptions": [
+          "Alpha harbour at dawn",
+          "Bravo pier at noon",
+          "Charlie boats at dusk"
+        ]
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "descriptions": [
+          "",
+          "",
+          ""
+        ]
+      },
+      "after": {
+        "descriptions": [
+          "",
+          "",
+          ""
+        ]
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "descriptions": [
+          "",
+          "",
+          ""
+        ]
+      },
+      "after": {
+        "descriptions": [
+          "Alpha harbour at dawn",
+          "Bravo pier at noon",
+          "Charlie boats at dusk"
+        ]
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "descriptions": [
+        "",
+        "",
+        ""
+      ]
+    }
+  }
+}
