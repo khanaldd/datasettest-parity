@@ -33,54 +33,85 @@ with sync_playwright() as p:
     if MODE != "explore":
         click_any(pg, [f"text={COLL}"], "coll")
         pg.wait_for_timeout(3000); dump_dom(pg, "coll")
-        for title, desc in [(PARENT, "Umbrella description"),
-                            (CHILD, "Child description")]:
+
+        def add_task(title):
             fill_by_label(pg, "add.*task|new task|title", title, "new-task")
             pg.keyboard.press("Enter"); pg.wait_for_timeout(1500)
-            # Enter alone did not submit (51505764306): click arrow
-            try_click(pg, ["button[aria-label*='add' i]",
-                           "button[aria-label*='submit' i]"], "add-submit")
-            pg.mouse.click(1168, 75)
-            pg.wait_for_timeout(3000)
+            pg.mouse.click(1168, 75); pg.wait_for_timeout(3000)
             dump_dom(pg, "task-added")
-            print("BODY task-added", pg.inner_text("body")[:1500],
+
+        def open_task(title, nth=0):
+            loc = pg.get_by_text(title, exact=True)
+            loc.nth(nth).click(); pg.wait_for_timeout(2500)
+            dump_dom(pg, "task")
+            print("BODY task", title, pg.inner_text("body")[:2000],
                   flush=True)
-            click_any(pg, [f"text={title}"], "open-task")
-            pg.wait_for_timeout(2500); dump_dom(pg, "task")
-            print("BODY task", title, pg.inner_text("body")[:2500],
+
+        def set_notes(desc):
+            try_click(pg, ["text=Notes"], "notes-tab")
+            pg.wait_for_timeout(1500); dump_dom(pg, "notes")
+            print("BODY notes", pg.inner_text("body")[-1200:], flush=True)
+            for sel in ["textarea", "[contenteditable='true']"]:
+                try:
+                    el = pg.locator(sel).last
+                    el.click(); pg.keyboard.press("Control+A")
+                    pg.keyboard.type(desc); pg.wait_for_timeout(1000)
+                    pg.mouse.click(500, 400); pg.wait_for_timeout(2000)
+                    return True
+                except Exception as e:
+                    print("notes fill miss", sel, e, flush=True)
+            return False
+
+        def detail_menu(tag):
+            pg.mouse.click(1215, 75); pg.wait_for_timeout(2000)
+            dump_dom(pg, tag)
+            print("BODY menu", tag, pg.inner_text("body")[-1500:],
                   flush=True)
-            for pat, val in [("description|note", desc),
-                             ("due|date", "2027-01-15"),
-                             ("categor|tag", "parity")]:
-                try: fill_by_label(pg, pat, val, pat)
-                except Exception as e: print("fill miss", pat, e, flush=True)
-                pg.wait_for_timeout(800)
-            if title == CHILD:
-                select_by_option(pg, PARENT, "parent")
-            dump_dom(pg, "before-save-task")
-            try_click(pg, ["button:has-text('Save')",
-                           "[aria-label*='close' i]"], "save-task")
-            pg.wait_for_timeout(4000); dump_dom(pg, "after-save-task")
-        click_any(pg, [f"text={CHILD}"], "open-child")
-        pg.wait_for_timeout(2500); dump_dom(pg, "child")
+
+        # parent
+        add_task(PARENT); open_task(PARENT); set_notes("Umbrella description")
+        detail_menu("parent-menu")
+        # child as subtask if menu offers it, else top-level add
+        made_child = False
+        if try_click(pg, ["text=Add subtask", "text=Add sub-task",
+                          "text=New subtask"], "add-subtask"):
+            pg.wait_for_timeout(2000); dump_dom(pg, "subtask-form")
+            print("BODY subtask", pg.inner_text("body")[-1200:], flush=True)
+            try:
+                fill_by_label(pg, "add.*task|new task|title|subtask",
+                              CHILD, "subtask-title")
+                pg.keyboard.press("Enter"); pg.wait_for_timeout(3000)
+                made_child = CHILD in pg.inner_text("body")
+            except Exception as e:
+                print("subtask fill miss", e, flush=True)
+        if not made_child:
+            pg.keyboard.press("Escape"); pg.wait_for_timeout(1000)
+            add_task(CHILD)
+        open_task(CHILD); set_notes("Child description")
+        detail_menu("child-menu")
+        # parent-link option in child menu?
+        if try_click(pg, ["text=Set parent", "text=Add parent",
+                          "text=Parent task"], "set-parent"):
+            pg.wait_for_timeout(2000); dump_dom(pg, "parent-picker")
+            print("BODY parent-picker", pg.inner_text("body")[-1200:],
+                  flush=True)
+            try_click(pg, [f"text={PARENT}"], "pick-parent")
+            pg.wait_for_timeout(3000)
+            open_task(CHILD); detail_menu("child-menu2")
         dump_dom(pg, "before-save")
-        # GATE: pack says web duplicate route UNVERIFIED; raise if absent
-        if not try_click(pg, ["button:has-text('Duplicate')",
-                              "text=Duplicate",
-                              "[aria-label*='duplicate' i]"], "duplicate"):
-            try_click(pg, ["[aria-label*='more' i]",
-                           "[aria-label*='actions' i]"], "actions")
-            pg.wait_for_timeout(1500); dump_dom(pg, "actions")
-            if not try_click(pg, ["text=Duplicate"], "duplicate2"):
-                raise RuntimeError("website gate: no duplicate-task route "
-                                   "in NC Tasks web (pack blocker)")
+        if not try_click(pg, ["text=Duplicate", "text=Duplicate task",
+                              "text=Copy task"], "duplicate"):
+            raise RuntimeError("website gate: no duplicate-task route "
+                               "in NC Tasks web (pack blocker)")
         pg.wait_for_timeout(4000); dump_dom(pg, "after-save-duplicate")
-        fill_by_label(pg, "description|note", COPY_DESC, "copy-desc")
-        try: fill_by_label(pg, "due|date", "2027-01-20", "copy-due")
-        except Exception as e: print("due miss", e, flush=True)
+        print("BODY after-dup", pg.inner_text("body")[:2000], flush=True)
+        # open copy: second CHILD row if present, else current detail
+        try:
+            open_task(CHILD, nth=1)
+        except Exception as e:
+            print("open copy nth1 miss", e, flush=True)
+        set_notes(COPY_DESC)
         dump_dom(pg, "before-save-copy")
-        try_click(pg, ["button:has-text('Save')",
-                       "[aria-label*='close' i]"], "save-copy")
         pg.wait_for_timeout(5000); dump_dom(pg, "after-save")
     b.close()
 after = get(); write_result(before, after)
