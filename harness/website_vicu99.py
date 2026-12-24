@@ -88,12 +88,11 @@ with sync_playwright() as p:
         js_click(["SET REMINDERS", "SET REMINDER", "Add a reminder"],
                  "reminder-open")
         dump_dom(pg, "reminder-options")
-        js_click(["At due date", "At due time", "When due",
-                  "At the due date", "On due date", "Due date/time"],
+        js_click(["On the due date", "At due date", "At due time",
+                  "When due", "At the due date"],
                  "reminder-at-due")
         dump_dom(pg, "reminder-set")
-        js_click(["CONFIRM", "Confirm", "Save", "SAVE", "Done"],
-                 "reminder-confirm")
+        js_click(["CONFIRM", "Confirm", "Done"], "reminder-confirm")
         pg.wait_for_timeout(2500); dump_dom(pg, "after-save1")
         set_due(2, "10", "30", "due2")
         dump_dom(pg, "after-save")
