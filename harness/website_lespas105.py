@@ -35,7 +35,7 @@ with sync_playwright() as p:
     if MODE != "explore":
         (try_click(pg, ["text=New file/folder menu", "[aria-label*='new' i]", "button:has-text('New')"], "new") or pg.mouse.click(395, 78))
         pg.wait_for_timeout(1500); dump_dom(pg, "new-menu")
-        click_any(pg, ["text=New folder", "text=Folder"], "new-folder")
+        (try_click(pg, ["text=New folder", "text=Folder"], "new-folder") or pg.mouse.click(408, 176))
         pg.wait_for_timeout(1500); dump_dom(pg, "folder-form")
         fill_by_label(pg, "name|folder", "Parity LesPas 105", "folder-name")
         dump_dom(pg, "before-save-folder")

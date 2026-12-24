@@ -117,7 +117,8 @@ def do_task(tag, second=False):
         adb("shell", "input", "tap", "130", "1650")  # 51471844560 thumb at (130,1650)
         time.sleep(2)
     dump(tag + "-photo-open")
-    tap_any(["info", "details"], ["Info", "Details"], tag + "-info")
+    if not try_tap(["info", "details"], ["Info", "Details"], tag + "-info"):
+        adb("shell", "input", "tap", "1015", "200")  # info icon top-right
     time.sleep(2); dump(tag + "-info-open")
     tap_any([], ["Edit date", "Edit date and time", "Date and time", "Edit"],
             tag + "-edit-dt"); time.sleep(2); dump(tag + "-dt-form")

@@ -17,7 +17,7 @@ with sync_playwright() as p:
     if MODE != "explore":
         try_click(pg, ["text=Inbox"], "inbox")
         pg.wait_for_timeout(3000); dump_dom(pg, "inbox")
-        click_any(pg, [f"text={TITLE}"], "doc")
+        pg.mouse.click(270, 623)  # pencil edit on doc card (51471546665)
         pg.wait_for_timeout(4000); dump_dom(pg, "doc")
         for pat, val in [("title", NEW_TITLE),
                          ("correspondent", "Parity Energy"),
@@ -37,7 +37,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(5000); dump_dom(pg, "after-save-edits")
         try_click(pg, ["text=Inbox"], "inbox2")
         pg.wait_for_timeout(3000); dump_dom(pg, "inbox2")
-        click_any(pg, [f"text={NEW_TITLE}"], "doc2")
+        pg.mouse.click(270, 623)
         pg.wait_for_timeout(4000); dump_dom(pg, "doc2")
         dump_dom(pg, "before-save")
         # remove inbox tag in web UI (explore-lock tag widget)
