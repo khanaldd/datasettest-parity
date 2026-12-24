@@ -37,10 +37,18 @@ with sync_playwright() as p:
         dump_dom(pg, "before-save-message")
         pg.keyboard.press("Enter")
         pg.wait_for_timeout(4000); dump_dom(pg, "after-save-message")
-        pg.hover(f"text={MSG}"); pg.wait_for_timeout(1000); dump_dom(pg, "hover")
-        pg.mouse.move(870, 300); pg.wait_for_timeout(1000); dump_dom(pg, "hover2")
-        # message action buttons only (filter button also matches actions)
-        pg.evaluate("""()=>{const bs=[...document.querySelectorAll('button')].filter(b=>/action|more/i.test(b.getAttribute('aria-label')||'')&&b.getBoundingClientRect().x>400); if(bs.length) bs[bs.length-1].click();}""")
+        # Exact message only (51497774942: substring hover + last action
+        # button set reminder on buggy-1 message, readback checks website)
+        loc = pg.get_by_text(MSG, exact=True).last
+        loc.scroll_into_view_if_needed(timeout=8000)
+        loc.hover(timeout=8000); pg.wait_for_timeout(1000); dump_dom(pg, "hover")
+        box = loc.bounding_box(); print("website msg box", box, flush=True)
+        if box:
+            pg.mouse.move(box["x"] + box["width"] + 60, box["y"] + 10)
+            pg.wait_for_timeout(1000); dump_dom(pg, "hover2")
+        pg.evaluate("""(y)=>{const bs=[...document.querySelectorAll('button')].filter(b=>/action|more/i.test(b.getAttribute('aria-label')||'')&&b.getBoundingClientRect().x>400);
+          bs.sort((a,b)=>Math.abs(a.getBoundingClientRect().y-y)-Math.abs(b.getBoundingClientRect().y-y));
+          if(bs.length) bs[0].click();}""", box["y"] if box else 300)
         pg.wait_for_timeout(1500); dump_dom(pg, "actions")
         pg.hover("text=Set reminder"); pg.wait_for_timeout(1500)
         try_click(pg, ["text=Set reminder"], "remind")
