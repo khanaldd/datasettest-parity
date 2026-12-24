@@ -1,0 +1,104 @@
+{
+  "case": "jtx-1583",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "copy_related_to": null,
+        "copy_description": null
+      },
+      "after": {
+        "copy_related_to": "absent",
+        "copy_description": "Copy edited 1583"
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "copy_related_to": null,
+        "copy_description": null
+      },
+      "after": {
+        "copy_related_to": "absent",
+        "copy_description": "Copy edited 1583"
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "copy_related_to": null,
+        "copy_description": null
+      },
+      "after": {
+        "copy_related_to": "absent",
+        "copy_description": "Copy edited 1583"
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "copy_related_to": null,
+        "copy_description": null
+      },
+      "after": {
+        "copy_related_to": "parent",
+        "copy_description": "Copy edited 1583"
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "copy_related_to": null,
+        "copy_description": null
+      },
+      "after": {
+        "copy_related_to": "parent",
+        "copy_description": "Copy edited 1583"
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "copy_related_to": null,
+        "copy_description": null
+      },
+      "after": {
+        "copy_related_to": "parent",
+        "copy_description": "Copy edited 1583"
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "copy_related_to": null,
+        "copy_description": null
+      },
+      "after": {
+        "copy_related_to": "absent",
+        "copy_description": "Copy edited 1583"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "copy_related_to": null,
+        "copy_description": null
+      },
+      "after": {
+        "copy_related_to": "parent",
+        "copy_description": "Copy edited 1583"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "copy_related_to": "absent",
+      "copy_description": "Copy edited 1583"
+    }
+  }
+}

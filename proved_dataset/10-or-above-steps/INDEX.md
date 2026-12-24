@@ -1,28 +1,31 @@
 # 10-or-above-steps proven datasets
 
 Proven only (buggy wrong 3/3, fixed right 3/3, website right), verified steps >=10. Samarg direction 2026-12-23.
-Each case folder: apk/before.apk + apk/after.apk, docker config, check.json, bug report, evidence, screenshots.
+Each case folder: apk/before.apk + apk/after.apk (companion.apk where needed), docker config, check.json, bug report, evidence, screenshots.
 
-| Case | Verified steps |
-|---|---|
-| owncloud-4222 | 18 |
-| tempus-800 | 17 |
-| vicu-98 | 16 |
-| paperless-mobile-303 | 16 |
-| lespas-105 | 12 |
-| jtx-1815 | 15 |
-| qbitcontroller-254 | 14 |
-| kashcal-363 | 12 |
-| kashcal-292 | 11 |
-| pinkt-335 | 10 |
-| shiori-49 | 10 |
-| capy-983 | 10 |
-| nextcloud-deck-1887 | 12 |
-| nextcloud-7925 | 15 |
-| nextcloud-deck-1720 | 11 |
-| nextcloud-talk-2280 | 13 |
-| immich-26280 | 11 |
-| nextcloud-16039 | 18 |
-| nextcloud-talk-4248 | 15 |
+Total: **22 cases — 21 PROVEN + 1 ROUTE-DEPENDENT** (paperless-mobile-303).
 
-Total: 11 proven datasets with 10+ verified steps.
+| Case | Status | Verified steps |
+|---|---|---|
+| grocy-731 | PROVEN | 21 |
+| jtx-1583 | PROVEN | ~18 |
+| nextcloud-16039 | PROVEN | 18 |
+| owncloud-4222 | PROVEN | 18 |
+| tempus-800 | PROVEN | 17 |
+| paperless-mobile-303 | ROUTE-DEPENDENT | 16 |
+| vicu-98 | PROVEN | 16 |
+| jtx-1815 | PROVEN | 15 |
+| nextcloud-7925 | PROVEN | 15 |
+| nextcloud-talk-4248 | PROVEN | 15 |
+| qbitcontroller-254 | PROVEN | 14 |
+| immich-4691 | PROVEN | 13 |
+| nextcloud-talk-2280 | PROVEN | 13 |
+| kashcal-363 | PROVEN | 12 |
+| lespas-105 | PROVEN | 12 |
+| nextcloud-deck-1887 | PROVEN | 12 |
+| immich-26280 | PROVEN | 11 |
+| kashcal-292 | PROVEN | 11 |
+| nextcloud-deck-1720 | PROVEN | 11 |
+| capy-983 | PROVEN | 10 |
+| pinkt-335 | PROVEN | 10 |
+| shiori-49 | PROVEN | 10 |

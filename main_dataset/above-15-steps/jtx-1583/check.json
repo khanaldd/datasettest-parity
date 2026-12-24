@@ -1,0 +1,9 @@
+{
+  "endpoint": "CalDAV GET duplicated child .ics in Nextcloud task list",
+  "field": "VTODO RELATED-TO",
+  "right": "RELATED-TO parent UID present on copy",
+  "wrong": "RELATED-TO absent on copy",
+  "status": "NOT YET RUN",
+  "verdict": "READY-A",
+  "port": 12503
+}
