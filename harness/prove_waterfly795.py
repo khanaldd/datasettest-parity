@@ -354,12 +354,16 @@ def _account_entry(tag):
         print("ACCOUNTS UI", texts(r), flush=True)
     else:
         r = dump(tag + "-accounts")
-    if exact_nodes(r, "Parity Default Checking"):
-        tap_node(exact_nodes(r, "Parity Default Checking")[0]); time.sleep(3)
+    acct = [n for n in nodes(r)
+            if (n.get("content-desc") or "").startswith("Parity Default Checking")]
+    if acct:
+        tap_node(acct[0]); time.sleep(3)
         r = dump(tag + "-account-detail")
         print("ACCOUNT DETAIL UI", texts(r)[:25], flush=True)
-        if exact_nodes(r, "Add Transaction"):
-            tap_node(exact_nodes(r, "Add Transaction")[0]); time.sleep(3)
+        add = [n for n in nodes(r)
+               if (n.get("content-desc") or "").startswith("Add Transaction")]
+        if add:
+            tap_node(add[0]); time.sleep(3)
             return True
     print("ACCOUNT ENTRY FAILED", flush=True)
     adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(2)
