@@ -42,3 +42,4 @@ Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/.
 | tempus-800 | PROVEN | 3/3 | 3/3 | True | 17 | https://github.com/khanaldd/datasettest-parity/actions/runs/51446502158 |
 | owncloud-4222 | PROVEN | 3/3 | 3/3 | True | 18 | https://github.com/khanaldd/datasettest-parity/actions/runs/51378911394 |
 | vicu-98 | PROVEN | 3/3 | 3/3 | True | 16 | https://github.com/khanaldd/datasettest-parity/actions/runs/51456807332 |
+| paperless-mobile-303 | ROUTE-DEPENDENT | 3/3 | 3/3 | True | 16 | https://github.com/khanaldd/datasettest-parity/actions/runs/51481971492 |

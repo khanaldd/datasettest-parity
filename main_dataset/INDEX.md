@@ -11,6 +11,7 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 | jtx-1815 | 15 verified | 15-or-below-steps |
 | tempus-800 | 17 verified | above-15-steps | 10.5 MB | 11.2 MB |
 | vicu-98 | 16 verified | above-15-steps |
+| paperless-mobile-303 | 16 verified ROUTE-DEPENDENT | above-15-steps | 46.5 MB | 43.2 MB |
 | qbitcontroller-254 | 14 verified (pack 16) | 15-or-below-steps | 6.0 MB | 6.3 MB |
 | pinkt-335 | 10 verified (pack 15) | 15-or-below-steps | 4.5 MB | 4.7 MB |
 | lagrange-288 | 8 verified | 15-or-below-steps |
