@@ -65,7 +65,12 @@ def seed():
         raise RuntimeError(f"seed gate: assets {_assets}")
     # reset: empty descriptions (bug only on NEW description), delete album
     for a in _assets:
-        c.json("PUT", f"/api/asset/{a}", {"description": ""})
+        print("seed reset PUT", a, c.json("PUT", f"/api/asset/{a}", {"description": ""})[0], flush=True)
+    # API round-trip probe (before app install): proves server endpoint
+    # accepts description updates; reset to empty after (bug needs NEW).
+    print("api probe PUT", c.json("PUT", f"/api/asset/{_assets[0]}", {"description": "probe4691"})[0], flush=True)
+    print("api probe GET", get(), flush=True)
+    print("api probe reset", c.json("PUT", f"/api/asset/{_assets[0]}", {"description": ""})[0], get(), flush=True)
     code, albums = c.json("GET", "/api/album")
     if code != 200:
         code, albums = c.json("GET", "/api/albums")
@@ -120,16 +125,51 @@ def describe(tag, idx, text):
     time.sleep(1.5); dump(f"{tag}-desc{idx}-empty")
     time.sleep(3); _type_keys(text); dump(f"{tag}-desc{idx}-typed")  # once only
     dump(f"{tag}-desc{idx}-before-save")
-    # Distinct save attempt: blur inside sheet onto DETAILS/filename
-    # row (540,1300), hide kb, tap date header, long wait, then close.
-    adb("shell", "input", "tap", "540", "1300"); time.sleep(5)
-    hide_kb(); time.sleep(2)
-    adb("shell", "input", "tap", "300", "950"); time.sleep(8)
-    dump(f"{tag}-desc{idx}-entered")
-    print(f"desc{idx} mid-save check", get(), flush=True)
-    back(); time.sleep(2); back(); time.sleep(3)
+    # Diagnostic save-trigger ladder (51511968245: 7 prior triggers all
+    # left server empty; field clears locally). Check API after EACH
+    # distinct action, stop at first that saves, log its name.
+    def _saved(step):
+        time.sleep(4); dump(f"{tag}-desc{idx}-try-{step}")
+        d = get()["descriptions"][idx]
+        print(f"SAVE-LADDER {tag} desc{idx} step={step} server={d!r}", flush=True)
+        return bool(d)
+    def _key(code): adb("shell", "input", "keyevent", str(code))
+    def _tap(x, y): adb("shell", "input", "tap", str(x), str(y))
+    ladder = [
+        ("wait", lambda: time.sleep(6)),
+        ("tab", lambda: _key(61)),
+        ("dpad-down", lambda: _key(20)),
+        ("esc", lambda: _key(111)),
+        ("enter", lambda: _key(66)),
+        ("tap-date", lambda: _tap(300, 950)),
+        ("tap-details", lambda: _tap(100, 1170)),
+        ("tap-filename", lambda: _tap(540, 1300)),
+        ("ime-chevron", lambda: _tap(110, 2330)),
+        ("tap-scrim", lambda: _tap(540, 500)),
+        ("info-toggle", lambda: _tap(1015, 200)),
+        ("info-reopen", lambda: _tap(1015, 200)),
+        ("drag-sheet", lambda: adb("shell", "input", "swipe", "540", "1850", "540", "2350", "600")),
+        ("back1", lambda: back()),
+        ("back2", lambda: back()),
+    ]
+    hit = None
+    for step, fn in ladder:
+        fn()
+        if _saved(step):
+            hit = step; break
+    print(f"SAVE-LADDER-RESULT {tag} desc{idx} hit={hit}", flush=True)
+    try:
+        lc = adb("shell", "logcat", "-d", "-t", "800").stdout or ""
+        keep = [ln for ln in lc.splitlines() if any(k in ln.lower() for k in ("immich", "description", "asset"))]
+        print("LOGCAT", "\n".join(keep[-40:]), flush=True)
+    except Exception as e:
+        print("logcat err", e, flush=True)
+    if hit:
+        hide_kb(); time.sleep(1)
+        adb("shell", "input", "swipe", "540", "1850", "540", "2350", "600")
+        time.sleep(2)
     dump(f"{tag}-desc{idx}-after-save")
-    print(f"desc{idx} post-close check", get(), flush=True)
+    print(f"desc{idx} post-ladder check", get(), flush=True)
 
 def do_task(tag, second=False):
     order = [2, 1, 0] if second else [0, 1, 2]
@@ -168,7 +208,7 @@ def do_task(tag, second=False):
             swipe("right" if second else "left", f"{tag}-next{n}")
         dump(f"{tag}-photo{idx}-open")
         describe(tag, idx, DESCS[idx])
-        back(); time.sleep(1.5)
+        time.sleep(1.5)
     dump(tag + "-before-save"); dump(tag + "-after-save")
 
 def _fresh_dump(tag):
