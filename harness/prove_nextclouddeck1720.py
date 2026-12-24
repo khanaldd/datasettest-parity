@@ -109,11 +109,8 @@ def do_task(tag, second=False):
             m = _re.findall(r"\d+", hits[0].get("bounds") or "")
             if len(m) == 4:
                 x1, y1, x2, y2 = map(int, m)
-                if "- [" in (hits[0].get("text") or ""):
-                    line = {"Buy milk": 0, "Buy eggs": 1, "Buy bread": 2}[item]
-                    ly = y1 + (y2 - y1) * (2 * line + 1) // 6
-                else:
-                    ly = (y1 + y2) // 2
+                line = {"Buy milk": 0, "Buy eggs": 1, "Buy bread": 2}[item]
+                ly = y1 + (y2 - y1) * (2 * line + 1) // 6
                 adb("shell","input","tap","130",str(ly))
             else:
                 tap_node(hits[0])
