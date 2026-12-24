@@ -5,6 +5,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from prove_jtx1366 import seed, get, BASE, COLL, TITLE
 from common import USER, PASS
 from web_common import *  # noqa: F401,F403
+from nc_web_common import dismiss_nc_wizard
 from playwright.sync_api import sync_playwright
 
 before = seed(); print("website before", before, flush=True)
@@ -13,10 +14,12 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={"width": 1280, "height": 900})
     pg.goto(BASE + "/login", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
+    dismiss_nc_wizard(pg, "wizard-login")
     pg.goto(BASE + "/apps/tasks/", wait_until="networkidle", timeout=90000)
-    pg.wait_for_timeout(5000); dump_dom(pg, "tasks")
+    pg.wait_for_timeout(5000); dismiss_nc_wizard(pg, "wizard-tasks")
+    dump_dom(pg, "tasks")
     if MODE != "explore":
-        click_any(pg, [f"text={COLL}"], "coll")
+        try_click(pg, [f"text={COLL}"], "coll")
         pg.wait_for_timeout(3000); dump_dom(pg, "coll")
         fill_by_label(pg, "add.*task|new task|title", TITLE, "new-task")
         pg.keyboard.press("Enter"); pg.wait_for_timeout(3000)

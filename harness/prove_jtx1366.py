@@ -35,6 +35,7 @@ def seed():
     ics = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Parity//EN\r\n"
            "BEGIN:VTODO\r\nUID:parity1366seed\r\n"
            "DTSTAMP:20200101T000000Z\r\nSUMMARY:Parity seed 1366\r\n"
+           "DTSTART;VALUE=DATE:20261215\r\nDUE;VALUE=DATE:20261216\r\n"
            "STATUS:NEEDS-ACTION\r\nEND:VTODO\r\nEND:VCALENDAR\r\n")
     print("seed put", c.req("PUT", cal_path() + "parity1366seed.ics",
           ics.encode(), {"Content-Type": "text/calendar"})[0], flush=True)
@@ -64,8 +65,9 @@ def get():
     x = mine[-1]
     def kind(raw):
         if not raw: return None
-        return "datetime-00:00" if re.search(r"T00:00", raw) else \
-            "date-only" if re.fullmatch(r"\d{8}", raw.strip()) else raw
+        val = raw.split(":", 1)[-1].strip()
+        return "datetime-00:00" if re.search(r"T000000", val) else \
+            "date-only" if re.fullmatch(r"\d{8}", val) else raw
     return {"DTSTART_kind": kind(x["raw_dtstart"]),
             "DUE_kind": kind(x["raw_due"])}
 
@@ -150,8 +152,8 @@ def do_task(tag, second=False):
         set_coord("Description", "All-day task 1366", tag + "-desc")
     except Exception as e:
         print("desc miss", e, flush=True)
-    pick_date(tag + "-start", ["Start(ed)", "Start"], "15")
-    pick_date(tag + "-due", ["Due", "Due date"], "16")
+    # seed carries all-day DTSTART/DUE DATE values (51455995303:
+    # picker-set dates stored as datetime in BOTH arms)
     swipe("up", tag + "-prio-scroll"); time.sleep(1)
     if try_tap([], ["Priority", "No priority"], tag + "-prio-open"):
         time.sleep(1.5); dump(tag + "-prio-list")
