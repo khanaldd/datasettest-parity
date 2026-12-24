@@ -1,0 +1,13 @@
+{
+  "tag": "website",
+  "before": {
+    "file_count": 0,
+    "a_preserved": false,
+    "b_present": false
+  },
+  "after": {
+    "file_count": 2,
+    "a_preserved": true,
+    "b_present": true
+  }
+}

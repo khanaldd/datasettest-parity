@@ -36,6 +36,7 @@ Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/.
 | nextcloud-7925 | PROVEN | 3/3 | 3/3 | True | 15 | https://github.com/khanaldd/datasettest-parity/actions/runs/51467504485 |
 | nextcloud-deck-1720 | PROVEN | 3/3 | 3/3 | True | 11 | https://github.com/khanaldd/datasettest-parity/actions/runs/51478823057 |
 | lespas-105 | PROVEN | 3/3 | 3/3 | True | 12 | https://github.com/khanaldd/datasettest-parity/actions/runs/51493641388 |
+| nextcloud-talk-2280 | PROVEN | 3/3 | 3/3 | True | 13 | https://github.com/khanaldd/datasettest-parity/actions/runs/51508351917 |
 ## above-15-steps (2)
 
 | case | status | buggy wrong | fixed right | website right | verified steps | run |

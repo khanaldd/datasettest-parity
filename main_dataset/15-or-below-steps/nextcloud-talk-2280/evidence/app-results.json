@@ -1,0 +1,93 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "file_count": 0,
+      "a_preserved": false,
+      "b_present": false
+    },
+    "after": {
+      "file_count": 1,
+      "a_preserved": false,
+      "b_present": true
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "file_count": 0,
+      "a_preserved": false,
+      "b_present": false
+    },
+    "after": {
+      "file_count": 1,
+      "a_preserved": false,
+      "b_present": true
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "file_count": 0,
+      "a_preserved": false,
+      "b_present": false
+    },
+    "after": {
+      "file_count": 1,
+      "a_preserved": false,
+      "b_present": true
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "file_count": 0,
+      "a_preserved": false,
+      "b_present": false
+    },
+    "after": {
+      "file_count": 2,
+      "a_preserved": true,
+      "b_present": true
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "file_count": 0,
+      "a_preserved": false,
+      "b_present": false
+    },
+    "after": {
+      "file_count": 2,
+      "a_preserved": true,
+      "b_present": true
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "file_count": 0,
+      "a_preserved": false,
+      "b_present": false
+    },
+    "after": {
+      "file_count": 2,
+      "a_preserved": true,
+      "b_present": true
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "file_count": 0,
+      "a_preserved": false,
+      "b_present": false
+    },
+    "after": {
+      "file_count": 1,
+      "a_preserved": false,
+      "b_present": true
+    }
+  }
+]
