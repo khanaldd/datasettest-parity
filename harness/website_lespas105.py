@@ -15,7 +15,12 @@ with sync_playwright() as p:
     pg.goto(BASE + "/login", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
     pg.goto(BASE + "/apps/files/", wait_until="networkidle", timeout=90000)
-    pg.wait_for_timeout(5000); dump_dom(pg, "files")
+    pg.wait_for_timeout(5000)
+    # first-run wizard modal blocks clicks (51473484106)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(1000)
+    try_click(pg, ["[aria-label='Close']", "button:has-text('Close')"], "wizard-close")
+    pg.mouse.click(1245, 25); pg.wait_for_timeout(2000)
+    dump_dom(pg, "files")
     # ensure lespas parent folder exists (seed may remove it)
     if pg.locator("text=lespas").count() == 0:
         click_any(pg, ["text=New file/folder menu", "[aria-label*='new' i]"], "new-parent")
