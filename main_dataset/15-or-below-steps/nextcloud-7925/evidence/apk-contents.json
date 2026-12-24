@@ -1,0 +1,28 @@
+{
+  "buggy": {
+    "libs": [
+      "lib/x86/libpl_droidsonroids_gif.so",
+      "lib/arm64-v8a/libconscrypt_jni.so",
+      "lib/arm64-v8a/libpl_droidsonroids_gif.so",
+      "lib/armeabi-v7a/libconscrypt_jni.so",
+      "lib/x86/libconscrypt_jni.so",
+      "lib/x86_64/libpl_droidsonroids_gif.so",
+      "lib/armeabi-v7a/libpl_droidsonroids_gif.so",
+      "lib/x86_64/libconscrypt_jni.so"
+    ],
+    "has_manifest": true
+  },
+  "fixed": {
+    "libs": [
+      "lib/x86/libpl_droidsonroids_gif.so",
+      "lib/arm64-v8a/libconscrypt_jni.so",
+      "lib/arm64-v8a/libpl_droidsonroids_gif.so",
+      "lib/armeabi-v7a/libconscrypt_jni.so",
+      "lib/x86/libconscrypt_jni.so",
+      "lib/x86_64/libpl_droidsonroids_gif.so",
+      "lib/armeabi-v7a/libpl_droidsonroids_gif.so",
+      "lib/x86_64/libconscrypt_jni.so"
+    ],
+    "has_manifest": true
+  }
+}

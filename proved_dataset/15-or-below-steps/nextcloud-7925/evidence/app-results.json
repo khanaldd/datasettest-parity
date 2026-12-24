@@ -1,0 +1,65 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "share.path": null
+    },
+    "after": {
+      "share.path": "/ParityA7925"
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "share.path": null
+    },
+    "after": {
+      "share.path": "/ParityA7925"
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "share.path": null
+    },
+    "after": {
+      "share.path": "/ParityA7925"
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "share.path": null
+    },
+    "after": {
+      "share.path": "/ParityA7925/ParityB7925"
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "share.path": null
+    },
+    "after": {
+      "share.path": "/ParityA7925/ParityB7925"
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "share.path": null
+    },
+    "after": {
+      "share.path": "/ParityA7925/ParityB7925"
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "share.path": null
+    },
+    "after": {
+      "share.path": "/ParityA7925"
+    }
+  }
+]

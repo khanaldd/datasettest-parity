@@ -33,6 +33,7 @@ Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/.
 | nextcloud-deck-1887 | PROVEN | 3/3 | 3/3 | True | 12 | https://github.com/khanaldd/datasettest-parity/actions/runs/51463238580 |
 | jtx-1815 | PROVEN | 3/3 | 3/3 | True | 15 | https://github.com/khanaldd/datasettest-parity/actions/runs/51463596037 |
 | lagrange-288 | ROUTE-DEPENDENT | 3/3 | 3/3 | True | 8 | https://github.com/khanaldd/datasettest-parity/actions/runs/51471787056 |
+| nextcloud-7925 | PROVEN | 3/3 | 3/3 | True | 15 | https://github.com/khanaldd/datasettest-parity/actions/runs/51467504485 |
 ## above-15-steps (2)
 
 | case | status | buggy wrong | fixed right | website right | verified steps | run |
@@ -40,4 +41,3 @@ Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/.
 | tempus-800 | PROVEN | 3/3 | 3/3 | True | 17 | https://github.com/khanaldd/datasettest-parity/actions/runs/51446502158 |
 | owncloud-4222 | PROVEN | 3/3 | 3/3 | True | 18 | https://github.com/khanaldd/datasettest-parity/actions/runs/51378911394 |
 | vicu-98 | PROVEN | 3/3 | 3/3 | True | 16 | https://github.com/khanaldd/datasettest-parity/actions/runs/51456807332 |
-| grocy-731 | PROVEN | 3/3 | 3/3 | True | 21 | https://github.com/khanaldd/datasettest-parity/actions/runs/51471783259 |

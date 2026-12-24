@@ -1,0 +1,87 @@
+{
+  "case": "nextcloud-7925",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "share.path": null
+      },
+      "after": {
+        "share.path": "/ParityA7925"
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "share.path": null
+      },
+      "after": {
+        "share.path": "/ParityA7925"
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "share.path": null
+      },
+      "after": {
+        "share.path": "/ParityA7925"
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "share.path": null
+      },
+      "after": {
+        "share.path": "/ParityA7925/ParityB7925"
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "share.path": null
+      },
+      "after": {
+        "share.path": "/ParityA7925/ParityB7925"
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "share.path": null
+      },
+      "after": {
+        "share.path": "/ParityA7925/ParityB7925"
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "share.path": null
+      },
+      "after": {
+        "share.path": "/ParityA7925"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "share.path": null
+      },
+      "after": {
+        "share.path": "/ParityA7925/ParityB7925"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "share.path": "/ParityA7925"
+    }
+  }
+}

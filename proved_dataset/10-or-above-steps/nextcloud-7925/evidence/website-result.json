@@ -1,0 +1,9 @@
+{
+  "tag": "website",
+  "before": {
+    "share.path": null
+  },
+  "after": {
+    "share.path": "/ParityA7925/ParityB7925"
+  }
+}
