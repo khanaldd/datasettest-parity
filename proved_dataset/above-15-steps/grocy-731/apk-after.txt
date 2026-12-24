@@ -1,0 +1,10 @@
+Download URL: https://github.com/patzly/grocy-android/releases/tag/v3.3.0 (exact asset filename unknown — verify on release page; do not guess)
+Alternative official: F-Droid archive https://apt.izzysoft.de/fdroid/index/apk/xyz.zedler.patrick.grocy?repo=archive (lists 3.3.0)
+Package: xyz.zedler.patrick.grocy
+Version name: 3.3.0
+Version code: unknown
+Size: unknown
+Signer: unknown
+SHA-256: pending-download
+
+Resolution 2026-12-22: versionCode 48 (gradle at exact tag, URLs in bug.md); no ABI splits=universal, x86_64 expected, verify ABI+signer at download; same F-Droid archive source both APKs; cleartext see bug.md prove-gate. NOT downloaded.

@@ -1,0 +1,121 @@
+{
+  "case": "grocy-731",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "product": "Parity Oats 731",
+        "amount": null,
+        "shopping_list": null
+      },
+      "after": {
+        "product": "Parity Oats 731",
+        "amount": 2,
+        "shopping_list": "Default"
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "product": "Parity Oats 731",
+        "amount": null,
+        "shopping_list": null
+      },
+      "after": {
+        "product": "Parity Oats 731",
+        "amount": 2,
+        "shopping_list": "Default"
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "product": "Parity Oats 731",
+        "amount": null,
+        "shopping_list": null
+      },
+      "after": {
+        "product": "Parity Oats 731",
+        "amount": 2,
+        "shopping_list": "Default"
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "product": "Parity Oats 731",
+        "amount": null,
+        "shopping_list": null
+      },
+      "after": {
+        "product": "Parity Oats 731",
+        "amount": 2,
+        "shopping_list": "Weekend"
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "product": "Parity Oats 731",
+        "amount": null,
+        "shopping_list": null
+      },
+      "after": {
+        "product": "Parity Oats 731",
+        "amount": 2,
+        "shopping_list": "Weekend"
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "product": "Parity Oats 731",
+        "amount": null,
+        "shopping_list": null
+      },
+      "after": {
+        "product": "Parity Oats 731",
+        "amount": 2,
+        "shopping_list": "Weekend"
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "product": "Parity Oats 731",
+        "amount": null,
+        "shopping_list": null
+      },
+      "after": {
+        "product": "Parity Oats 731",
+        "amount": 2,
+        "shopping_list": "Default"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "product": "Parity Oats 731",
+        "amount": null,
+        "shopping_list": null
+      },
+      "after": {
+        "product": "Parity Oats 731",
+        "amount": 2,
+        "shopping_list": "Weekend"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "product": "Parity Oats 731",
+      "amount": 2,
+      "shopping_list": "Default"
+    }
+  }
+}

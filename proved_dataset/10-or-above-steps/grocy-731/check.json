@@ -1,0 +1,8 @@
+{
+  "endpoint": "/api/objects/shopping_list",
+  "method": "GET",
+  "field": "shopping_list_id",
+  "right": "Weekend list id (seeded, recorded at seed time)",
+  "wrong": "default/original list id",
+  "note": "filter to the Parity Oats 731 product; record Weekend vs default list ids at seed time; NOT YET RUN"
+}
