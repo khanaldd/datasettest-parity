@@ -1,0 +1,87 @@
+{
+  "case": "paperless-mobile-303",
+  "mode": "full",
+  "status": "ROUTE-DEPENDENT",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "owner": "test user id retained"
+      },
+      "after": {
+        "owner": null
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "owner": "test user id retained"
+      },
+      "after": {
+        "owner": null
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "owner": "test user id retained"
+      },
+      "after": {
+        "owner": null
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "owner": "test user id retained"
+      },
+      "after": {
+        "owner": "test user id retained"
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "owner": "test user id retained"
+      },
+      "after": {
+        "owner": "test user id retained"
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "owner": "test user id retained"
+      },
+      "after": {
+        "owner": "test user id retained"
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "owner": "test user id retained"
+      },
+      "after": {
+        "owner": "test user id retained"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "owner": "test user id retained"
+      },
+      "after": {
+        "owner": "test user id retained"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "owner": "test user id retained"
+    }
+  }
+}

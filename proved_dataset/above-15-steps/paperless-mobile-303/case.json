@@ -1,0 +1,29 @@
+{
+  "case": "paperless-mobile-303",
+  "tier": "A",
+  "port": 12501,
+  "compose": "cases/paperless-mobile-303/docker/compose.yml",
+  "health": "http://127.0.0.1:12501/",
+  "buggy_apk": {
+    "url": "https://github.com/astubenbord/paperless-mobile/releases/download/v3.1.1/app-x86_64-release.apk",
+    "size_bytes": 46538638,
+    "version": "3.1.1",
+    "asset": "app-x86_64-release.apk (expected)"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/astubenbord/paperless-mobile/releases/download/v3.1.4/app-x86_64-release.apk",
+    "size_bytes": 43153565,
+    "version": "3.1.4",
+    "asset": "app-x86_64-release.apk"
+  },
+  "app_script": "harness/prove_paperlessmobile303.py",
+  "web_script": "harness/website_paperlessmobile303.py",
+  "wrong": {
+    "owner": null
+  },
+  "right": {
+    "owner": "test user id retained"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "FLAG: exact APK URLs UNKNOWN in pack; resolve official assets+signer before download approval, do not guess. Compose aux db/redis pin gate (pack compose app-only)."
+}

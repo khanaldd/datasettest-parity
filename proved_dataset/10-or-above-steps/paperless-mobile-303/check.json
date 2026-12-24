@@ -1,0 +1,11 @@
+{
+  "endpoint": "GET /api/documents/{id}/",
+  "method": "GET",
+  "field": "owner",
+  "right": "test user id",
+  "wrong": "null",
+  "note": "NOT YET RUN - screening only",
+  "auth": "made-up test account only, credentials supplied at prove time, none stored here",
+  "port": 12501,
+  "status": "NOT YET RUN"
+}
