@@ -32,6 +32,7 @@ Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/.
 | qbitcontroller-254 | PROVEN | 3/3 | 3/3 | True | 14 | https://github.com/khanaldd/datasettest-parity/actions/runs/51415056531 |
 | nextcloud-deck-1887 | PROVEN | 3/3 | 3/3 | True | 12 | https://github.com/khanaldd/datasettest-parity/actions/runs/51463238580 |
 | jtx-1815 | PROVEN | 3/3 | 3/3 | True | 15 | https://github.com/khanaldd/datasettest-parity/actions/runs/51463596037 |
+| lagrange-288 | ROUTE-DEPENDENT | 3/3 | 3/3 | True | 8 | https://github.com/khanaldd/datasettest-parity/actions/runs/51471787056 |
 ## above-15-steps (2)
 
 | case | status | buggy wrong | fixed right | website right | verified steps | run |
