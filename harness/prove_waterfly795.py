@@ -335,6 +335,33 @@ def _plain(tag, idx, val):
     print("plain done", tag, [n.get("text") for n in _edits(r)], flush=True)
     return True
 
+
+def _account_entry(tag):
+    """Open Add Transaction from the default account screen so source is
+    pre-configured/prefilled (issue #795 steps), if navigation allows."""
+    r = dump(tag + "-nav-probe")
+    print("NAV UI", texts(r)[:20], flush=True)
+    if exact_nodes(r, "Open navigation menu"):
+        tap_node(exact_nodes(r, "Open navigation menu")[0]); time.sleep(2)
+        r = dump(tag + "-menu")
+        print("MENU UI", texts(r), flush=True)
+        for lab in ("Accounts", "Asset accounts", "Account"):
+            if exact_nodes(r, lab):
+                tap_node(exact_nodes(r, lab)[0]); time.sleep(3); break
+        r = dump(tag + "-accounts")
+        print("ACCOUNTS UI", texts(r), flush=True)
+    else:
+        r = dump(tag + "-accounts")
+    if exact_nodes(r, "Parity Default Checking"):
+        tap_node(exact_nodes(r, "Parity Default Checking")[0]); time.sleep(3)
+        r = dump(tag + "-account-detail")
+        print("ACCOUNT DETAIL UI", texts(r)[:25], flush=True)
+        if exact_nodes(r, "Add Transaction"):
+            tap_node(exact_nodes(r, "Add Transaction")[0]); time.sleep(3)
+            return True
+    print("ACCOUNT ENTRY FAILED", flush=True)
+    return False
+
 def do_task(tag, second=False):
     """Issue #795: budget works with default source; switching source
     to another asset empties/removes budget. Main route fills form incl.
@@ -343,8 +370,12 @@ def do_task(tag, second=False):
     category2 + switch-source2 + budget2 + save1 = 16 (tap field + tap
     option per autocomplete; typing fallback is harness recovery, not
     counted as extra task steps)."""
-    tap_any(["fab", "add"], ["Add transaction", "New transaction", "Add", "+"],
-            tag + "-add")
+    entered = False
+    if not second:
+        entered = _account_entry(tag)
+    if not entered:
+        tap_any(["fab", "add"], ["Add transaction", "New transaction", "Add", "+"],
+                tag + "-add")
     for i in range(12):
         time.sleep(2); r = _light(tag + f"-formwait{i}")
         if _anr_wait(r, tag):
@@ -357,35 +388,30 @@ def do_task(tag, second=False):
     _plain(tag + "-amount", 1, "42.50")
     budget_done = False
     if second:
-        # alt route: default source, switch BEFORE dest/budget
-        _auto(tag + "-source-default", 2, "Source",
-              "Parity Default Checking", "Parity D")
-        _auto(tag + "-source-switch", 2, "Source", "Parity Cash Wallet", "Parity C")
-        _auto(tag + "-dest", 3, "Destination", "Parity Groceries Store", "Parity G")
-        _auto(tag + "-cat", 4, "Category", "Parity Food", "Parity F")
-    else:
-        # main route: fill with default source incl. budget, switch LAST
+        # alt route: budget on default source, switch last, save
         _auto(tag + "-source-default", 2, "Source",
               "Parity Default Checking", "Parity D")
         _auto(tag + "-dest", 3, "Destination", "Parity Groceries Store", "Parity G")
         _auto(tag + "-cat", 4, "Category", "Parity Food", "Parity F")
-        hide_kb(); time.sleep(1)
-        r = dump(tag + "-budget-probe")
-        print("BUDGET PROBE edits", [n.get("text") for n in _edits(r)], flush=True)
         ok = _auto(tag + "-budget", 5, "Budget", "Parity Monthly Food",
                    "Parity M", timeout=30)
         print("BUDGET SELECTED pre-switch", ok, flush=True)
         budget_done = True
-        hide_kb(); time.sleep(1)
+        _auto(tag + "-source-switch", 2, "Source", "Parity Cash Wallet", "Parity C")
+    else:
+        # main: prefilled/default source, SWITCH before dest/budget
         r = dump(tag + "-pre-switch")
         print("PRE-SWITCH edits", [n.get("text") for n in _edits(r)], flush=True)
+        edits = _edits(r)
+        if not (len(edits) > 2 and edits[2].get("text") == "Parity Default Checking"):
+            _auto(tag + "-source-default", 2, "Source",
+                  "Parity Default Checking", "Parity D")
         _auto(tag + "-source-switch", 2, "Source", "Parity Cash Wallet", "Parity C")
         hide_kb(); time.sleep(1)
         r = dump(tag + "-post-switch")
-        print("POST-SWITCH edits", [n.get("text") for n in _edits(r)],
-              "sugg", [n.get("content-desc") for n in nodes(r)
-                       if (n.get("content-desc") or "").startswith("Parity")],
-              flush=True)
+        print("POST-SWITCH edits", [n.get("text") for n in _edits(r)], flush=True)
+        _auto(tag + "-dest", 3, "Destination", "Parity Groceries Store", "Parity G")
+        _auto(tag + "-cat", 4, "Category", "Parity Food", "Parity F")
     if not budget_done:
         hide_kb(); time.sleep(1)
         r = dump(tag + "-budget-probe")
