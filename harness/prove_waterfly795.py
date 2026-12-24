@@ -320,21 +320,20 @@ def do_task(tag, second=False):
     _plain(tag + "-desc", 0, "Parity D795 weekly shop")
     _plain(tag + "-amount", 1, "42.50")
     if second:
-        # alt order: dest/category first, then default source, then switch
-        _auto(tag + "-dest", 3, "Destination", "Parity Groceries Store", "Parity G")
-        _auto(tag + "-cat", 4, "Category", "Parity Food", "Parity F")
+        # alt route: default source, dest/cat, then switch, then budget
         _auto(tag + "-source-default", 2, "Source",
               "Parity Default Checking", "Parity D")
+        _auto(tag + "-dest", 3, "Destination", "Parity Groceries Store", "Parity G")
+        _auto(tag + "-cat", 4, "Category", "Parity Food", "Parity F")
+        hide_kb(); time.sleep(1)
+        r = dump(tag + "-pre-switch")
+        print("PRE-SWITCH edits", [n.get("text") for n in _edits(r)], flush=True)
+        _auto(tag + "-source-switch", 2, "Source", "Parity Cash Wallet", "Parity C")
     else:
-        _auto(tag + "-source-default", 2, "Source",
-              "Parity Default Checking", "Parity D")
+        # main route (51480288308 order): non-default source first
+        _auto(tag + "-source", 2, "Source", "Parity Cash Wallet", "Parity C")
         _auto(tag + "-dest", 3, "Destination", "Parity Groceries Store", "Parity G")
         _auto(tag + "-cat", 4, "Category", "Parity Food", "Parity F")
-    hide_kb(); time.sleep(1)
-    r = dump(tag + "-pre-switch")
-    print("PRE-SWITCH edits", [n.get("text") for n in _edits(r)], flush=True)
-    # THE SWITCH (bug trigger)
-    _auto(tag + "-source-switch", 2, "Source", "Parity Cash Wallet", "Parity C")
     hide_kb(); time.sleep(1)
     r = dump(tag + "-budget-probe")
     print("BUDGET PROBE edits", [n.get("text") for n in _edits(r)], flush=True)
