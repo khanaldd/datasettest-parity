@@ -140,12 +140,13 @@ def arm(apk, tag, second=False):
     # forever (51474325218, spreed 14.0.3 pinned). Sign in via Files
     # first, then Talk imports the account.
     companion_login(tag, PORT)
+    pkg = install_discover(apk, tag, PKG)
     for _p in ["android.permission.READ_EXTERNAL_STORAGE",
                "android.permission.READ_MEDIA_IMAGES",
                "android.permission.READ_MEDIA_VIDEO",
                "android.permission.READ_MEDIA_AUDIO"]:
         adb("shell", "pm", "grant", PKG, _p)
-    pkg = install_discover(apk, tag, PKG); launch(pkg, tag); time.sleep(5)
+    launch(pkg, tag); time.sleep(5)
     r = dump(tag + "-import-probe"); print("IMPORT PROBE", texts(r), flush=True)
     if not try_tap([], ["Import account", "parity", "Use account"], tag + "-import"):
         setup_server_login(tag, APP_URL)
