@@ -63,22 +63,37 @@ with sync_playwright() as p:
                       tag + "-confirm")
             pg.wait_for_timeout(3000); dump_dom(pg, tag + "-done")
         set_due(1, "09", "00", "due1")
-        # reminder at due time
-        pg.mouse.wheel(0, 900); pg.wait_for_timeout(1200)
+        # reminder at due time. 51470473929/51471231283: SET REMINDERS
+        # is in body text but Playwright click timed out (right panel
+        # below fold / overflow). JS-click exact-text element instead.
+        def js_click(texts, tag):
+            out = pg.evaluate("""(texts) => {
+              const els = [...document.querySelectorAll(
+                'button,a,[role=button],li,div,span')];
+              const seen = els.map(e => (e.textContent||'').trim())
+                .filter(t => /remind|due/i.test(t) && t.length < 60);
+              for (const want of texts) {
+                const el = els.find(e =>
+                  (e.textContent||'').trim().toLowerCase() ===
+                  want.toLowerCase());
+                if (el) { el.scrollIntoView(); el.click();
+                          return {clicked: want, seen}; }
+              }
+              return {clicked: null, seen};
+            }""", texts)
+            print("js_click", tag, out, flush=True)
+            pg.wait_for_timeout(2000)
+            return out.get("clicked")
         dump_dom(pg, "scrolled")
-        if not try_click(pg, ["button:has-text('SET REMINDERS')",
-                              "button:has-text('SET REMINDER')",
-                              "text=SET REMINDERS"], "reminder-open"):
-            try_click(pg, ["text=Add a reminder"], "reminder-add")
-        pg.wait_for_timeout(2000); dump_dom(pg, "reminder-options")
-        for sel in ("text=At due date", "text=At due time", "text=When due",
-                    "text=At the due date", "text=Due date"):
-            if try_click(pg, [sel], "reminder-at-due"):
-                break
-        pg.wait_for_timeout(2000); dump_dom(pg, "reminder-set")
-        try_click(pg, ["button:has-text('CONFIRM')",
-                       "button:has-text('Save')", "text=CONFIRM"],
-                  "reminder-confirm")
+        js_click(["SET REMINDERS", "SET REMINDER", "Add a reminder"],
+                 "reminder-open")
+        dump_dom(pg, "reminder-options")
+        js_click(["At due date", "At due time", "When due",
+                  "At the due date", "On due date", "Due date/time"],
+                 "reminder-at-due")
+        dump_dom(pg, "reminder-set")
+        js_click(["CONFIRM", "Confirm", "Save", "SAVE", "Done"],
+                 "reminder-confirm")
         pg.wait_for_timeout(2500); dump_dom(pg, "after-save1")
         set_due(2, "10", "30", "due2")
         dump_dom(pg, "after-save")
