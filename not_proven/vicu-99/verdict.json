@@ -1,0 +1,138 @@
+{
+  "case": "vicu-99",
+  "mode": "full",
+  "status": "NOT_PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "title": "Parity Vicu 99",
+        "due_offset_days": null,
+        "due_time": null,
+        "reminder_at_due": false
+      },
+      "after": {
+        "title": "Parity Vicu 99",
+        "due_offset_days": 2,
+        "due_time": "10:30",
+        "reminder_at_due": true
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "title": "Parity Vicu 99",
+        "due_offset_days": null,
+        "due_time": null,
+        "reminder_at_due": false
+      },
+      "after": {
+        "title": "Parity Vicu 99",
+        "due_offset_days": 2,
+        "due_time": "10:30",
+        "reminder_at_due": true
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "title": "Parity Vicu 99",
+        "due_offset_days": null,
+        "due_time": null,
+        "reminder_at_due": false
+      },
+      "after": {
+        "title": "Parity Vicu 99",
+        "due_offset_days": 2,
+        "due_time": "10:30",
+        "reminder_at_due": true
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "title": "Parity Vicu 99",
+        "due_offset_days": null,
+        "due_time": null,
+        "reminder_at_due": false
+      },
+      "after": {
+        "title": "Parity Vicu 99",
+        "due_offset_days": 2,
+        "due_time": "10:30",
+        "reminder_at_due": true
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "title": "Parity Vicu 99",
+        "due_offset_days": null,
+        "due_time": null,
+        "reminder_at_due": false
+      },
+      "after": {
+        "title": "Parity Vicu 99",
+        "due_offset_days": 2,
+        "due_time": "10:30",
+        "reminder_at_due": true
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "title": "Parity Vicu 99",
+        "due_offset_days": null,
+        "due_time": null,
+        "reminder_at_due": false
+      },
+      "after": {
+        "title": "Parity Vicu 99",
+        "due_offset_days": 2,
+        "due_time": "10:30",
+        "reminder_at_due": true
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "title": "Parity Vicu 99",
+        "due_offset_days": null,
+        "due_time": null,
+        "reminder_at_due": false
+      },
+      "after": {
+        "title": "Parity Vicu 99",
+        "due_offset_days": 2,
+        "due_time": "10:30",
+        "reminder_at_due": true
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "title": "Parity Vicu 99",
+        "due_offset_days": null,
+        "due_time": null,
+        "reminder_at_due": false
+      },
+      "after": {
+        "title": "Parity Vicu 99",
+        "due_offset_days": 2,
+        "due_time": "10:30",
+        "reminder_at_due": true
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "0/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "title": "Parity Vicu 99",
+      "due_offset_days": 2,
+      "due_time": "10:30",
+      "reminder_at_due": true
+    }
+  }
+}

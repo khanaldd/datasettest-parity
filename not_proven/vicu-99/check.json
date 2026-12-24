@@ -1,0 +1,7 @@
+{
+  "endpoint": "GET /api/v1/tasks/{id} (UNVERIFIED exact shape)",
+  "field": "reminders[] relative/due-relative reminder (UNVERIFIED)",
+  "right": "reminder present, relative to new due time (day after tomorrow 10:30)",
+  "wrong": "reminders empty or reminder reset/not following new due time",
+  "status": "NOT YET RUN"
+}
