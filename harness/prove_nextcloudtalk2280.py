@@ -73,6 +73,7 @@ def get():
     code, txt = dav(c, "PROPFIND", f"/remote.php/dav/files/{USER}/Talk/", depth=1,
                     body=b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:">'
                          b"<d:prop><d:displayname/></d:prop></d:propfind>")
+    print("talk hrefs", hrefs(txt), flush=True)
     files = {}
     for h in hrefs(txt):
         name = urllib.parse.unquote(h.rstrip("/").split("/")[-1])
@@ -90,6 +91,9 @@ def attach(tag, msg, data):
     if not try_tap(["message_input", "chat_input"], ["Enter a message"], tag + "-msg-tap"):
         adb("shell", "input", "tap", "500", "2250"); time.sleep(1)
     type_value(msg); time.sleep(1); dump(tag + "-msg-typed")
+    # Send the text message first (51486464280: never sent, texts merged)
+    try_tap(["send"], ["Send message", "Send"], tag + "-send-msg")
+    time.sleep(3); dump(tag + "-msg-sent")
     tap_any(["attach", "upload", "add"], ["Attach", "Upload", "Add file", "+"],
             tag + "-attach"); time.sleep(2); dump(tag + "-picker")
     # Add-to-conversation sheet (51479284215)
@@ -98,7 +102,21 @@ def attach(tag, msg, data):
     tap_any([], ["timetable.png", "timetable"], tag + "-pick"); time.sleep(2)
     dump(tag + "-before-save")
     tap_any(["send", "upload", "confirm"], ["YES", "Send", "Upload", "Confirm", "OK"],
-            tag + "-confirm"); time.sleep(6); dump(tag + "-after-save")
+            tag + "-confirm"); time.sleep(3); dump(tag + "-confirm-done")
+    # Media permission dialog blocks upload (51486464280); pm grant did
+    # not pre-empt it for this old targetSdk. Tap Allow, never Don't allow.
+    for _ in range(3):
+        r = dump(tag + "-perm-probe")
+        if exact_nodes(r, "Allow"):
+            try_tap([], ["Allow"], tag + "-allow-perm"); time.sleep(4)
+            dump(tag + "-perm-allowed")
+            # upload may resume or need a fresh confirm/send tap
+            try_tap(["send", "upload", "confirm"],
+                    ["YES", "Send", "Upload", "Confirm", "OK"], tag + "-confirm2")
+            time.sleep(4)
+        else:
+            break
+    time.sleep(6); dump(tag + "-after-save")
 
 def do_task(tag, second=False):
     # 51449214127: post-Grant account-import spinner ("Talk" + ProgressBar)
