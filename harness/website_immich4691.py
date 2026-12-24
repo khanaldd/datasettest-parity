@@ -29,13 +29,13 @@ with sync_playwright() as p:
         click_any(pg, ["button:has-text('Select photos')"], "add-photos")
         pg.wait_for_timeout(3000); dump_dom(pg, "picker")
         for i in range(3):
-            pg.mouse.click(250 + i * 220, 350); pg.wait_for_timeout(800)
+            pg.mouse.click([295, 575, 860][i], 245); pg.wait_for_timeout(800)
             dump_dom(pg, f"select{i}")
         dump_dom(pg, "before-save-add")
         click_any(pg, ["button:has-text('Add')", "button:has-text('Done')"],
                   "add-confirm")
         pg.wait_for_timeout(4000); dump_dom(pg, "after-save-add")
-        pg.mouse.click(300, 400); pg.wait_for_timeout(3000)
+        pg.mouse.click(295, 550); pg.wait_for_timeout(3000)
         dump_dom(pg, "photo")
         for i, desc in enumerate(DESCS):
             try_click(pg, ["[aria-label*='info' i]",
