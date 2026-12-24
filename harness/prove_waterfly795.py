@@ -346,8 +346,10 @@ def _account_entry(tag):
         r = dump(tag + "-menu")
         print("MENU UI", texts(r), flush=True)
         for lab in ("Accounts", "Asset accounts", "Account"):
-            if exact_nodes(r, lab):
-                tap_node(exact_nodes(r, lab)[0]); time.sleep(3); break
+            hit = [n for n in nodes(r)
+                   if (n.get("content-desc") or "").startswith(lab)]
+            if hit:
+                tap_node(hit[0]); time.sleep(3); break
         r = dump(tag + "-accounts")
         print("ACCOUNTS UI", texts(r), flush=True)
     else:
@@ -360,6 +362,7 @@ def _account_entry(tag):
             tap_node(exact_nodes(r, "Add Transaction")[0]); time.sleep(3)
             return True
     print("ACCOUNT ENTRY FAILED", flush=True)
+    adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(2)
     return False
 
 def do_task(tag, second=False):
