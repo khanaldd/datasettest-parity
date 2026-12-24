@@ -51,6 +51,7 @@ with sync_playwright() as p:
         def set_notes(desc):
             try_click(pg, ["text=Notes"], "notes-tab")
             try_click(pg, ["text=Click here to add a note."], "note-add")
+            try_click(pg, ["text=Child description"], "note-existing")
             pg.wait_for_timeout(1500); dump_dom(pg, "notes")
             print("BODY notes", pg.inner_text("body")[-1200:], flush=True)
             for sel in ["textarea", "[contenteditable='true']"]:
@@ -91,6 +92,12 @@ with sync_playwright() as p:
             add_task(CHILD)
         open_task(CHILD); set_notes("Child description")
         pg.mouse.click(1245, 75); pg.wait_for_timeout(2000)
+        pb0 = pg.get_by_text(PARENT, exact=True).first.bounding_box()
+        pg.mouse.click(868, pb0["y"] + 17); pg.wait_for_timeout(2000)
+        dump_dom(pg, "parent-row-menu")
+        print("BODY parent-row-menu", pg.inner_text("body")[-800:],
+              flush=True)
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(1000)
         try:
             cb = pg.get_by_text(CHILD, exact=True).first.bounding_box()
             pb = pg.get_by_text(PARENT, exact=True).first.bounding_box()
