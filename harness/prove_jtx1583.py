@@ -250,7 +250,13 @@ def do_task(tag, second=False):
                        tag + "-duplicate"):
             # More menu has no duplicate (Copy to clipboard only,
             # 51450332939); dismiss and use Create copy icon
-            back(); time.sleep(1.5)
+            for i in range(3):
+                adb("shell", "input", "tap", "200", "1400")
+                time.sleep(1.5)
+                r = dump(tag + f"-menu-dismiss{i}")
+                if exact_nodes(r, "Create copy"):
+                    break
+                back(); time.sleep(1)
             if not try_tap([], ["Create copy"], tag + "-duplicate2"):
                 adb("shell", "input", "tap", "74", "2238"); time.sleep(2)
         r = dump(tag + "-copy-menu")
