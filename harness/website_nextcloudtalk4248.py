@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 before = seed(); print("website before", before, flush=True)
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
-    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    pg = b.new_page(viewport={"width": 1280, "height": 720})
 
     target, wrong = target_wrong()
     print("website target", target, "wrong", wrong, flush=True)
@@ -51,7 +51,9 @@ with sync_playwright() as p:
             pg.mouse.move(box["x"] + 40, box["y"] + box["height"] / 2)
         pg.wait_for_timeout(1000); dump_dom(pg, "hover")
         if box:
-            pg.mouse.move(box["x"] + box["width"] + 60, box["y"] + 10)
+            for fx in (0.5, 0.8, 1.0):
+                pg.mouse.move(box["x"] + box["width"] * fx, box["y"] + 10)
+                pg.wait_for_timeout(600)
             pg.wait_for_timeout(1000); dump_dom(pg, "hover2")
         cands = pg.evaluate("""(y)=>{const bs=[...document.querySelectorAll('button')].map(b=>({aria:b.getAttribute('aria-label')||'',x:b.getBoundingClientRect().x,y:b.getBoundingClientRect().y}));
           return bs.filter(b=>b.x>400 && Math.abs(b.y-y)<120);}""", box["y"] if box else 300)
