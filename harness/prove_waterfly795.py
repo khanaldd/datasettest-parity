@@ -106,6 +106,9 @@ def seed():
                {"start": first, "end": last.isoformat(), "amount": "400",
                 "currency_code": "USD"})
     ensure(c, "/api/v1/tags", "tag", {"tag": "parity-d-795"}, list_key="tag")
+    for _ep in ("accounts", "budgets", "categories"):
+        _code, _d = c.json("GET", f"/api/v1/autocomplete/{_ep}?query=Parity")
+        print("autocomplete", _ep, _code, _d if isinstance(_d, list) else type(_d), flush=True)
     # reset: delete matching transactions
     code, d = c.json("GET", "/api/v1/transactions?limit=100")
     for r in (d.get("data") or []) if isinstance(d, dict) else []:
@@ -136,79 +139,188 @@ def pick(tag, field_labels, value):
     r = dump(tag + "-picker"); print("PICKER", field_labels, texts(r), flush=True)
     tap_any([], [value], tag + "-value"); time.sleep(1.5); dump(tag + "-picked")
 
-def _auto(tag, idx, lab, val, clear_if_none=False):
-    r = dump(tag + "-probe"); edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
-    print("waterfly795 edits", lab, [(n.get("text"), n.get("bounds")) for n in edits], flush=True)
-    if idx >= len(edits):
-        adb("shell", "input", "swipe", "540", "1600", "540", "500", "700"); time.sleep(1.2)
-        r = dump(tag + "-probe2"); edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
-    tap_node(edits[idx]); time.sleep(1); clear_field()
-    type_value(val.split()[0]); time.sleep(5)
-    r = dump(tag + "-suggest"); print("SUGGEST", lab, texts(r), flush=True)
-    def cands(rr):
-        return [n for n in nodes(rr) if (n.get("content-desc") or "").strip() == val
-                or ((n.get("text") or "").strip() == val and "EditText" not in n.get("class", ""))]
-    sc = cands(r)
-    if not sc:
-        adb("shell", "input", "keyevent", "KEYCODE_DEL"); time.sleep(5)
-        r = dump(tag + "-suggest-del"); sc = cands(r)
-    if sc:
-        tap_node(sc[-1]); time.sleep(1.5)
-    else:
-        print("no suggestion", lab, val, flush=True)
-        tap_node(edits[idx]); time.sleep(0.8); clear_field(); type_value(val); time.sleep(3)
-        r = dump(tag + "-suggest-full"); sc = cands(r)
-        print("full suggest", lab, sc, flush=True)
-        if sc: tap_node(sc[-1]); time.sleep(1.5)
-        elif clear_if_none:
-            tap_node(edits[idx]); time.sleep(0.8); clear_field(); time.sleep(0.5)
-    hide_kb(); time.sleep(0.8); dump(tag + "-done")
+
+def _edits(r):
+    return [n for n in nodes(r) if "EditText" in n.get("class", "")]
+
+def _light(name):
+    """XML-only dump for polling (dump() also screencaps; heavy + ANR-prone)."""
+    import xml.etree.ElementTree as ET
+    adb("shell", "uiautomator", "dump", "/sdcard/w.xml"); time.sleep(0.4)
+    xml = adb("shell", "cat", "/sdcard/w.xml").stdout
+    try:
+        open(os.path.join(os.environ.get("EVIDENCE_DIR", "evidence"),
+                          name + ".xml"), "w").write(xml)
+    except Exception:
+        pass
+    try:
+        return ET.fromstring(xml)
+    except Exception:
+        return ET.fromstring("<hierarchy/>")
+
+def _anr_wait(r, tag):
+    t = " ".join((n.get("text") or "") for n in nodes(r))
+    if "isn't responding" in t and exact_nodes(r, "Wait"):
+        print("ANR Wait tapped", tag, flush=True)
+        tap_node(exact_nodes(r, "Wait")[0]); time.sleep(6); return True
+    return False
+
+def _clear_once():
+    """Select-all + ONE delete. Old clear_field sent 160 keyevents, each
+    retriggering autocomplete fetches (ANR + type-reset pileup)."""
+    adb("shell", "input", "keycombination", "113", "29"); time.sleep(0.4)
+    adb("shell", "input", "keyevent", "KEYCODE_DEL"); time.sleep(0.8)
+
+def _suggest_nodes(r, val):
+    return [n for n in nodes(r)
+            if (n.get("content-desc") or "").strip() == val
+            or ((n.get("text") or "").strip() == val
+                and "EditText" not in n.get("class", ""))]
+
+def _auto(tag, idx, lab, val, query, timeout=45):
+    """Deterministic autocomplete selection. Returns True iff the field
+    verifiably holds val after tapping the suggestion. Budget idx5 only
+    exists when 7 EditTexts are present; with 6 the budget row is absent
+    (idx5 would be Notes -- never type into it)."""
+    for attempt in range(2):
+        hide_kb(); time.sleep(0.8)
+        r = dump(tag + f"-probe{attempt}")
+        edits = _edits(r)
+        print("waterfly795 edits", lab, attempt,
+              [(n.get("text"), n.get("bounds")) for n in edits], flush=True)
+        if idx >= len(edits) or (lab == "Budget" and len(edits) < 7):
+            print("FIELD ABSENT", lab, "edits", len(edits), flush=True)
+            return False
+        if (edits[idx].get("text") or "") == val:
+            print("already selected", lab, val, flush=True); return True
+        tap_node(edits[idx]); time.sleep(1)
+        if (edits[idx].get("text") or ""):
+            _clear_once()
+        type_value(query)
+        deadline = time.time() + timeout
+        retrigger_at = [time.time() + 12, time.time() + 24]
+        picked = False
+        poll = 0
+        while time.time() < deadline:
+            time.sleep(2); poll += 1
+            r = _light(tag + f"-poll{attempt}-{poll}")
+            if _anr_wait(r, tag):
+                continue
+            sc = _suggest_nodes(r, val)
+            if sc:
+                print("SUGGESTION", lab, val, "poll", poll, flush=True)
+                tap_node(sc[-1]); time.sleep(2); picked = True; break
+            if retrigger_at and time.time() >= retrigger_at[0]:
+                retrigger_at.pop(0)
+                print("retrigger", lab, flush=True)
+                adb("shell", "input", "keyevent", "KEYCODE_DEL"); time.sleep(0.6)
+                type_value(query[-1])
+        if not picked:
+            print("NO SUGGESTION", lab, val, "attempt", attempt, flush=True)
+            # clear typed query so save is not blocked by free text
+            _clear_once(); hide_kb(); time.sleep(0.8)
+            dump(tag + f"-nosuggest{attempt}")
+            continue
+        hide_kb(); time.sleep(0.8)
+        r = dump(tag + f"-done{attempt}"); edits = _edits(r)
+        got = (edits[idx].get("text") or "") if idx < len(edits) else None
+        print("VERIFY", lab, "want", val, "got", got,
+              "edits", [n.get("text") for n in edits], flush=True)
+        if got == val:
+            return True
+    return False
+
+def _plain(tag, idx, val):
+    for attempt in range(2):
+        hide_kb(); time.sleep(0.8)
+        r = dump(tag + f"-probe{attempt}"); edits = _edits(r)
+        if idx >= len(edits):
+            print("PLAIN FIELD ABSENT", tag, len(edits), flush=True); return False
+        if (edits[idx].get("text") or "") == val:
+            return True
+        tap_node(edits[idx]); time.sleep(0.8)
+        if (edits[idx].get("text") or ""):
+            _clear_once()
+        type_value(val); hide_kb(); time.sleep(0.8)
+        r = dump(tag + f"-done{attempt}"); edits = _edits(r)
+        got = (edits[idx].get("text") or "") if idx < len(edits) else None
+        print("VERIFY plain", tag, "want", val, "got", got, flush=True)
+        if got == val:
+            return True
+    return False
 
 def do_task(tag, second=False):
-    tap_any(["fab", "add"], ["Add transaction", "New transaction", "Add", "+"], tag + "-add")
-    time.sleep(2); hide_kb(); r = dump(tag + "-form"); print("FORM", texts(r), flush=True)
-    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
-    tap_node(edits[0]); time.sleep(0.8); clear_field(); type_value("Parity D795 weekly shop"); hide_kb()
-    r = dump(tag + "-desc-done")
-    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
-    amt = next((n for n in edits if (n.get("text") or "") != "Parity D795 weekly shop"), None)
-    tap_node(amt); time.sleep(0.8); clear_field(); type_value("42.50"); hide_kb()
-    dump(tag + "-amount-done")
-    # positional: [title, amount, source, destination, category, tags...]
-    # source switch FIRST (bug trigger), budget after; never budget first.
+    """Issue #795 trigger: source starts on the default asset account
+    (budget available), then SWITCH source to Cash Wallet, then try to
+    assign budget. Never select budget before the switch.
+    Honest actions: add1 + title2 + amount2 + source-default3 + dest3 +
+    category3 + switch-source3 + budget3 + save1 = 21."""
+    tap_any(["fab", "add"], ["Add transaction", "New transaction", "Add", "+"],
+            tag + "-add")
+    for i in range(12):
+        time.sleep(2); r = _light(tag + f"-formwait{i}")
+        if _anr_wait(r, tag):
+            continue
+        if len(_edits(r)) >= 6:
+            break
+    hide_kb(); r = dump(tag + "-form")
+    print("FORM edits", [n.get("text") for n in _edits(r)], flush=True)
+    _plain(tag + "-desc", 0, "Parity D795 weekly shop")
+    _plain(tag + "-amount", 1, "42.50")
     if second:
-        _auto(tag + "-dest", 3, "Destination", "Parity Groceries Store")
-        _auto(tag + "-cat", 4, "Category", "Parity Food")
-    _auto(tag + "-source", 2, "Source", "Parity Cash Wallet")
-    if not second:
-        _auto(tag + "-dest", 3, "Destination", "Parity Groceries Store")
-        _auto(tag + "-cat", 4, "Category", "Parity Food")
-    # Budget row between Category and Tags; buggy: row absent/empty after source switch
+        # alt order: dest/category first, then default source, then switch
+        _auto(tag + "-dest", 3, "Destination", "Parity Groceries Store", "Groceries")
+        _auto(tag + "-cat", 4, "Category", "Parity Food", "Food")
+        _auto(tag + "-source-default", 2, "Source",
+              "Parity Default Checking", "Default")
+    else:
+        _auto(tag + "-source-default", 2, "Source",
+              "Parity Default Checking", "Default")
+        _auto(tag + "-dest", 3, "Destination", "Parity Groceries Store", "Groceries")
+        _auto(tag + "-cat", 4, "Category", "Parity Food", "Food")
     hide_kb(); time.sleep(1)
-    r = dump(tag + "-budget-probe"); print("BUDGET PROBE", texts(r), flush=True)
-    # tap Budget row coord if present in screenshot layout (below Category)
-    # Budget is the empty EditText right after Category (idx 5); placeholder
-    # "Budget" is not in accessibility text. Buggy picker stays empty.
-    _auto(tag + "-budget", 5, "Budget", "Parity Monthly Food", clear_if_none=True)
-    r = dump(tag + "-budget-close")
-    if exact_nodes(r, "Select tags"):
-        try_tap([], ["Cancel"], tag + "-tags-cancel"); time.sleep(1)
+    r = dump(tag + "-pre-switch")
+    print("PRE-SWITCH edits", [n.get("text") for n in _edits(r)], flush=True)
+    # THE SWITCH (bug trigger)
+    _auto(tag + "-source-switch", 2, "Source", "Parity Cash Wallet", "Cash")
     hide_kb(); time.sleep(1)
-    dump(tag + "-budget-done")
-    dump(tag + "-before-save")
-    for _ in range(3):
-        adb("shell", "input", "swipe", "540", "500", "540", "1700", "700"); time.sleep(1)
-    r = dump(tag + "-save-probe"); print("SAVE PROBE", texts(r), flush=True)
+    r = dump(tag + "-budget-probe")
+    print("BUDGET PROBE edits", [n.get("text") for n in _edits(r)], flush=True)
+    ok = _auto(tag + "-budget", 5, "Budget", "Parity Monthly Food",
+               "Monthly", timeout=30)
+    print("BUDGET SELECTED", ok, flush=True)
+    hide_kb(); time.sleep(1)
+    r = dump(tag + "-before-save")
+    print("BEFORE-SAVE edits", [n.get("text") for n in _edits(r)], flush=True)
+    # late suggestion dropdown still open with empty budget field: tap it
+    sc = _suggest_nodes(r, "Parity Monthly Food")
+    edits = _edits(r)
+    if sc and len(edits) >= 7 and not (edits[5].get("text") or ""):
+        print("late budget suggestion, tapping", flush=True)
+        tap_node(sc[-1]); time.sleep(2); hide_kb()
+        r = dump(tag + "-before-save2")
+        print("BEFORE-SAVE2 edits", [n.get("text") for n in _edits(r)], flush=True)
     for i in range(3):
-        r = dump(tag + f"-save-node{i}")
+        r = _light(tag + f"-save-node{i}")
+        if _anr_wait(r, tag):
+            continue
         sv = [n for n in nodes(r) if (n.get("content-desc") or "") == "Save"]
-        if sv: tap_node(sv[0])
-        else: adb("shell", "input", "tap", "934", "200")
-        time.sleep(3)
-        r = dump(tag + f"-save-try{i}"); print("SAVE TRY", texts(r)[:15], flush=True)
+        if sv:
+            tap_node(sv[0])
+        else:
+            adb("shell", "input", "tap", "934", "200")
+        for j in range(6):
+            time.sleep(3)
+            r = _light(tag + f"-save-poll{i}-{j}")
+            if _anr_wait(r, tag):
+                continue
+            if not exact_nodes(r, "Add Transaction"):
+                break
+        print("SAVE TRY", i, "still-form",
+              bool(exact_nodes(r, "Add Transaction")), flush=True)
         if not exact_nodes(r, "Add Transaction"):
             break
-    time.sleep(4); dump(tag + "-after-save")
+    time.sleep(3); dump(tag + "-after-save")
 
 def waterfly_setup(tag):
     """51301031232: welcome form = HTTP/HTTPS toggle + URL EditText
