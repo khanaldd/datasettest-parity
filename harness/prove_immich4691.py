@@ -102,9 +102,12 @@ def _type_keys(text):
     """51463987005: adb input text produced nothing in description
     field. Real keyevents, once, no correction."""
     codes = {c: 29 + i for i, c in enumerate("abcdefghijklmnopqrstuvwxyz")}
+    codes.update({c: 7 + i for i, c in enumerate("0123456789")})
     for ch in text:
         if ch == " ":
             adb("shell", "input", "keyevent", "62")
+        elif ch.isdigit():
+            adb("shell", "input", "keyevent", str(codes[ch]))
         elif ch.isupper():
             adb("shell", "input", "keycombination", "59", str(codes[ch.lower()]))
         else:
@@ -154,8 +157,16 @@ def do_task(tag, second=False):
     r = dump(tag + "-library-open"); print("LIBRARY", texts(r), flush=True)
     tap_any([], ["New album"], tag + "-create"); time.sleep(2)
     dump(tag + "-create-form")
-    set_field(["name", "title"], ["Album name", "Name", "Title"],
-              "Harbour Parity4691", tag + "-album-name")
+    # 51543602107: set_field dropped a digit in album name, arm died.
+    # Coord tap title (300,525) + keyevent typing, verify, retry once.
+    for _att in range(2):
+        adb("shell", "input", "tap", "300", "525"); time.sleep(1.5)
+        clear_field(); _type_keys("Harbour Parity4691")
+        r = dump(tag + "-album-name")
+        if "Harbour Parity4691" in " ".join((n.get("text") or "") for n in nodes(r)):
+            break
+        print("album name retry", _att, texts(r), flush=True)
+    hide_kb(); time.sleep(1)
     dump(tag + "-before-save-album")
     tap_any([], ["Select Photos"], tag + "-add-photos"); time.sleep(3)
     dump(tag + "-picker")
