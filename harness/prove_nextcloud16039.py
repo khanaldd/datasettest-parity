@@ -329,7 +329,16 @@ def arm(apk, tag, second=False):
     install(PKG, apk)
     for perm in ["android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.READ_MEDIA_IMAGES","android.permission.READ_MEDIA_VIDEO"]:
         adb("shell","pm","grant",PKG,perm)
-    launch(PKG, tag); setup_server_login(tag, APP_URL); time.sleep(5); dump(tag+"-ready"); do_task(tag, second=second)
+    launch(PKG, tag)
+    try:
+        setup_server_login(tag, APP_URL)
+    except Exception as e:
+        # buggy-3 setup gate Chrome flake x2 (51492053021/51495311556)
+        print("setup retry after", str(e)[:200], flush=True)
+        adb("shell", "am", "force-stop", PKG); time.sleep(2)
+        launch(PKG, tag + "-retry"); time.sleep(3)
+        setup_server_login(tag + "-retry", APP_URL)
+    time.sleep(5); dump(tag+"-ready"); do_task(tag, second=second)
     time.sleep(3)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
