@@ -22,5 +22,6 @@ Each case folder: apk/before.apk + apk/after.apk, docker config, check.json, bug
 | nextcloud-deck-1720 | 11 |
 | nextcloud-talk-2280 | 13 |
 | immich-26280 | 11 |
+| nextcloud-16039 | 18 |
 
 Total: 11 proven datasets with 10+ verified steps.

@@ -1,0 +1,29 @@
+{
+  "case": "nextcloud-16039",
+  "tier": "A",
+  "port": 12202,
+  "compose": "cases/nextcloud-16039/docker/compose.yml",
+  "health": "http://127.0.0.1:12202/status.php",
+  "buggy_apk": {
+    "url": "https://f-droid.org/repo/com.nextcloud.client_30340190.apk",
+    "size_bytes": 41377195,
+    "version": "3.34.1"
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/repo/com.nextcloud.client_30350090.apk",
+    "size_bytes": 77442376,
+    "version": "3.35.0"
+  },
+  "app_script": "harness/prove_nextcloud16039.py",
+  "web_script": "harness/website_nextcloud16039.py",
+  "wrong": {
+    "label": "Harbour client copy v2",
+    "remaining": 5,
+    "hide_download": true
+  },
+  "right": {
+    "label": "Harbour client copy v2",
+    "remaining": 3,
+    "hide_download": true
+  }
+}

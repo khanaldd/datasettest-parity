@@ -38,5 +38,6 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 | nextcloud-deck-1720 | 11 verified | 15-or-below-steps | 17.0 MB | 17.0 MB |
 | nextcloud-talk-2280 | 13 verified | 15-or-below-steps | 58.4 MB | 58.9 MB |
 | immich-26280 | 11 verified | 15-or-below-steps | 71.1 MB | 70.4 MB |
+| nextcloud-16039 | 18 verified | above-15-steps | 41.4 MB | 77.4 MB |
 
 Total: 24 proven. 0 with 10+ steps, 3 above 15.

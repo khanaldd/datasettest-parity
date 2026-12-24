@@ -1,0 +1,9 @@
+{
+  "auth": "basic auth seed account (env only), header OCS-APIRequest: true",
+  "endpoint": "GET http://127.0.0.1:9412/ocs/v2.php/apps/files_sharing/api/v1/shares?path=/Projects/2026/Clients/harbour-brief.pdf&format=json",
+  "field": "ocs.data[] label / expiration / hide_download / permissions + download-limit attributes (exact limit/count field names captured from seeded share object at seed, recorded in validation.md; remaining = limit - count)",
+  "method": "GET",
+  "note": "PROVE GATE: if shares API does not expose limit/count, drop pack; NOT YET RUN",
+  "right": "exactly one link share, label 'Harbour client copy v2', expiration 2027-01-15, hide download on, view-only, remaining downloads 3",
+  "wrong": "same label/expiration/hide-download/view-only, but remaining downloads 5 (total limit re-sent, count reset)"
+}

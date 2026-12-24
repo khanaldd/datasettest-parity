@@ -1,0 +1,13 @@
+{
+  "tag": "website",
+  "before": {
+    "label": "Harbour client copy",
+    "remaining": 3,
+    "hide_download": false
+  },
+  "after": {
+    "label": "Harbour client copy v2",
+    "remaining": 3,
+    "hide_download": true
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "case": "nextcloud-16039",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "label": "Harbour client copy",
+        "remaining": 3,
+        "hide_download": false
+      },
+      "after": {
+        "label": "Harbour client copy v2",
+        "remaining": 5,
+        "hide_download": true
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "label": "Harbour client copy",
+        "remaining": 3,
+        "hide_download": false
+      },
+      "after": {
+        "label": "Harbour client copy v2",
+        "remaining": 5,
+        "hide_download": true
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "label": "Harbour client copy",
+        "remaining": 3,
+        "hide_download": false
+      },
+      "after": {
+        "label": "Harbour client copy v2",
+        "remaining": 5,
+        "hide_download": true
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "label": "Harbour client copy",
+        "remaining": 3,
+        "hide_download": false
+      },
+      "after": {
+        "label": "Harbour client copy v2",
+        "remaining": 3,
+        "hide_download": true
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "label": "Harbour client copy",
+        "remaining": 3,
+        "hide_download": false
+      },
+      "after": {
+        "label": "Harbour client copy v2",
+        "remaining": 3,
+        "hide_download": true
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "label": "Harbour client copy",
+        "remaining": 3,
+        "hide_download": false
+      },
+      "after": {
+        "label": "Harbour client copy v2",
+        "remaining": 3,
+        "hide_download": true
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "label": "Harbour client copy",
+        "remaining": 3,
+        "hide_download": false
+      },
+      "after": {
+        "label": "Harbour client copy v2",
+        "remaining": 5,
+        "hide_download": true
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "label": "Harbour client copy",
+        "remaining": 3,
+        "hide_download": false
+      },
+      "after": {
+        "label": "Harbour client copy v2",
+        "remaining": 3,
+        "hide_download": true
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "label": "Harbour client copy v2",
+      "remaining": 5,
+      "hide_download": true
+    }
+  }
+}

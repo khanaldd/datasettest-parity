@@ -1,0 +1,66 @@
+Title: Download limit resets when changing anything in a link share
+Link: https://github.com/nextcloud/android/issues/16039
+Opened: 2025-12-01
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+### ⚠️ Before posting ⚠️
+
+- [x] This is a **bug**, not a question or an enhancement.
+- [x] I've [searched for similar issues](https://github.com/nextcloud/android/issues) and didn't find a duplicate.
+- [x] I've written a clear and descriptive title for this issue, not just "Bug" or "Crash".
+- [x] I agree to follow Nextcloud's [Code of Conduct](https://nextcloud.com/contribute/code-of-conduct/).
+
+### Steps to reproduce
+
+1. Set a link share with a download limit
+2. Download a few times to see limit change
+3. Change something on the share (ex name)
+
+### Expected behaviour
+
+Download limit should not change unless modified
+Server works the same.
+
+### Actual behaviour
+
+Download limit changes no matter what
+
+### Android version
+
+/
+
+### Device brand and model
+
+/
+
+### Stock or custom OS?
+
+Stock
+
+### Nextcloud android app version
+
+/
+
+### Nextcloud server version
+
+/
+
+### Using a reverse proxy?
+
+I don't know
+
+### Android logs
+
+_No response_
+
+### Server error logs
+
+```bash
+
+```
+
+### Additional information
+
+iOS has a fix for it: https://github.com/nextcloud/ios/pull/3899
+----------------------------------------------------------------
