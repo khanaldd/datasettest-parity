@@ -16,8 +16,9 @@ def target_wrong():
     today = datetime.date.today()
     target = today + datetime.timedelta(days=10)
     # same weekday as today, in target week (Mon-start week containing target)
-    monday = target - datetime.timedelta(days=target.weekday())
-    wrong = monday + datetime.timedelta(days=today.weekday())
+    # Sunday-start week (51472512653: target Sun Jan3 -> wrong Thu Jan7)
+    sunday = target - datetime.timedelta(days=(target.weekday() + 1) % 7)
+    wrong = sunday + datetime.timedelta(days=(today.weekday() + 1) % 7)
     fmt = lambda d: datetime.datetime(d.year, d.month, d.day, 16, 45)
     return fmt(target), fmt(wrong)
 
@@ -89,13 +90,10 @@ def do_task(tag, second=False):
     target, wrong = target_wrong()
     tap_any([], [ROOM], tag + "-room"); time.sleep(3); dump(tag + "-room-open")
     r = dump(tag+"-room-ui"); print("ROOM UI", texts(r), flush=True)
-    try:
-        set_field(["message", "input", "edit"], ["Message", "Write a message", "Enter a message"], MSG, tag + "-msg")
-    except Exception as e:
-        print("msg field miss, tapping bottom edit", e, flush=True)
-        edits = [n for n in nodes(r) if "EditText" in n.get("class","")]
-        if edits:
-            tap_node(edits[-1]); time.sleep(1); clear_field(); type_value(MSG); dump(tag+"-msg-typed")
+    # set_field splice-check fails on Talk message box (51472512653)
+    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    if edits:
+        tap_node(edits[-1]); time.sleep(1); type_value(MSG); dump(tag + "-msg-typed")
     dump(tag + "-before-save-message")
     tap_any(["send"], ["Send"], tag + "-send"); time.sleep(3); dump(tag + "-after-save-message")
     long_press_text(MSG, tag + "-longpress"); time.sleep(2); dump(tag + "-actions")
