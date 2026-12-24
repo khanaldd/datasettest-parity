@@ -219,10 +219,15 @@ def setup_account(tag):
     r = dump(tag + "-after-setup"); print("AFTER SETUP", texts(r), flush=True)
 
 def do_task(tag, second=False):
-    for _i in range(4):
+    for _i in range(6):
         r = dump(tag+"-pre-task")
         if exact_nodes(r, "Storage permissions"):
-            adb("shell","input","tap","800","1298"); time.sleep(2); continue
+            # dialog buttons at bottom; tap rightmost (51507675396 fixed-1)
+            if not try_tap([], ["Allow all files", "Allow", "Grant", "OK"], tag+"-storage-allow"):
+                adb("shell","input","tap","800","1298")
+            time.sleep(2); continue
+        if exact_nodes(r, "Don't allow"):
+            try_tap([], ["Don't allow"], tag+"-notif-deny"); time.sleep(2); continue
         break
     for folder in ["Projects", "2026", "Clients"]:
         tap_any([], [folder], tag + f"-folder-{folder}")
@@ -329,7 +334,7 @@ def arm(apk, tag, second=False):
     install(PKG, apk)
     # Chrome custom-tab session breaks 3rd login (buggy-3 x3): clear it
     adb("shell", "pm", "clear", "com.android.chrome")
-    for perm in ["android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.READ_MEDIA_IMAGES","android.permission.READ_MEDIA_VIDEO"]:
+    for perm in ["android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.READ_MEDIA_IMAGES","android.permission.READ_MEDIA_VIDEO","android.permission.POST_NOTIFICATIONS"]:
         adb("shell","pm","grant",PKG,perm)
     launch(PKG, tag)
     try:
