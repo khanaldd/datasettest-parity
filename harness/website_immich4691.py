@@ -38,14 +38,14 @@ with sync_playwright() as p:
         pg.mouse.click(295, 550); pg.wait_for_timeout(3000)
         dump_dom(pg, "photo")
         for i, desc in enumerate([DESCS[2], DESCS[1], DESCS[0]]):
-            pg.mouse.click(1075, 40)  # info icon top-right
+            pg.mouse.click(1075, 40) if i == 0 else None  # info panel stays open
             pg.wait_for_timeout(2000); dump_dom(pg, f"info{i}-open")
             fill_by_label(pg, "description", desc, f"desc{i}")
             dump_dom(pg, f"desc{i}-before-save")
             pg.keyboard.press("Tab"); pg.wait_for_timeout(3000)
             dump_dom(pg, f"desc{i}-after-save")
             print(f"web desc{i} check", get(), flush=True)
-            pg.mouse.click(1235, 450)  # next photo arrow
+            pg.mouse.click(875, 450)  # next arrow, panel open
             pg.wait_for_timeout(2000)
         dump_dom(pg, "before-save"); dump_dom(pg, "after-save")
     b.close()
