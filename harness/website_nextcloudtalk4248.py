@@ -51,7 +51,7 @@ with sync_playwright() as p:
         cands = pg.evaluate("""(y)=>{const bs=[...document.querySelectorAll('button')].map(b=>({aria:b.getAttribute('aria-label')||'',x:b.getBoundingClientRect().x,y:b.getBoundingClientRect().y}));
           return bs.filter(b=>b.x>400 && Math.abs(b.y-y)<120);}""", box["y"] if box else 300)
         print("action candidates", cands, flush=True)
-        pg.evaluate("""(y)=>{let bs=[...document.querySelectorAll('button')].filter(b=>/more actions|message actions/i.test(b.getAttribute('aria-label')||'')&&b.getBoundingClientRect().x>400);
+        pg.evaluate("""(y)=>{let bs=[...document.querySelectorAll('button')].filter(b=>/^actions$|more actions|message actions/i.test(b.getAttribute('aria-label')||'')&&b.getBoundingClientRect().x>400);
           if(!bs.length) bs=[...document.querySelectorAll('button')].filter(b=>b.getBoundingClientRect().x>820&&Math.abs(b.getBoundingClientRect().y-(y+40))<60);
           bs.sort((a,b)=>Math.abs(a.getBoundingClientRect().y-y)-Math.abs(b.getBoundingClientRect().y-y));
           if(bs.length) bs[0].click();}""", box["y"] if box else 300)
