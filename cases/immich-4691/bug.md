@@ -38,7 +38,7 @@ Action count: 20 listed (long); honest recount stripping repeat descriptions 2-3
 Create album 'Harbour Parity4691', add same 3 photos, open each photo info panel, type same descriptions, save. Descriptions stored in full (reporter platform = Mobile only; web is reference).
 
 ## Saved data (API GET /api/assets/{id}, exifInfo.description; verify exact v1.83 path at seed)
-- Buggy: 'lpha harbour at dawn', 'ravo pier at noon', 'harlie boats at dusk'
+- Buggy field shows: 'lpha harbour at dawn', 'ravo pier at noon', 'harlie boats at dusk'; observed server data after blur/close: '','','' (controller reset, nothing saved; explore 51524538094). Fixed explore 51527210505 and website 51542298839 save full text.
 - Fixed: 'Alpha harbour at dawn', 'Bravo pier at noon', 'Charlie boats at dusk'
 - Website: same as fixed
 
