@@ -86,7 +86,10 @@ def get():
 
 def attach(tag, msg, data):
     push_fixture(data)
-    set_field(["message", "input"], ["Message", "Write a message"], msg, tag + "-msg")
+    # set_field splice-check fails on Talk message box (51476739541)
+    if not try_tap(["message_input", "chat_input"], ["Enter a message"], tag + "-msg-tap"):
+        adb("shell", "input", "tap", "500", "2250"); time.sleep(1)
+    type_value(msg); time.sleep(1); dump(tag + "-msg-typed")
     tap_any(["attach", "upload", "add"], ["Attach", "Upload", "Add file", "+"],
             tag + "-attach"); time.sleep(2); dump(tag + "-picker")
     tap_any([], ["timetable.png", "timetable"], tag + "-pick"); time.sleep(2)
