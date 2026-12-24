@@ -160,6 +160,14 @@ def _light(name):
 
 def _anr_wait(r, tag):
     t = " ".join((n.get("text") or "") for n in nodes(r))
+    if "Launcher isn't responding" in t and exact_nodes(r, "Close app"):
+        # explore 51542697288: launcher ANR, Wait never recovered, app
+        # never foregrounded. Close launcher, relaunch app.
+        print("LAUNCHER ANR Close app + relaunch", tag, flush=True)
+        tap_node(exact_nodes(r, "Close app")[0]); time.sleep(3)
+        adb("shell", "monkey", "-p", PKG, "-c",
+            "android.intent.category.LAUNCHER", "1"); time.sleep(6)
+        return True
     if "isn't responding" in t and exact_nodes(r, "Wait"):
         print("ANR Wait tapped", tag, flush=True)
         tap_node(exact_nodes(r, "Wait")[0]); time.sleep(6); return True
@@ -178,15 +186,47 @@ def _suggest_nodes(r, val):
             or ((n.get("text") or "").strip() == val
                 and "EditText" not in n.get("class", ""))]
 
-def _auto(tag, idx, lab, val, query, timeout=45):
-    """Deterministic autocomplete selection. Returns True iff the field
-    verifiably holds val after tapping the suggestion. Budget idx5 only
-    exists when 7 EditTexts are present; with 6 the budget row is absent
-    (idx5 would be Notes -- never type into it)."""
+
+def _bounds(n):
+    import re as _re
+    m = _re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds") or "")
+    return tuple(map(int, m.groups())) if m else (0, 0, 0, 0)
+
+def _tap_suggest(r, idx, val):
+    sc = _suggest_nodes(r, val)
+    if not sc:
+        return False
+    n = sc[-1]; x1, y1, x2, y2 = _bounds(n)
+    x, y = (x1 + x2) // 2, (y1 + y2) // 2
+    edits = _edits(r)
+    if idx < len(edits):
+        fx1, fy1, fx2, fy2 = _bounds(edits[idx])
+        if y1 < fy2:
+            # Node bounds overlap the field (budget: item is drawn below
+            # the field but semantics bounds sit inside it; centre tap
+            # refocuses the field, explore-fixed 51542707531).
+            y = fy2 + max(30, (y2 - y1) // 2)
+    print("tap suggestion", val, "at", x, y, "bounds", n.get("bounds"),
+          flush=True)
+    adb("shell", "input", "tap", str(x), str(y)); time.sleep(2)
+    return True
+
+def _verify(tag, idx, val):
+    hide_kb(); time.sleep(0.8)
+    r = dump(tag + "-verify"); edits = _edits(r)
+    got = (edits[idx].get("text") or "") if idx < len(edits) else None
+    print("VERIFY", tag, "want", val, "got", got,
+          "edits", [n.get("text") for n in edits], flush=True)
+    return got == val
+
+def _auto(tag, idx, lab, val, query, timeout=30):
+    """Deterministic selection: tap field -> empty-query dropdown ->
+    hide keyboard -> tap exact option (adjusted coords). Typing the
+    prefix query is only a fallback. Budget idx5 exists only with 7
+    EditTexts; with 6 the budget row is absent (idx5 = Notes)."""
     for attempt in range(2):
         hide_kb(); time.sleep(0.8)
-        r = dump(tag + f"-probe{attempt}")
-        edits = _edits(r)
+        r = dump(tag + f"-probe{attempt}"); edits = _edits(r)
         print("waterfly795 edits", lab, attempt,
               [(n.get("text"), n.get("bounds")) for n in edits], flush=True)
         if idx >= len(edits) or (lab == "Budget" and len(edits) < 7):
@@ -194,42 +234,56 @@ def _auto(tag, idx, lab, val, query, timeout=45):
             return False
         if (edits[idx].get("text") or "") == val:
             print("already selected", lab, val, flush=True); return True
-        tap_node(edits[idx]); time.sleep(1)
+        tap_node(edits[idx]); time.sleep(2)
         cur = edits[idx].get("text") or ""
         if cur:
-            _clear_once(len(cur))
-        type_value(query)
+            _clear_once(len(cur)); time.sleep(1)
+        # phase 1: empty-query dropdown
+        hide_kb(); time.sleep(1)
+        r = dump(tag + f"-dropdown{attempt}")
+        print("DROPDOWN", lab, [n.get("content-desc") for n in nodes(r)
+              if (n.get("content-desc") or "").startswith("Parity")],
+              flush=True)
+        if _anr_wait(r, tag):
+            continue
+        if _tap_suggest(r, idx, val) and _verify(tag, idx, val):
+            return True
+        # phase 2: type prefix query, poll, then hide-kb dropdown
+        r = _light(tag + f"-retype{attempt}"); edits = _edits(r)
+        if idx < len(edits):
+            tap_node(edits[idx]); time.sleep(1)
+            cur = edits[idx].get("text") or ""
+            if cur and cur != query:
+                _clear_once(len(cur))
+            if cur != query:
+                type_value(query)
         deadline = time.time() + timeout
-        retrigger_at = [time.time() + 12, time.time() + 24]
-        picked = False
         poll = 0
         while time.time() < deadline:
             time.sleep(2); poll += 1
             r = _light(tag + f"-poll{attempt}-{poll}")
             if _anr_wait(r, tag):
                 continue
-            sc = _suggest_nodes(r, val)
-            if sc:
-                print("SUGGESTION", lab, val, "poll", poll, flush=True)
-                tap_node(sc[-1]); time.sleep(2); picked = True; break
-            if retrigger_at and time.time() >= retrigger_at[0]:
-                retrigger_at.pop(0)
-                print("retrigger", lab, flush=True)
-                adb("shell", "input", "keyevent", "KEYCODE_DEL"); time.sleep(0.6)
-                type_value(query[-1])
-        if not picked:
-            print("NO SUGGESTION", lab, val, "attempt", attempt, flush=True)
-            # clear typed query so save is not blocked by free text
-            _clear_once(len(query) + 10); hide_kb(); time.sleep(0.8)
-            dump(tag + f"-nosuggest{attempt}")
-            continue
-        hide_kb(); time.sleep(0.8)
-        r = dump(tag + f"-done{attempt}"); edits = _edits(r)
-        got = (edits[idx].get("text") or "") if idx < len(edits) else None
-        print("VERIFY", lab, "want", val, "got", got,
-              "edits", [n.get("text") for n in edits], flush=True)
-        if got == val:
-            return True
+            if _suggest_nodes(r, val):
+                print("SUGGESTION poll", lab, poll, flush=True)
+                if _tap_suggest(r, idx, val) and _verify(tag, idx, val):
+                    return True
+                break
+            if poll == 6:
+                hide_kb(); time.sleep(1)
+                r = dump(tag + f"-dropdown2-{attempt}")
+                if _tap_suggest(r, idx, val) and _verify(tag, idx, val):
+                    return True
+                # re-focus for remaining poll time
+                edits = _edits(r)
+                if idx < len(edits):
+                    tap_node(edits[idx]); time.sleep(1)
+        print("NO SELECTION", lab, val, "attempt", attempt, flush=True)
+        r = _light(tag + f"-cleanup{attempt}"); edits = _edits(r)
+        if idx < len(edits) and (edits[idx].get("text") or "") not in ("", val):
+            tap_node(edits[idx]); time.sleep(0.8)
+            _clear_once(len(edits[idx].get("text") or "") + 10)
+        hide_kb(); time.sleep(0.8); dump(tag + f"-nosuggest{attempt}")
     return False
 
 def _plain(tag, idx, val):
@@ -249,8 +303,10 @@ def do_task(tag, second=False):
     """Issue #795 trigger: source starts on the default asset account
     (budget available), then SWITCH source to Cash Wallet, then try to
     assign budget. Never select budget before the switch.
-    Honest actions: add1 + title2 + amount2 + source-default3 + dest3 +
-    category3 + switch-source3 + budget3 + save1 = 21."""
+    Honest actions: add1 + title2 + amount2 + source-default2 + dest2 +
+    category2 + switch-source2 + budget2 + save1 = 16 (tap field + tap
+    option per autocomplete; typing fallback is harness recovery, not
+    counted as extra task steps)."""
     tap_any(["fab", "add"], ["Add transaction", "New transaction", "Add", "+"],
             tag + "-add")
     for i in range(12):
@@ -293,7 +349,7 @@ def do_task(tag, second=False):
     edits = _edits(r)
     if sc and len(edits) >= 7 and not (edits[5].get("text") or ""):
         print("late budget suggestion, tapping", flush=True)
-        tap_node(sc[-1]); time.sleep(2); hide_kb()
+        _tap_suggest(r, 5, "Parity Monthly Food"); hide_kb()
         r = dump(tag + "-before-save2")
         print("BEFORE-SAVE2 edits", [n.get("text") for n in _edits(r)], flush=True)
     for i in range(3):
@@ -327,8 +383,8 @@ def waterfly_setup(tag):
         raise RuntimeError("waterfly setup gate: PAT not obtained in seed")
     for i in range(30):
         r = dump(tag + f"-setup0-{i}"); print("WATERFLY SETUP UI", texts(r), flush=True)
-        if exact_nodes(r, "Wait"):
-            tap_node(exact_nodes(r, "Wait")[0]); time.sleep(10); continue
+        if _anr_wait(r, tag):
+            continue
         if texts(r):
             break
         time.sleep(5)
