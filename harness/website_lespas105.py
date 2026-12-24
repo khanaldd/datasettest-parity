@@ -23,7 +23,7 @@ with sync_playwright() as p:
     dump_dom(pg, "files")
     # ensure lespas parent folder exists (seed may remove it)
     if pg.locator("text=lespas").count() == 0:
-        click_any(pg, ["text=New file/folder menu", "[aria-label*='new' i]"], "new-parent")
+        (try_click(pg, ["text=New file/folder menu", "[aria-label*='new' i]"], "new-parent") or pg.mouse.click(395, 78))
         pg.wait_for_timeout(1500); dump_dom(pg, "new-parent-menu")
         click_any(pg, ["text=New folder", "text=Folder"], "new-parent-folder")
         pg.wait_for_timeout(1500)
@@ -33,7 +33,7 @@ with sync_playwright() as p:
     click_any(pg, ["text=lespas"], "open-lespas")
     pg.wait_for_timeout(3000); dump_dom(pg, "lespas-folder")
     if MODE != "explore":
-        click_any(pg, ["text=New file/folder menu", "[aria-label*='new' i]", "button:has-text('New')"], "new")
+        (try_click(pg, ["text=New file/folder menu", "[aria-label*='new' i]", "button:has-text('New')"], "new") or pg.mouse.click(395, 78))
         pg.wait_for_timeout(1500); dump_dom(pg, "new-menu")
         click_any(pg, ["text=New folder", "text=Folder"], "new-folder")
         pg.wait_for_timeout(1500); dump_dom(pg, "folder-form")
