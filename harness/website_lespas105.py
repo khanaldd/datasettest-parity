@@ -14,10 +14,10 @@ with sync_playwright() as p:
 
     pg.goto(BASE + "/login", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
-    pg.goto(BASE + "/apps/files/", wait_until="networkidle", timeout=90000)
+    pg.goto(BASE + "/apps/files/?dir=/lespas", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(5000); dump_dom(pg, "files")
     if MODE != "explore":
-        click_any(pg, ["button:has-text('New')", "[aria-label*='new' i]"], "new")
+        click_any(pg, ["button:has-text('New file/folder menu')", "button:has-text('New')", "[aria-label*='new' i]"], "new")
         pg.wait_for_timeout(1500); dump_dom(pg, "new-menu")
         click_any(pg, ["text=New folder", "text=Folder"], "new-folder")
         pg.wait_for_timeout(1500); dump_dom(pg, "folder-form")
@@ -27,7 +27,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(3000); dump_dom(pg, "after-save-folder")
         click_any(pg, ["text=Parity LesPas 105"], "open-folder")
         pg.wait_for_timeout(3000); dump_dom(pg, "folder")
-        try_click(pg, ["button:has-text('New')", "[aria-label*='upload' i]"], "upload-open")
+        try_click(pg, ["button:has-text('New file/folder menu')", "button:has-text('New')", "[aria-label*='upload' i]"], "upload-open")
         pg.wait_for_timeout(1500); dump_dom(pg, "upload-menu")
         pg.set_input_files("input[type=file]", fixtures())
         pg.wait_for_timeout(3000); dump_dom(pg, "before-save")
