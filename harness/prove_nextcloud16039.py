@@ -116,6 +116,15 @@ def get():
         return {"label": None, "remaining": None, "hide_download": None}
     s = links[0]
     rem, _ = remaining_of(s)
+    if rem is None and s.get("token"):
+        # Token endpoint is source of truth (51483056701: attrs empty)
+        code, d = ocs("GET", f"/ocs/v2.php/apps/files_downloadlimit/api/v1/{s['token']}/limit")
+        print("downloadlimit GET", code, str(d)[:600], flush=True)
+        data = ((d.get("ocs") or {}).get("data") or {}) if isinstance(d, dict) else {}
+        if isinstance(data, dict):
+            lim, cnt = data.get("limit"), data.get("count")
+            if lim is not None:
+                rem = int(lim) - int(cnt or 0)
     return {"label": s.get("label"), "remaining": rem,
             "hide_download": bool(s.get("hide_download")) if s.get("hide_download") is not None else None}
 
