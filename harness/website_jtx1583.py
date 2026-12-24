@@ -36,10 +36,19 @@ with sync_playwright() as p:
         for title, desc in [(PARENT, "Umbrella description"),
                             (CHILD, "Child description")]:
             fill_by_label(pg, "add.*task|new task|title", title, "new-task")
-            pg.keyboard.press("Enter"); pg.wait_for_timeout(3000)
+            pg.keyboard.press("Enter"); pg.wait_for_timeout(1500)
+            # Enter alone did not submit (51505764306): click arrow
+            try_click(pg, ["button[aria-label*='add' i]",
+                           "button[aria-label*='submit' i]"], "add-submit")
+            pg.mouse.click(1168, 75)
+            pg.wait_for_timeout(3000)
             dump_dom(pg, "task-added")
+            print("BODY task-added", pg.inner_text("body")[:1500],
+                  flush=True)
             click_any(pg, [f"text={title}"], "open-task")
             pg.wait_for_timeout(2500); dump_dom(pg, "task")
+            print("BODY task", title, pg.inner_text("body")[:2500],
+                  flush=True)
             for pat, val in [("description|note", desc),
                              ("due|date", "2027-01-15"),
                              ("categor|tag", "parity")]:
