@@ -31,7 +31,24 @@ def push_fixture(data):
     time.sleep(2)
 
 def seed():
-    ensure_trusted_and_app(PORT, "spreed")
+    # Pin spreed 14.0.3 exactly (seed.md G1): appstore latest 14.0.11
+    # leaves Talk 14.1.0 on import spinner (51471983734).
+    import subprocess as _sp
+    _ps = _sp.run(["docker", "ps", "--filter", f"publish={PORT}",
+                   "--format", "{{.Names}}"], capture_output=True, text=True)
+    _name = _ps.stdout.split()[0]
+    _cmd = ("cd /tmp && curl -sL -o spreed.tar.gz "
+            "https://github.com/nextcloud-releases/spreed/releases/download/"
+            "v14.0.3/spreed-v14.0.3.tar.gz && mkdir -p /var/www/html/custom_apps "
+            "&& tar -xzf spreed.tar.gz -C /var/www/html/custom_apps && "
+            "ls /var/www/html/custom_apps/spreed/appinfo/info.xml")
+    _r = _sp.run(["docker", "exec", "-u", "www-data", _name, "sh", "-c", _cmd],
+                 capture_output=True, text=True, timeout=300)
+    print("spreed pin", _r.returncode, _r.stdout[-300:], _r.stderr[-300:], flush=True)
+    ensure_trusted_and_app(PORT, None)
+    from nc_common import occ as _occ
+    _occ(PORT, "app:enable", "spreed")
+    _occ(PORT, "app:list")
     # Import spinner forever (51453323930): docker overwrite.cli.url
     # defaults to localhost, login-flow handover may point app there.
     from nc_common import occ
