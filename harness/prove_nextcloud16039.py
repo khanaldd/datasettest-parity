@@ -261,8 +261,18 @@ def do_task(tag, second=False):
         except Exception as e: print("expiry toggle miss", e, flush=True)
         time.sleep(1); dump(tag + "-expiry")
         hide_kb(); time.sleep(1)
-        # calendar icon under expiry toggle (51468040411)
-        adb("shell", "input", "tap", "985", "965"); time.sleep(2)
+        # calendar icon row under expiry toggle; y varies with scroll
+        # (51472555829: fixed 965 hit download-limit toggle)
+        r = dump(tag + "-expiry-row")
+        import re as _re
+        def _cy(n):
+            m = _re.findall(r"\d+", n.get("bounds") or "")
+            return (int(m[1]) + int(m[3])) // 2 if len(m) == 4 else -1
+        _exp = [n for n in nodes(r) if "expiration" in (n.get("text") or "")]
+        _dl = [n for n in nodes(r) if "download limit" in (n.get("text") or "")]
+        _y = (_cy(_exp[0]) + _cy(_dl[0])) // 2 if _exp and _dl else 845
+        print("expiry calendar tap y", _y, flush=True)
+        adb("shell", "input", "tap", "985", str(_y)); time.sleep(2)
         dump(tag + "-date-picker")
         try_tap([], ["Next month"], tag + "-next-month"); time.sleep(1.5)
         dump(tag + "-date-picker2")
