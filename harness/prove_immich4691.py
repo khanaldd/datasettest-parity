@@ -122,8 +122,8 @@ def describe(tag, idx, text):
     dump(f"{tag}-desc{idx}-before-save")
     # 51466416921: typed text visible but server empty after single
     # back (keyboard only). Enter submits, back closes sheet.
-    # Tap IME action (blue arrow bottom-right) to submit/save.
-    adb("shell", "input", "tap", "990", "2185"); time.sleep(5)
+    # Tap scrim above sheet to dismiss/save, long debounce wait.
+    adb("shell", "input", "tap", "540", "400"); time.sleep(10)
     dump(f"{tag}-desc{idx}-entered")
     back(); time.sleep(2); back(); time.sleep(3)
     dump(f"{tag}-desc{idx}-after-save")
