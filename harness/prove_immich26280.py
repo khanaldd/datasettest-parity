@@ -99,7 +99,7 @@ def get():
            "exifInfo": ex}
     print("raw asset", raw, flush=True)
     tz, local = ex.get("timeZone"), raw["localDateTime"] or ""
-    if tz == "+06:00" and local.startswith("2026-03-14T19:49"):
+    if tz in ("+06:00", "UTC+6", "Asia/Dhaka") and local.startswith("2026-03-14T19:49"):
         return {"timeZone": "+06:00", "localDateTime": "2026-03-14T19:49"}
     if tz in ("UTC", "UTC+0", "+00:00", "Etc/UTC", None) and _asset:
         # only classify as wrong after an edit attempt is recorded by
