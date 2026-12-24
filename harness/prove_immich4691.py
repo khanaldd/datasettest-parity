@@ -132,16 +132,14 @@ def describe(tag, idx, text):
     adb("shell", "input", "keyevent", "62"); time.sleep(1)
     adb("shell", "input", "keyevent", "67"); time.sleep(1)
     dump(f"{tag}-desc{idx}-committed")
-    # 51527210505 fixed: saved full only after sheet drag-close.
-    # Buggy blur (Tab) resets controller to empty before close, so
-    # drag sheet handle (540,885 kb-up) down directly, no prior blur.
-    adb("shell", "input", "tap", "990", "2180")  # IME enter button
-    time.sleep(5)
+    # Locked save: 51527210505 fixed saved full after Tab blur +
+    # sheet drag-close; buggy (51524538094) field shows dropped
+    # first char, blur/close resets controller, server stays empty.
+    adb("shell", "input", "keyevent", "61"); time.sleep(5)
     dump(f"{tag}-desc{idx}-entered")
-    print(f"desc{idx} post-ime-enter check", get(), flush=True)
-    hide_kb(); time.sleep(1)
+    print(f"desc{idx} post-tab check", get(), flush=True)
     adb("shell", "input", "swipe", "540", "1850", "540", "2350", "600")
-    time.sleep(2)
+    time.sleep(3)
     time.sleep(2); dump(f"{tag}-desc{idx}-after-save")
     print(f"desc{idx} post-close check", get(), flush=True)
 

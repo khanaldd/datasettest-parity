@@ -15,6 +15,8 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3000); login_generic(pg, EMAIL, PASS, "web-login")
     pg.goto(BASE + "/albums", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(5000); dump_dom(pg, "albums")
+    try_click(pg, ["button:has-text('Acknowledge')"], "ack")
+    pg.wait_for_timeout(2000); dump_dom(pg, "albums-ack")
     if MODE != "explore":
         click_any(pg, ["button:has-text('Create album')",
                        "[aria-label*='create album' i]"], "create-album")
