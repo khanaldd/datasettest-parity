@@ -93,7 +93,8 @@ with sync_playwright() as p:
         open_task(CHILD); set_notes("Child description")
         pg.mouse.click(1245, 75); pg.wait_for_timeout(2000)
         pb0 = pg.get_by_text(PARENT, exact=True).first.bounding_box()
-        pg.mouse.click(868, pb0["y"] + 17); pg.wait_for_timeout(2000)
+        pg.mouse.move(700, pb0["y"] + 17); pg.wait_for_timeout(2000)
+        dump_dom(pg, "parent-row-hover")
         dump_dom(pg, "parent-row-menu")
         print("BODY parent-row-menu", pg.inner_text("body")[-800:],
               flush=True)
