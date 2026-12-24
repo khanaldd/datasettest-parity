@@ -26,5 +26,12 @@
     "a_preserved": true,
     "b_present": true
   },
-  "status": "LOCAL PREP ONLY NOT PROVEN"
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "companion_apk": {
+    "name": "Nextcloud Files SSO era",
+    "url": "https://f-droid.org/archive/com.nextcloud.client_30240190.apk",
+    "size_bytes": 34379676,
+    "version": "3.24.1",
+    "env": "COMPANION_APK"
+  }
 }

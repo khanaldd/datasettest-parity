@@ -6,7 +6,7 @@ Gate: in-app attach route; if buggy renames/dialogs, share-intent route (bug.md)
 import os, sys, time, hashlib, base64, urllib.parse
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
-from nc_common import nc_client, enable_app, ensure_user, dav, hrefs, ensure_trusted_and_app
+from nc_common import nc_client, enable_app, ensure_user, dav, hrefs, ensure_trusted_and_app, companion_login
 
 PORT, PKG = 12407, "com.nextcloud.talk2"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -130,8 +130,15 @@ def do_task(tag, second=False):
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
-    pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
-    setup_server_login(tag, APP_URL); time.sleep(5); dump(tag + "-ready")
+    # Companion Files import route: direct login-flow handover spins
+    # forever (51474325218, spreed 14.0.3 pinned). Sign in via Files
+    # first, then Talk imports the account.
+    companion_login(tag, PORT)
+    pkg = install_discover(apk, tag, PKG); launch(pkg, tag); time.sleep(5)
+    r = dump(tag + "-import-probe"); print("IMPORT PROBE", texts(r), flush=True)
+    if not try_tap([], ["Import account", "parity", "Use account"], tag + "-import"):
+        setup_server_login(tag, APP_URL)
+    time.sleep(5); dump(tag + "-ready")
     # 51437694264: force-stop+relaunch triggered "Unsupported server" dialog
     # (ready screen was Talk list before); do not relaunch, just settle.
     time.sleep(10); dump(tag+"-settled")
