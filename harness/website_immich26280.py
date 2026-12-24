@@ -15,7 +15,9 @@ with sync_playwright() as p:
     pg.goto(BASE + "/auth/login", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); login_generic(pg, EMAIL, PASS, "web-login")
     pg.goto(BASE + "/albums", wait_until="networkidle", timeout=90000)
-    pg.wait_for_timeout(5000); dump_dom(pg, "albums")
+    pg.wait_for_timeout(5000)
+    try_click(pg, ["button:has-text('Acknowledge')"], "ack")
+    pg.wait_for_timeout(2000); dump_dom(pg, "albums")
     if MODE != "explore":
         click_any(pg, ["text=Harbour Trip"], "album"); pg.wait_for_timeout(4000); dump_dom(pg, "album")
         pg.mouse.click(300, 400); pg.wait_for_timeout(3000); dump_dom(pg, "photo")
