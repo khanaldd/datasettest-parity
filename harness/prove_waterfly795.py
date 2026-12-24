@@ -445,15 +445,13 @@ def do_task(tag, second=False):
     category2 + switch-source2 + budget2 + save1 = 16 (tap field + tap
     option per autocomplete; typing fallback is harness recovery, not
     counted as extra task steps)."""
-    entered = False
-    if not second:
-        entered = _settings_default_entry(tag)
-        if not entered:
-            print("ENTRY fallback account-entry (bug may bypass)", flush=True)
-            entered = _account_entry(tag)
-    if not entered:
-        tap_any(["fab", "add"], ["Add transaction", "New transaction", "Add", "+"],
-                tag + "-add")
+    # Dashboard Add Transaction (issue route). No default-account
+    # setting exists in 1.2.1 Settings (explore 51612842048); source
+    # starts empty, budget field absent (6 edits) until an asset
+    # source is selected (7 edits).
+    tap_any(["fab", "add"], ["Add Transaction", "Add transaction",
+                             "New transaction", "Add", "+"],
+            tag + "-add")
     for i in range(12):
         time.sleep(2); r = _light(tag + f"-formwait{i}")
         if _anr_wait(r, tag):
@@ -477,19 +475,24 @@ def do_task(tag, second=False):
         budget_done = True
         _auto(tag + "-source-switch", 2, "Source", "Parity Cash Wallet", "Parity C")
     else:
-        # main: prefilled/default source, SWITCH before dest/budget
+        # main: default source, dest+cat (withdrawal established),
+        # THEN switch source, then budget attempt (issue #795 order
+        # variant; switch-before-dest saved budget right in buggy
+        # explores 51561805876 + 51612842048).
         r = dump(tag + "-pre-switch")
         print("PRE-SWITCH edits", [n.get("text") for n in _edits(r)], flush=True)
         edits = _edits(r)
         if not (len(edits) > 2 and edits[2].get("text") == "Parity Default Checking"):
             _auto(tag + "-source-default", 2, "Source",
                   "Parity Default Checking", "Parity D")
+        _auto(tag + "-dest", 3, "Destination", "Parity Groceries Store", "Parity G")
+        _auto(tag + "-cat", 4, "Category", "Parity Food", "Parity F")
+        r = dump(tag + "-pre-switch2")
+        print("PRE-SWITCH2 edits", [n.get("text") for n in _edits(r)], flush=True)
         _auto(tag + "-source-switch", 2, "Source", "Parity Cash Wallet", "Parity C")
         hide_kb(); time.sleep(1)
         r = dump(tag + "-post-switch")
         print("POST-SWITCH edits", [n.get("text") for n in _edits(r)], flush=True)
-        _auto(tag + "-dest", 3, "Destination", "Parity Groceries Store", "Parity G")
-        _auto(tag + "-cat", 4, "Category", "Parity Food", "Parity F")
     if not budget_done:
         hide_kb(); time.sleep(1)
         r = dump(tag + "-budget-probe")
