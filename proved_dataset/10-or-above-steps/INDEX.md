@@ -5,6 +5,7 @@ Each case folder: apk/before.apk + apk/after.apk, docker config, check.json, bug
 
 | Case | Verified steps |
 |---|---|
+| grocy-731 | 21 |
 | owncloud-4222 | 18 |
 | tempus-800 | 17 |
 | vicu-98 | 16 |
@@ -17,4 +18,4 @@ Each case folder: apk/before.apk + apk/after.apk, docker config, check.json, bug
 | capy-983 | 10 |
 | nextcloud-deck-1887 | 12 |
 
-Total: 11 proven datasets with 10+ verified steps.
+Total: 12 proven datasets with 10+ verified steps.
