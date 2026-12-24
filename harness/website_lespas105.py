@@ -28,7 +28,7 @@ with sync_playwright() as p:
         click_any(pg, ["text=New folder", "text=Folder"], "new-parent-folder")
         pg.wait_for_timeout(1500)
         fill_by_label(pg, "name|folder", "lespas", "parent-name")
-        (try_click(pg, ["button:has-text('Create')", "button[type=submit]"], "create-parent") or pg.keyboard.press("Enter"))
+        pg.mouse.click(515, 176)  # arrow submit in new-folder inline form
         pg.wait_for_timeout(3000); dump_dom(pg, "after-parent")
     pg.goto(BASE + "/apps/files/?dir=/lespas", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); dump_dom(pg, "lespas-folder")
@@ -39,7 +39,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(1500); dump_dom(pg, "folder-form")
         fill_by_label(pg, "name|folder", "Parity LesPas 105", "folder-name")
         dump_dom(pg, "before-save-folder")
-        (try_click(pg, ["button:has-text('Create')", "button[type=submit]"], "create-folder") or pg.keyboard.press("Enter"))
+        pg.mouse.click(515, 176)
         pg.wait_for_timeout(3000); dump_dom(pg, "after-save-folder")
         pg.goto(BASE + "/apps/files/?dir=/lespas/Parity%20LesPas%20105", wait_until="networkidle", timeout=90000)
         pg.wait_for_timeout(3000); dump_dom(pg, "folder")
