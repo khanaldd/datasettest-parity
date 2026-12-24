@@ -1,0 +1,107 @@
+# Bug: Attendee invitation emails not sent for events created in KashCal (Nextcloud CalDAV)
+Source: https://github.com/KashCal/KashCal/issues/340 reporter snrkl 2026-08-17 verbatim body (654 words):
+
+### Before you file
+
+- [x] I've read [Troubleshooting](https://kashcal.onekash.org/docs/help/troubleshooting) and the [FAQ](https://kashcal.onekash.org/docs/help/faq)
+- [x] I've searched [existing issues](https://github.com/KashCal/KashCal/issues)
+- [x] I'm on the latest version of KashCal
+
+### What happened?
+
+### Summary
+
+We observed that events created in KashCal with attendees never trigger an invitation email from our Nextcloud server, even though the attendee is correctly listed on the event once synced. The same server, same calendar, and same attendee address works correctly when the event is created from another CalDAV client (we tested Thunderbird on desktop & Fossify Calendar on Android).
+
+Comparing the raw ICS payloads stored server-side for a "good" (Fossify-created) and "bad" (KashCal-created) event, we think we've found the likely cause: the `ORGANIZER` property KashCal writes does not appear to be a valid `mailto:` CAL-ADDRESS URI as required by RFC 5545 §3.8.4.3. It appears to instead contain a DAV principal path.
+
+### Environment
+
+- KashCal version: 2026.08.14 (versionCode 718), org.onekash.kashcal
+- Server: Nextcloud (Calendar app), CalDAV
+- Sync tested against two independent Nextcloud instances, same result on both
+- Comparison client: Thunderbird — works correctly on the same server/calendar
+
+### Our best guess at the cause
+
+We think the event-writing code in KashCal may be populating `ORGANIZER` with the CalDAV principal URL for the account (something like `/cloud/remote.php/caldav/principals/<user>/`) instead of resolving it to the account's `mailto:` address. If that's correct, the fix would be to ensure `ORGANIZER` is always written as a `mailto:` CAL-ADDRESS URI, matching the RFC 5545 requirement and matching what's needed for Nextcloud's (and presumably other servers') scheduling/iTip logic to recognize the organizer and trigger invitation delivery.
+
+We haven't looked at KashCal's source (YET), so this is inferred purely from the server-side symptoms above — happy to gather more diagnostics if useful (e.g. testing against a different CalDAV server, or capturing the request KashCal sends rather than just what's stored).
+
+### Steps to reproduce
+
+1. In KashCal, create a new event on a Nextcloud CalDAV calendar with an attendee added by email address, and save it.
+2. Observe: the event appears correctly in the Nextcloud calendar, and the attendee is listed on the event, but no invitation email is ever sent to the attendee.
+3. For comparison, create an equivalent event (same calendar, same attendee) directly in Thunderbird or Fossify Calendar, connected to the same Nextcloud CalDAV calendar.
+4. Observe: the invitation email sends correctly for the Thunderbird-created event.
+
+
+### Expected behavior
+
+### What we found comparing the raw ICS
+
+Pulling the stored event data directly from the server via CalDAV `GET`, the two events differ in the `ORGANIZER` property:
+
+**Thunderbird-created event (invite email sent successfully):**
+```
+ORGANIZER;CN=Test User:mailto:organizer@example.com
+```
+
+**KashCal-created event (no invite email sent):**
+```
+ORGANIZER;CN=Test Org:/cloud/remote.php/caldav/principals/organizer@example.com/
+```
+
+It appears the KashCal-created event's `ORGANIZER` value is a DAV principal path rather than a `mailto:` URI. We think this is likely why Nextcloud's scheduling logic doesn't recognize the organizer as a valid calendar user and doesn't send the invite.
+
+This also seems to be corroborated by the `ATTENDEE` property on the same KashCal-created event, which carries `SCHEDULE-STATUS=3.7`:
+
+```
+ATTENDEE;PARTSTAT=NEEDS-ACTION;SCHEDULE-STATUS=3.7:mailto:attendee@example.com
+```
+
+Per RFC 5546, status `3.7` corresponds to "Invalid Calendar User" — which we read as the server itself rejecting the scheduling request due to the malformed `ORGANIZER`, rather than silently ignoring it. This error doesn't appear to be surfaced to the user anywhere in the KashCal UI.
+
+For comparison, the equivalent property on the Thunderbird-created (working) event shows a success status:
+
+```
+ATTENDEE;PARTSTAT=NEEDS-ACTION;SCHEDULE-STATUS=1.1:mailto:attendee@example.com
+```
+
+### Attached
+
+Sanitised (domain/names redacted) full ICS exports of both events, pulled directly from the server:
+- `good-invite-sanitised.ics` — Thunderbird-created, invite sent successfully
+- `bad-invite-sanitised.ics` — KashCal-created, invite not sent
+
+### KashCal version
+
+KashCal version: 2026.08.14 (versionCode 718), org.onekash.kashcal
+
+### Android version and device
+
+Android 17
+
+### Install source
+
+F-Droid
+
+### Sync provider
+
+Nextcloud
+
+### Device calendar
+
+Not applicable
+
+### Sync logs or screenshots
+
+```shell
+
+```
+
+### Additional context
+
+[Archive.zip](https://github.com/user-attachments/files/31132296/Archive.zip)
+
+Demonstrative ICS files attached (had to zip to be able to attach them)

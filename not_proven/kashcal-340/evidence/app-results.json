@@ -1,0 +1,65 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "organizer": null
+    },
+    "after": {
+      "organizer": "mailto:organizer@example.com"
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "organizer": null
+    },
+    "after": {
+      "organizer": "mailto:organizer@example.com"
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "organizer": null
+    },
+    "after": {
+      "organizer": "mailto:organizer@example.com"
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "organizer": null
+    },
+    "after": {
+      "organizer": "mailto:organizer@example.com"
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "organizer": null
+    },
+    "after": {
+      "organizer": "mailto:organizer@example.com"
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "organizer": null
+    },
+    "after": {
+      "organizer": "mailto:organizer@example.com"
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "organizer": null
+    },
+    "after": {
+      "organizer": "mailto:organizer@example.com"
+    }
+  }
+]
