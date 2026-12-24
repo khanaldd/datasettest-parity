@@ -43,7 +43,7 @@ with sync_playwright() as p:
         try_click(pg, ["text=Set reminder"], "remind")
         pg.wait_for_timeout(2000); dump_dom(pg, "remind-menu")
         dump_dom(pg, "custom-form")
-        pg.evaluate("""()=>{const i=[...document.querySelectorAll('input')].find(x=>/202/.test(x.value)); i.focus(); i.click();}""")
+        pg.mouse.click(675, 615)
         pg.keyboard.type(target.strftime("%m%d%Y"))
         pg.keyboard.type("0448")
         pg.keyboard.type("PM")
