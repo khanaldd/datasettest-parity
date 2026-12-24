@@ -248,7 +248,15 @@ def arm(apk, tag, second=False):
     for perm in ("READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO",
                  "READ_EXTERNAL_STORAGE", "POST_NOTIFICATIONS"):
         adb("shell", "pm", "grant", pkg, f"android.permission.{perm}"); launch(pkg, tag)
-    setup_26280(tag); time.sleep(6); dump(tag + "-ready")
+    try:
+        setup_26280(tag)
+    except RuntimeError as e:
+        # Buggy v2.7.5 login ANR: clear data, relaunch, retry once.
+        print(tag, "setup retry after", e, flush=True)
+        adb("shell", "pm", "clear", pkg); time.sleep(3)
+        launch(pkg, tag + "-retry"); time.sleep(15)
+        setup_26280(tag + "-retry")
+    time.sleep(6); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
