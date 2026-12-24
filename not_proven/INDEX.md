@@ -8,3 +8,4 @@ Completed proof attempts that did NOT prove. Not counted as proved.
 | paperless-mobile-596 | NOT_PROVEN | 0/3 | 3/3 | True | 13 | https://github.com/khanaldd/datasettest-parity/actions/runs/51447762792 |
 | kashcal-340 | NOT_PROVEN | 0/3 | 3/3 | False | 11 | https://github.com/khanaldd/datasettest-parity/actions/runs/51458839321 |
 | vicu-99 | NOT_PROVEN | 0/3 | 3/3 | True | 14 | https://github.com/khanaldd/datasettest-parity/actions/runs/51475489422 |
+| jtx-1366 | NOT_PROVEN | 0/3 | 3/3 | False | 12 | https://github.com/khanaldd/datasettest-parity/actions/runs/51471146370 |
