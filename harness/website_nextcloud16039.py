@@ -39,20 +39,41 @@ with sync_playwright() as p:
                        "[aria-label*='edit' i]", "button:has-text('Edit')",
                        "text=Harbour client copy"], "edit-link")
         pg.wait_for_timeout(2000); dump_dom(pg, "share-editor")
+        # Vue switch inputs have no label association (51488644237:
+        # check_by_label all None). Click visible text instead.
+        def click_text(txt, tag):
+            try:
+                loc = pg.get_by_text(txt, exact=True).first
+                loc.scroll_into_view_if_needed(timeout=5000)
+                loc.click(timeout=8000); pg.wait_for_timeout(1200)
+                print("click_text", tag, txt, "ok", flush=True); return True
+            except Exception as e:
+                print("click_text", tag, txt, "miss", str(e)[:200], flush=True)
+                return False
+        click_text("View only", "view-only")
+        dump_dom(pg, "view-only-set")
         try:
             fill_by_label(pg, "label", "Harbour client copy v2", "label")
         except Exception as e:
             print("label fill miss", e, flush=True)
-        # Expiry: enable + date input (native date or text).
-        check_by_label(pg, "expir", True, "expiry-on")
-        try:
-            fill_by_label(pg, "expir|date", "2027-01-15", "expiry-date")
-        except Exception as e:
-            print("expiry fill miss", e, flush=True)
-        check_by_label(pg, "hide download", True, "hide-download")
-        # View-only permission radio/select.
-        if not check_by_label(pg, "view.only|can view", True, "view-only"):
-            select_by_option(pg, "view.only|can view", "view-only-select")
+        click_text("Set expiration date", "expiry-on")
+        dump_dom(pg, "expiry-on")
+        # Date input appears after enabling; fill native date/text input.
+        filled = pg.evaluate("""() => {
+          const els=[...document.querySelectorAll('input')].filter(e=>
+            e.type==='date' || /expir|date/i.test(e.id+' '+e.name+' '+(e.placeholder||'')+' '+(e.getAttribute('aria-label')||'')));
+          const el=els[0]; if(!el) return null;
+          el.focus(); el.value='2027-01-15';
+          el.dispatchEvent(new Event('input',{bubbles:true}));
+          el.dispatchEvent(new Event('change',{bubbles:true})); el.blur();
+          return {id:el.id,type:el.type,value:el.value}; }""")
+        print("expiry date filled", filled, flush=True)
+        if not filled:
+            try:
+                pg.locator("input[type=date]").first.fill("2027-01-15", timeout=5000)
+            except Exception as e:
+                print("expiry fill miss", str(e)[:200], flush=True)
+        click_text("Hide download", "hide-download")
         dump_dom(pg, "filled")
         # Download-limit field deliberately untouched.
         click_any(pg, ["button:has-text('Save')", "button:has-text('Update')",
