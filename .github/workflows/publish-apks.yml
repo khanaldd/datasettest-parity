@@ -1,0 +1,49 @@
+name: publish-apks
+on:
+  workflow_dispatch:
+    inputs:
+      case:
+        type: string
+        required: true
+      band:
+        type: string
+        default: 15-or-below-steps
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download APKs into dataset copies
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, hashlib
+          case = "${{ inputs.case }}"; band = "${{ inputs.band }}"
+          c = json.load(open(f"cases/{case}/case.json"))
+          dests = [f"main_dataset/{band}/{case}/apk",
+                   f"proved_dataset/10-or-above-steps/{case}/apk"]
+          for key, name in [("buggy_apk","before.apk"),("fixed_apk","after.apk"),
+                            ("companion_apk","companion.apk")]:
+              if key not in c: continue
+              tmp = f"/tmp/{name}"
+              urllib.request.urlretrieve(c[key]["url"], tmp)
+              sz = os.path.getsize(tmp)
+              assert sz == c[key]["size_bytes"], (name, sz, c[key]["size_bytes"])
+              print(name, sz, hashlib.sha256(open(tmp,'rb').read()).hexdigest())
+              for d in dests:
+                  os.makedirs(d, exist_ok=True)
+                  data = open(tmp,'rb').read()
+                  open(os.path.join(d, name),'wb').write(data)
+          PY
+      - name: Commit and push
+        run: |
+          git config user.name "parity-prove"
+          git config user.email "parity-prove@users.noreply.github.com"
+          git add "main_dataset/${{ inputs.band }}/${{ inputs.case }}/apk" "proved_dataset/10-or-above-steps/${{ inputs.case }}/apk"
+          git diff --cached --stat
+          git commit -m "proved ${{ inputs.case }} APKs (main+10-or-above)" || echo "nothing to commit"
+          for i in 1 2 3 4 5; do
+            if git push; then break; fi
+            git pull --rebase origin main; sleep 5
+          done
