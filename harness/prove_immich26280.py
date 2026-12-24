@@ -101,7 +101,7 @@ def get():
     tz, local = ex.get("timeZone"), raw["localDateTime"] or ""
     if tz == "+06:00" and local.startswith("2026-03-14T19:49"):
         return {"timeZone": "+06:00", "localDateTime": "2026-03-14T19:49"}
-    if tz in ("UTC", "+00:00", "Etc/UTC", None) and _asset:
+    if tz in ("UTC", "UTC+0", "+00:00", "Etc/UTC", None) and _asset:
         # only classify as wrong after an edit attempt is recorded by
         # caller via before/after; seed baseline also lands here and
         # is printed raw above (before-state, not verdict).
@@ -132,7 +132,7 @@ def do_task(tag, second=False):
         for ch in "Dhaka":
             adb("shell", "input", "text", ch); time.sleep(0.3)
         time.sleep(2); dump(tag + "-tz-typed")
-        if not try_tap([], ["Asia/Dhaka", "Dhaka"], tag + "-tz-pick"):
+        if not try_tap([], ["Asia/Dhaka (+06:00)"], tag + "-tz-pick"):
             adb("shell", "input", "tap", "540", "1050")
         time.sleep(1.5); dump(tag + "-tz-picked")
     dump(tag + "-before-save")
