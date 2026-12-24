@@ -23,10 +23,9 @@ with sync_playwright() as p:
         pg.keyboard.press("Escape"); pg.wait_for_timeout(400)
     dump_dom(pg, "files")
     if MODE != "explore":
-        for folder in ["Projects", "2026", "Clients"]:
-            pg.evaluate("""(f)=>{const e=[...document.querySelectorAll('a,span,div')].find(x=>x.textContent.trim()===f); e.click();}""", folder)
-            print("folder clicked", folder, flush=True)
-            pg.wait_for_timeout(2000); dump_dom(pg, f"in-{folder}")
+        pg.goto(BASE + "/apps/files/files?dir=%2FProjects%2F2026%2FClients",
+                wait_until="networkidle", timeout=90000)
+        pg.wait_for_timeout(3000); dump_dom(pg, "in-Clients")
         # Share action on the file row.
         row = pg.locator("tr:has-text('harbour-brief.pdf'), [data-file='harbour-brief.pdf']").first
         try:
