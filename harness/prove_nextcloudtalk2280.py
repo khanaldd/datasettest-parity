@@ -205,6 +205,10 @@ def arm(apk, tag, second=False):
         print("LOGCAT TAIL", out[-6000:], flush=True)
         raise
     time.sleep(5)
+    _lc = adb("shell", "logcat", "-d", "-t", "800").stdout or ""
+    for _l in _lc.splitlines():
+        if any(k in _l.lower() for k in ("upload", "talk", "nextcloud", "exception", "error")):
+            print("LOGCAT", _l[:300], flush=True)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
 
