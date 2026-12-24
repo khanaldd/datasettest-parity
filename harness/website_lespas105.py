@@ -30,7 +30,7 @@ with sync_playwright() as p:
         fill_by_label(pg, "name|folder", "lespas", "parent-name")
         (try_click(pg, ["button:has-text('Create')", "button[type=submit]"], "create-parent") or pg.keyboard.press("Enter"))
         pg.wait_for_timeout(3000); dump_dom(pg, "after-parent")
-    click_any(pg, ["text=lespas"], "open-lespas")
+    pg.goto(BASE + "/apps/files/?dir=/lespas", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); dump_dom(pg, "lespas-folder")
     if MODE != "explore":
         (try_click(pg, ["text=New file/folder menu", "[aria-label*='new' i]", "button:has-text('New')"], "new") or pg.mouse.click(395, 78))
@@ -41,7 +41,7 @@ with sync_playwright() as p:
         dump_dom(pg, "before-save-folder")
         (try_click(pg, ["button:has-text('Create')", "button[type=submit]"], "create-folder") or pg.keyboard.press("Enter"))
         pg.wait_for_timeout(3000); dump_dom(pg, "after-save-folder")
-        click_any(pg, ["text=Parity LesPas 105"], "open-folder")
+        pg.goto(BASE + "/apps/files/?dir=/lespas/Parity%20LesPas%20105", wait_until="networkidle", timeout=90000)
         pg.wait_for_timeout(3000); dump_dom(pg, "folder")
         try_click(pg, ["text=New file/folder menu", "[aria-label*='upload' i]", "button:has-text('New')"], "upload-open")
         pg.wait_for_timeout(1500); dump_dom(pg, "upload-menu")
