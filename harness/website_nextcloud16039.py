@@ -18,8 +18,9 @@ with sync_playwright() as p:
     login_generic(pg, USER, PASS, "web-login")
     pg.goto(BASE + "/apps/files/", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000)
-    for _ in range(3):  # first-run modal (51479493627)
-        pg.keyboard.press("Escape"); pg.wait_for_timeout(800)
+    for _ in range(3):  # first-run modal (51479493627): Escape no-op, click X
+        pg.mouse.click(917, 175); pg.wait_for_timeout(800)
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(400)
     dump_dom(pg, "files")
     if MODE != "explore":
         for folder in ["Projects", "2026", "Clients"]:
