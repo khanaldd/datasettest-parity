@@ -24,7 +24,7 @@ with sync_playwright() as p:
     dump_dom(pg, "files")
     if MODE != "explore":
         for folder in ["Projects", "2026", "Clients"]:
-            pg.get_by_text(folder, exact=True).first.click(timeout=15000)
+            pg.evaluate("""(f)=>{const e=[...document.querySelectorAll('a,span,div')].find(x=>x.textContent.trim()===f); e.click();}""", folder)
             print("folder clicked", folder, flush=True)
             pg.wait_for_timeout(2000); dump_dom(pg, f"in-{folder}")
         # Share action on the file row.
