@@ -11,6 +11,7 @@ PORT, PKG = 12401, "com.nextcloud.talk2"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 ROOM, MSG = "Parity Talk 4248", "Parity reminder message 4248"
 _token = None
+_msg_cur = MSG
 
 def target_wrong():
     today = datetime.date.today()
@@ -55,7 +56,7 @@ def _message_id(c):
     code, msgs = c.json("GET", f"/ocs/v2.php/apps/spreed/api/v1/chat/{_token}"
                         "?format=json&lookIntoFuture=0&limit=100")
     data = msgs.get("ocs", {}).get("data", []) if isinstance(msgs, dict) else []
-    ids = [m["id"] for m in data if isinstance(m, dict) and m.get("message") == MSG]
+    ids = [m["id"] for m in data if isinstance(m, dict) and m.get("message") == _msg_cur]
     return max(ids) if ids else None
 
 def get():
@@ -87,16 +88,20 @@ def get():
             "reminder_is_wrong_weekday": epoch is not None and abs(epoch-int(w.timestamp())) < 3600}
 
 def do_task(tag, second=False):
+    global _msg_cur
+    # Unique message per arm (51489073731: identical messages accumulate,
+    # long-press hits oldest, readback checks newest -> reminder missed)
+    _msg_cur = MSG + " " + tag
     target, wrong = target_wrong()
     tap_any([], [ROOM], tag + "-room"); time.sleep(3); dump(tag + "-room-open")
     r = dump(tag+"-room-ui"); print("ROOM UI", texts(r), flush=True)
     # set_field splice-check fails on Talk message box (51472512653)
     edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
     if edits:
-        tap_node(edits[-1]); time.sleep(1); type_value(MSG); dump(tag + "-msg-typed")
+        tap_node(edits[-1]); time.sleep(1); type_value(_msg_cur); dump(tag + "-msg-typed")
     dump(tag + "-before-save-message")
     tap_any(["send"], ["Send"], tag + "-send"); time.sleep(3); dump(tag + "-after-save-message")
-    long_press_text(MSG, tag + "-longpress"); time.sleep(2); dump(tag + "-actions")
+    long_press_text(_msg_cur, tag + "-longpress"); time.sleep(2); dump(tag + "-actions")
     tap_any([], ["Remind me later", "Remind", "Reminder"], tag + "-remind")
     time.sleep(2); dump(tag + "-remind-menu")
     tap_any([], ["Custom", "Personalized", "Pick a date", "Choose date"], tag + "-custom")

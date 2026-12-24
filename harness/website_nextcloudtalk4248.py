@@ -2,7 +2,10 @@
 """talk-4248 website: custom reminder target+10d 16:48 (LOCAL PREP ONLY, not run, NOT PROVEN)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
+import prove_nextcloudtalk4248 as _p
 from prove_nextcloudtalk4248 import seed, get, BASE, ROOM, MSG, target_wrong
+_p._msg_cur = MSG + " website"
+MSG = _p._msg_cur
 from common import USER, PASS
 from web_common import *  # noqa: F401,F403
 from playwright.sync_api import sync_playwright
