@@ -35,6 +35,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(3000); dump_dom(pg, "coll")
 
         def add_task(title):
+            pg.mouse.click(1245, 75); pg.wait_for_timeout(1500)
             fill_by_label(pg, "add.*task|new task|title", title, "new-task")
             pg.keyboard.press("Enter"); pg.wait_for_timeout(1500)
             pg.mouse.click(1168, 75); pg.wait_for_timeout(3000)
@@ -49,6 +50,7 @@ with sync_playwright() as p:
 
         def set_notes(desc):
             try_click(pg, ["text=Notes"], "notes-tab")
+            try_click(pg, ["text=Click here to add a note."], "note-add")
             pg.wait_for_timeout(1500); dump_dom(pg, "notes")
             print("BODY notes", pg.inner_text("body")[-1200:], flush=True)
             for sel in ["textarea", "[contenteditable='true']"]:
@@ -88,6 +90,16 @@ with sync_playwright() as p:
             pg.keyboard.press("Escape"); pg.wait_for_timeout(1000)
             add_task(CHILD)
         open_task(CHILD); set_notes("Child description")
+        pg.mouse.click(1245, 75); pg.wait_for_timeout(2000)
+        try:
+            pg.get_by_text(CHILD, exact=True).first.drag_to(
+                pg.get_by_text(PARENT, exact=True).first)
+            pg.wait_for_timeout(3000)
+            print("BODY after-drag", pg.inner_text("body")[:1500],
+                  flush=True)
+        except Exception as e:
+            print("drag miss", e, flush=True)
+        open_task(CHILD)
         detail_menu("child-menu")
         # parent-link option in child menu?
         if try_click(pg, ["text=Set parent", "text=Add parent",
