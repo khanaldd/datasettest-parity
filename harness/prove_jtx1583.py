@@ -307,7 +307,7 @@ def do_task(tag, second=False):
         state = get(); print("poll", i, state, flush=True)
         if state.get("copy_description"):
             break
-        time.sleep(10)
+        time.sleep(5)
         sync(tag + f"-poll-sync{i}")
 
 def arm(apk, tag, second=False):
