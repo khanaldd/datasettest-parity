@@ -182,17 +182,30 @@ def do_task(tag, second=False):
     hide_kb(); time.sleep(1)
     r = dump(tag + "-budget-probe"); print("BUDGET PROBE", texts(r), flush=True)
     # tap Budget row coord if present in screenshot layout (below Category)
-    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
-    cat = next((n for n in edits if (n.get("text") or "") == "Parity Food"), None)
-    by = center(cat)[1] + 190 if cat else 1430
-    print("budget tap y", by, flush=True)
-    adb("shell", "input", "tap", "530", str(by)); time.sleep(2)
-    r = dump(tag + "-budget-picker"); print("BUDGET PICKER", texts(r), flush=True)
-    if exact_nodes(r, "Parity Monthly Food"):
-        try_tap([], ["Parity Monthly Food"], tag + "-budget-pick"); time.sleep(1.5)
-    else:
-        print("budget absent/empty (buggy expected)", flush=True)
+    # Only tap Budget if its node is actually present; in buggy the row is
+    # absent and category+190 hits Tags, opening a dialog that blocks Save.
+    bud = [n for n in nodes(r) if (n.get("text") or "") == "Budget"]
+    print("budget nodes", bud, flush=True)
+    if bud:
+        tap_node(bud[0]); time.sleep(2)
+        r = dump(tag + "-budget-picker"); print("BUDGET PICKER", texts(r), flush=True)
+        if exact_nodes(r, "Parity Monthly Food"):
+            try_tap([], ["Parity Monthly Food"], tag + "-budget-pick"); time.sleep(1.5)
+        else:
+            # picker may be a search field: type budget name
+            ets=[n for n in nodes(r) if "EditText" in n.get("class","")]
+            if ets:
+                tap_node(ets[0]); time.sleep(0.8); type_value("Parity"); time.sleep(3)
+                r = dump(tag + "-budget-search"); print("BUDGET SEARCH", texts(r), flush=True)
+                if exact_nodes(r, "Parity Monthly Food"):
+                    try_tap([], ["Parity Monthly Food"], tag + "-budget-pick2"); time.sleep(1.5)
+        # close any Select tags / dialog left open
+        r = dump(tag + "-budget-close")
+        if exact_nodes(r, "Select tags"):
+            try_tap([], ["Cancel"], tag + "-tags-cancel"); time.sleep(1)
         hide_kb(); time.sleep(1)
+    else:
+        print("budget row absent (buggy expected)", flush=True)
     dump(tag + "-budget-done")
     dump(tag + "-before-save")
     for _ in range(3):
