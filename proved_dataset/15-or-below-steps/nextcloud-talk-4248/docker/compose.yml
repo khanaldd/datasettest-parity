@@ -1,0 +1,14 @@
+services:
+  nextcloud:
+    image: nextcloud:28.0.10-apache  # exact reported NC version; tag verified Docker Hub
+    ports:
+      - "127.0.0.1:12401:80"
+    environment:
+      NEXTCLOUD_ADMIN_USER: ${NEXTCLOUD_ADMIN_USER:-parity}
+      NEXTCLOUD_ADMIN_PASSWORD: ${NEXTCLOUD_ADMIN_PASSWORD:-parity-madeup-pass-123}
+      SQLITE_DATABASE: nextcloud
+    volumes:
+      - nc4248:/var/www/html
+volumes:
+  nc4248:
+# Seed (NOT YET RUN): install/enable spreed (Talk) 18.0.11 exactly, create made-up test user + conversation 'Parity Talk 4248', record room token; pin TZ; compute target/wrong timestamps per run date.

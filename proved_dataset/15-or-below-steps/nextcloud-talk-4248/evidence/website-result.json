@@ -1,0 +1,11 @@
+{
+  "tag": "website",
+  "before": {
+    "reminder_is_target": false,
+    "reminder_is_wrong_weekday": false
+  },
+  "after": {
+    "reminder_is_target": true,
+    "reminder_is_wrong_weekday": false
+  }
+}
