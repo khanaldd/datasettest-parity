@@ -1,0 +1,34 @@
+{
+  "case": "jtx-1815",
+  "tier": "A",
+  "port": 12406,
+  "compose": "cases/jtx-1815/docker/compose.yml",
+  "health": "http://127.0.0.1:12406/status.php",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/at.techbee.jtx_211010007.apk",
+    "size_bytes": 11556143,
+    "version": "2.11.01.ose"
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/at.techbee.jtx_211030007.apk",
+    "size_bytes": 11810566,
+    "version": "2.11.03.ose"
+  },
+  "app_script": "harness/prove_jtx1815.py",
+  "web_script": "harness/website_jtx1815.py",
+  "wrong": {
+    "CREATED": "reset to move/sync time"
+  },
+  "right": {
+    "CREATED": "2020-01-01T00:00:00Z"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "companion_apk": {
+    "name": "DAVx5",
+    "url": "https://github.com/bitfireAT/davx5-ose/releases/download/v4.4.3.2-ose/davx5-ose-4.4.3.2-ose-release.apk",
+    "size_bytes": 16308448,
+    "version": "4.4.3.2-ose",
+    "env": "COMPANION_APK"
+  },
+  "note": "APK pair corrected by AW5: vc211010007 -> vc211030007 (credited vc...000 URLs were 404)."
+}
