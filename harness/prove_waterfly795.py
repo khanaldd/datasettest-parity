@@ -106,9 +106,13 @@ def seed():
                {"start": first, "end": last.isoformat(), "amount": "400",
                 "currency_code": "USD"})
     ensure(c, "/api/v1/tags", "tag", {"tag": "parity-d-795"}, list_key="tag")
-    for _ep in ("accounts", "budgets", "categories"):
-        _code, _d = c.json("GET", f"/api/v1/autocomplete/{_ep}?query=Parity")
-        print("autocomplete", _ep, _code, _d if isinstance(_d, list) else type(_d), flush=True)
+    for _ep, _q in (("accounts", "Parity"), ("budgets", "Parity"),
+                    ("budgets", "Parity%20M"), ("budgets", "Monthly"),
+                    ("categories", "Parity")):
+        _code, _d = c.json("GET", f"/api/v1/autocomplete/{_ep}?query={_q}")
+        print("autocomplete", _ep, _q, _code,
+              [x.get("name") for x in _d] if isinstance(_d, list) else type(_d),
+              flush=True)
     # reset: delete matching transactions
     code, d = c.json("GET", "/api/v1/transactions?limit=100")
     for r in (d.get("data") or []) if isinstance(d, dict) else []:
@@ -219,7 +223,7 @@ def _verify(tag, idx, val):
           "edits", [n.get("text") for n in edits], flush=True)
     return got == val
 
-def _auto(tag, idx, lab, val, query, timeout=30):
+def _auto(tag, idx, lab, val, query, timeout=30, type_only=False):
     """Deterministic selection: tap field -> empty-query dropdown ->
     hide keyboard -> tap exact option (adjusted coords). Typing the
     prefix query is only a fallback. Budget idx5 exists only with 7
@@ -238,6 +242,38 @@ def _auto(tag, idx, lab, val, query, timeout=30):
         cur = edits[idx].get("text") or ""
         if cur:
             _clear_once(len(cur)); time.sleep(1)
+        if type_only:
+            type_value(query)
+            deadline = time.time() + timeout; poll = 0
+            while time.time() < deadline:
+                time.sleep(2); poll += 1
+                r = _light(tag + f"-tpoll{attempt}-{poll}")
+                if _anr_wait(r, tag):
+                    continue
+                if _suggest_nodes(r, val):
+                    print("TYPED SUGGESTION poll", lab, poll, flush=True)
+                    if _tap_suggest(r, idx, val) and _verify(tag, idx, val):
+                        return True
+                    break
+                if poll == 6:
+                    hide_kb(); time.sleep(1)
+                    r = dump(tag + f"-tdropdown{attempt}")
+                    print("TYPED DROPDOWN", lab,
+                          [n.get("content-desc") for n in nodes(r)
+                           if (n.get("content-desc") or "").startswith("Parity")],
+                          flush=True)
+                    if _tap_suggest(r, idx, val) and _verify(tag, idx, val):
+                        return True
+                    edits = _edits(r)
+                    if idx < len(edits):
+                        tap_node(edits[idx]); time.sleep(1)
+            print("TYPED NO SELECTION", lab, attempt, flush=True)
+            r = _light(tag + f"-tcleanup{attempt}"); edits = _edits(r)
+            if idx < len(edits) and (edits[idx].get("text") or "") not in ("", val):
+                tap_node(edits[idx]); time.sleep(0.8)
+                _clear_once(len(edits[idx].get("text") or "") + 10)
+            hide_kb(); time.sleep(0.8); dump(tag + f"-tnosuggest{attempt}")
+            continue
         # phase 1: empty-query dropdown
         hide_kb(); time.sleep(1)
         r = dump(tag + f"-dropdown{attempt}")
@@ -338,7 +374,7 @@ def do_task(tag, second=False):
     r = dump(tag + "-budget-probe")
     print("BUDGET PROBE edits", [n.get("text") for n in _edits(r)], flush=True)
     ok = _auto(tag + "-budget", 5, "Budget", "Parity Monthly Food",
-               "Parity M", timeout=30)
+               "Parity", timeout=30, type_only=True)
     print("BUDGET SELECTED", ok, flush=True)
     hide_kb(); time.sleep(1)
     r = dump(tag + "-before-save")
