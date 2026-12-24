@@ -187,7 +187,7 @@ def create_task(tag, title, desc, day, parent=None):
 
 def sync(tag):
     ensure_jtx(tag)
-    swipe("down", tag + "-refresh"); time.sleep(2)
+    swipe("down", tag + "-refresh"); time.sleep(6)
     dump(tag + "-synced")
 
 def _hits(r, title):
