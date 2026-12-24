@@ -104,11 +104,20 @@ def pick_due(tag, day_offset, hhmm_label, typed):
             edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
             print("vicu99 date edits", [(n.get("text"), n.get("bounds")) for n in edits], flush=True)
             typed_val = day.strftime("%a, %b %-d, ") + hhmm_label + " AM"
-            if edits and TITLE not in (edits[0].get("text") or "") and "reopen" not in tag:
+            if edits and TITLE not in (edits[0].get("text") or ""):
+                # Typed When edit is the suspected bug route (calendar
+                # grid route gave RIGHT on buggy, 51468129488). Type
+                # the full new date/time, Done, and do NOT re-pick
+                # time in the picker afterwards.
                 tap_node(edits[0]); time.sleep(1); clear_field()
                 for word in typed_val.split(" "):
                     adb("shell", "input", "text", word); adb("shell", "input", "text", "%s"); time.sleep(0.6)
                 time.sleep(1.5); dump(tag + "-date-typed")
+                hide_kb(); time.sleep(1)
+                try_tap([], ["Done", "OK", "Confirm", "Set"],
+                        tag + "-typed-done")
+                time.sleep(2); dump(tag + "-due-set")
+                return
             else:
                 # 51456105063: create-details calendar grid is below
                 # the fold; hand-typing hit the title field. Scroll
