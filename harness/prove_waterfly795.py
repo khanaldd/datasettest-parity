@@ -369,6 +369,74 @@ def _account_entry(tag):
     adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(2)
     return False
 
+def _settings_default_entry(tag):
+    """Faithful #795 precondition: pre-configure default source account
+    in app Settings, then open Add Transaction from Dashboard (NOT via
+    account detail, which sets tx type and bypasses the bug: explore
+    51561805876 buggy saved budget right, 7 edits throughout).
+    Defensive: dump every settings screen, never raise."""
+    try:
+        r = dump(tag + "-set-nav")
+        if exact_nodes(r, "Open navigation menu"):
+            tap_node(exact_nodes(r, "Open navigation menu")[0]); time.sleep(2)
+            r = dump(tag + "-set-menu")
+            hit = [n for n in nodes(r)
+                   if (n.get("content-desc") or "").startswith("Settings")]
+            if not hit:
+                print("SETTINGS tab absent", texts(r), flush=True); return False
+            tap_node(hit[0]); time.sleep(3)
+        for scr in range(5):
+            r = dump(tag + f"-settings{scr}")
+            print("SETTINGS UI", scr, texts(r), flush=True)
+            cand = [n for n in nodes(r)
+                    if "default" in ((n.get("content-desc") or "") +
+                                     (n.get("text") or "")).lower()
+                    and "account" in ((n.get("content-desc") or "") +
+                                      (n.get("text") or "")).lower()]
+            if cand:
+                print("DEFAULT ACCOUNT ROW", texts(r), flush=True)
+                tap_node(cand[0]); time.sleep(2)
+                r = dump(tag + "-settings-picker")
+                print("SETTINGS PICKER UI", texts(r), flush=True)
+                acct = [n for n in nodes(r)
+                        if "Parity Default Checking" in
+                        ((n.get("content-desc") or "") + (n.get("text") or ""))]
+                if acct:
+                    tap_node(acct[0]); time.sleep(2)
+                    r = dump(tag + "-settings-picked")
+                    print("SETTINGS PICKED UI", texts(r), flush=True)
+                    break
+                print("DEFAULT PICKER no account row", flush=True)
+                return False
+            swipe("up", tag + f"-settings-scroll{scr}")
+        else:
+            print("SETTINGS no default-account row found", flush=True)
+            return False
+        # back to Dashboard, then FAB Add Transaction
+        for i in range(3):
+            r = dump(tag + f"-set-back{i}")
+            if exact_nodes(r, "Open navigation menu"):
+                tap_node(exact_nodes(r, "Open navigation menu")[0]); time.sleep(2)
+                r = dump(tag + "-set-menu2")
+                hit = [n for n in nodes(r)
+                       if (n.get("content-desc") or "").startswith("Dashboard")]
+                if hit:
+                    tap_node(hit[0]); time.sleep(3); break
+            adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(2)
+        r = dump(tag + "-dashboard")
+        print("DASHBOARD UI", texts(r)[:25], flush=True)
+        add = [n for n in nodes(r)
+               if (n.get("content-desc") or "").startswith("Add Transaction")]
+        if add:
+            tap_node(add[0]); time.sleep(3)
+            print("ENTRY settings-default+dashboard", flush=True)
+            return True
+        print("DASHBOARD Add Transaction absent", flush=True)
+        return False
+    except Exception as e:
+        print("SETTINGS ENTRY ERR", repr(e), flush=True)
+        return False
+
 def do_task(tag, second=False):
     """Issue #795: budget works with default source; switching source
     to another asset empties/removes budget. Main route fills form incl.
@@ -379,7 +447,10 @@ def do_task(tag, second=False):
     counted as extra task steps)."""
     entered = False
     if not second:
-        entered = _account_entry(tag)
+        entered = _settings_default_entry(tag)
+        if not entered:
+            print("ENTRY fallback account-entry (bug may bypass)", flush=True)
+            entered = _account_entry(tag)
     if not entered:
         tap_any(["fab", "add"], ["Add transaction", "New transaction", "Add", "+"],
                 tag + "-add")
