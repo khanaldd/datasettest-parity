@@ -114,7 +114,8 @@ def do_task(tag, second=False):
     # tap first photo thumbnail: centre-ish tap if no label (explore dump shows grid)
     r = dump(tag + "-grid")
     if not try_tap([], ["harbour-dusk", "Photo"], tag + "-photo"):
-        adb("shell", "input", "tap", "180", "1400")  # 51452990361 album thumb below March header; time.sleep(2)
+        adb("shell", "input", "tap", "130", "1650")  # 51471844560 thumb at (130,1650)
+        time.sleep(2)
     dump(tag + "-photo-open")
     tap_any(["info", "details"], ["Info", "Details"], tag + "-info")
     time.sleep(2); dump(tag + "-info-open")
