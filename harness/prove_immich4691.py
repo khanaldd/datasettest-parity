@@ -120,9 +120,12 @@ def describe(tag, idx, text):
     time.sleep(1.5); dump(f"{tag}-desc{idx}-empty")
     time.sleep(3); _type_keys(text); dump(f"{tag}-desc{idx}-typed")  # once only
     dump(f"{tag}-desc{idx}-before-save")
-    if not try_tap([], ["Done", "Save", "Close", "OK"], f"{tag}-desc{idx}-close"):
-        back()
-    time.sleep(3); dump(f"{tag}-desc{idx}-after-save")
+    # 51466416921: typed text visible but server empty after single
+    # back (keyboard only). Enter submits, back closes sheet.
+    adb("shell", "input", "keyevent", "66"); time.sleep(2)
+    dump(f"{tag}-desc{idx}-entered")
+    back(); time.sleep(2); back(); time.sleep(3)
+    dump(f"{tag}-desc{idx}-after-save")
 
 def do_task(tag, second=False):
     order = [2, 1, 0] if second else [0, 1, 2]
