@@ -235,7 +235,7 @@ def waterfly_setup(tag):
     for i in range(12):
         r = dump(tag + f"-setup0-{i}"); print("WATERFLY SETUP UI", texts(r), flush=True)
         if exact_nodes(r, "Wait"):
-            adb("shell", "input", "tap", "540", "1430"); time.sleep(10); continue
+            tap_node(exact_nodes(r, "Wait")[0]); time.sleep(10); continue
         if texts(r):
             break
         time.sleep(5)
