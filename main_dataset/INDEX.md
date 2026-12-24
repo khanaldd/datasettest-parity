@@ -13,6 +13,7 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 | vicu-98 | 16 verified | above-15-steps |
 | qbitcontroller-254 | 14 verified (pack 16) | 15-or-below-steps | 6.0 MB | 6.3 MB |
 | pinkt-335 | 10 verified (pack 15) | 15-or-below-steps | 4.5 MB | 4.7 MB |
+| lagrange-288 | 8 verified | 15-or-below-steps |
 | moememos-399 | 6 verified, BELOW 10 (pack 14) | 15-or-below-steps | 4.2 MB | 4.3 MB |
 | owncloud-4222 | 18 verified (pack 14) | above-15-steps | 14.1 MB | 14.0 MB |
 | kashcal-363 | 12 verified | 15-or-below-steps | 12.0 MB | 12.0 MB |
@@ -32,4 +33,4 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 | tremotesf-294 | 2-3 pack | 15-or-below-steps | 3.8 MB | 3.6 MB |
 | nextcloud-deck-1887 | 12 verified | 15-or-below-steps | 20.9 MB | 21.0 MB |
 
-Total: 23 proven. 0 with 10+ steps, 3 above 15.
+Total: 24 proven. 0 with 10+ steps, 3 above 15.
