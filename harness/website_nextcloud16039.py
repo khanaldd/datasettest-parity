@@ -26,24 +26,11 @@ with sync_playwright() as p:
         pg.goto(BASE + "/apps/files/files?dir=%2FProjects%2F2026%2FClients",
                 wait_until="networkidle", timeout=90000)
         pg.wait_for_timeout(3000); dump_dom(pg, "in-Clients")
-        # Share action on the file row (51486057789: folder panel opened)
-        row = pg.locator("tr:has-text('harbour-brief.pdf')").first
-        row.hover(timeout=8000); pg.wait_for_timeout(1000)
-        dump_dom(pg, "row-hover")
-        # row action buttons appear on hover at right edge
-        btns = row.locator("button")
-        print("row buttons", btns.count(), flush=True)
-        clicked = False
-        for i in range(btns.count()):
-            aria = btns.nth(i).get_attribute("aria-label") or ""
-            print("row btn", i, aria, flush=True)
-            if "share" in aria.lower():
-                btns.nth(i).click(timeout=4000); clicked = True; break
-        if not clicked:
-            # overflow menu is last button
-            btns.last.click(timeout=4000); pg.wait_for_timeout(1500)
-            dump_dom(pg, "row-menu")
-            pg.get_by_text("Share", exact=True).first.click(timeout=8000)
+        # Share action: "Shared" link on file row (51486954589)
+        try:
+            pg.get_by_text("Shared", exact=True).first.click(timeout=8000)
+        except Exception:
+            pg.mouse.click(920, 200)
         pg.wait_for_timeout(2500); dump_dom(pg, "sharing-panel")
         # Edit existing link share (pencil / settings / label row).
         try_click(pg, ["[aria-label*='edit' i]", "button:has-text('Edit')",
