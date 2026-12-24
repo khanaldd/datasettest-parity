@@ -1,0 +1,34 @@
+# batch3 local prep only - NOT run, NOT PROVEN. Port remapped; made-up env defaults.
+# DRAFT ONLY — not run in screening. Family D port block 9700-9799.
+# Secrets are supplied via environment at validation time; no secret values in this file.
+services:
+  app:
+    image: fireflyiii/core:version-6.7.3
+    hostname: app
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      # Exactly 32 chars, generated at validation time, e.g. head -c 32 /dev/urandom | base64 | head -c 32
+      APP_KEY: "${APP_KEY:-paritymadeupkey1234567890abcdefg}"
+      SITE_OWNER: "${SITE_OWNER:-parity@example.invalid}"
+      TZ: UTC
+      DEFAULT_LANGUAGE: en_US
+      DB_CONNECTION: sqlite
+      DB_DATABASE: /var/www/html/storage/database/database.sqlite
+      # Emulator reaches host via 10.0.2.2; website via 127.0.0.1. Confirm APP_URL/TRUSTED_PROXIES
+      # behaviour at validation; adjust if Firefly rejects the host.
+      APP_URL: "http://127.0.0.1:12300"
+      TRUSTED_PROXIES: "**"
+    ports:
+      - "127.0.0.1:12300:8080"
+    volumes:
+      - firefly_upload:/var/www/html/storage/upload
+      - firefly_database:/var/www/html/storage/database
+volumes:
+  firefly_upload:
+  firefly_database:
+# Notes / unknowns:
+# - SQLite single-container draft based on public compose examples (DB_CONNECTION=sqlite).
+#   Upstream default stack uses MariaDB + cron; cron not needed for this journey.
+# - fireflyiii/core pinned version-6.7.3 (Y audit: stale latest comment removed).
+# - First-run: register first user in web UI at http://127.0.0.1:12300, then seed per seed.md.

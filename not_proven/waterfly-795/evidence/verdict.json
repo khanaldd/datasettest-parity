@@ -1,0 +1,155 @@
+{
+  "case": "waterfly-795",
+  "mode": "full",
+  "status": "NOT_PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "budget_name": null,
+        "amount": null,
+        "source_name": null,
+        "destination_name": null,
+        "category_name": null
+      },
+      "after": {
+        "budget_name": "Parity Monthly Food",
+        "amount": "42.50",
+        "source_name": "Parity Cash Wallet",
+        "destination_name": "Parity Groceries Store",
+        "category_name": "Parity Food"
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "budget_name": null,
+        "amount": null,
+        "source_name": null,
+        "destination_name": null,
+        "category_name": null
+      },
+      "after": {
+        "budget_name": "Parity Monthly Food",
+        "amount": "42.50",
+        "source_name": "Parity Cash Wallet",
+        "destination_name": "Parity Groceries Store",
+        "category_name": "Parity Food"
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "budget_name": null,
+        "amount": null,
+        "source_name": null,
+        "destination_name": null,
+        "category_name": null
+      },
+      "after": {
+        "budget_name": "Parity Monthly Food",
+        "amount": "42.50",
+        "source_name": "Parity Cash Wallet",
+        "destination_name": "Parity Groceries Store",
+        "category_name": "Parity Food"
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "budget_name": null,
+        "amount": null,
+        "source_name": null,
+        "destination_name": null,
+        "category_name": null
+      },
+      "after": {
+        "budget_name": "Parity Monthly Food",
+        "amount": "42.50",
+        "source_name": "Parity Cash Wallet",
+        "destination_name": "Parity Groceries Store",
+        "category_name": "Parity Food"
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "budget_name": null,
+        "amount": null,
+        "source_name": null,
+        "destination_name": null,
+        "category_name": null
+      },
+      "after": {
+        "budget_name": "Parity Monthly Food",
+        "amount": "42.50",
+        "source_name": "Parity Cash Wallet",
+        "destination_name": "Parity Groceries Store",
+        "category_name": "Parity Food"
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "budget_name": null,
+        "amount": null,
+        "source_name": null,
+        "destination_name": null,
+        "category_name": null
+      },
+      "after": {
+        "budget_name": "Parity Monthly Food",
+        "amount": "42.50",
+        "source_name": "Parity Cash Wallet",
+        "destination_name": "Parity Groceries Store",
+        "category_name": "Parity Food"
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "budget_name": null,
+        "amount": null,
+        "source_name": null,
+        "destination_name": null,
+        "category_name": null
+      },
+      "after": {
+        "budget_name": "Parity Monthly Food",
+        "amount": "42.50",
+        "source_name": "Parity Cash Wallet",
+        "destination_name": "Parity Groceries Store",
+        "category_name": "Parity Food"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "budget_name": null,
+        "amount": null,
+        "source_name": null,
+        "destination_name": null,
+        "category_name": null
+      },
+      "after": {
+        "budget_name": "Parity Monthly Food",
+        "amount": "42.50",
+        "source_name": "Parity Cash Wallet",
+        "destination_name": "Parity Groceries Store",
+        "category_name": "Parity Food"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "0/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "budget_name": "Parity Monthly Food",
+      "amount": "42.50",
+      "source_name": "Parity Cash Wallet",
+      "destination_name": "Parity Groceries Store",
+      "category_name": "Parity Food"
+    }
+  }
+}

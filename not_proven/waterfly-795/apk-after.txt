@@ -1,0 +1,14 @@
+App: Waterfly III (com.dreautall.waterflyiii)
+Role: AFTER (bug fixed)
+Version: v1.3.0 line — EXACT TAG UNVERIFIED (audit 2026-12-22)
+Why: beta release notes state "Feature: Transaction Screen logic overhaul (#789, fixes #718, #795)". Beta v1.3.0-beta.1 (2026-09-04) already contained the fix; prefer stable v1.3.0.
+Source: official GitHub releases https://github.com/dreautall/waterfly-iii/releases
+Asset to fetch at validation (NOT downloaded in screening): app-x86_64-release.apk for the confirmed v1.3.0-line tag
+ABI evidence: build docs state split-per-ABI APKs including app-x86_64-release.apk attached to GitHub releases. Verify exact asset name on the v1.3.0 release page before use; if absent, case is blocked.
+Plain http: source AndroidManifest has android:usesCleartextTraffic="true" and android:networkSecurityConfig="@xml/network_security_config". Confirm in the actual APK manifest at validation.
+SHA256: unknown (not downloaded)
+Note: later betas (v2.0.0-beta.x) exist; do not use them as "after". Audit could not verify a stable v1.3.0 release — first release with the fix appears to be a v1.3.0 beta; confirm exact tag/asset/signer before download OK.
+Package: UNKNOWN - verify at download
+Size: UNKNOWN
+Signer: UNKNOWN - verify both APKs same signer at download
+NOT downloaded (screening only).

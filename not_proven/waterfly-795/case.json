@@ -1,0 +1,33 @@
+{
+  "case": "waterfly-795",
+  "tier": "A",
+  "port": 12300,
+  "compose": "cases/waterfly-795/docker/compose.yml",
+  "health": "http://127.0.0.1:12300/",
+  "buggy_apk": {
+    "url": "https://github.com/dreautall/waterfly-iii/releases/download/v1.2.1/app-x86_64-release.apk",
+    "size_bytes": 34573670,
+    "version": "1.2.1"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/dreautall/waterfly-iii/releases/download/v1.3.0/app-x86_64-release.apk",
+    "size_bytes": 34938376,
+    "version": "1.3.0"
+  },
+  "app_script": "harness/prove_waterfly795.py",
+  "web_script": "harness/website_waterfly795.py",
+  "wrong": {
+    "budget_name": null,
+    "amount": "42.50",
+    "source_name": "Parity Cash Wallet",
+    "destination_name": "Parity Groceries Store",
+    "category_name": "Parity Food"
+  },
+  "right": {
+    "budget_name": "Parity Monthly Food",
+    "amount": "42.50",
+    "source_name": "Parity Cash Wallet",
+    "destination_name": "Parity Groceries Store",
+    "category_name": "Parity Food"
+  }
+}
