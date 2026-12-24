@@ -8,6 +8,7 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 
 | Case | Steps | Band | APK before | APK after |
 |---|---|---|---|---|
+| grocy-731 | 21 verified | above-15-steps |
 | jtx-1815 | 15 verified | 15-or-below-steps |
 | tempus-800 | 17 verified | above-15-steps | 10.5 MB | 11.2 MB |
 | vicu-98 | 16 verified | above-15-steps |
@@ -33,4 +34,4 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 | tremotesf-294 | 2-3 pack | 15-or-below-steps | 3.8 MB | 3.6 MB |
 | nextcloud-deck-1887 | 12 verified | 15-or-below-steps | 20.9 MB | 21.0 MB |
 
-Total: 24 proven. 0 with 10+ steps, 3 above 15.
+Total: 25 proven. 0 with 10+ steps, 3 above 15.
