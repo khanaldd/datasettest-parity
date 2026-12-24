@@ -120,13 +120,16 @@ def describe(tag, idx, text):
     time.sleep(1.5); dump(f"{tag}-desc{idx}-empty")
     time.sleep(3); _type_keys(text); dump(f"{tag}-desc{idx}-typed")  # once only
     dump(f"{tag}-desc{idx}-before-save")
-    # 51466416921: typed text visible but server empty after single
-    # back (keyboard only). Enter submits, back closes sheet.
-    # Tap scrim above sheet to dismiss/save, long debounce wait.
-    adb("shell", "input", "tap", "540", "400"); time.sleep(10)
+    # Distinct save attempt: blur inside sheet onto DETAILS/filename
+    # row (540,1300), hide kb, tap date header, long wait, then close.
+    adb("shell", "input", "tap", "540", "1300"); time.sleep(5)
+    hide_kb(); time.sleep(2)
+    adb("shell", "input", "tap", "300", "950"); time.sleep(8)
     dump(f"{tag}-desc{idx}-entered")
+    print(f"desc{idx} mid-save check", get(), flush=True)
     back(); time.sleep(2); back(); time.sleep(3)
     dump(f"{tag}-desc{idx}-after-save")
+    print(f"desc{idx} post-close check", get(), flush=True)
 
 def do_task(tag, second=False):
     order = [2, 1, 0] if second else [0, 1, 2]
