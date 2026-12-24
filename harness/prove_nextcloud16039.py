@@ -327,6 +327,8 @@ def do_task(tag, second=False):
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     install(PKG, apk)
+    # Chrome custom-tab session breaks 3rd login (buggy-3 x3): clear it
+    adb("shell", "pm", "clear", "com.android.chrome")
     for perm in ["android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.READ_MEDIA_IMAGES","android.permission.READ_MEDIA_VIDEO"]:
         adb("shell","pm","grant",PKG,perm)
     launch(PKG, tag)
