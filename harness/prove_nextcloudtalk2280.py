@@ -97,7 +97,7 @@ def attach(tag, msg, data):
     dump(tag + "-file-picker")
     tap_any([], ["timetable.png", "timetable"], tag + "-pick"); time.sleep(2)
     dump(tag + "-before-save")
-    tap_any(["send", "upload", "confirm"], ["Send", "Upload", "Confirm", "OK"],
+    tap_any(["send", "upload", "confirm"], ["YES", "Send", "Upload", "Confirm", "OK"],
             tag + "-confirm"); time.sleep(6); dump(tag + "-after-save")
 
 def do_task(tag, second=False):
