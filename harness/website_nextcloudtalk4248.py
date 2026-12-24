@@ -41,8 +41,10 @@ with sync_playwright() as p:
         # button set reminder on buggy-1 message, readback checks website)
         loc = pg.get_by_text(MSG, exact=True).last
         loc.scroll_into_view_if_needed(timeout=8000)
-        loc.hover(timeout=8000); pg.wait_for_timeout(1000); dump_dom(pg, "hover")
         box = loc.bounding_box(); print("website msg box", box, flush=True)
+        if box:
+            pg.mouse.move(box["x"] + 40, box["y"] + box["height"] / 2)
+        pg.wait_for_timeout(1000); dump_dom(pg, "hover")
         if box:
             pg.mouse.move(box["x"] + box["width"] + 60, box["y"] + 10)
             pg.wait_for_timeout(1000); dump_dom(pg, "hover2")
