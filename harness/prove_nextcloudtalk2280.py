@@ -92,6 +92,9 @@ def attach(tag, msg, data):
     type_value(msg); time.sleep(1); dump(tag + "-msg-typed")
     tap_any(["attach", "upload", "add"], ["Attach", "Upload", "Add file", "+"],
             tag + "-attach"); time.sleep(2); dump(tag + "-picker")
+    # Add-to-conversation sheet (51479284215)
+    try_tap([], ["Upload from device"], tag + "-upload-device"); time.sleep(3)
+    dump(tag + "-file-picker")
     tap_any([], ["timetable.png", "timetable"], tag + "-pick"); time.sleep(2)
     dump(tag + "-before-save")
     tap_any(["send", "upload", "confirm"], ["Send", "Upload", "Confirm", "OK"],
