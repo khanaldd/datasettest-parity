@@ -1,0 +1,11 @@
+Download URL: https://f-droid.org/archive/site.leos.apps.lespas_80.apk
+Source: F-Droid archive (official source per rule 7: project releases OR F-Droid and archive)
+Package: site.leos.apps.lespas
+Version name: 2.7.3 (first fixed release; F-Droid 2023-02-12)
+Version code: 80 (F-Droid archive listing)
+Size: unknown (verify at download)
+Signer: F-Droid (verify at download; must match before-APK signer or install fresh)
+SHA-256: pending-download
+ABI: arm64-v8a, armeabi-v7a, x86, x86_64 (F-Droid archive listing)
+Cleartext: verified from source at tag 2.7.3 (usesCleartextTraffic=true + networkSecurityConfig)
+Fix evidence: commit 3cd7584a (2023-02-07) reverting PickVisualMedia, "fixed #105"; tag 2.7.3 is first tag containing it, 2.7.2 does not (ancestry verified)

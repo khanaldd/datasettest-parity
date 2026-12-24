@@ -1,0 +1,14 @@
+# Draft only — NOT run. Contemporary exact tag (pushed 2023-01-12; report 2023-01-28, server version unstated — flagged).
+services:
+  nextcloud:
+    image: nextcloud:25.0.2-apache
+    environment:
+      NEXTCLOUD_ADMIN_USER: parity
+      NEXTCLOUD_ADMIN_PASSWORD: ${NEXTCLOUD_PASSWORD:-parity-madeup-pass-123}
+      NEXTCLOUD_TRUSTED_DOMAINS: "10.0.2.2 localhost 127.0.0.1"
+      SQLITE_DATABASE: nextcloud
+    ports:
+      - "127.0.0.1:12405:80"
+    volumes:
+      - ./data:/var/www/html
+    restart: "no"

@@ -1,0 +1,111 @@
+{
+  "case": "lespas-105",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "filenames": []
+      },
+      "after": {
+        "filenames": "incrementing numeric names"
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "filenames": []
+      },
+      "after": {
+        "filenames": "incrementing numeric names"
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "filenames": []
+      },
+      "after": {
+        "filenames": "incrementing numeric names"
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "filenames": []
+      },
+      "after": {
+        "filenames": [
+          "20230128_120001.jpg",
+          "20230128_120002.jpg",
+          "20230128_120003.jpg",
+          "20230128_120004.jpg",
+          "20230128_120005.jpg"
+        ]
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "filenames": []
+      },
+      "after": {
+        "filenames": [
+          "20230128_120001.jpg",
+          "20230128_120002.jpg",
+          "20230128_120003.jpg",
+          "20230128_120004.jpg",
+          "20230128_120005.jpg"
+        ]
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "filenames": []
+      },
+      "after": {
+        "filenames": [
+          "20230128_120001.jpg",
+          "20230128_120002.jpg",
+          "20230128_120003.jpg",
+          "20230128_120004.jpg",
+          "20230128_120005.jpg"
+        ]
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "filenames": []
+      },
+      "after": {
+        "filenames": "incrementing numeric names"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "filenames": []
+      },
+      "after": {
+        "filenames": [
+          "20230128_120001.jpg",
+          "20230128_120002.jpg",
+          "20230128_120003.jpg",
+          "20230128_120004.jpg",
+          "20230128_120005.jpg"
+        ]
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "filenames": "incrementing numeric names"
+    }
+  }
+}
