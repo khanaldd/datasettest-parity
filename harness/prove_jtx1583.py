@@ -98,7 +98,7 @@ def ensure_jtx(tag):
         flat = " ".join((x[0] or "") for x in texts(r))
         if "CalDAV" in flat or "Parity DAV" in flat or "Your data" in flat:
             print("jtx: DAVx5 foreground, relaunch", flush=True)
-            launch(PKG, tag + "-relaunch"); time.sleep(4)
+            launch(PKG, tag + "-relaunch"); time.sleep(2)
             try_tap([], ["Tasks"], tag + "-tasks-tab"); time.sleep(2)
             continue
         return r
@@ -106,13 +106,13 @@ def ensure_jtx(tag):
 
 def create_task(tag, title, desc, day, parent=None):
     ensure_jtx(tag)
-    adb("shell", "input", "tap", "955", "2225"); time.sleep(3)
+    adb("shell", "input", "tap", "955", "2225"); time.sleep(2)
     r = dump(tag + "-form0")
     flat = " ".join((x[0] or "") for x in texts(r))
     if "CalDAV" in flat or "Summary" not in flat:
         print("jtx form miss, relaunch+retry", texts(r)[:8], flush=True)
         ensure_jtx(tag + "-retry")
-        adb("shell", "input", "tap", "955", "2225"); time.sleep(3)
+        adb("shell", "input", "tap", "955", "2225"); time.sleep(2)
     r = dump(tag + "-form"); print("JTX FORM", texts(r), flush=True)
     if not pick_collection(tag):
         print("JTX COLL GATE: parity1583 not in picker", flush=True)
@@ -177,17 +177,17 @@ def create_task(tag, title, desc, day, parent=None):
             swipe("up", f"{tag}-parent-swipe{i}"); time.sleep(1.5)
     dump(tag + "-before-save")
     # save FAB bottom-right (icon, no text)
-    adb("shell", "input", "tap", "955", "2225"); time.sleep(4)
+    adb("shell", "input", "tap", "955", "2225"); time.sleep(2)
     r = dump(tag + "-after-save")
     print("JTX AFTER SAVE", title, texts(r)[:14], flush=True)
     # back to list via top-left arrow
-    adb("shell", "input", "tap", "95", "212"); time.sleep(3)
+    adb("shell", "input", "tap", "95", "212"); time.sleep(2)
     r = dump(tag + "-back-list")
     print("JTX LIST", texts(r)[:14], flush=True)
 
 def sync(tag):
     ensure_jtx(tag)
-    swipe("down", tag + "-refresh"); time.sleep(8)
+    swipe("down", tag + "-refresh"); time.sleep(2)
     dump(tag + "-synced")
 
 def _hits(r, title):
@@ -204,13 +204,13 @@ def open_task(tag, title, nth=0):
         ph = _hits(r, PARENT)
         if not ph:
             adb("shell", "input", "tap", "540", "212"); time.sleep(2)
-            clear_field(); type_value(PARENT); hide_kb(); time.sleep(3)
+            clear_field(); type_value(PARENT); hide_kb(); time.sleep(2)
             r = dump(tag + "-search-parent")
             print("JTX SEARCH PARENT", texts(r), flush=True)
             ph = _hits(r, PARENT)
         if ph:
             x, y = center(ph[0])
-            adb("shell", "input", "tap", str(x), str(y)); time.sleep(3)
+            adb("shell", "input", "tap", str(x), str(y)); time.sleep(2)
             for i in range(4):
                 r = dump(f"{tag}-parent-detail{i}")
                 print("JTX PARENT DETAIL", i, texts(r), flush=True)
@@ -225,14 +225,14 @@ def open_task(tag, title, nth=0):
     if len(hits) <= nth:
         raise RuntimeError(f"jtx open gate {title} hits={len(hits)} ui={texts(r)}")
     x, y = center(hits[nth])
-    adb("shell", "input", "tap", str(x), str(y)); time.sleep(3)
+    adb("shell", "input", "tap", str(x), str(y)); time.sleep(2)
     r = dump(tag + "-opened")
     print("JTX OPENED", title, texts(r), flush=True)
     return r
 
 def do_task(tag, second=False):
     ensure_jtx(tag)
-    try_tap([], ["Tasks"], tag + "-tasks-tab"); time.sleep(3)
+    try_tap([], ["Tasks"], tag + "-tasks-tab"); time.sleep(2)
     dump(tag + "-tasks")
     create_task(tag + "-parent", PARENT, "Umbrella description", "15")
     create_task(tag + "-child", CHILD, "Child description", "16",
@@ -262,7 +262,7 @@ def do_task(tag, second=False):
         r = dump(tag + "-copy-menu")
         print("JTX COPY MENU", texts(r), flush=True)
         try_tap([], ["Copy as Todo", "Copy as Task", "Todo"],
-                tag + "-copy-as-todo"); time.sleep(3)
+                tag + "-copy-as-todo"); time.sleep(2)
     else:
         # detail bottom bar: Create copy icon (74,2238) 51412147555
         if not try_tap([], ["Create copy"], tag + "-duplicate"):
@@ -270,8 +270,8 @@ def do_task(tag, second=False):
         r = dump(tag + "-copy-menu")
         print("JTX COPY MENU", texts(r), flush=True)
         try_tap([], ["Copy as Todo", "Copy as Task", "Todo"], tag + "-copy-as-todo")
-        time.sleep(3)
-    time.sleep(3); r = dump(tag + "-after-save-duplicate")
+        time.sleep(2)
+    time.sleep(2); r = dump(tag + "-after-save-duplicate")
     print("JTX AFTER DUP", texts(r), flush=True)
     # copy may open directly in editor/detail, or return to list
     editor = [n for n in exact_nodes(r, CHILD)
@@ -301,7 +301,7 @@ def do_task(tag, second=False):
     pick_day(tag + "-copy", "20")
     dump(tag + "-before-save")
     adb("shell", "input", "tap", "955", "2225")
-    time.sleep(4); dump(tag + "-after-save")
+    time.sleep(2); dump(tag + "-after-save")
     sync(tag + "-post-copy")
     for i in range(8):
         state = get(); print("poll", i, state, flush=True)
@@ -328,8 +328,8 @@ def arm(apk, tag, second=False):
     davx5_setup(tag + "-davx5", APP_URL + "/remote.php/dav",
                 collections=(COLL,))
     launch(pkg, tag)
-    time.sleep(5); dump(tag + "-ready")
-    do_task(tag, second=second); time.sleep(4)
+    time.sleep(2); dump(tag + "-ready")
+    do_task(tag, second=second); time.sleep(2)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
 
