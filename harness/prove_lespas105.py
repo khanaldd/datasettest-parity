@@ -118,16 +118,24 @@ def do_task(tag, second=False):
         # 51435930227 fixed GetContent: single tap returns immediately
         # with 1 file. Long-press first to enter multi-select, then
         # tap the rest (select actions still 5 total).
-        first = exact_nodes(r, order[0])
+        first_name = names_visible[0]
+        first = exact_nodes(r, first_name)
         if first:
             x, y = center(first[0])
             adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "900")
             time.sleep(2); picked += 1
             r = dump(tag + "-picker-multiselect")
             print("MULTISELECT", texts(r), flush=True)
-        for n in order[1:]:
+        for n in order:
+            if n == first_name:
+                continue
             if try_tap([], [n, n[:-4]], tag + "-pick-" + n[-5]):
                 picked += 1
+            else:
+                adb("shell", "input", "swipe", "540", "1800", "540", "900", "300")
+                time.sleep(2); dump(tag + "-picker-scroll")
+                if try_tap([], [n, n[:-4]], tag + "-pick2-" + n[-5]):
+                    picked += 1
             time.sleep(1)
     else:
         for n in order:

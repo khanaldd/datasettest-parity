@@ -124,18 +124,16 @@ def do_task(tag, second=False):
     time.sleep(2); dump(tag + "-info-open")
     tap_any([], ["GMT", "Edit date", "Edit date and time", "Date and time"],
             tag + "-edit-dt"); time.sleep(2); dump(tag + "-dt-form")
-    try:
-        set_field(["date"], ["Date"], "2026-03-14", tag + "-date")
-    except Exception as e:
-        print("date field miss", e, flush=True)
-    try:
-        set_field(["time"], ["Time"], "19:49", tag + "-time")
-    except Exception as e:
-        print("time field miss", e, flush=True)
-    if try_tap([], ["Timezone", "Time zone", "UTC"], tag + "-tz-open"):
+    # Date/time already 14-03-2026 07:49 PM in dialog; only timezone
+    # changes. Tap timezone field, type Dhaka, pick suggestion.
+    if try_tap([], ["Timezone", "Africa/Abidjan"], tag + "-tz-open"):
         time.sleep(2); dump(tag + "-tz-list")
-        scroll_to("06:00", tag + "-tz-scroll", tries=6)
-        tap_any([], ["UTC+06:00", "+06:00", "GMT+06:00"], tag + "-tz-pick")
+        adb("shell", "input", "tap", "540", "905"); time.sleep(1)
+        for ch in "Dhaka":
+            adb("shell", "input", "text", ch); time.sleep(0.3)
+        time.sleep(2); dump(tag + "-tz-typed")
+        if not try_tap([], ["Asia/Dhaka", "Dhaka"], tag + "-tz-pick"):
+            adb("shell", "input", "tap", "540", "1050")
         time.sleep(1.5); dump(tag + "-tz-picked")
     dump(tag + "-before-save")
     tap_any(["update", "save", "done"], ["Update", "Save", "Done"], tag + "-update")
