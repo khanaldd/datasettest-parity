@@ -1,0 +1,79 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "DTSTART_kind": null,
+      "DUE_kind": null
+    },
+    "after": {
+      "DTSTART_kind": "date-only",
+      "DUE_kind": "date-only"
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "DTSTART_kind": null,
+      "DUE_kind": null
+    },
+    "after": {
+      "DTSTART_kind": "date-only",
+      "DUE_kind": "date-only"
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "DTSTART_kind": null,
+      "DUE_kind": null
+    },
+    "after": {
+      "DTSTART_kind": "date-only",
+      "DUE_kind": "date-only"
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "DTSTART_kind": null,
+      "DUE_kind": null
+    },
+    "after": {
+      "DTSTART_kind": "date-only",
+      "DUE_kind": "date-only"
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "DTSTART_kind": null,
+      "DUE_kind": null
+    },
+    "after": {
+      "DTSTART_kind": "date-only",
+      "DUE_kind": "date-only"
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "DTSTART_kind": null,
+      "DUE_kind": null
+    },
+    "after": {
+      "DTSTART_kind": "date-only",
+      "DUE_kind": "date-only"
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "DTSTART_kind": null,
+      "DUE_kind": null
+    },
+    "after": {
+      "DTSTART_kind": "date-only",
+      "DUE_kind": "date-only"
+    }
+  }
+]

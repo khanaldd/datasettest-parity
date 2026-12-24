@@ -1,0 +1,9 @@
+{
+  "endpoint": "CalDAV GET task .ics",
+  "field": "VTODO DTSTART",
+  "right": "DTSTART;VALUE=DATE fixed day",
+  "wrong": "DTSTART datetime 00:00 added",
+  "status": "NOT YET RUN",
+  "verdict": "READY-A",
+  "port": 12504
+}

@@ -1,0 +1,4 @@
+APK AFTER — jtx-1366
+Package: at.techbee.jtx
+Version: milestone 2.7.7, candidate 2.07.07.ose first-fixed (PR1376) UNVERIFIED exact name
+URL/Size/Signer/SHA-256: UNKNOWN. NOT downloaded.

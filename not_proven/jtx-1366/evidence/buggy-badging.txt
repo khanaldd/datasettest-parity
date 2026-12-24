@@ -1,0 +1,5 @@
+package: name='at.techbee.jtx' versionCode='207030008' versionName='2.07.03.ose' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'
+sdkVersion:'21'
+targetSdkVersion:'34'
+uses-permission: name='android.permission.GET_ACCOUNTS' maxSdkVersion='25'
+uses-permission: name='android.permission.READ_CONTACTS'

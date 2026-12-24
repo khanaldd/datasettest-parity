@@ -1,0 +1,36 @@
+{
+  "case": "jtx-1366",
+  "tier": "A",
+  "port": 12504,
+  "compose": "cases/jtx-1366/docker/compose.yml",
+  "health": "http://127.0.0.1:12504/status.php",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/at.techbee.jtx_207030008.apk",
+    "size_bytes": 10119102,
+    "version": "2.07.03.ose (candidate, reported beta/gplay)"
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/at.techbee.jtx_207070006.apk",
+    "size_bytes": 10246246,
+    "version": "2.07.07.ose (candidate, unverified)"
+  },
+  "app_script": "harness/prove_jtx1366.py",
+  "web_script": "harness/website_jtx1366.py",
+  "wrong": {
+    "DTSTART_kind": "datetime-00:00",
+    "DUE_kind": "date-only"
+  },
+  "right": {
+    "DTSTART_kind": "date-only",
+    "DUE_kind": "date-only"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "FLAG: .ose APK pair UNVERIFIED in pack; resolve before download. DAVx5 companion via COMPANION_APK.",
+  "companion_apk": {
+    "name": "DAVx5",
+    "url": "https://github.com/bitfireAT/davx5-ose/releases/download/v4.4.3.2-ose/davx5-ose-4.4.3.2-ose-release.apk",
+    "size_bytes": 16308448,
+    "version": "4.4.3.2-ose",
+    "env": "COMPANION_APK"
+  }
+}
