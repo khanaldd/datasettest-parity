@@ -64,7 +64,12 @@ with sync_playwright() as p:
             pg.wait_for_timeout(3000); dump_dom(pg, tag + "-done")
         set_due(1, "09", "00", "due1")
         # reminder at due time
-        try_click(pg, ["text=Add a reminder"], "reminder-add")
+        pg.mouse.wheel(0, 900); pg.wait_for_timeout(1200)
+        dump_dom(pg, "scrolled")
+        if not try_click(pg, ["button:has-text('SET REMINDERS')",
+                              "button:has-text('SET REMINDER')",
+                              "text=SET REMINDERS"], "reminder-open"):
+            try_click(pg, ["text=Add a reminder"], "reminder-add")
         pg.wait_for_timeout(2000); dump_dom(pg, "reminder-options")
         for sel in ("text=At due date", "text=At due time", "text=When due",
                     "text=At the due date", "text=Due date"):
