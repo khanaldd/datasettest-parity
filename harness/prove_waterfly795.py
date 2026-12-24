@@ -165,11 +165,12 @@ def _anr_wait(r, tag):
         tap_node(exact_nodes(r, "Wait")[0]); time.sleep(6); return True
     return False
 
-def _clear_once():
-    """Select-all + ONE delete. Old clear_field sent 160 keyevents, each
-    retriggering autocomplete fetches (ANR + type-reset pileup)."""
-    adb("shell", "input", "keycombination", "113", "29"); time.sleep(0.4)
-    adb("shell", "input", "keyevent", "KEYCODE_DEL"); time.sleep(0.8)
+def _clear_once(n=40):
+    """DEL x (known length+5) in one shell call. Select-all+DEL does not
+    work in these Flutter fields (explore-fixed 51539492550: only last
+    char deleted); 160-keyevent clear_field is the ANR pileup to avoid."""
+    dels = "; ".join(["input keyevent 67"] * (n + 5))
+    adb("shell", f"input keyevent 123; {dels}"); time.sleep(1)
 
 def _suggest_nodes(r, val):
     return [n for n in nodes(r)
@@ -194,8 +195,9 @@ def _auto(tag, idx, lab, val, query, timeout=45):
         if (edits[idx].get("text") or "") == val:
             print("already selected", lab, val, flush=True); return True
         tap_node(edits[idx]); time.sleep(1)
-        if (edits[idx].get("text") or ""):
-            _clear_once()
+        cur = edits[idx].get("text") or ""
+        if cur:
+            _clear_once(len(cur))
         type_value(query)
         deadline = time.time() + timeout
         retrigger_at = [time.time() + 12, time.time() + 24]
@@ -218,7 +220,7 @@ def _auto(tag, idx, lab, val, query, timeout=45):
         if not picked:
             print("NO SUGGESTION", lab, val, "attempt", attempt, flush=True)
             # clear typed query so save is not blocked by free text
-            _clear_once(); hide_kb(); time.sleep(0.8)
+            _clear_once(len(query) + 10); hide_kb(); time.sleep(0.8)
             dump(tag + f"-nosuggest{attempt}")
             continue
         hide_kb(); time.sleep(0.8)
@@ -231,23 +233,17 @@ def _auto(tag, idx, lab, val, query, timeout=45):
     return False
 
 def _plain(tag, idx, val):
-    for attempt in range(2):
-        hide_kb(); time.sleep(0.8)
-        r = dump(tag + f"-probe{attempt}"); edits = _edits(r)
-        if idx >= len(edits):
-            print("PLAIN FIELD ABSENT", tag, len(edits), flush=True); return False
-        if (edits[idx].get("text") or "") == val:
-            return True
-        tap_node(edits[idx]); time.sleep(0.8)
-        if (edits[idx].get("text") or ""):
-            _clear_once()
-        type_value(val); hide_kb(); time.sleep(0.8)
-        r = dump(tag + f"-done{attempt}"); edits = _edits(r)
-        got = (edits[idx].get("text") or "") if idx < len(edits) else None
-        print("VERIFY plain", tag, "want", val, "got", got, flush=True)
-        if got == val:
-            return True
-    return False
+    """Old proven sequence (51480288308 desc/amount always landed):
+    tap, clear_field, type, hide_kb. Verify-retry spliced the title
+    autocomplete suggestion into the field (51539492550)."""
+    hide_kb(); time.sleep(0.8)
+    r = dump(tag + "-probe"); edits = _edits(r)
+    print("plain", tag, [n.get("text") for n in edits], flush=True)
+    tap_node(edits[idx]); time.sleep(0.8); clear_field()
+    type_value(val); hide_kb(); time.sleep(0.8)
+    r = dump(tag + "-done")
+    print("plain done", tag, [n.get("text") for n in _edits(r)], flush=True)
+    return True
 
 def do_task(tag, second=False):
     """Issue #795 trigger: source starts on the default asset account
@@ -269,25 +265,25 @@ def do_task(tag, second=False):
     _plain(tag + "-amount", 1, "42.50")
     if second:
         # alt order: dest/category first, then default source, then switch
-        _auto(tag + "-dest", 3, "Destination", "Parity Groceries Store", "Groceries")
-        _auto(tag + "-cat", 4, "Category", "Parity Food", "Food")
+        _auto(tag + "-dest", 3, "Destination", "Parity Groceries Store", "Parity G")
+        _auto(tag + "-cat", 4, "Category", "Parity Food", "Parity F")
         _auto(tag + "-source-default", 2, "Source",
-              "Parity Default Checking", "Default")
+              "Parity Default Checking", "Parity D")
     else:
         _auto(tag + "-source-default", 2, "Source",
-              "Parity Default Checking", "Default")
-        _auto(tag + "-dest", 3, "Destination", "Parity Groceries Store", "Groceries")
-        _auto(tag + "-cat", 4, "Category", "Parity Food", "Food")
+              "Parity Default Checking", "Parity D")
+        _auto(tag + "-dest", 3, "Destination", "Parity Groceries Store", "Parity G")
+        _auto(tag + "-cat", 4, "Category", "Parity Food", "Parity F")
     hide_kb(); time.sleep(1)
     r = dump(tag + "-pre-switch")
     print("PRE-SWITCH edits", [n.get("text") for n in _edits(r)], flush=True)
     # THE SWITCH (bug trigger)
-    _auto(tag + "-source-switch", 2, "Source", "Parity Cash Wallet", "Cash")
+    _auto(tag + "-source-switch", 2, "Source", "Parity Cash Wallet", "Parity C")
     hide_kb(); time.sleep(1)
     r = dump(tag + "-budget-probe")
     print("BUDGET PROBE edits", [n.get("text") for n in _edits(r)], flush=True)
     ok = _auto(tag + "-budget", 5, "Budget", "Parity Monthly Food",
-               "Monthly", timeout=30)
+               "Parity M", timeout=30)
     print("BUDGET SELECTED", ok, flush=True)
     hide_kb(); time.sleep(1)
     r = dump(tag + "-before-save")
