@@ -1,0 +1,14 @@
+services:
+  nextcloud:
+    image: nextcloud:29.0.10-apache  # exact reported NC version; tag existence UNVERIFIED (blocker)
+    ports:
+      - "127.0.0.1:12402:80"
+    environment:
+      NEXTCLOUD_ADMIN_USER: ${NEXTCLOUD_ADMIN_USER:-parity}
+      NEXTCLOUD_ADMIN_PASSWORD: ${NEXTCLOUD_ADMIN_PASSWORD:-parity-madeup-pass-123}
+      SQLITE_DATABASE: nextcloud
+      NEXTCLOUD_TRUSTED_DOMAINS: "10.0.2.2 localhost 127.0.0.1"
+    volumes:
+      - nc1720:/var/www/html
+volumes:
+  nc1720:

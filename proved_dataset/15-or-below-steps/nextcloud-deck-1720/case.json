@@ -1,0 +1,34 @@
+{
+  "case": "nextcloud-deck-1720",
+  "tier": "A",
+  "port": 12402,
+  "compose": "cases/nextcloud-deck-1720/docker/compose.yml",
+  "health": "http://127.0.0.1:12402/status.php",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/it.niedermann.nextcloud.deck_1024003.apk",
+    "size_bytes": 17028091,
+    "version": "1.24.3"
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/it.niedermann.nextcloud.deck_1024005.apk",
+    "size_bytes": 17028091,
+    "version": "1.24.5"
+  },
+  "app_script": "harness/prove_nextclouddeck1720.py",
+  "web_script": "harness/website_nextclouddeck1720.py",
+  "wrong": {
+    "description": "- [ ] Buy milk\n- [ ] Buy eggs\n- [ ] Buy bread"
+  },
+  "right": {
+    "description": "- [x] Buy milk\n- [x] Buy eggs\n- [ ] Buy bread"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "companion_apk": {
+    "name": "Nextcloud Files SSO (reuse nextcloud-16039 before APK; era mismatch gate)",
+    "url": "https://f-droid.org/repo/com.nextcloud.client_30340190.apk",
+    "size_bytes": 41377195,
+    "version": "3.34.1",
+    "env": "COMPANION_APK"
+  },
+  "note": "Fixed APK corrected 2026-12-23: vc1024005 = 1.24.5 (was vc1025005/1.25.5); HEAD 200 content-length 17028091."
+}

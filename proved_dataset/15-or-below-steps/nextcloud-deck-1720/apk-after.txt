@@ -1,0 +1,11 @@
+APK AFTER — nextcloud-deck-1720
+App: Nextcloud Deck Android, package it.niedermann.nextcloud.deck
+Version: 1.24.5 (changelog: Fix Checkbox state is not persisted after Update)
+Source: same F-Droid archive channel as before.
+x86_64/cleartext: UNVERIFIED (blockers).
+SHA-256: pending-download
+URL: UNKNOWN - resolve exact official asset URL before download approval (do not guess)
+Package: UNKNOWN - verify at download
+Size: UNKNOWN
+Signer: UNKNOWN - verify both APKs same signer at download
+NOT downloaded (screening only).

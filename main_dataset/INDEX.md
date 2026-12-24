@@ -33,5 +33,6 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 | tremotesf-294 | 2-3 pack | 15-or-below-steps | 3.8 MB | 3.6 MB |
 | nextcloud-deck-1887 | 12 verified | 15-or-below-steps | 20.9 MB | 21.0 MB |
 | nextcloud-7925 | 15 verified | 15-or-below-steps | 19.0 MB | 19.1 MB |
+| nextcloud-deck-1720 | 11 verified | 15-or-below-steps | 17.0 MB | 17.0 MB |
 
 Total: 24 proven. 0 with 10+ steps, 3 above 15.

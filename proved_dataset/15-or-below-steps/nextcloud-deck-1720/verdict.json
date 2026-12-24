@@ -1,0 +1,87 @@
+{
+  "case": "nextcloud-deck-1720",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "description": "- [ ] Buy milk\n- [ ] Buy eggs\n- [ ] Buy bread"
+      },
+      "after": {
+        "description": "- [ ] Buy milk\n- [ ] Buy eggs\n- [ ] Buy bread"
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "description": "- [ ] Buy milk\n- [ ] Buy eggs\n- [ ] Buy bread"
+      },
+      "after": {
+        "description": "- [ ] Buy milk\n- [ ] Buy eggs\n- [ ] Buy bread"
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "description": "- [ ] Buy milk\n- [ ] Buy eggs\n- [ ] Buy bread"
+      },
+      "after": {
+        "description": "- [ ] Buy milk\n- [ ] Buy eggs\n- [ ] Buy bread"
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "description": "- [ ] Buy milk\n- [ ] Buy eggs\n- [ ] Buy bread"
+      },
+      "after": {
+        "description": "- [x] Buy milk\n- [x] Buy eggs\n- [ ] Buy bread"
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "description": "- [ ] Buy milk\n- [ ] Buy eggs\n- [ ] Buy bread"
+      },
+      "after": {
+        "description": "- [x] Buy milk\n- [x] Buy eggs\n- [ ] Buy bread"
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "description": "- [ ] Buy milk\n- [ ] Buy eggs\n- [ ] Buy bread"
+      },
+      "after": {
+        "description": "- [x] Buy milk\n- [x] Buy eggs\n- [ ] Buy bread"
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "description": "- [ ] Buy milk\n- [ ] Buy eggs\n- [ ] Buy bread"
+      },
+      "after": {
+        "description": "- [ ] Buy milk\n- [ ] Buy eggs\n- [ ] Buy bread"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "description": "- [ ] Buy milk\n- [ ] Buy eggs\n- [ ] Buy bread"
+      },
+      "after": {
+        "description": "- [x] Buy milk\n- [x] Buy eggs\n- [ ] Buy bread"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "description": "- [ ] Buy milk\n- [ ] Buy eggs\n- [ ] Buy bread"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "tag": "website",
+  "before": {
+    "description": "- [ ] Buy milk\n- [ ] Buy eggs\n- [ ] Buy bread"
+  },
+  "after": {
+    "description": "- [x] Buy milk\n- [x] Buy eggs\n- [ ] Buy bread"
+  }
+}
