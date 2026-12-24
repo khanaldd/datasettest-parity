@@ -217,7 +217,7 @@ def waterfly_setup(tag):
     (in-memory token, never printed), tap Login desc."""
     if not _token:
         raise RuntimeError("waterfly setup gate: PAT not obtained in seed")
-    for i in range(12):
+    for i in range(30):
         r = dump(tag + f"-setup0-{i}"); print("WATERFLY SETUP UI", texts(r), flush=True)
         if exact_nodes(r, "Wait"):
             tap_node(exact_nodes(r, "Wait")[0]); time.sleep(10); continue
