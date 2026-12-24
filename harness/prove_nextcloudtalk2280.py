@@ -70,12 +70,27 @@ def seed():
 
 def get():
     c = nc_client(PORT)
-    code, txt = dav(c, "PROPFIND", f"/remote.php/dav/files/{USER}/Talk/", depth=1,
-                    body=b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:">'
-                         b"<d:prop><d:displayname/></d:prop></d:propfind>")
-    print("talk hrefs", hrefs(txt), flush=True)
+    # Walk root + subfolders (51489113547: app upload not in Talk/ depth1;
+    # website landed there. Find wherever app puts it.)
+    all_hrefs = []
+    for base in [f"/remote.php/dav/files/{USER}/",
+                 f"/remote.php/dav/files/{USER}/Talk/"]:
+        code, txt = dav(c, "PROPFIND", base, depth=1,
+                        body=b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:">'
+                             b"<d:prop><d:displayname/></d:prop></d:propfind>")
+        hs = hrefs(txt); print("hrefs", base, hs, flush=True)
+        all_hrefs += hs
+        for h in hs:
+            if h.endswith("/") and "timetable" not in h.lower():
+                code2, txt2 = dav(c, "PROPFIND", h, depth=1,
+                                  body=b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:">'
+                                       b"<d:prop><d:displayname/></d:prop></d:propfind>")
+                hs2 = hrefs(txt2)
+                if any("timetable" in x.lower() for x in hs2):
+                    print("hrefs sub", h, hs2, flush=True)
+                all_hrefs += hs2
     files = {}
-    for h in hrefs(txt):
+    for h in all_hrefs:
         name = urllib.parse.unquote(h.rstrip("/").split("/")[-1])
         if "timetable" in name:
             code2, raw = c.req("GET", h, raw=True)
@@ -116,7 +131,7 @@ def attach(tag, msg, data):
             time.sleep(4)
         else:
             break
-    time.sleep(6); dump(tag + "-after-save")
+    time.sleep(20); dump(tag + "-after-save")
 
 def do_task(tag, second=False):
     # 51449214127: post-Grant account-import spinner ("Talk" + ProgressBar)
@@ -159,11 +174,13 @@ def arm(apk, tag, second=False):
     # first, then Talk imports the account.
     companion_login(tag, PORT)
     pkg = install_discover(apk, tag, PKG)
-    for _p in ["android.permission.READ_EXTERNAL_STORAGE",
-               "android.permission.READ_MEDIA_IMAGES",
-               "android.permission.READ_MEDIA_VIDEO",
-               "android.permission.READ_MEDIA_AUDIO"]:
-        adb("shell", "pm", "grant", PKG, _p)
+    for _pkg in [PKG, "com.nextcloud.client"]:
+        for _p in ["android.permission.READ_EXTERNAL_STORAGE",
+                   "android.permission.WRITE_EXTERNAL_STORAGE",
+                   "android.permission.READ_MEDIA_IMAGES",
+                   "android.permission.READ_MEDIA_VIDEO",
+                   "android.permission.READ_MEDIA_AUDIO"]:
+            adb("shell", "pm", "grant", _pkg, _p)
     launch(pkg, tag); time.sleep(5)
     r = dump(tag + "-import-probe"); print("IMPORT PROBE", texts(r), flush=True)
     if not try_tap([], ["Import account", "parity", "Use account"], tag + "-import"):
