@@ -44,7 +44,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(2000); dump_dom(pg, "remind-menu")
         dump_dom(pg, "custom-form")
         val = target.strftime("%m/%d/%Y") + ", 04:48 PM"
-        pg.evaluate("""(v)=>{const i=[...document.querySelectorAll('input')].find(x=>/\/202/.test(x.value)); i.focus(); i.select(); document.execCommand('insertText',false,v); i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('change',{bubbles:true}));}""", val)
+        pg.evaluate("""(v)=>{const i=[...document.querySelectorAll('input')].find(x=>/202/.test(x.value)); i.focus(); i.select(); document.execCommand('insertText',false,v); i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('change',{bubbles:true}));}""", val)
         print("custom datetime", val, flush=True)
         dump_dom(pg, "before-save")
         click_any(pg, ["text=Set custom reminder"], "save")
