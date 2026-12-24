@@ -122,7 +122,8 @@ def describe(tag, idx, text):
     dump(f"{tag}-desc{idx}-before-save")
     # 51466416921: typed text visible but server empty after single
     # back (keyboard only). Enter submits, back closes sheet.
-    adb("shell", "input", "keyevent", "66"); time.sleep(2)
+    # Tap outside field (sheet header) to blur/save, wait debounce.
+    adb("shell", "input", "tap", "540", "930"); time.sleep(5)
     dump(f"{tag}-desc{idx}-entered")
     back(); time.sleep(2); back(); time.sleep(3)
     dump(f"{tag}-desc{idx}-after-save")
