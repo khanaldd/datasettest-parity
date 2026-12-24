@@ -39,7 +39,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(1500); dump_dom(pg, "folder-form")
         pg.keyboard.type("Parity LesPas 105")
         dump_dom(pg, "before-save-folder")
-        pg.mouse.click(515, 176)
+        pg.mouse.click(615, 176)
         pg.wait_for_timeout(3000); dump_dom(pg, "after-save-folder")
         pg.goto(BASE + "/apps/files/?dir=/lespas/Parity%20LesPas%20105", wait_until="networkidle", timeout=90000)
         pg.wait_for_timeout(3000); dump_dom(pg, "folder")
