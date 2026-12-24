@@ -24,7 +24,8 @@ with sync_playwright() as p:
     dump_dom(pg, "files")
     if MODE != "explore":
         for folder in ["Projects", "2026", "Clients"]:
-            click_any(pg, [f"text={folder}"], f"folder-{folder}")
+            pg.get_by_text(folder, exact=True).first.click(timeout=15000)
+            print("folder clicked", folder, flush=True)
             pg.wait_for_timeout(2000); dump_dom(pg, f"in-{folder}")
         # Share action on the file row.
         row = pg.locator("tr:has-text('harbour-brief.pdf'), [data-file='harbour-brief.pdf']").first
