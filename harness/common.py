@@ -35,7 +35,12 @@ def dismiss_permission_dialog(r, tag):
     Deny (never Allow) so no extra capability is granted."""
     if find(r, rid="permission_deny_button"):
         print("dismissing permission dialog at", tag, flush=True)
-        tap_rid("permission_deny_button", tag + "-deny-perm"); time.sleep(2)
+        try:
+            tap_rid("permission_deny_button", tag + "-deny-perm")
+        except Exception:
+            if not _tap_exact_label(r, ["Don't allow", "Don\u2019t allow"], tag, "permission"):
+                return False
+        time.sleep(2)
         return True
     return _tap_exact_label(r, ["Don't allow", "Don\u2019t allow"], tag, "permission") \
         if find(r, rid="permission_message") else False
