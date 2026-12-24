@@ -136,7 +136,7 @@ def pick(tag, field_labels, value):
     r = dump(tag + "-picker"); print("PICKER", field_labels, texts(r), flush=True)
     tap_any([], [value], tag + "-value"); time.sleep(1.5); dump(tag + "-picked")
 
-def _auto(tag, idx, lab, val):
+def _auto(tag, idx, lab, val, clear_if_none=False):
     r = dump(tag + "-probe"); edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
     print("waterfly795 edits", lab, [(n.get("text"), n.get("bounds")) for n in edits], flush=True)
     if idx >= len(edits):
@@ -160,6 +160,8 @@ def _auto(tag, idx, lab, val):
         r = dump(tag + "-suggest-full"); sc = cands(r)
         print("full suggest", lab, sc, flush=True)
         if sc: tap_node(sc[-1]); time.sleep(1.5)
+        elif clear_if_none:
+            tap_node(edits[idx]); time.sleep(0.8); clear_field(); time.sleep(0.5)
     hide_kb(); time.sleep(0.8); dump(tag + "-done")
 
 def do_task(tag, second=False):
@@ -187,7 +189,7 @@ def do_task(tag, second=False):
     # tap Budget row coord if present in screenshot layout (below Category)
     # Budget is the empty EditText right after Category (idx 5); placeholder
     # "Budget" is not in accessibility text. Buggy picker stays empty.
-    _auto(tag + "-budget", 5, "Budget", "Parity Monthly Food")
+    _auto(tag + "-budget", 5, "Budget", "Parity Monthly Food", clear_if_none=True)
     r = dump(tag + "-budget-close")
     if exact_nodes(r, "Select tags"):
         try_tap([], ["Cancel"], tag + "-tags-cancel"); time.sleep(1)
