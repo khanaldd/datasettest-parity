@@ -9,6 +9,7 @@ Each case folder: apk/before.apk + apk/after.apk, docker config, check.json, bug
 | tempus-800 | 17 |
 | vicu-98 | 16 |
 | paperless-mobile-303 | 16 |
+| lespas-105 | 12 |
 | jtx-1815 | 15 |
 | qbitcontroller-254 | 14 |
 | kashcal-363 | 12 |
