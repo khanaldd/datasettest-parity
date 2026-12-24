@@ -16,7 +16,20 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
     dismiss_nc_wizard(pg)
     pg.goto(BASE + "/apps/tasks/", wait_until="networkidle", timeout=90000)
-    pg.wait_for_timeout(5000); dump_dom(pg, "tasks")
+    pg.wait_for_timeout(5000)
+    # firstrun wizard overlay still present in tasks DOM
+    # (Close/Next buttons, 51488049331)
+    for i in range(4):
+        body = pg.inner_text("body")
+        if "collaboration platform" not in body and "What's new" not in body:
+            break
+        print("wizard overlay", i, flush=True)
+        if not try_click(pg, ["[aria-label='Close']",
+                              "button[aria-label*='close' i]"],
+                         "wizard-close"):
+            pg.keyboard.press("Escape")
+        pg.wait_for_timeout(2000)
+    dump_dom(pg, "tasks")
     if MODE != "explore":
         click_any(pg, [f"text={COLL}"], "coll")
         pg.wait_for_timeout(3000); dump_dom(pg, "coll")
