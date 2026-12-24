@@ -42,6 +42,11 @@ with sync_playwright() as p:
         loc = pg.get_by_text(MSG, exact=True).last
         loc.scroll_into_view_if_needed(timeout=8000)
         box = loc.bounding_box(); print("website msg box", box, flush=True)
+        if box and box["y"] > 600:
+            # Full run: msg at bottom, toolbar collides with scroll btn
+            pg.mouse.move(600, 450); pg.mouse.wheel(0, 500)
+            pg.wait_for_timeout(1200)
+            box = loc.bounding_box(); print("website msg box2", box, flush=True)
         if box:
             pg.mouse.move(box["x"] + 40, box["y"] + box["height"] / 2)
         pg.wait_for_timeout(1000); dump_dom(pg, "hover")
