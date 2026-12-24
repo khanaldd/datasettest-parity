@@ -37,7 +37,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(5000); dump_dom(pg, "after-save-edits")
         try_click(pg, ["text=Inbox"], "inbox2")
         pg.wait_for_timeout(3000); dump_dom(pg, "inbox2")
-        pg.mouse.click(270, 623)
+        pg.mouse.click(270, 640)
         pg.wait_for_timeout(4000); dump_dom(pg, "doc2")
         dump_dom(pg, "before-save")
         # remove inbox tag in web UI (explore-lock tag widget)

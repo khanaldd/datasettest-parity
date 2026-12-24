@@ -33,11 +33,11 @@ with sync_playwright() as p:
     pg.goto(BASE + "/apps/files/?dir=/lespas", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); dump_dom(pg, "lespas-folder")
     if MODE != "explore":
-        (try_click(pg, ["text=New file/folder menu", "[aria-label*='new' i]", "button:has-text('New')"], "new") or pg.mouse.click(395, 78))
+        (try_click(pg, ["text=New file/folder menu", "[aria-label*='new' i]", "button:has-text('New')"], "new") or pg.mouse.click(495, 78))
         pg.wait_for_timeout(1500); dump_dom(pg, "new-menu")
         (try_click(pg, ["text=New folder", "text=Folder"], "new-folder") or pg.mouse.click(408, 176))
         pg.wait_for_timeout(1500); dump_dom(pg, "folder-form")
-        fill_by_label(pg, "name|folder", "Parity LesPas 105", "folder-name")
+        pg.keyboard.type("Parity LesPas 105")
         dump_dom(pg, "before-save-folder")
         pg.mouse.click(515, 176)
         pg.wait_for_timeout(3000); dump_dom(pg, "after-save-folder")
