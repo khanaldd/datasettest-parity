@@ -65,6 +65,10 @@ def seed():
         f"--value=http://10.0.2.2:{PORT}")
     occ(PORT, "config:system:get", "overwrite.cli.url")
     c = nc_client(PORT); enable_app(c, "spreed"); ensure_user(c, "bob")
+    # Talk upload share 404s if Talk/ folder absent (51503238590 logcat:
+    # UploadAndShareFilesWorker SUCCESS, ShareOperationWorker HTTP 404).
+    # Website creates it; app does not. Pre-create as seed fixture.
+    print("mkcol Talk", dav(c, "MKCOL", f"/remote.php/dav/files/{USER}/Talk/")[0], flush=True)
     code, txt = dav(c, "PROPFIND", f"/remote.php/dav/files/{USER}/Talk/", depth=1,
                     body=b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:">'
                          b"<d:prop><d:displayname/></d:prop></d:propfind>")
