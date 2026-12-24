@@ -11,8 +11,17 @@ from nc_common import nc_client, enable_app, ensure_user, dav, hrefs, ensure_tru
 PORT, PKG = 12407, "com.nextcloud.talk2"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 # 1x1 PNGs, distinct bytes (A red-ish / B blue-ish via trailing comment bytes)
-PNG_A = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==") + b"PARITY-A"
-PNG_B = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==") + b"PARITY-B-LONGER"
+def _png(rgb):
+    # Valid 16x16 PNG, distinct pixels (51489113547: trailing-bytes PNG
+    # may fail Talk bitmap decode -> upload silently dropped)
+    import struct, zlib
+    raw = b"".join(b"\x00" + bytes(rgb) * 16 for _ in range(16))
+    def chunk(t, d):
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+    return (b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", struct.pack(">IIBBBBB", 16, 16, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+PNG_A, PNG_B = _png((255, 0, 0)), _png((0, 0, 255))
 HASH_A, HASH_B = hashlib.sha256(PNG_A).hexdigest(), hashlib.sha256(PNG_B).hexdigest()
 EVID = os.environ.get("EVIDENCE_DIR", "evidence")
 
