@@ -23,8 +23,7 @@ with sync_playwright() as p:
         pg.mouse.click(140, 450); pg.wait_for_timeout(3000); dump_dom(pg, "photo")
         try_click(pg, ["[aria-label*='info' i]", "button:has-text('Info')"], "info")
         pg.wait_for_timeout(2000); dump_dom(pg, "info")
-        click_any(pg, ["[aria-label*='edit' i]", "button:has-text('Edit')",
-                       "text=Edit date"], "edit-dt")
+        pg.mouse.click(1240, 290)  # pencil beside date in Info panel
         pg.wait_for_timeout(2500); dump_dom(pg, "dt-form")
         for pat, val in [("date", "2026-03-14"), ("time", "19:49")]:
             try: fill_by_label(pg, pat, val, pat)
