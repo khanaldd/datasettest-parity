@@ -25,13 +25,14 @@ with sync_playwright() as p:
         pg.wait_for_timeout(2000); dump_dom(pg, "info")
         pg.mouse.click(1240, 290)  # pencil beside date in Info panel
         pg.wait_for_timeout(2500); dump_dom(pg, "dt-form")
-        for pat, val in [("date", "2026-03-14"), ("time", "19:49")]:
-            try: fill_by_label(pg, pat, val, pat)
-            except Exception as e: print("fill miss", pat, e, flush=True)
-        select_by_option(pg, r"\+06:00|UTC\+6", "tz")
-        dump_dom(pg, "before-save")
-        click_any(pg, ["button:has-text('Save')", "button:has-text('Update')",
-                       "button[type=submit]"], "save")
+        pg.mouse.click(640, 425); pg.keyboard.type("031420260749PM")
+        pg.wait_for_timeout(1000); dump_dom(pg, "dt-filled")
+        pg.mouse.click(640, 500); pg.keyboard.press("Control+a")
+        pg.keyboard.type("Dhaka"); pg.wait_for_timeout(2000)
+        dump_dom(pg, "tz-typed")
+        try_click(pg, ["text=Asia/Dhaka", "text=Dhaka (+06:00)"], "tz-pick")
+        pg.wait_for_timeout(1000); dump_dom(pg, "before-save")
+        click_any(pg, ["button:has-text('Confirm')"], "save")
         pg.wait_for_timeout(5000); dump_dom(pg, "after-save")
     b.close()
 after = get(); write_result(before, after)
