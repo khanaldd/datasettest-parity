@@ -122,7 +122,7 @@ def do_task(tag, second=False):
         time.sleep(2); dump(tag + "-overflow")
         try_tap([], ["Info"], tag + "-info-menu")
     time.sleep(2); dump(tag + "-info-open")
-    tap_any([], ["Edit date", "Edit date and time", "Date and time", "Edit"],
+    tap_any([], ["GMT", "Edit date", "Edit date and time", "Date and time"],
             tag + "-edit-dt"); time.sleep(2); dump(tag + "-dt-form")
     try:
         set_field(["date"], ["Date"], "2026-03-14", tag + "-date")
