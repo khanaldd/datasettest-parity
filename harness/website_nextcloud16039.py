@@ -33,7 +33,10 @@ with sync_playwright() as p:
             pg.mouse.click(920, 200)
         pg.wait_for_timeout(2500); dump_dom(pg, "sharing-panel")
         # Edit existing link share (pencil / settings / label row).
-        try_click(pg, ["[aria-label*='edit' i]", "button:has-text('Edit')",
+        pg.mouse.click(1238, 545); pg.wait_for_timeout(1500)
+        dump_dom(pg, "share-menu")
+        try_click(pg, ["text=Customize link", "text=Settings",
+                       "[aria-label*='edit' i]", "button:has-text('Edit')",
                        "text=Harbour client copy"], "edit-link")
         pg.wait_for_timeout(2000); dump_dom(pg, "share-editor")
         try:
