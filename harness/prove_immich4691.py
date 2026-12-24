@@ -132,10 +132,13 @@ def describe(tag, idx, text):
     adb("shell", "input", "keyevent", "62"); time.sleep(1)
     adb("shell", "input", "keyevent", "67"); time.sleep(1)
     dump(f"{tag}-desc{idx}-committed")
-    adb("shell", "input", "keyevent", "61"); time.sleep(5)
+    # 51527210505 fixed: saved full only after sheet drag-close.
+    # Buggy blur (Tab) resets controller to empty before close, so
+    # drag sheet handle (540,885 kb-up) down directly, no prior blur.
+    adb("shell", "input", "swipe", "540", "885", "540", "2200", "800")
+    time.sleep(5)
     dump(f"{tag}-desc{idx}-entered")
-    print(f"desc{idx} post-tab check", get(), flush=True)
-    adb("shell", "input", "swipe", "540", "1850", "540", "2350", "600")
+    print(f"desc{idx} post-drag check", get(), flush=True)
     time.sleep(2); dump(f"{tag}-desc{idx}-after-save")
     print(f"desc{idx} post-close check", get(), flush=True)
 
