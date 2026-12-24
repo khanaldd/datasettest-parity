@@ -147,6 +147,10 @@ def seed():
     # Set download limit 5: files_downloadlimit variants (explore locks exact).
     limit_ok = False
     for method, path, body in [
+        # App DELETEs /api/v1/<token>/limit (51479489325): set via token
+        # endpoint so files_downloadlimit table + app prefill see it.
+        ("PUT", f"/ocs/v2.php/apps/files_downloadlimit/api/v1/{token}/limit", {"limit": 5}),
+        ("POST", f"/ocs/v2.php/apps/files_downloadlimit/api/v1/{token}/limit", {"limit": 5}),
         ("PUT", f"/ocs/v2.php/apps/files_downloadlimit/api/v1/limit/{sid}", {"limit": 5}),
         ("POST", "/ocs/v2.php/apps/files_downloadlimit/api/v1/limit",
          {"shareId": sid, "limit": 5}),
@@ -251,11 +255,7 @@ def do_task(tag, second=False):
     def label_step():
         set_field(["label"], ["Label", "Share label"], "Harbour client copy v2", tag + "-label")
     def toggles_step():
-        # Bug prefill: download-limit toggle must be ON so app re-sends
-        # prefilled total (buggy) / remaining (fixed); field untouched.
-        try: toggle_near("Set download limit", True, tag + "-dl-on")
-        except Exception as e: print("download-limit toggle miss", e, flush=True)
-        time.sleep(1); dump(tag + "-dl-prefill")
+        dump(tag + "-dl-prefill")
         try: toggle_near("Hide download", True, tag + "-hide")
         except Exception as e: print("hide-download toggle miss", e, flush=True)
         if not try_tap([], ["View only", "View-only", "Can view"], tag + "-viewonly"):
