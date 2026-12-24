@@ -262,7 +262,23 @@ def do_task(tag, second=False):
     time.sleep(2); r = dump(tag + "-share-editor")
     print("SHARE EDITOR UI", texts(r), flush=True)
     def label_step():
-        set_field(["label"], ["Label", "Share label"], "Harbour client copy v2", tag + "-label")
+        # set_field splice fails on prefilled label (51489825760: got '2').
+        # Tap field, move to end, delete existing text, type fresh.
+        r = dump(tag + "-label-probe")
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")
+                 and "Harbour" in (n.get("text") or "")]
+        if not edits:
+            edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        if edits:
+            tap_node(edits[0]); time.sleep(1)
+            adb("shell", "input", "keyevent", "123")  # MOVE_END
+            for _ in range(30):
+                adb("shell", "input", "keyevent", "67")  # DEL
+            type_value("Harbour client copy v2"); time.sleep(1)
+            dump(tag + "-label-typed")
+        else:
+            set_field(["label"], ["Label", "Share label"],
+                      "Harbour client copy v2", tag + "-label")
     def toggles_step():
         dump(tag + "-dl-prefill")
         try: toggle_near("Hide download", True, tag + "-hide")
