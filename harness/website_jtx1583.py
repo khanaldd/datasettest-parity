@@ -92,8 +92,16 @@ with sync_playwright() as p:
         open_task(CHILD); set_notes("Child description")
         pg.mouse.click(1245, 75); pg.wait_for_timeout(2000)
         try:
-            pg.get_by_text(CHILD, exact=True).first.drag_to(
-                pg.get_by_text(PARENT, exact=True).first)
+            cb = pg.get_by_text(CHILD, exact=True).first.bounding_box()
+            pb = pg.get_by_text(PARENT, exact=True).first.bounding_box()
+            print("drag boxes", cb, pb, flush=True)
+            pg.mouse.move(cb["x"] + 60, cb["y"] + cb["height"] / 2)
+            pg.mouse.down(); pg.wait_for_timeout(800)
+            for i in range(1, 21):
+                pg.mouse.move(cb["x"] + 60 + (pb["x"] + 60 - cb["x"] - 60) * i / 20,
+                              cb["y"] + (pb["y"] - cb["y"]) * i / 20)
+                pg.wait_for_timeout(120)
+            pg.wait_for_timeout(1000); pg.mouse.up()
             pg.wait_for_timeout(3000)
             print("BODY after-drag", pg.inner_text("body")[:1500],
                   flush=True)
