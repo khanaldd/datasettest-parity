@@ -156,7 +156,10 @@ def _auto(tag, idx, lab, val):
         tap_node(sc[-1]); time.sleep(1.5)
     else:
         print("no suggestion", lab, val, flush=True)
-        tap_node(edits[idx]); time.sleep(0.8); clear_field(); type_value(val); time.sleep(1)
+        tap_node(edits[idx]); time.sleep(0.8); clear_field(); type_value(val); time.sleep(3)
+        r = dump(tag + "-suggest-full"); sc = cands(r)
+        print("full suggest", lab, sc, flush=True)
+        if sc: tap_node(sc[-1]); time.sleep(1.5)
     hide_kb(); time.sleep(0.8); dump(tag + "-done")
 
 def do_task(tag, second=False):
