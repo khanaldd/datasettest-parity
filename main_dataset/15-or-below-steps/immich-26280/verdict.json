@@ -1,0 +1,91 @@
+{
+  "case": "immich-26280",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "timeZone_kind": "UTC-shifted"
+      },
+      "after": {
+        "timeZone_kind": "UTC-shifted"
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "timeZone_kind": "UTC-shifted"
+      },
+      "after": {
+        "timeZone_kind": "UTC-shifted"
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "timeZone_kind": "UTC-shifted"
+      },
+      "after": {
+        "timeZone_kind": "UTC-shifted"
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "timeZone_kind": "UTC-shifted"
+      },
+      "after": {
+        "timeZone": "+06:00",
+        "localDateTime": "2026-03-14T19:49"
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "timeZone_kind": "UTC-shifted"
+      },
+      "after": {
+        "timeZone": "+06:00",
+        "localDateTime": "2026-03-14T19:49"
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "timeZone_kind": "UTC-shifted"
+      },
+      "after": {
+        "timeZone": "+06:00",
+        "localDateTime": "2026-03-14T19:49"
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "timeZone_kind": "UTC-shifted"
+      },
+      "after": {
+        "timeZone_kind": "UTC-shifted"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "timeZone_kind": "UTC-shifted"
+      },
+      "after": {
+        "timeZone": "+06:00",
+        "localDateTime": "2026-03-14T19:49"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "timeZone_kind": "UTC-shifted"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+URL: https://github.com/immich-app/immich/releases/download/v3.0.0/app-x86_64-release.apk
+Package: app.alextran.immich (verify at proof)
+Version: v3.0.0 (2026-07-02; first release with PR #28978)
+Size: 70366577 bytes (HEAD, 2026-12-22; not downloaded)
+Arch: x86_64 asset
+Cleartext: usesCleartextTraffic=true (checked v3.4.0 manifest; re-verify v3.0.0)
+SHA-256: NOT OBTAINED (screening only)
+Signer: same GitHub-release cert as before-APK (Immich docs)

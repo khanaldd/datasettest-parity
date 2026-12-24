@@ -1,0 +1,27 @@
+{
+  "case": "immich-26280",
+  "tier": "A",
+  "port": 12404,
+  "compose": "cases/immich-26280/docker/compose.yml",
+  "health": "http://127.0.0.1:12404/",
+  "buggy_apk": {
+    "url": "https://github.com/immich-app/immich/releases/download/v2.7.5/app-x86_64-release.apk",
+    "size_bytes": 71102359,
+    "version": "v2.7.5"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/immich-app/immich/releases/download/v3.0.0/app-x86_64-release.apk",
+    "size_bytes": 70366577,
+    "version": "v3.0.0"
+  },
+  "app_script": "harness/prove_immich26280.py",
+  "web_script": "harness/website_immich26280.py",
+  "wrong": {
+    "timeZone_kind": "UTC-shifted"
+  },
+  "right": {
+    "timeZone": "+06:00",
+    "localDateTime": "2026-03-14T19:49"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN"
+}

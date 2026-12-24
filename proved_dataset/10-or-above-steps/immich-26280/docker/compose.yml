@@ -1,0 +1,30 @@
+# Adapted from official v2.7.5 docker-compose.yml; ML service omitted (not needed for metadata edit; verify server starts without it, else add immich-machine-learning:v2.7.5)
+services:
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:v2.7.5
+    ports:
+      - "127.0.0.1:12404:2283"
+    environment:
+      DB_HOSTNAME: database
+      DB_USERNAME: ${DB_USERNAME:-parity}
+      DB_PASSWORD: ${DB_PASSWORD:-parity-madeup-pass-123}
+      DB_DATABASE_NAME: ${DB_DATABASE_NAME:-paritydb}
+      REDIS_HOSTNAME: redis
+      IMMICH_MACHINE_LEARNING_URL: "false"
+    volumes:
+      - immich-data:/data
+    depends_on: [redis, database]
+  redis:
+    image: docker.io/valkey/valkey:9@sha256:3b55fbaa0cd93cf0d9d961f405e4dfcc70efe325e2d84da207a0a8e6d8fde4f9
+  database:
+    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-parity}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-parity-madeup-pass-123}
+      POSTGRES_DB: ${DB_DATABASE_NAME:-paritydb}
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+volumes:
+  immich-data:
+  pg-data:
