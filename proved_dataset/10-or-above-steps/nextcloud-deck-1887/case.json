@@ -1,0 +1,33 @@
+{
+  "case": "nextcloud-deck-1887",
+  "tier": "A",
+  "port": 12400,
+  "compose": "cases/nextcloud-deck-1887/docker/compose.yml",
+  "health": "http://127.0.0.1:12400/status.php",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/it.niedermann.nextcloud.deck_1024008.apk",
+    "size_bytes": 20911838,
+    "version": "1.24.8"
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/it.niedermann.nextcloud.deck_1025003.apk",
+    "size_bytes": 20953136,
+    "version": "1.25.3"
+  },
+  "app_script": "harness/prove_nextclouddeck1887.py",
+  "web_script": "harness/website_nextclouddeck1887.py",
+  "wrong": {
+    "color": null
+  },
+  "right": {
+    "color": "FF5733"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "companion_apk": {
+    "name": "Nextcloud Files SSO (reuse nextcloud-16039 before APK)",
+    "url": "https://f-droid.org/repo/com.nextcloud.client_30340190.apk",
+    "size_bytes": 41377195,
+    "version": "3.34.1",
+    "env": "COMPANION_APK"
+  }
+}

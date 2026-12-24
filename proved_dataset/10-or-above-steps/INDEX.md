@@ -14,5 +14,6 @@ Each case folder: apk/before.apk + apk/after.apk, docker config, check.json, bug
 | pinkt-335 | 10 |
 | shiori-49 | 10 |
 | capy-983 | 10 |
+| nextcloud-deck-1887 | 12 |
 
 Total: 9 proven datasets with 10+ verified steps.

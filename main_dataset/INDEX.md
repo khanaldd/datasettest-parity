@@ -29,5 +29,6 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 | transdroid-618 | 5 pack | 15-or-below-steps | 3.8 MB | 3.7 MB |
 | openhab-3530 | 3 pack | 15-or-below-steps | 8.0 MB | 8.1 MB |
 | tremotesf-294 | 2-3 pack | 15-or-below-steps | 3.8 MB | 3.6 MB |
+| nextcloud-deck-1887 | 12 verified | 15-or-below-steps | 20.9 MB | 21.0 MB |
 
 Total: 21 proven. 8 with verified 10+ steps (moememos-399 verified 6 and paperless-mobile-120 verified 8 are below 10), 2 above 15 (tempus-800 17, owncloud-4222 18).

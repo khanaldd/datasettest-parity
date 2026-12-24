@@ -1,0 +1,87 @@
+{
+  "case": "nextcloud-deck-1887",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "color": "FF5733"
+      },
+      "after": {
+        "color": null
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "color": "FF5733"
+      },
+      "after": {
+        "color": null
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "color": "FF5733"
+      },
+      "after": {
+        "color": null
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "color": "FF5733"
+      },
+      "after": {
+        "color": "FF5733"
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "color": "FF5733"
+      },
+      "after": {
+        "color": "FF5733"
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "color": "FF5733"
+      },
+      "after": {
+        "color": "FF5733"
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "color": "FF5733"
+      },
+      "after": {
+        "color": null
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "color": "FF5733"
+      },
+      "after": {
+        "color": "FF5733"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "color": null
+    }
+  }
+}

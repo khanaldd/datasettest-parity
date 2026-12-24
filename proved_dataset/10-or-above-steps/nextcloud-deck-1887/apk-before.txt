@@ -1,0 +1,14 @@
+App: Nextcloud Deck Android (it.niedermann.nextcloud.deck, F-Droid)
+Role: BEFORE (bug present)
+Version: 1.24.8 (reported in issue; versionCode 1024008 as reported for .play build)
+Source: F-Droid archive listing https://apt.izzysoft.de/fdroid/index/apk/it.niedermann.nextcloud.deck?repo=archive (1.24.8, 2026-07-06)
+Asset: exact archive APK URL to record at download-list stage (NOT downloaded in screening; do not guess)
+ABI: x86_64 listed for 1.25.5 archive / 1.25.6 main in same line; verify exact 1.24.8 ABI + signer at download
+Plain http: source tag 1.24.8 res/xml/network_security_config.xml cleartextTrafficPermitted="true"
+Companion required: Nextcloud Files app com.nextcloud.client >=3.9.0 for SSO (F-Droid current 35.1.1; source cleartext true; verify x86_64)
+Size/SHA256/signer: unknown (not downloaded)
+Package: UNKNOWN - verify at download
+Size: UNKNOWN
+Signer: UNKNOWN - verify both APKs same signer at download
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).

@@ -1,0 +1,65 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "color": "FF5733"
+    },
+    "after": {
+      "color": null
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "color": "FF5733"
+    },
+    "after": {
+      "color": null
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "color": "FF5733"
+    },
+    "after": {
+      "color": null
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "color": "FF5733"
+    },
+    "after": {
+      "color": "FF5733"
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "color": "FF5733"
+    },
+    "after": {
+      "color": "FF5733"
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "color": "FF5733"
+    },
+    "after": {
+      "color": "FF5733"
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "color": "FF5733"
+    },
+    "after": {
+      "color": null
+    }
+  }
+]

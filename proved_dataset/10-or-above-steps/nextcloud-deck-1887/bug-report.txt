@@ -1,0 +1,99 @@
+Title: Editing a colored card clears its color with Deck server 1.18.2
+Link: https://github.com/stefan-niedermann/nextcloud-deck/issues/1887
+Opened: 2026-07-03
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+### This issue respects the following points:
+
+- [x] I have read the [FAQ](https://github.com/stefan-niedermann/nextcloud-deck/blob/master/FAQ.md)
+- [x] I have searched for existing issues
+- [x] The issue affects the Deck Android app, neither the [Deck server app](https://github.com/nextcloud/deck/issues/) nor the [Nextcloud Android app](https://github.com/nextcloud/android/issues).
+
+### Describe the bug
+
+## Describe the bug
+
+When a card has an individual color set in the Nextcloud Deck web UI, editing any unrelated field in the Android app (for example title or description) clears the card color on the server.
+
+## Versions
+
+- Nextcloud server: 34.0.1
+- Deck server app: 1.18.2
+- Nextcloud Deck Android: 1.24.8 (versionCode 1024008)
+- Package: it.niedermann.nextcloud.deck.play
+- Distribution: Google Play
+
+## Steps to reproduce
+
+1. In the Deck web UI, create a card and assign an individual card color.
+2. Confirm through the REST API that the card contains, for example, `"color": "FF5733"`.
+3. Open the card in the Android app.
+4. Change only the title or description and save/sync.
+5. Reload the web UI or fetch the card through the API.
+
+## Expected result
+
+The existing card color remains unchanged.
+
+## Actual result
+
+The server-side card color becomes `null`, so the card is displayed without a color.
+
+## Confirmed API reproduction
+
+Tested only on a new isolated board/card:
+
+- boardId: 11
+- stackId: 49
+- cardId: 85
+
+Before:
+
+```json
+{
+  "id": 85,
+  "title": "TEST_DECK_ANDROID_COLOR_BUG",
+  "color": "FF5733"
+}
+```
+
+### Expected behavior
+
+Editing the title, description, or any other unrelated card field in the Android app should preserve the card’s existing color. The update request should include the current color, or the server should leave it unchanged when the color field is absent.
+
+### Deck Android version
+
+1.24.8 (versionCode 1024008)
+
+### Deck server version
+
+1.18.2
+
+### Nextcloud Android version
+
+34.0.1
+
+### Nextcloud version
+
+34.0.1
+
+### Device
+
+Xiaomi 15t
+
+### Android Version
+
+16
+
+### App Store
+
+- [x] Google Play Store
+- [ ] Google Play Store (Beta channel)
+- [ ] F-Droid
+- [ ] Huawei App Gallery
+
+### Stacktrace
+
+No stacktrace is available. The app does not crash or display an error. The update succeeds with HTTP 200, but the card color is silently changed from "FF5733" to null on the server.
+----------------------------------------------------------------
