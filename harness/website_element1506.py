@@ -19,11 +19,11 @@ with sync_playwright() as p:
     login_element_web(pg, USER, PASS, "web-login")
     if MODE != "explore":
         # 51759078422: Skip -> "Are you sure?" -> Skip again
-        for _ in range(4):
+        for _ in range(7):
             if pg.locator("[aria-label='Open room Parity 1506 website']").count():
                 break
             try_click(pg, ["button:has-text('Not now')", "text=Not now",
-                           ':text-is("Skip")', "text=Skip", "text=Can't confirm?"], "dismiss-skip")
+                           ':text-is("Skip")', "text=Skip", "text=Can't confirm?", ':text-is("Continue")', "text=Reset", "text=Reset identity"], "dismiss-skip")
             pg.wait_for_timeout(2500)
         dump_dom(pg, "post-login")
         click_any(pg, ["[aria-label='Open room Parity 1506 website']",
