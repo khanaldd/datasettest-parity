@@ -416,8 +416,24 @@ def waterfly_setup(tag):
     if find(r, substr="Welcome to Waterfly"):
         raise RuntimeError(f"waterfly setup gate: still on welcome ui={texts(r)}")
 
+def set_oslo_tz(tag):
+    """51723791181: device/browser TZ was UTC, so buggy AND fixed AND
+    website all saved UTC wall as Oslo (+01) delta~-66. Faithful bug
+    needs device TZ Europe/Oslo before app process start. setprop
+    alone did not take (status bar UTC); use AlarmManager service
+    call (setTimeZone) + settings, print device date as evidence."""
+    print("device date before TZ", adb("shell","date").stdout.strip(), flush=True)
+    adb("shell","settings","put","global","auto_time_zone","0")
+    adb("shell","setprop","persist.sys.timezone","Europe/Oslo")
+    r = adb("shell","service","call","alarm","3","s16","Europe/Oslo")
+    print("service call alarm setTimeZone", r.stdout.strip()[:200], r.stderr.strip()[:200], flush=True)
+    time.sleep(2)
+    print("device date after TZ", adb("shell","date").stdout.strip(),
+          "prop", adb("shell","getprop","persist.sys.timezone").stdout.strip(), flush=True)
+
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:900], flush=True)
+    set_oslo_tz(tag)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
     waterfly_setup(tag)

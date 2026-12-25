@@ -12,7 +12,8 @@ from playwright.sync_api import sync_playwright
 before = seed(); print("website before", before, flush=True)
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
-    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    ctx = b.new_context(viewport={"width": 1280, "height": 900}, timezone_id="Europe/Oslo")
+    pg = ctx.new_page()
     pg.goto(BASE + "/login", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); login_generic(pg, EMAIL, PASS, "web-login")
     dump_dom(pg, "home")
