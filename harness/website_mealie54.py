@@ -50,6 +50,20 @@ with sync_playwright() as p:
           parent:p.outerHTML.slice(0,800)};});}""")
     print("CHIP INFO", json.dumps(chipinfo)[:5000], flush=True)
     for attempt in range(3):
+        rect = pg.evaluate("""() => {
+          const els=[...document.querySelectorAll('.v-card--link')]
+            .filter(e=>(e.textContent||'').trim().startsWith('Serves'));
+          if(!els.length) return null;
+          const r=els[0].getBoundingClientRect();
+          return {x:r.x+r.width/2, y:r.y+r.height/2};}""")
+        print("serves rect", rect, flush=True)
+        if rect:
+            pg.mouse.click(rect["x"], rect["y"])
+            pg.wait_for_timeout(2500)
+            overlays = pg.evaluate("""() => [...document.querySelectorAll(
+              '.v-overlay,.v-menu,[role=menu],[role=listbox]')]
+              .map(e=>e.outerHTML.slice(0,3000))""")
+            print("OVERLAYS", json.dumps(overlays)[:6000], flush=True)
         clicked = pg.evaluate("""(attempt) => {
           const els=[...document.querySelectorAll('.v-card')]
             .filter(e=>/Serves/.test(e.textContent||'')
