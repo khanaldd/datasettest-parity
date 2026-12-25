@@ -146,11 +146,15 @@ def setup_account(tag):
     koharia_setup(tag, APP_URL, EMAIL)
     # 51736127210: after Save+back, Welcome onboarding returns;
     # Get started enters library.
-    for i in range(4):
+    for i in range(8):
         r = dump(tag + f"-koh-getstarted{i}")
         print("KOHARIA GETSTARTED", i, texts(r)[:12], flush=True)
         if try_tap([], ["Get started"], tag + "-get-started"):
-            time.sleep(5); continue
+            time.sleep(6); continue
+        # 51738967221: HTTP 401 library (connection not settled,
+        # cf koharia100 51736932560) -> Retry.
+        if any("401" in (n.get("text") or "") for n in nodes(r)):
+            try_tap([], ["Retry"], tag + "-401-retry"); time.sleep(8); continue
         break
 
 def do_task(tag, second=False):
