@@ -57,21 +57,20 @@ def seed():
         if log.get("exercise") in ex_ids and str(log.get("date", ""))[:10] in (TODAY, EARLIER):
             print("delete log", log.get("id"),
                   c.req("DELETE", f"/api/v2/workoutlog/{log['id']}/")[0], flush=True)
-    # prior-date entries to copy from
-    for ex in ex_ids:
-        code, out = c.json("POST", "/api/v2/workoutlog/",
-                           {"exercise": ex, "date": EARLIER, "reps": 8,
-                            "weight": 40, "repetitions_unit": 1, "weight_unit": 1})
-        print("seed prior log", ex, code, out, flush=True)
-    # routine + day + slots + entries (51308488960: bare routine is empty)
+    # routine + day + slots + entries first, so prior logs can link to
+    # routine/slot_entry (51715074029: unlinked logs -> routine logs []
+    # -> no copy-to-new-entry in gym mode, the actual bug trigger)
     code, out = c.json("GET", "/api/v2/routine/?limit=50")
     for r in out.get("results", []) if isinstance(out, dict) else []:
         if r.get("name") == "Parity Routine 1084":
             print("delete routine", r["id"], c.req("DELETE", f"/api/v2/routine/{r['id']}/")[0], flush=True)
+    start = (datetime.date.today() - datetime.timedelta(days=7)).isoformat()
+    end = (datetime.date.today() + datetime.timedelta(days=7)).isoformat()
     code, out = c.json("POST", "/api/v2/routine/",
-                       {"name": "Parity Routine 1084", "start": TODAY, "end": TODAY})
+                       {"name": "Parity Routine 1084", "start": start, "end": end})
     print("routine", code, out, flush=True)
     rid = out.get("id") if isinstance(out, dict) else None
+    entry_ids = []
     if rid:
         code, day = c.json("POST", "/api/v2/day/",
                            {"routine": rid, "order": 1, "name": "Day 1",
@@ -90,6 +89,17 @@ def seed():
                                          {"slot": sid, "exercise": ex, "order": 1,
                                           "type": "normal", "comment": ""})
                     print("slot-entry", code, entry, flush=True)
+                    entry_ids.append(entry.get("id") if isinstance(entry, dict) else None)
+    # prior-date entries to copy from, linked to routine + slot_entry
+    for ex, eid in zip(ex_ids, entry_ids):
+        code, out = c.json("POST", "/api/v2/workoutlog/",
+                           {"exercise": ex, "date": EARLIER, "repetitions": 8,
+                            "weight": 40, "repetitions_unit": 1, "weight_unit": 1,
+                            "routine": rid, "slot_entry": eid})
+        print("seed prior log", ex, code, out, flush=True)
+    if rid:
+        code, out = c.json("GET", f"/api/v2/routine/{rid}/logs/")
+        print("routine logs", code, out, flush=True)
     return get(ex_ids)
 
 def get(ex_ids=None):
@@ -99,7 +109,7 @@ def get(ex_ids=None):
         ex_ids = [r["id"] for r in out.get("results", [])[:2]]
     code, out = c.json("GET", "/api/v2/workoutlog/?limit=200")
     logs = [{"exercise": l.get("exercise"), "date": str(l.get("date"))[:10],
-             "reps": l.get("reps"), "weight": str(l.get("weight"))}
+             "reps": l.get("repetitions"), "weight": str(l.get("weight"))}
             for l in out.get("results", []) if l.get("exercise") in ex_ids] \
         if isinstance(out, dict) else []
     print("logs", logs, "today", TODAY, "earlier", EARLIER, flush=True)
@@ -192,13 +202,32 @@ def do_task(tag, second=False):
         r = dump(f"{tag}-entryform{i}")
         edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
         print("wger entry edits", [(n.get("text"), n.get("bounds")) for n in edits], flush=True)
-        for idx, val in [(0, "9"), (1, "42.5")]:
-            if idx < len(edits):
-                tap_node(edits[idx]); time.sleep(0.8); clear_field(); type_value(val); hide_kb(); time.sleep(0.8)
-                r = dump(f"{tag}-entryform{i}-{idx}")
+        # Buggy 1.10.0 keyboard disappears per keystroke (issue #1084):
+        # type one char, re-tap field, next char. Integer weight avoids
+        # decimal-separator crash seen in 51715074029 ("42.5" -> "4" +
+        # error dialog). Select-all only; mass DEL also loses focus.
+        for idx, val in [(0, "9"), (1, "42")]:
+            for attempt in range(3):
+                r = dump(f"{tag}-entryform{i}-{idx}-{attempt}")
+                if find(r, substr="An Error Occurred"):
+                    try_tap([], ["OK"], f"{tag}-err-ok{i}"); time.sleep(2); continue
                 edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
-        try: set_field(["weight"], ["Weight"], "42.5", f"{tag}-weight{i}")
-        except Exception as e: print("weight miss", e, flush=True)
+                if idx >= len(edits): break
+                if (edits[idx].get("text") or "") == val: break
+                tap_node(edits[idx]); time.sleep(0.8)
+                adb("shell", "input", "keycombination", "113", "29"); time.sleep(0.4)
+                for ch in val:
+                    type_value(ch); time.sleep(0.6)
+                    r = dump(f"{tag}-entryform{i}-{idx}-ch")
+                    if find(r, substr="An Error Occurred"):
+                        try_tap([], ["OK"], f"{tag}-err-ok{i}"); time.sleep(2); break
+                    edits2 = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+                    if idx < len(edits2):
+                        tap_node(edits2[idx]); time.sleep(0.6)
+            r = dump(f"{tag}-entryform{i}-{idx}")
+            print("wger entry after type", i, idx,
+                  [(n.get("text")) for n in nodes(r) if "EditText" in n.get("class", "")],
+                  flush=True)
         hide_kb(); dump(f"{tag}-before-save{i}")
         tap_any(["save", "done"], ["Save", "Done", "Add"], f"{tag}-save{i}")
         time.sleep(3); dump(f"{tag}-after-save{i}")
