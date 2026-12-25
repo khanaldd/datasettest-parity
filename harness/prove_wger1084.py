@@ -22,7 +22,7 @@ def client():
 
 def token():
     global _token
-    if _token: return _token
+    # fresh JWT each call: access token expires ~15min (51726004070)
     c = client()
     code, out = c.json("POST", "/api/v2/register/",
                        {"username": USER, "password": PASS,
@@ -209,7 +209,7 @@ def do_task(tag, second=False):
         copied = False
         for n in nodes(r):
             d = n.get("content-desc") or ""
-            if "\u00d7" in d and "kg" in d:
+            if "\u00d7" in d and "kg" in d and "Button" in n.get("class", ""):
                 print("wger copy previous log", repr(d), flush=True)
                 tap_node(n); time.sleep(2.5); copied = True; break
         r = dump(f"{tag}-after-copy{i}")
