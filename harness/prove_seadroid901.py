@@ -18,7 +18,7 @@ MODE = os.environ.get("MODE", "explore")
 BASE = "http://127.0.0.1:12951"
 EMU = "http://10.0.2.2:12951"
 USER = "parity901@example.com"; PASS = "Parity901pass"
-LIB = "Parity901"; FOLDER = "Shared"; FILE = "report-parity901.txt"
+LIB = "Parity901"; FOLDER = "ParityFolder901"; FILE = "report-parity901.txt"
 PKG = "com.seafile.seadroid2"
 _token = None
 
