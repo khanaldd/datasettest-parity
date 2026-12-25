@@ -1,0 +1,329 @@
+#!/usr/bin/env python3
+"""wger-1197 prove. Bug: de locale edit-save of nutrition plan macro goals
+multiplies unchanged values x10 (initialValue '2000.0' de-parsed).
+Right: only protein 150->160 changes. Seed: register made-up user, delete
+Parity1197 plans, one-time setup-powersync-storage. Check:
+GET /api/v2/nutritionplan/ goal_* fields. Explore-first dumps every screen."""
+import os, sys, time, subprocess
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from api import Client, wait_health
+
+PORT = 12960
+BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+DESC = "Parity1197"
+_token = None
+_ps_done = False
+_steps = []
+
+def step(label):
+    _steps.append(label)
+    print(f"AGENT_STEP {len(_steps)} {label}", flush=True)
+
+def client():
+    c = Client(BASE); wait_health(c, "/", want=(200, 302, 401, 403))
+    return c
+
+def token():
+    global _token
+    if _token:
+        return _token
+    c = client()
+    code, out = c.json("POST", "/api/v2/register/",
+                       {"username": USER, "password": PASS,
+                        "email": f"{USER}@example.com"})
+    print("register", code, flush=True)
+    code, out = c.json("POST", "/api/v2/token",
+                       {"username": USER, "password": PASS})
+    print("token", code, "keys", list(out) if isinstance(out, dict) else type(out),
+          flush=True)
+    if isinstance(out, dict):
+        _token = out.get("access") or out.get("token")
+    if not _token:
+        raise RuntimeError("SEED GATE: wger API token not obtained")
+    return _token
+
+def auth_client():
+    c = client(); c.headers["Authorization"] = f"Bearer {token()}"
+    return c
+
+def powersync_setup():
+    global _ps_done
+    if _ps_done:
+        return
+    _ps_done = True
+    compose = "cases/wger-1197/docker/compose.yml"
+    for cmd in (["docker", "compose", "-f", compose, "exec", "-T", "web",
+                 "./manage.py", "setup-powersync-storage"],
+                ["docker", "compose", "-f", compose, "restart", "powersync"]):
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+            print("PS SETUP", cmd[-1], r.returncode,
+                  (r.stdout + r.stderr)[-1500:], flush=True)
+        except Exception as e:
+            print("PS SETUP fail", cmd, e, flush=True)
+    time.sleep(5)
+
+def plans(c=None):
+    c = c or auth_client()
+    code, out = c.json("GET", "/api/v2/nutritionplan/?limit=50")
+    res = out.get("results", []) if isinstance(out, dict) else []
+    return [p for p in res if p.get("description") == DESC]
+
+def seed():
+    powersync_setup()
+    c = auth_client()
+    for p in plans(c):
+        print("delete plan", p["id"],
+              c.req("DELETE", f"/api/v2/nutritionplan/{p['id']}/")[0], flush=True)
+    return {"plan": None}
+
+def get():
+    ps = plans()
+    if not ps:
+        print("get: no Parity1197 plan", flush=True)
+        return {"description": None, "goal_energy": None, "goal_protein": None,
+                "goal_carbohydrates": None, "goal_fat": None}
+    p = max(ps, key=lambda x: x["id"])
+    out = {"description": p.get("description"),
+           "goal_energy": p.get("goal_energy"),
+           "goal_protein": p.get("goal_protein"),
+           "goal_carbohydrates": p.get("goal_carbohydrates"),
+           "goal_fat": p.get("goal_fat")}
+    print("get", out, "plan_id", p["id"], flush=True)
+    return out
+
+def get_wait(want_protein, timeout=90):
+    t0 = time.time(); out = get()
+    while time.time() - t0 < timeout:
+        if out.get("goal_protein") == want_protein:
+            break
+        time.sleep(5); out = get()
+    return out
+
+def set_locale_de(tag):
+    for args in (["shell", "cmd", "locale", "set-app-locales",
+                  "de.wger.flutter", "--locales", "de-DE"],
+                 ["shell", "settings", "put", "system", "system_locales", "de-DE"],
+                 ["shell", "setprop", "persist.sys.locale", "de-DE"],
+                 ["shell", "setprop", "persist.sys.language", "de"],
+                 ["shell", "setprop", "persist.sys.country", "DE"]):
+        r = adb(*args)
+        print("locale", args[1:3], r.returncode, (r.stdout + r.stderr)[:300],
+              flush=True)
+    print("locale get-app-locales",
+          adb("shell", "cmd", "locale", "get-app-locales",
+              "de.wger.flutter").stdout, flush=True)
+
+CUSTOM = ["Verwende Benutzerdefinierten Server", "Use custom server",
+          "Self-hosted", "Selbst gehostet"]
+LOGIN = ["Anmelden", "Log in", "Login"]
+
+def wger_setup(tag):
+    r = dump(tag + "-setup0"); print("WGER SETUP UI", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag)
+    for lab in CUSTOM:
+        if exact_nodes(r, lab):
+            step(f"tap {lab}")
+            tap_any([], [lab], tag + "-custom"); time.sleep(2); break
+    for attempt in range(5):
+        r = dump(tag + f"-form{attempt}"); print("WGER FORM", texts(r), flush=True)
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        vals = [(n.get("text") or "") for n in edits]
+        print("wger edits", vals,
+              [(n.get("content-desc")) for n in edits], flush=True)
+        server_i = next((i for i, v in enumerate(vals)
+                         if "wger.de" in v or v.startswith("http")), None)
+        if server_i is not None and vals[server_i] != APP_URL:
+            step("type server URL")
+            tap_node(edits[server_i]); time.sleep(0.8); clear_field()
+            type_value(APP_URL); hide_kb(); continue
+        others = [i for i in range(len(edits)) if i != server_i]
+        done_user = any(v == USER for v in vals)
+        done_pass = any(v and set(v) <= {"\u2022", "*"} for v in vals)
+        if server_i is None and attempt == 0:
+            # 2.0 login may hide server field behind Self-hosted tap above;
+            # if still absent, scroll to reveal it.
+            swipe("up", tag + "-form-scroll0"); continue
+        if not done_user and others:
+            step("type username")
+            tap_node(edits[others[0]]); time.sleep(0.8); clear_field()
+            type_value(USER); hide_kb(); continue
+        if not done_pass and len(others) > 1:
+            step("type password")
+            tap_node(edits[others[1]]); time.sleep(0.8); clear_field()
+            type_value(PASS); hide_kb(); continue
+        if not done_pass:
+            swipe("up", tag + "-form-scroll"); continue
+        break
+    hide_kb(); r = dump(tag + "-setup-filled")
+    print("WGER FILLED", texts(r), flush=True)
+    cands = [n for n in nodes(r)
+             if (n.get("content-desc") or "").strip() in LOGIN
+             or (n.get("text") or "").strip() in LOGIN]
+    if not cands:
+        raise RuntimeError(f"wger setup: no login button ui={texts(r)}")
+    cands.sort(key=lambda n: center(n)[1])
+    step("tap login"); tap_node(cands[-1]); time.sleep(8)
+    for i in range(8):
+        r = dump(tag + f"-after-setup{i}")
+        print("WGER AFTER SETUP", texts(r), flush=True)
+        r = dismiss_dialogs(r, tag)
+        t = str(texts(r))
+        if "Ernährung" in t or "Nutrition" in t or "Übersicht" in t \
+                or "Dashboard" in t:
+            break
+        if any(k in t for k in ("Couldn't connect", "Verbindung zum Server",
+                                "Server update", "Server-Update",
+                                "Server Configuration",
+                                "Serverkonfigurationsproblem")):
+            if try_tap([], ["OK"], tag + "-conn-ok"):
+                time.sleep(4); continue
+        time.sleep(5)
+    if find(r, substr="Benutzername") and find(r, substr="Passwort"):
+        raise RuntimeError(f"wger setup gate: still on login ui={texts(r)}")
+
+def edits_of(r):
+    es = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    es.sort(key=lambda n: center(n)[1])
+    return es
+
+def fill_edit(node, val, label):
+    step(f"type {label}={val}")
+    tap_node(node); time.sleep(0.8); clear_field(); type_value(val)
+    hide_kb(); time.sleep(0.8)
+
+def tap_label(labels, tag, label=None):
+    step(label or f"tap {labels[0]}")
+    return tap_any([], labels, tag)
+
+def do_task(tag, second=False):
+    r = dump(tag + "-dashboard"); print("WGER DASH", texts(r), flush=True)
+    # Nutrition bottom-nav tab
+    cands = [n for n in nodes(r)
+             if "Ernährung" in (n.get("content-desc") or "")
+             or "Nutrition" in (n.get("content-desc") or "")]
+    if cands:
+        step("tap Nutrition tab"); tap_node(cands[0])
+    else:
+        tap_label(["Ernährung", "Nutrition"], tag + "-nutrition-tab",
+                  "tap Nutrition tab")
+    time.sleep(3); r = dump(tag + "-nutrition")
+    print("WGER NUTRITION", texts(r), flush=True)
+    # Add plan: FAB / new-plan labels
+    if not try_tap([], ["Neuer Ernährungsplan", "New nutritional plan",
+                        "Ernährungsplan hinzufügen", "Add nutritional plan"],
+                   tag + "-add-plan"):
+        # FAB is usually bottom-right unlabeled button
+        step("tap add-plan FAB")
+        adb("shell", "input", "tap", "970", "2050"); time.sleep(2)
+    else:
+        step("tap add plan")
+    time.sleep(3); r = dump(tag + "-plan-form")
+    print("WGER PLAN FORM", texts(r), flush=True)
+    print("plan form edits", [(n.get("text"), n.get("content-desc"))
+                              for n in edits_of(r)], flush=True)
+    # Description = first EditText
+    es = edits_of(r)
+    if not es:
+        raise RuntimeError(f"plan form: no EditText ui={texts(r)}")
+    fill_edit(es[0], DESC, "description")
+    # Goal type dropdown: Von Mahlzeiten -> Normal (Basic)
+    r = dump(tag + "-plan-form2"); print("WGER PLAN FORM2", texts(r), flush=True)
+    if try_tap([], ["Von Mahlzeiten", "From meals"], tag + "-goal-type"):
+        step("tap goal-type dropdown"); time.sleep(2)
+        r = dump(tag + "-goal-type-open")
+        print("WGER GOAL TYPE", texts(r), flush=True)
+        tap_label(["Normal", "Basic"], tag + "-goal-basic",
+                  "select Basic goal type")
+        time.sleep(2)
+    # Macro fields: scroll to reveal, fill last-4 EditTexts in order.
+    vals = [("2000", "energy"), ("150", "protein"),
+            ("250", "carbohydrates"), ("70", "fat")]
+    for val, name in vals:
+        for attempt in range(4):
+            r = dump(tag + f"-macro-{name}-{attempt}")
+            es = edits_of(r)
+            print(f"macro {name} edits",
+                  [(n.get("text"), n.get("content-desc")) for n in es],
+                  flush=True)
+            # macro edits are those after description/start/end (index>=3)
+            macros = es[3:] if len(es) >= 7 else []
+            idx = [v[1] for v in vals].index(name)
+            if len(macros) > idx and not (macros[idx].get("text") or ""):
+                fill_edit(macros[idx], val, name); break
+            if len(macros) > idx and (macros[idx].get("text") or "") == val:
+                break
+            swipe("up", tag + f"-macro-scroll-{name}")
+        else:
+            raise RuntimeError(f"macro field {name} not filled")
+    r = dump(tag + "-before-create-save")
+    print("WGER BEFORE CREATE SAVE", texts(r), flush=True)
+    tap_label(["Speichern", "Save"], tag + "-create-save", "tap Save (create)")
+    time.sleep(6); r = dump(tag + "-after-create")
+    print("WGER AFTER CREATE", texts(r), flush=True)
+    print("after create api", get(), flush=True)
+    # Open plan detail if we landed on list
+    if exact_nodes(r, DESC) and not find(r, substr="Bearbeiten") \
+            and not find(r, substr="Edit"):
+        # only tap if a plan card (not form field) - check no Save button
+        if not exact_nodes(r, "Speichern") and not exact_nodes(r, "Save"):
+            step("tap plan Parity1197")
+            tap_any([], [DESC], tag + "-open-plan"); time.sleep(3)
+            r = dump(tag + "-plan-detail")
+            print("WGER PLAN DETAIL", texts(r), flush=True)
+    # Edit: direct Bearbeiten/Edit, else overflow menu then Bearbeiten
+    if try_tap([], ["Bearbeiten", "Edit"], tag + "-edit"):
+        step("tap Edit")
+    else:
+        # overflow top-right
+        step("tap overflow menu")
+        adb("shell", "input", "tap", "1010", "180"); time.sleep(2)
+        r = dump(tag + "-overflow"); print("WGER OVERFLOW", texts(r), flush=True)
+        tap_label(["Bearbeiten", "Edit"], tag + "-edit2", "tap Edit")
+    time.sleep(3); r = dump(tag + "-edit-form")
+    print("WGER EDIT FORM", texts(r), flush=True)
+    print("edit edits", [(n.get("text"), n.get("content-desc"))
+                         for n in edits_of(r)], flush=True)
+    if not second:
+        # Change protein only: field showing 150.0 / 150 / 150,0
+        for attempt in range(4):
+            r = dump(tag + f"-edit-protein-{attempt}")
+            es = edits_of(r)
+            print("edit protein edits",
+                  [(n.get("text"), n.get("content-desc")) for n in es],
+                  flush=True)
+            tgt = next((n for n in es
+                        if (n.get("text") or "").strip() in
+                        ("150.0", "150", "150,0")), None)
+            if tgt is not None:
+                fill_edit(tgt, "160", "protein"); break
+            swipe("up", tag + "-edit-scroll")
+        else:
+            raise RuntimeError("protein field not found in edit form")
+    r = dump(tag + "-before-edit-save")
+    print("WGER BEFORE EDIT SAVE", texts(r), flush=True)
+    # Save may be below fold
+    for attempt in range(4):
+        r = dump(tag + f"-edit-save-probe{attempt}")
+        if exact_nodes(r, "Speichern") or exact_nodes(r, "Save"):
+            break
+        swipe("up", tag + "-edit-save-scroll")
+    tap_label(["Speichern", "Save"], tag + "-edit-save", "tap Save (edit)")
+    time.sleep(6); dump(tag + "-after-edit-save")
+
+def arm(apk, tag, second=False):
+    global _steps; _steps = []
+    before = seed(); print(tag, "before", before, flush=True)
+    pkg = install_discover(apk, tag, "de.wger.flutter")
+    set_locale_de(tag)
+    launch(pkg, tag)
+    wger_setup(tag); time.sleep(4); dump(tag + "-ready")
+    do_task(tag, second=second)
+    after = get_wait(1500 if second else 160)
+    print(tag, "after", after, "steps", len(_steps), _steps, flush=True)
+    return {"tag": tag, "before": before, "after": after,
+            "steps": len(_steps), "step_list": list(_steps)}
+
+if __name__ == "__main__":
+    run_main(arm)

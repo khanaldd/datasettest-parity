@@ -1,0 +1,33 @@
+Title: German language editing Nutritional Plan macro goals incorrectly multiplies values by 10
+URL: https://github.com/wger-project/flutter/issues/1197
+Author: Ewin7
+Published: 2026-05-17T14:03:40Z
+THE REPORT (word for word, GitHub API body)
+----------------------------------------------------------------
+### Priority/Impact
+
+None
+
+### Description
+
+When editing the macro goals in a nutritional plan, the existing values are automatically populated with a .0 suffix. If the user saves the form without making any changes, the decimal point is ignored, effectively multiplying all values by 10 (adding a zero to the end).
+
+This seems to be a localization issue with the German locale, where the app populates the field with an English decimal point (`.`), but parses it upon saving according to German locale rules.
+
+This appears to be the same issue as reported in #1147.
+
+<img width="300" alt="Image" src="https://github.com/user-attachments/assets/6426963e-e0d4-46c5-b3ac-7753e596a4e7" />
+
+<img width="300" alt="Image" src="https://github.com/user-attachments/assets/93eff142-9f63-4e8b-beae-ed4b0a656064" />
+
+<img width="300" alt="Image" src="https://github.com/user-attachments/assets/d7286fac-c079-4982-86e6-7b17c260ce44" />
+
+Device: iPhone 12 mini, IOS 17.7.1
+
+### Server version
+
+2.6.0a2
+
+### Mobile app version
+
+1.11.0

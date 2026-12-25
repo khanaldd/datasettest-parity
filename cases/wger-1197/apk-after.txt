@@ -1,0 +1,3 @@
+wger app 2.0.0 official GitHub release app-release.apk 95788213 B (first fixed, contains 814c1cb9)
+https://github.com/wger-project/flutter/releases/download/2.0.0/app-release.apk
+x86_64/signer verified in workflow download step.

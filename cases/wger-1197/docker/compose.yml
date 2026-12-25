@@ -1,0 +1,71 @@
+# wger-1197: wger server 2.6.0 (digest-pinned, Docker Hub index digest
+# verified 2026-12-24) + PowerSync (app 2.0 offline sync) + postgres/redis/
+# nginx, adapted from official wger-project/docker @ cbf30f5d2081
+# (2026-06-17, server 2.6 release era). Made-up disposable env in prod.env.
+# One-time: ./manage.py setup-powersync-storage (harness seed runs it).
+services:
+  web:
+    image: wger/server:2.6.0@sha256:e7f58e15d380d8f5edc055c8a1ed11199e7eb5649138670703401b0c9c407c01
+    env_file: [./prod.env]
+    volumes: [static:/home/wger/static, media:/home/wger/media]
+    depends_on:
+      db: {condition: service_healthy}
+      cache: {condition: service_healthy}
+    expose: ["8000"]
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8000"]
+      interval: 10s
+      timeout: 5s
+      start_period: 300s
+      retries: 5
+    restart: "no"
+  powersync:
+    image: journeyapps/powersync-service:1.23.3
+    command: ["start", "-r", "unified"]
+    env_file: [./prod.env]
+    environment:
+      POWERSYNC_CONFIG_PATH: /config/powersync.yaml
+      PS_JWKS_URL: http://web:8000/api/v2/powersync-keys
+    volumes: ["./powersync:/config:ro"]
+    depends_on:
+      db: {condition: service_healthy}
+    expose: ["8080", "9090"]
+    restart: unless-stopped
+  nginx:
+    image: nginx:1.27-alpine
+    ports: ["127.0.0.1:12960:80"]
+    volumes: [static:/wger/static:ro, media:/wger/media:ro, "./nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
+    depends_on: [web, powersync]
+    restart: "no"
+  db:
+    image: postgres:15.14-alpine
+    shm_size: 256mb
+    env_file: [./prod.env]
+    environment: ["TZ=Europe/Berlin"]
+    command: ["postgres", "-c", "wal_level=logical", "-c", "shared_buffers=256MB", "-c", "effective_cache_size=768MB", "-c", "work_mem=8MB", "-c", "random_page_cost=1.1", "-c", "max_connections=30"]
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: "no"
+  cache:
+    image: redis:7.4-alpine
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: "no"
+  celery_worker:
+    image: wger/server:2.6.0@sha256:e7f58e15d380d8f5edc055c8a1ed11199e7eb5649138670703401b0c9c407c01
+    command: /start-worker
+    env_file: [./prod.env]
+    volumes: [media:/home/wger/media]
+    depends_on: [db, cache, web]
+    restart: "no"
+volumes: {static: {}, media: {}, postgres-data: {}, redis-data: {}}
