@@ -1,0 +1,3 @@
+Fixed 22.6 WooCommerce-22.6-universal.apk 133002059 bytes
+https://github.com/woocommerce/woocommerce-android/releases/download/22.6/WooCommerce-22.6-universal.apk
+Official GitHub release asset; universal (x86_64); cleartext true at tag; first stable containing PR 14134 merge f2fec57.
