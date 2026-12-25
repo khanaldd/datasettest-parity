@@ -26,7 +26,7 @@ with sync_playwright() as p:
         # hides finished rows.
         dump_dom(pg, "before-save")
         for n in range(4):
-            out = pg.evaluate("""() => { const b=[...document.querySelectorAll('button')].find(e=>e.textContent.includes('beenhere') && (()=>{let r=e; for(let i=0;i<5&&r;i++){r=r.parentElement; if(r && /Parity Episode/.test(r.textContent) && r.textContent.length<300) return !r.textContent.includes('Finished');} return true;})()); if(b){b.click(); return true;} return false; }""")
+            out = pg.evaluate("(n) => { const bs=[...document.querySelectorAll('button')].filter(e=>e.textContent.includes('beenhere')); if(bs[n]){bs[n].click(); return bs.length;} return 0; }", n)
             print("mark finished click", n, out, flush=True)
             pg.wait_for_timeout(2500); dump_dom(pg, f"marked-{n}")
         dump_dom(pg, "after-save")
