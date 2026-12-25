@@ -495,6 +495,112 @@ def _native_select_option(pg, option_label, tag):
     return False
 
 
+def _partner_input_value(pg):
+    """Current value of the category select input, or None."""
+    cat = getattr(seed_mod, "CAT", None)
+    if not cat:
+        return None
+    try:
+        loc = pg.locator(f"input#{cat}")
+        if loc.count() == 0:
+            return None
+        return loc.first.input_value(timeout=2000)
+    except Exception as e:
+        print("partner input value fail",
+              str(e).splitlines()[0][:200], flush=True)
+        return None
+
+
+def _pick_partner_by_category_input(pg, where):
+    """Pick Partner A via the @dhis2/ui select input itself.
+
+    CI 51719926901: event form truly reached, partner present
+    ("Implementing partner *" under "Parity Partner Combo"), but
+    click_text on the label missed and the label-container retry
+    found no exact "Implementing partner" element (the rendered
+    label carries the required "*"), so Partner A was never
+    picked. The DOM dump shows the select is a text input whose
+    id is the category uid from the seed (input#ParityCat58 =
+    seed_mod.CAT) -- click that input to open the option menu,
+    pick the "Parity Partner A" option, and only report success
+    once the input's value verifies as Partner A. Typing the
+    name to filter is the retry if a plain click does not
+    surface the option. Any unresolved path Escape-closes the
+    menu so later clicks are not intercepted."""
+    cat = getattr(seed_mod, "CAT", None)
+    if not cat:
+        print("partner category id missing from seed", flush=True)
+        return False
+    loc = pg.locator(f"input#{cat}")
+    try:
+        if loc.count() == 0:
+            print("partner input absent", where, f"input#{cat}",
+                  flush=True)
+            return False
+    except Exception:
+        return False
+    loc = loc.first
+    value = _partner_input_value(pg)
+    print("partner input probe", where, f"input#{cat}",
+          "value", repr(value), flush=True)
+    if value and seed_mod.PARTNER_A in value:
+        print("partner already picked (verified)", where, value,
+              flush=True)
+        return True
+    try:
+        loc.scroll_into_view_if_needed(timeout=3000)
+        loc.click(timeout=4000)
+        print("clicked partner input", where, f"input#{cat}",
+              flush=True)
+    except Exception as e:
+        print("partner input click fail", where,
+              str(e).splitlines()[0][:300], flush=True)
+        try:
+            loc.evaluate("e => { e.focus(); e.click(); }")
+            print("partner input JS click", where, flush=True)
+        except Exception as e2:
+            print("partner input JS click fail", where,
+                  str(e2).splitlines()[0][:200], flush=True)
+            return False
+    pg.wait_for_timeout(1200)
+    dump_dom(pg, f"aoc-open-{where}")
+    picked_click = click_text(pg, [seed_mod.PARTNER_A],
+                              f"aoc-pick-{where}")
+    if not picked_click:
+        # @dhis2/ui select inputs filter as you type; if the
+        # click alone did not surface the option, type the name
+        # and pick from the filtered menu.
+        try:
+            loc.fill(seed_mod.PARTNER_A, timeout=4000)
+            print("partner input typed filter", where,
+                  seed_mod.PARTNER_A, flush=True)
+            pg.wait_for_timeout(1200)
+            dump_dom(pg, f"aoc-filter-{where}")
+            picked_click = click_text(pg, [seed_mod.PARTNER_A],
+                                      f"aoc-pick-filter-{where}")
+        except Exception as e:
+            print("partner input fill fail", where,
+                  str(e).splitlines()[0][:200], flush=True)
+    # Verify, never trust the click: the input value must read
+    # back as Partner A (a click landing on Partner B, or a menu
+    # that closed without selecting, is not "picked").
+    for _ in range(5):
+        value = _partner_input_value(pg)
+        if value and seed_mod.PARTNER_A in value:
+            print("partner picked (verified)", where,
+                  f"input#{cat}", "value", repr(value), flush=True)
+            dump_dom(pg, f"aoc-picked-{where}")
+            return True
+        pg.wait_for_timeout(600)
+    print("partner pick NOT verified", where, f"input#{cat}",
+          "value", repr(value), "option_click", picked_click,
+          flush=True)
+    pg.keyboard.press("Escape")
+    pg.wait_for_timeout(1000)
+    dump_dom(pg, f"aoc-unverified-{where}")
+    return False
+
+
 def select_partner(pg, where):
     """Partner selector may be a <select> (Tracker Capture), a
     @dhis2/ui dropdown button (web Capture), or radio/option list.
@@ -509,9 +615,15 @@ def select_partner(pg, where):
     body = full_body(pg)
     present = (seed_mod.CATEGORY_NAME in body
                or seed_mod.PARTNER_A in body
-               or seed_mod.PARTNER_B in body)
+               or seed_mod.PARTNER_B in body
+               or _partner_input_value(pg) is not None)
     print("partner probe", where, "present", present,
           "body_len", len(body), flush=True)
+    # Category-input route first (CI 51719926901): the select is
+    # input#<seed CAT> and label clicks miss it. Verified inside.
+    if _pick_partner_by_category_input(pg, where):
+        partner_seen.append(where)
+        return "picked"
     if _native_select_option(pg, seed_mod.PARTNER_A,
                              f"aoc-native-{where}"):
         partner_seen.append(where)
@@ -531,7 +643,11 @@ def select_partner(pg, where):
         # Clicking the label text may not open a @dhis2/ui select;
         # retry via the label container's clickable control.
         opened = pg.evaluate("""(label) => {
-          const norm = s => (s || '').replace(/\\s+/g, ' ').trim();
+          // Rendered label is "Implementing partner *" (required
+          // marker); strip it or the exact match misses (CI
+          // 51719926901 aoc open retry = None).
+          const norm = s => (s || '').replace(/\\s+/g, ' ').trim()
+            .replace(/\\s*[*:]$/, '');
           const lab = [...document.querySelectorAll(
               'label,div,span,td,th')]
             .find(e => norm(e.textContent) === label);
