@@ -62,7 +62,19 @@ def do_task(tag, second=False):
     adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", f"file:///sdcard/Pictures/{FN}")
     adb("shell", "content", "call", "--uri", "content://media",
         "--method", "scan_volume", "--arg", "external_primary")
-    time.sleep(4)
+    # CONT2B1 51751957105: picker "No items" - scan not done.
+    for _i in range(12):
+        out = adb("shell", "content", "query", "--uri",
+                  "content://media/external/images/media",
+                  "--projection", "_display_name").stdout
+        print("mediastore poll", _i, FN in out, flush=True)
+        if FN in out: break
+        adb("shell", "am", "broadcast", "-a",
+            "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
+            "-d", f"file:///sdcard/Pictures/{FN}")
+        adb("shell", "content", "call", "--uri", "content://media",
+            "--method", "scan_volume", "--arg", "external_primary")
+        time.sleep(5)
     time.sleep(3); r = dump(tag+"-home")
     print("LESPAS174 HOME", texts(r)[:16], flush=True)
     # Add photos -> system picker -> fixture thumbnail -> album dialog.
@@ -76,7 +88,7 @@ def do_task(tag, second=False):
         # thumbnail grid: first cell
         adb("shell", "input", "tap", "180", "600"); time.sleep(2)
         dump(tag+"-picked-grid")
-    if not try_tap(["done", "add", "next"], ["Add", "Done", "Next", "Select"],
+    if not try_tap(["done", "next"], ["Done", "Next", "Select"],
                    tag+"-picker-done"):
         print("lespas174 already at album picker", flush=True)
     time.sleep(3); dump(tag+"-album-picker")
