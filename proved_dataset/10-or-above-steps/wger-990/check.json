@@ -1,0 +1,10 @@
+{
+  "endpoint": "wger API workout log list",
+  "field": "rir",
+  "right": null,
+  "wrong": 0,
+  "status": "READY-B ready-to-prove NOT PROVEN - batch7 prep",
+  "verdict": "READY-B",
+  "port": 12702,
+  "port_loopback": 9622
+}
