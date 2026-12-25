@@ -23,8 +23,21 @@ with sync_playwright() as p:
                 wait_until="networkidle", timeout=90000)
         pg.wait_for_timeout(5000); dump_dom(pg, "recipe-direct")
         pg.wait_for_timeout(4000); dump_dom(pg, "recipe")
-        try_click(pg, ["button:has-text('Edit')",
-                       "[aria-label*='Edit' i]"], "edit")
+        btns = pg.evaluate("""() => [...document.querySelectorAll(
+          'button,a')].map(e => (e.innerText||e.getAttribute('aria-label')
+          ||e.title||'').trim()).filter(Boolean)""")
+        print("BUTTONS", btns, flush=True)
+        if not try_click(pg, ["button:has-text('Edit')",
+                              "[aria-label*='Edit' i]",
+                              "a[href*='edit' i]"], "edit"):
+            pg.goto(BASE + f"/apps/cookbook/#/recipe/{rid}/edit",
+                    wait_until="networkidle", timeout=90000)
+            pg.wait_for_timeout(5000)
+        btns = pg.evaluate("""() => [...document.querySelectorAll(
+          'button,a,input,textarea')].map(e => e.tagName + ':' +
+          (e.innerText||e.placeholder||e.getAttribute('aria-label')
+          ||e.name||'').trim().slice(0,60)).filter(x => x.length > 2)""")
+        print("EDITOR CONTROLS", btns, flush=True)
         pg.wait_for_timeout(4000); dump_dom(pg, "editor")
         # ingredients textarea / inputs: append second ingredient
         filled_ing = False
