@@ -200,11 +200,10 @@ def login(tag):
     else:
         set_field([], ["Server", "URL", "Instance"], APP_URL, tag + "-server")
         steps += ["tap server field", "type server URL"]
+    # Server field is inline on the login form (explore 51717223981);
+    # no save button. NEVER tap OK here: substring matches
+    # 'Login with Access Token' and switches auth mode.
     hide_kb(); ui(tag + "-servertyped")
-    tap_labels(["Save", "Continue", "Done", "Confirm", "Connect", "OK"],
-               tag + "-serversave")
-    steps.append("tap Save (server)")
-    time.sleep(3); ui(tag + "-backtologin")
     set_field([], ["Email or Username", "Username", "Email"], LW_USER,
               tag + "-user")
     steps += ["tap username field", "type username"]
