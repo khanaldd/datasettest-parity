@@ -2,22 +2,23 @@
 
 Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/ (18 cases).
 
-Total: **64 cases — 61 PROVEN + 3 ROUTE-DEPENDENT** (folder truth 2026-12-25: 42 above-15 + 21 15-or-below; some rows pending backfill) (lagrange-288, lissen-337, paperless-mobile-303).
+Total: **65 cases — 62 PROVEN + 3 ROUTE-DEPENDENT** (folder truth 2026-12-25: 44 above-15 + 21 15-or-below; some rows pending backfill) (lagrange-288, lissen-337, paperless-mobile-303).
 All: buggy wrong 3/3, fixed right 3/3, website right, second route checked.
 
 Step = one agent action in the app, login included (type username + type password + tap Login = 3, plus server entry/navigation/selector/confirm/scroll). Bands below use full-agent floor counts (CONTINUE-7 audit, 2026-12-25); exactly 15 goes in 15-or-below-steps.
 
 ## Folders
-- `above-15-steps/` — 43 cases (42 PROVEN + 1 ROUTE-DEPENDENT)
+- `above-15-steps/` — 44 cases (43 PROVEN + 1 ROUTE-DEPENDENT)
 - `15-or-below-steps/` — 21 cases (19 PROVEN + 2 ROUTE-DEPENDENT)
-- `10-or-above-steps/` — 60 cases with full-agent steps >=10 (APKs + config)
+- `10-or-above-steps/` — 61 cases with full-agent steps >=10 (APKs + config)
 
-## above-15-steps (43)
+## above-15-steps (44)
 
 | case | status | buggy wrong | fixed right | website right | full-agent steps | run |
 |---|---|---|---|---|---|---|
 | element-1506 | PROVEN | 3/3 | 3/3 | True | 22 | https://github.com/khanaldd/datasettest-parity/actions/runs/51770557788 |
 | k9-954 | PROVEN | 3/3 | 3/3 | True | 31 | https://github.com/khanaldd/datasettest-parity/actions/runs/51741091874 |
+| vikunja-app-29 | PROVEN | 3/3 | 3/3 | True | 30 | https://github.com/khanaldd/datasettest-parity/actions/runs/51775022591 |
 | wger-790 | PROVEN | 3/3 | 3/3 | True | 27 | https://github.com/khanaldd/datasettest-parity/actions/runs/51735681587 |
 | linkwarden-1621 | PROVEN | 3/3 | 3/3 | True | 27 | https://github.com/khanaldd/datasettest-parity/actions/runs/51724324443 |
 | immich-4691 | PROVEN | 3/3 | 3/3 | True | 26 | https://github.com/khanaldd/datasettest-parity/actions/runs/51547710644 |

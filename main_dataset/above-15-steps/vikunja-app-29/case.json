@@ -1,0 +1,30 @@
+{
+  "app_script": "harness/prove_vikunjaapp29.py",
+  "buggy_apk": {
+    "size_bytes": 48258475,
+    "url": "https://github.com/go-vikunja/app/releases/download/v1.0.0-beta.2/vikunja-app-1.0.0-beta.2-x86_64.apk",
+    "version": "1.0.0-beta.2 (reported version, 2026-12-17 prerelease)"
+  },
+  "case": "vikunja-app-29",
+  "compose": "cases/vikunja-app-29/docker/compose.yml",
+  "fixed_apk": {
+    "size_bytes": 48852395,
+    "url": "https://github.com/go-vikunja/app/releases/download/v1.0.0-beta.3/vikunja-app-1.0.0-beta.3-x86_64.apk",
+    "version": "1.0.0-beta.3 (2026-12-24 prerelease; PR #32 merged 2026-12-21, compare fix...beta.3 ahead 19 behind 0)"
+  },
+  "health": "http://127.0.0.1:13041/",
+  "note": "PROVEN run 51775022591: buggy 1.0.0-beta.2 wrong 3/3 (list description text kept after select-all+keyboard-delete+save, extra empty paragraph appended), fixed 1.0.0-beta.3 right 3/3 (description empty), website right, second-route (Ctrl+A select-all + keyboard delete, buggy) wrong. Verified 30 agent actions incl login (excl Chrome first-run and crash-report dismissals, harness seed/API). Beta pair per CONTINUE-3E parent direction; PR #32 fix in beta.3. Website oracle standalone right runs 51739145604 and 51774243705.",
+  "port": 13041,
+  "right": {
+    "description_has_text": false,
+    "title": "Parity Vikunja 29"
+  },
+  "tier": "A-attempt (beta pair; parent-directed CONTINUE-3E attempt despite beta-only label)",
+  "web_script": "harness/website_vikunjaapp29.py",
+  "wrong": {
+    "description_has_text": true,
+    "title": "Parity Vikunja 29"
+  },
+  "status": "PROVEN",
+  "verified_steps": 30
+}

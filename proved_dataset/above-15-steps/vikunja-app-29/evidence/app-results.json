@@ -1,0 +1,79 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "title": "Parity Vikunja 29",
+      "description_has_text": false
+    },
+    "after": {
+      "title": "Parity Vikunja 29",
+      "description_has_text": true
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "title": "Parity Vikunja 29",
+      "description_has_text": false
+    },
+    "after": {
+      "title": "Parity Vikunja 29",
+      "description_has_text": true
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "title": "Parity Vikunja 29",
+      "description_has_text": false
+    },
+    "after": {
+      "title": "Parity Vikunja 29",
+      "description_has_text": true
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "title": "Parity Vikunja 29",
+      "description_has_text": false
+    },
+    "after": {
+      "title": "Parity Vikunja 29",
+      "description_has_text": false
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "title": "Parity Vikunja 29",
+      "description_has_text": false
+    },
+    "after": {
+      "title": "Parity Vikunja 29",
+      "description_has_text": false
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "title": "Parity Vikunja 29",
+      "description_has_text": false
+    },
+    "after": {
+      "title": "Parity Vikunja 29",
+      "description_has_text": false
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "title": "Parity Vikunja 29",
+      "description_has_text": false
+    },
+    "after": {
+      "title": "Parity Vikunja 29",
+      "description_has_text": true
+    }
+  }
+]

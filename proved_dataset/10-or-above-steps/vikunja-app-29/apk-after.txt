@@ -1,0 +1,1 @@
+vikunja-app-1.0.0-beta.3-x86_64.apk 48852395 bytes official GitHub release go-vikunja/app v1.0.0-beta.3 (2026-12-24 prerelease; PR #32 merged 2026-12-21, compare fix...beta.3 ahead 19 behind 0) NOT DOWNLOADED locally; downloaded in CI runner only.

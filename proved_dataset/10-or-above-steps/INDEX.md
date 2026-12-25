@@ -3,12 +3,13 @@
 PROVEN / ROUTE-DEPENDENT only (buggy wrong 3/3, fixed right 3/3, website right), full-agent steps >=10 (login included). Samarg direction 2026-12-23.
 Each case folder: apk/before.apk + apk/after.apk (companion.apk where needed; linkwarden-1621/1617 as 64 MiB parts), docker config, check.json, bug report, evidence, screenshots.
 
-Total: **60 cases — 57 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
+Total: **61 cases — 58 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
 
 | Case | Status | Full-agent steps |
 |---|---|---|
 | element-1506 | PROVEN | 22 |
 | k9-954 | PROVEN | 31 |
+| vikunja-app-29 | PROVEN | 30 |
 | wger-790 | PROVEN | 27 |
 | linkwarden-1621 | PROVEN | 27 |
 | immich-4691 | PROVEN | 26 |

@@ -1,0 +1,28 @@
+{
+  "buggy": {
+    "libs": [
+      "lib/x86_64/libapp.so",
+      "lib/x86_64/libcronet.155.0.8059.16.so",
+      "lib/x86_64/libdartjni.so",
+      "lib/x86_64/libdatastore_shared_counter.so",
+      "lib/x86_64/libflutter.so",
+      "lib/x86_64/libsentry-android.so",
+      "lib/x86_64/libsentry.so",
+      "lib/x86_64/libsqlite3.so"
+    ],
+    "has_manifest": true
+  },
+  "fixed": {
+    "libs": [
+      "lib/x86_64/libapp.so",
+      "lib/x86_64/libcronet.155.0.8059.16.so",
+      "lib/x86_64/libdartjni.so",
+      "lib/x86_64/libdatastore_shared_counter.so",
+      "lib/x86_64/libflutter.so",
+      "lib/x86_64/libsentry-android.so",
+      "lib/x86_64/libsentry.so",
+      "lib/x86_64/libsqlite3.so"
+    ],
+    "has_manifest": true
+  }
+}
