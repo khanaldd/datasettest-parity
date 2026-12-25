@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""paperless-mobile-596 prove (LOCAL PREP ONLY, not run, NOT PROVEN). Tier A 14.
+"""paperless-mobile-596 prove. CONTINUE-8B: server TZ UTC (compose), emulator Australia/Perth + en-AU, ui_settings iso-8601. Prior full 51447762792 buggy 0/3 wrong with server TZ Perth masking buggy toUtc() serialization (PR #550 fix: toIso8601String local). (LOCAL PREP ONLY, not run, NOT PROVEN). Tier A 14.
 Bug: GMT+8 (Australia/Perth) edit saves created previous day 2026-03-25.
-Right: 2026-03-26. Seed via API (correspondent/type/doc, created 2026-03-20,
+Right: 2026-03-26. Seed via API (correspondent/type/doc, created 2026-03-26 (reporter doc dated Mar 26, edited to 03/26/2026),
 unset correspondent/type), reset fields each arm. Check GET /api/documents/."""
 import os, sys, time, json, urllib.request, uuid
 sys.path.insert(0, os.path.dirname(__file__))
