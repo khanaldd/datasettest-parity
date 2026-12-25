@@ -112,8 +112,8 @@ with sync_playwright() as p:
                 print("label fill miss", pat, str(e)[:200], flush=True)
         inventory("before-create-save")
         dump_dom(pg, "before-create-save")
-        try_click(pg, ["button:has-text('Speichern')", "button:has-text('Save')",
-                       "button[type=submit]"], "create-save")
+        try_click(pg, ["button:has-text('Abschicken')", "button:has-text('Speichern')",
+                       "button:has-text('Save')", "button[type=submit]"], "create-save")
         pg.wait_for_timeout(4000); dump_dom(pg, "after-create")
         inventory("after-create")
         print("after create api", get(), flush=True)
@@ -121,64 +121,41 @@ with sync_playwright() as p:
         try_click(pg, [f"a:has-text('{DESC}')", f"text={DESC}"], "open-plan")
         pg.wait_for_timeout(3000); dump_dom(pg, "plan-detail")
         inventory("plan-detail")
-        # Edit: button/menu Bearbeiten/Edit, else overflow icon buttons
-        if not try_click(pg, ["button[aria-label='settings']",
-                              "button:has-text('Bearbeiten')",
-                              "a:has-text('Bearbeiten')",
-                              "button:has-text('Edit')",
-                              "a:has-text('Edit')"], "edit-plan"):
-            inv = pg.evaluate("""() => [...document.querySelectorAll('button')]
-              .map((e,i)=>{const r=e.getBoundingClientRect();return {i,
-                aria:e.getAttribute('aria-label')||'',
-                t:(e.textContent||'').trim().slice(0,40),
-                x:Math.round(r.x),y:Math.round(r.y)}})
-              .filter(b=>b.aria||b.t)""")
-            print("EDIT BUTTON INVENTORY", inv, flush=True)
-        pg.wait_for_timeout(3000); dump_dom(pg, "edit-form")
-        inventory("edit-form")
-        # Settings may open a menu; click Bearbeiten/Edit menu item, or retry
-        for attempt in range(3):
-            if pg.query_selector("#description"):
-                break
-            mi = pg.evaluate("""() => [...document.querySelectorAll(
-              '[role=menuitem],li,button,a')]
-              .map(e=>(e.textContent||'').trim().slice(0,60))
-              .filter(x=>/bearbeiten|edit|löschen|delete|einstellung/i.test(x))""")
-            print("EDIT MENU ITEMS", attempt, mi, flush=True)
-            aria = pg.evaluate("""() => [...document.querySelectorAll('button,a')]
-              .map(e=>({aria:e.getAttribute('aria-label')||'',
-                t:(e.textContent||'').trim().slice(0,40),
-                href:e.getAttribute('href')||''}))
-              .filter(b=>b.aria||/bearbeiten|edit|plan/i.test(b.t))""")
-            print("EDIT ARIA BUTTONS", attempt, aria, flush=True)
-            if not try_click(pg, ["[role=menuitem]:has-text('Bearbeiten')",
-                                  "li:has-text('Bearbeiten')",
-                                  "button:has-text('Bearbeiten')",
-                                  "[role=menuitem]:has-text('Edit')"],
-                             "edit-menu-item"):
-                pg.evaluate("""() => {const b=document.querySelector(
-                  "button[aria-label='settings']"); if(b) b.click();}""")
-                print("settings re-click via JS", flush=True)
-            pg.wait_for_timeout(3000); inventory(f"edit-form-{attempt}")
-        filled = False
-        for sel in ["input[name=goalProtein]", "#goalProtein"]:
+        # Edit twice: protein 150->160 save, then 160->170 save
+        for round_no, val in [(1, "160"), (2, "170")]:
             try:
-                pg.fill(sel, "160", timeout=3000)
-                print("protein filled 160", sel, flush=True); filled = True
-                break
+                pg.locator("button[aria-label='settings']").first.click(
+                    timeout=5000)
+                print("settings clicked", round_no, flush=True)
             except Exception as e:
-                print("protein fill miss", sel, str(e)[:150], flush=True)
-        if not filled:
-            try:
-                pg.locator("input").filter(
-                    has=pg.locator("xpath=..")).first.fill("160", timeout=1000)
-            except Exception:
-                pass
-        inventory("before-edit-save")
-        dump_dom(pg, "before-edit-save")
-        try_click(pg, ["button:has-text('Speichern')", "button:has-text('Save')",
-                       "button[type=submit]"], "edit-save")
-        pg.wait_for_timeout(4000); dump_dom(pg, "after-edit-save")
+                print("settings click miss", round_no, str(e)[:200],
+                      flush=True)
+                try_click(pg, ["button:has-text('Bearbeiten')",
+                               "a:has-text('Bearbeiten')"], "edit-plan")
+            pg.wait_for_timeout(3000)
+            inventory(f"edit-form-r{round_no}")
+            filled = False
+            for sel in ["input[name=goalProtein]", "#goalProtein"]:
+                try:
+                    pg.fill(sel, val, timeout=3000)
+                    print("protein filled", val, sel, flush=True)
+                    filled = True; break
+                except Exception as e:
+                    print("protein fill miss", sel, str(e)[:150], flush=True)
+            if not filled:
+                aria = pg.evaluate("""() => [...document.querySelectorAll(
+                  'button,a')].map(e=>({aria:e.getAttribute('aria-label')||'',
+                    t:(e.textContent||'').trim().slice(0,40)}))
+                  .filter(b=>b.aria||b.t)""")
+                print("EDIT ARIA BUTTONS", round_no, aria, flush=True)
+            inventory(f"before-edit-save-r{round_no}")
+            try_click(pg, ["button:has-text('Abschicken')",
+                           "button:has-text('Speichern')",
+                           "button:has-text('Save')",
+                           "button[type=submit]"], f"edit-save-r{round_no}")
+            pg.wait_for_timeout(4000)
+            dump_dom(pg, f"after-edit-save-r{round_no}")
+            print("after edit api", round_no, get(), flush=True)
     b.close()
-after = get_wait(160, timeout=30) if MODE != "explore" else get()
+after = get_wait(170, timeout=30) if MODE != "explore" else get()
 write_result(before, after)
