@@ -350,8 +350,10 @@ def setup_collect(tag):
            f"/projects/{_state['project_id']}")
     r = dump(tag + "-setup0"); print("SETUP UI", texts(r), flush=True)
     r = dismiss_dialogs(r, tag)
-    if exact_nodes(r, "Configure manually"):
-        tap_step(["Configure manually"], tag + "-manual")
+    if exact_nodes(r, "Manually enter project details") or \
+            exact_nodes(r, "Configure manually"):
+        tap_step(["Manually enter project details", "Configure manually"],
+                 tag + "-manual", rids=["configure_manually_button"])
         time.sleep(2)
     r = dump(tag + "-manual"); print("MANUAL UI", texts(r), flush=True)
     r = dismiss_dialogs(r, tag)
