@@ -38,14 +38,27 @@ def type_words(text):
         time.sleep(0.5)
 
 def tap_desc_area(tag):
-    r = dump(tag + "-desc-probe"); print("DESC PROBE", texts(r), flush=True)
-    if try_tap([], ["Description", "Add description", "Edit description"], tag + "-desc"):
-        time.sleep(2); dump(tag + "-desc-open"); return True
-    # scroll and retry once
-    adb("shell", "input", "swipe", "540", "1800", "540", "700", "300"); time.sleep(1)
-    r = dump(tag + "-desc-probe2"); print("DESC PROBE2", texts(r), flush=True)
-    if try_tap([], ["Description", "Add description"], tag + "-desc2"):
-        time.sleep(2); dump(tag + "-desc-open2"); return True
+    """Explore5: detail sheet -> Edit -> Edit task (scroll) -> Description
+    row -> editor WebView with Bulleted list switch + Save top-right."""
+    for step in range(8):
+        r = dump(tag + f"-desc-probe{step}"); print("DESC PROBE", step, texts(r), flush=True)
+        if exact_nodes(r, "Bulleted list"):
+            print("desc editor already open", flush=True); return True
+        # Description row in Edit task (button/view, not editor header:
+        # header has Save + Bulleted list, handled above)
+        rows = [n for n in nodes(r)
+                if (n.get("content-desc") or "").startswith("Description")
+                and "Button" in n.get("class", "")]
+        if rows:
+            tap_node(rows[0]); time.sleep(2); dump(tag + "-desc-open"); continue
+        if exact_nodes(r, "Edit") and exact_nodes(r, "Close details"):
+            tap_any([], ["Edit"], tag + "-edit"); time.sleep(2); continue
+        if exact_nodes(r, "Add description") or exact_nodes(r, "Edit description"):
+            try_tap([], ["Add description", "Edit description"], tag + "-desc")
+            time.sleep(2); continue
+        # scroll Edit task / detail sheet up
+        adb("shell", "input", "swipe", "540", "1800", "540", "700", "300"); time.sleep(1)
+    print("tap_desc_area failed", flush=True)
     return False
 
 def keyboard_delete(tag):
@@ -141,7 +154,11 @@ def save_editor(tag):
     # Save only; NEVER Done (Done is task-done checkbox in lists, explore4)
     r = dump(tag + "-save-probe"); print("SAVE PROBE", texts(r), flush=True)
     if exact_nodes(r, "Save"):
-        tap_any([], ["Save"], tag + "-save"); time.sleep(3); return True
+        tap_any([], ["Save"], tag + "-save"); time.sleep(3)
+        r = dump(tag + "-save-probe2"); print("SAVE PROBE2", texts(r), flush=True)
+        if exact_nodes(r, "Save") and exact_nodes(r, "Edit task"):
+            tap_any([], ["Save"], tag + "-save2"); time.sleep(3)
+        return True
     print("save_editor: no Save node", flush=True)
     return False
 
@@ -167,8 +184,13 @@ def do_task(tag, second=False):
     open_task_row(tag + "-first")
     tap_desc_area(tag + "-first")
     r = dump(tag + "-editor"); print("EDITOR", texts(r), flush=True)
-    try_tap([], ["Bullet list", "Unordered list", "Bulleted list"], tag + "-list-toggle")
+    # tap editor first to focus, then Bulleted list switch, then type
+    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    if edits:
+        adb("shell", "input", "tap", "400", "600"); time.sleep(1)
+    try_tap([], ["Bulleted list", "Bullet list", "Unordered list"], tag + "-list-toggle")
     time.sleep(1); dump(tag + "-list-on")
+    adb("shell", "input", "tap", "400", "600"); time.sleep(1)
     type_words(ITEM); time.sleep(1); dump(tag + "-item-typed")
     hide_kb(); time.sleep(1)
     dump(tag + "-before-first-save")
