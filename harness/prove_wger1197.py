@@ -169,6 +169,14 @@ LOGIN = ["Anmelden", "Log in", "Login"]
 def wger_setup(tag, use_api_token=False):
     r = dump(tag + "-setup0"); print("WGER SETUP UI", texts(r), flush=True)
     r = dismiss_dialogs(r, tag)
+    # Intermittent app error dialog on launch (full 51764874721 buggy-2)
+    for i in range(3):
+        if "Es ist ein Fehler aufgetreten" not in str(texts(r)):
+            break
+        print("setup error dialog, tapping OK", i, flush=True)
+        try_tap([], ["OK"], tag + f"-setup-error-ok{i}")
+        time.sleep(3); r = dump(tag + f"-setup-retry{i}")
+        print("WGER SETUP RETRY", texts(r), flush=True)
     if exact_nodes(r, "ADVANCED"):
         step("tap ADVANCED")
         tap_any([], ["ADVANCED"], tag + "-advanced"); time.sleep(2)
