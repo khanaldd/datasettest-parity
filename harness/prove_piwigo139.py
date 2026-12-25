@@ -135,11 +135,16 @@ def get():
     return {"tags": "all 3" if n == 3 else f"only {n} of 3"}
 def do_task(tag, second=False):
     import base64, tempfile
-    jpg = base64.b64decode("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==")
-    # Unique md5 per arm via JPEG COM segment: same bytes as Seed Dummy
-    # made fixed v2.1.0 skip upload as duplicate (51756208881 queue Empty).
-    _com=("parity-"+tag).encode(); jpg=jpg[:2]+b"\xff\xfe"+(len(_com)+2).to_bytes(2,"big")+_com+jpg[2:]
-    fn = "parity-piwigo.jpg"
+    # Unique PNG per arm (md5 dedupe: fixed v2.1.0 skips photos already
+    # in Piwigo, 51756208881/51758036960; COM-segment JPEG still dup).
+    import zlib, struct, hashlib
+    _rgb=hashlib.md5(tag.encode()).digest()[:3]
+    def _chunk(t,d):
+        c=struct.pack(">I",len(d))+t+d; return c+struct.pack(">I",zlib.crc32(t+d)&0xffffffff)
+    _raw=b"\x00"+_rgb*8
+    jpg=(b"\x89PNG\r\n\x1a\n"+_chunk(b"IHDR",struct.pack(">IIBBBBB",8,1,8,2,0,0,0))
+         +_chunk(b"IDAT",zlib.compress(_raw))+_chunk(b"IEND",b""))
+    fn = "parity-piwigo.png"
     tmp = os.path.join(tempfile.gettempdir(), fn); open(tmp, "wb").write(jpg)
     print("push fixture", adb("push", tmp, f"/sdcard/DCIM/{fn}").stdout, flush=True)
     adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d",f"file:///sdcard/DCIM/{fn}")
@@ -224,8 +229,10 @@ def do_task(tag, second=False):
             print("form edits",nm,[((n.get("text") or "")[:40],n.get("bounds")) for n in edits],flush=True)
             if len(edits)<=idx and coord_y is None:
                 adb("shell","input","swipe","540","1800","540","900","300"); time.sleep(2); continue
-            if len(edits)>idx and coord_y is None:
-                tap_node(edits[idx])
+            if len(edits)>idx:
+                m=re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",edits[idx].get("bounds",""))
+                x1,y1,x2,y2=map(int,m.groups())
+                adb("shell","input","tap",str((x1+x2)//2),str(y1+(y2-y1)*7//10))
             else:
                 adb("shell","input","tap","540",str(coord_y))
             time.sleep(0.8); clear_field(); type_value(val); time.sleep(0.8)
