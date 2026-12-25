@@ -91,7 +91,13 @@ def sync_davx5(tag):
 
 def do_task(tag, second=False):
     sync_davx5(tag + "-pre")
-    launch(PKG, tag); time.sleep(3); dump(tag + "-ready")
+    for _i in range(6):
+        launch(PKG, tag); time.sleep(3)
+        r = dump(tag + "-ready")
+        if exact_nodes(r, "Tasks") and not exact_nodes(r, "CardDAV"):
+            break
+        print("opentasks not foreground, retry", _i, texts(r)[:6], flush=True)
+        time.sleep(5)
     opened = False
     for attempt in range(3):
         tap_any([], ["List 1"], tag + "-list1"); time.sleep(2)
@@ -113,7 +119,9 @@ def do_task(tag, second=False):
         print("TASK OPEN", texts(r)[:12], flush=True)
         if exact_nodes(r, "OpenTasks keeps stopping"):
             print("opentasks crash on task open", attempt, flush=True)
-            print(adb("shell", "logcat", "-d", "-t", "300").stdout[-3000:],
+            lc = adb("shell", "logcat", "-d").stdout
+            print("\n".join([l for l in lc.splitlines()
+                             if "AndroidRuntime" in l or "dmfs" in l])[-4000:],
                   flush=True)
             try_tap([], ["Close app"], tag + "-crash-close"); time.sleep(2)
             launch(PKG, tag); time.sleep(3); dump(tag + "-ready2")
