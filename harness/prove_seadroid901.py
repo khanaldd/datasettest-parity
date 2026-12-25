@@ -61,7 +61,7 @@ def wait_ready(timeout=600):
 def share_links(repo_id, path):
     q = urllib.parse.urlencode({"repo_id": repo_id, "path": path})
     st, b = req("GET", "/api/v2.1/share-links/?" + q)
-    print("share-links", path, st, str(b)[:500], flush=True)
+    print("share-links", path, st, "count", len(b) if isinstance(b,list) else type(b).__name__, flush=True)
     items = []
     if isinstance(b, list): items = b
     elif isinstance(b, dict):
