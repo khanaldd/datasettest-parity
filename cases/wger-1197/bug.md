@@ -46,3 +46,21 @@ changing only the protein goal to 160 and save.
 Login custom server + Nutrition tab + add plan + description + goal-type
 Basic + 4 macro fields + save + open/edit plan + change protein + save.
 Exact verified count reported from locked run; ranked 22-24 is an estimate.
+
+## Proving findings 2026-12-25 (explore, not proven)
+- Fix/pair verified: fix commit 814c1cb9 closes #1197; buggy 1.11.0 /
+  fixed 2.0.0 official universal APKs (x86_64 libs verified in CI).
+- No single server serves both apps: buggy 1.11 on server 2.6 stable is
+  blocked ("Aktualisierung erforderlich", min-app-version; explore
+  51725031875); fixed 2.0 on reporter server 2.6.0-alpha2 gets 404 on
+  POST /allauth/app/v1/auth/login (explore-fixed 51723678148). Two
+  era-pinned servers used, disclosed: alpha2 :12960 buggy, 2.6 :12961
+  fixed+website. Same task, same API check fields.
+- Cleartext http://10.0.2.2 login works both apps (German UI).
+- Trigger refinement: plan fetched fresh from server has int goals, edit
+  form shows "2000", save is RIGHT (explore 51726477389, 21 steps). First
+  edit-save assigns parsed doubles to the local plan; second edit form
+  populates "2000.0" -> de parse x10. Journey therefore edits protein
+  150->160, saves, edits 160->170, saves. Right protein=170.
+- Website create on alpha2 saved right goals (51722989784); edit route
+  (settings button) still being wired; website now on 2.6 stack.

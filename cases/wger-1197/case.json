@@ -12,16 +12,16 @@
   "url": "https://github.com/wger-project/flutter/releases/download/2.0.0/app-release.apk",
   "version": "2.0.0 (first stable after 1.11.0, contains fix 814c1cb9, compare fix...2.0.0 ahead 400 behind 0)"
  },
- "goal": "In German locale, create nutritional plan Parity1197 with macro goals energy 2000, protein 150, carbohydrates 250, fat 70, then edit the plan changing only the protein goal to 160 and save.",
+ "goal": "In German locale, create nutritional plan Parity1197 with macro goals energy 2000, protein 150, carbohydrates 250, fat 70, then edit the plan changing only the protein goal to 160 and save, then edit it again changing only the protein goal to 170 and save.",
  "health": "http://127.0.0.1:12960/",
- "note": "Bug: de locale, plan form initialValue goal.toString()='2000.0' parsed by de NumberFormat ('.'=thousands) -> x10 on edit-save. Fix 814c1cb9159cddbfa98747671f496934d57848de 'Properly handle localized inputs in the goal macros widget' Closes #1197, widget test de no-op save. Server wger/server:2.6.0-alpha2 digest-pinned (reporter exact; 2.6.0 stable MIN_APP_VERSION=2.0.0 blocks buggy 1.11 login and removed /api/v2/login, app 2.0 MIN_SERVER=2.6 blocks server 2.5 - alpha2 is the only single pin that can serve both, buggy via app API-token login, fixed/website via password) + PowerSync 1.23.3 + postgres15.14/redis7.4/nginx1.27. Cleartext: no cleartextTrafficPermitted at either tag but http ^1.6.0 dart:io stack both tags (wger-990/1084 precedent), verify by login in explore. x86_64/signer verified in workflow download step. Second route: buggy edit-save unchanged (report route) -> all goals x10 incl protein 1500.",
+ "note": "Bug: de locale, plan form initialValue goal.toString() parsed by de NumberFormat ('.'=thousands) -> x10 on edit-save when goals are local doubles ('2000.0'). Fresh server fetch gives int goals ('2000', no bug, explore 51726477389 saved right); first edit-save assigns parsed doubles locally, second edit form shows '2000.0' -> x10. Fix 814c1cb9159cddbfa98747671f496934d57848de 'Properly handle localized inputs in the goal macros widget' Closes #1197. TWO era-pinned servers (upstream breaking change): buggy 1.11 on reporter server wger/server:2.6.0-alpha2 digest-pinned :12960 via API-token login (2.6 stable blocks buggy via min-app-version, explore 51725031875); fixed 2.0 + website on wger/server:2.6 :12961 (alpha2 lacks allauth app login POST /allauth/app/v1/auth/login 404, explore-fixed 51723678148) + PowerSync 1.23.3. Same task/check fields both. Cleartext http://10.0.2.2 login verified both apps in explore. Second route: buggy edit-save unchanged twice -> all goals x10 incl protein 1500.",
  "port": 12960,
  "right": {
   "description": "Parity1197",
   "goal_carbohydrates": 250,
   "goal_energy": 2000,
   "goal_fat": 70,
-  "goal_protein": 160
+  "goal_protein": 170
  },
  "status": "PROVING IN PROGRESS NOT PROVEN - website kill-check + explore first",
  "steps_claimed_full_agent": "22-24 ranked estimate; recount from locked run",
@@ -32,6 +32,6 @@
   "goal_carbohydrates": 2500,
   "goal_energy": 20000,
   "goal_fat": 700,
-  "goal_protein": 160
+  "goal_protein": 170
  }
 }

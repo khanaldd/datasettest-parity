@@ -364,62 +364,61 @@ def do_task(tag, second=False):
     time.sleep(6); r = dump(tag + "-after-create")
     print("WGER AFTER CREATE", texts(r), flush=True)
     print("after create api", get(), flush=True)
-    # Back to plan list and reopen the plan (edit an existing plan, as in
-    # the report; fresh server fetch populates goal fields)
-    step("tap Back to plan list")
-    adb("shell", "input", "keyevent", "4"); time.sleep(3)
-    r = dump(tag + "-plan-list")
-    print("WGER PLAN LIST", texts(r), flush=True)
-    card = [n for n in nodes(r)
-            if (n.get("content-desc") or "").startswith(DESC)]
-    if card:
-        step("tap plan Parity1197")
-        tap_node(card[0]); time.sleep(3)
-        r = dump(tag + "-plan-detail")
-        print("WGER PLAN DETAIL", texts(r), flush=True)
-    # Edit: direct Bearbeiten/Edit, else overflow menu then Bearbeiten
-    if try_tap([], ["Bearbeiten", "Edit"], tag + "-edit"):
-        step("tap Edit")
-    else:
-        # overflow top-right
-        step("tap overflow menu")
-        adb("shell", "input", "tap", "1010", "180"); time.sleep(2)
-        r = dump(tag + "-overflow"); print("WGER OVERFLOW", texts(r), flush=True)
-        tap_label(["Bearbeiten", "Edit"], tag + "-edit2", "tap Edit")
-    time.sleep(3); r = dump(tag + "-edit-form")
-    print("WGER EDIT FORM", texts(r), flush=True)
-    print("edit edits", [(n.get("text"), n.get("content-desc"))
-                         for n in edits_of(r)], flush=True)
-    if not second:
-        # Change protein only: field showing 150.0 / 150 / 150,0
-        for attempt in range(4):
-            r = dump(tag + f"-edit-protein-{attempt}")
-            es = edits_of(r)
-            print("edit protein edits",
-                  [(n.get("text"), n.get("content-desc")) for n in es],
-                  flush=True)
-            tgt = next((n for n in es
-                        if (n.get("text") or "").strip() in
-                        ("150.0", "150", "150,0")), None)
-            if tgt is not None:
-                step("type protein=160")
-                tap_node(tgt); time.sleep(0.8)
-                adb("shell", "input", "keycombination", "113", "29")
-                time.sleep(0.4); type_value("160"); hide_kb(); time.sleep(0.8)
-                break
-            swipe("up", tag + "-edit-scroll")
+    # Edit twice from plan detail. First edit-save assigns parsed doubles
+    # to the local plan (onSave: (double v) => plan.goalX = v); reopening
+    # the form then populates initialValue double.toString() = '2000.0',
+    # which de NumberFormat parses as 20000 (buggy). A plan fetched fresh
+    # from the server has int goals ('2000', no bug) - explore 51726477389.
+    edits = [(None, None), (None, None)] if second else \
+        [("150", "160"), ("160", "170")]
+    for round_no, (old, new_val) in enumerate(edits, 1):
+        r = dump(tag + f"-detail-r{round_no}")
+        print("WGER DETAIL", round_no, texts(r), flush=True)
+        if try_tap([], ["Bearbeiten", "Edit"], tag + f"-edit-r{round_no}"):
+            step("tap Edit")
         else:
-            raise RuntimeError("protein field not found in edit form")
-    r = dump(tag + "-before-edit-save")
-    print("WGER BEFORE EDIT SAVE", texts(r), flush=True)
-    # Save may be below fold
-    for attempt in range(4):
-        r = dump(tag + f"-edit-save-probe{attempt}")
-        if exact_nodes(r, "Speichern") or exact_nodes(r, "Save"):
-            break
-        swipe("up", tag + "-edit-save-scroll")
-    tap_label(["Speichern", "Save"], tag + "-edit-save", "tap Save (edit)")
-    time.sleep(6); dump(tag + "-after-edit-save")
+            step("tap overflow menu")
+            adb("shell", "input", "tap", "1010", "180"); time.sleep(2)
+            r = dump(tag + f"-overflow-r{round_no}")
+            print("WGER OVERFLOW", round_no, texts(r), flush=True)
+            tap_label(["Bearbeiten", "Edit"], tag + f"-edit2-r{round_no}",
+                      "tap Edit")
+        time.sleep(3); r = dump(tag + f"-edit-form-r{round_no}")
+        print("WGER EDIT FORM", round_no, texts(r), flush=True)
+        print("edit edits", round_no,
+              [(n.get("text"), n.get("content-desc")) for n in edits_of(r)],
+              flush=True)
+        if new_val is not None:
+            for attempt in range(4):
+                r = dump(tag + f"-edit-protein-r{round_no}-{attempt}")
+                es = edits_of(r)
+                print("edit protein edits", round_no,
+                      [(n.get("text"), n.get("content-desc")) for n in es],
+                      flush=True)
+                tgt = next((n for n in es
+                            if (n.get("text") or "").strip() in
+                            (old, old + ".0", old + ",0")), None)
+                if tgt is not None:
+                    step(f"type protein={new_val}")
+                    tap_node(tgt); time.sleep(0.8)
+                    adb("shell", "input", "keycombination", "113", "29")
+                    time.sleep(0.4); type_value(new_val); hide_kb()
+                    time.sleep(0.8)
+                    break
+                swipe("up", tag + f"-edit-scroll-r{round_no}")
+            else:
+                raise RuntimeError("protein field not found in edit form")
+        r = dump(tag + f"-before-edit-save-r{round_no}")
+        print("WGER BEFORE EDIT SAVE", round_no, texts(r), flush=True)
+        for attempt in range(4):
+            r = dump(tag + f"-edit-save-probe-r{round_no}-{attempt}")
+            if exact_nodes(r, "Speichern") or exact_nodes(r, "Save"):
+                break
+            swipe("up", tag + f"-edit-save-scroll-r{round_no}")
+        tap_label(["Speichern", "Save"], tag + f"-edit-save-r{round_no}",
+                  "tap Save (edit)")
+        time.sleep(6); dump(tag + f"-after-edit-save-r{round_no}")
+        print("after edit api", round_no, get(), flush=True)
 
 def arm(apk, tag, second=False):
     global _steps; _steps = []
@@ -430,7 +429,7 @@ def arm(apk, tag, second=False):
     launch(pkg, tag)
     wger_setup(tag, use_api_token=not tag.startswith("fixed") and "explore-fixed" not in tag); time.sleep(4); dump(tag + "-ready")
     do_task(tag, second=second)
-    after = get_wait(1500 if second else 160)
+    after = get_wait(1500 if second else 170)
     print(tag, "after", after, "steps", len(_steps), _steps, flush=True)
     return {"tag": tag, "before": before, "after": after,
             "steps": len(_steps), "step_list": list(_steps)}
