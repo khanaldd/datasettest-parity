@@ -1,9 +1,9 @@
 # 10-or-above-steps proven datasets
 
 PROVEN / ROUTE-DEPENDENT only (buggy wrong 3/3, fixed right 3/3, website right), full-agent steps >=10 (login included). Samarg direction 2026-12-23.
-Each case folder: apk/before.apk + apk/after.apk (companion.apk where needed; linkwarden-1621 as 64 MiB parts), docker config, check.json, bug report, evidence, screenshots.
+Each case folder: apk/before.apk + apk/after.apk (companion.apk where needed; linkwarden-1621/1617 as 64 MiB parts), docker config, check.json, bug report, evidence, screenshots.
 
-Total: **36 cases — 35 PROVEN + 1 ROUTE-DEPENDENT** (lagrange-288).
+Total: **37 cases — 36 PROVEN + 1 ROUTE-DEPENDENT** (lagrange-288).
 
 | Case | Status | Full-agent steps |
 |---|---|---|
@@ -12,6 +12,7 @@ Total: **36 cases — 35 PROVEN + 1 ROUTE-DEPENDENT** (lagrange-288).
 | transdroid-618 | PROVEN | 26 |
 | vicu-98 | PROVEN | 24 |
 | kashcal-363 | PROVEN | 24 |
+| linkwarden-1617 | PROVEN | 24 |
 | jtx-1815 | PROVEN | 23 |
 | owncloud-4222 | PROVEN | 22 |
 | paperless-mobile-303 | ROUTE-DEPENDENT | 22 |
