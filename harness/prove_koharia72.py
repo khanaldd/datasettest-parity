@@ -11,6 +11,7 @@ import urllib.request, urllib.parse, urllib.error
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from teamB_common import dismiss_anr, koharia_onboarding, koharia_setup
+from common import dismiss_dialogs, exact_nodes, swipe
 
 PORT, PKG = 12204, "app.koharia"
 BASE = f"http://127.0.0.1:{PORT}"
@@ -142,8 +143,56 @@ def seed():
               flush=True)
     return g
 
+def _koh72_row(tag, row, val, nm):
+    if not try_tap([], [row], tag + "-row-" + nm):
+        print("koh72 row miss", row, flush=True); return False
+    time.sleep(2); r = dump(tag + "-dialog-" + nm)
+    eds = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    if eds:
+        tap_node(eds[0]); time.sleep(0.8); clear_field(); type_value(val)
+        r = dump(tag + "-dialog-filled-" + nm)
+        print("KOH72 FILLED", nm, [(n.get("text") or "")[:40] for n in nodes(r) if "EditText" in n.get("class", "")], flush=True)
+    # 51743015437: teamB ENTER appended newline to username -> 401.
+    ok = exact_nodes(r, "OK")
+    if ok: tap_node(ok[0])
+    time.sleep(2); dump(tag + "-dialog-done-" + nm)
+    return True
+
+def koh72_setup(tag):
+    koharia_onboarding(tag)
+    for step in range(16):
+        r = dump(tag + f"-koh72-{step}"); r = dismiss_dialogs(r, tag)
+        print("KOH72 UI", step, texts(r)[:14], flush=True)
+        if exact_nodes(r, "Parity Series") or exact_nodes(r, "Get started"):
+            return
+        if exact_nodes(r, "Server address") and exact_nodes(r, "Username"):
+            _koh72_row(tag, "Server address", APP_URL, "url")
+            _koh72_row(tag, "Username", EMAIL, "user")
+            _koh72_row(tag, "Password", PASS, "pass")
+            swipe("up", tag + "-koh72-scroll"); time.sleep(1.5)
+            if not try_tap([], ["Save", "Connect", "Done"], tag + "-koh72-save"):
+                adb("shell", "input", "tap", "1000", "215")
+            time.sleep(8); dump(tag + "-koh72-saved")
+            back(); time.sleep(3); continue
+        acted = False
+        for lab in ("Add server", "Komga", "Next", "Continue", "Done", "Skip"):
+            if exact_nodes(r, lab):
+                try_tap([], [lab], tag + "-koh72-" + lab.replace(" ", "-").lower())
+                time.sleep(3); acted = True; break
+        if not acted:
+            # Name dialog (Add server name field)
+            eds = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+            if eds:
+                try: set_field(["name"], ["Name"], "Parity", tag + "-koh72-name")
+                except Exception as e: print("koh72 name miss", e, flush=True)
+                hide_kb()
+                if try_tap([], ["Add", "Save", "Connect"], tag + "-koh72-add"):
+                    time.sleep(4); continue
+            time.sleep(3)
+
+
 def setup_account(tag):
-    koharia_setup(tag, APP_URL, EMAIL)
+    koh72_setup(tag)
     # 51736127210: after Save+back, Welcome onboarding returns;
     # Get started enters library.
     for i in range(8):
