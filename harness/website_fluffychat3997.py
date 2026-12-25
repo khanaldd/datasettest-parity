@@ -36,9 +36,11 @@ with sync_playwright() as p:
         except Exception as e:
             print("hover miss", e, flush=True)
         pg.wait_for_timeout(1500); dump_dom(pg, "step2-hover")
-        try_click(pg, ["[aria-label='Options']",
-                       "[aria-label*='options' i]",
-                       "[aria-label='Message options']"], "step2-options")
+        try:
+            pg.locator("[aria-label='Options']:visible").last.click(timeout=5000)
+            print("clicked step2-options last-visible", flush=True)
+        except Exception as e:
+            print("options miss", str(e)[:200], flush=True)
         pg.wait_for_timeout(2000); dump_dom(pg, "step2-menu")
         click_any(pg, ["text=Forward"], "step3-forward")
         pg.wait_for_timeout(2500); dump_dom(pg, "step3-dialog")
