@@ -15,14 +15,21 @@ open(fx,"wb").write(base64.b64decode(b64))
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
     pg = b.new_page(viewport={"width":1400,"height":900})
-    pg.goto(WEB, wait_until="networkidle", timeout=90000)
-    pg.wait_for_timeout(2000); dump_dom(pg,"landing")
-    try: login_generic(pg, USER, PASS, "web-login")
-    except Exception as e: print("login miss", e, flush=True)
+    pg.goto(WEB+"identification.php", wait_until="networkidle", timeout=90000)
+    pg.wait_for_timeout(2000); dump_dom(pg,"identification")
+    pg.fill("input[name=username]:visible", USER)
+    pg.fill("input[name=password]:visible", PASS)
+    pg.click("input[name=login], button:has-text('Login'), input[type=submit]")
+    pg.wait_for_timeout(3000); dump_dom(pg,"after-login")
     pg.goto(WEB+"admin.php?page=photos_add", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); dump_dom(pg,"upload")
     # select album if a select exists
     select_by_option(pg, "Parity Album", "album-select")
+    for pat,val,nm in (("name|title","Parity Piwigo 12916","name"),
+                       ("author","Parity Author","author"),
+                       ("description","Parity description","desc")):
+        try: fill_by_label(pg,pat,val,nm)
+        except Exception as e: print(nm,"miss",e,flush=True)
     dump_dom(pg,"before-save")
     try:
         pg.set_input_files("input[type=file]", fx); print("file set", flush=True)
