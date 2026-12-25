@@ -63,6 +63,7 @@ def set_profile_lb_web():
         if "weight" in m.group(1):
             for v,t in opts:
                 if "lb" in t.lower() or "pound" in t.lower() or v=="lb": fields[m.group(1)]=v
+    if not fields.get("height"): fields["height"]="180"  # required in 2.4 (51745533815)
     print("pref fields",{k:v for k,v in fields.items() if "weight" in k or "unit" in k},flush=True)
     code,html=w.req("POST","/en/user/preferences",fields,form=True,headers={"Referer":BASE+"/en/user/preferences"})
     txt=re.sub(r"<[^>]+>"," ",html); txt=" ".join(txt.split())
