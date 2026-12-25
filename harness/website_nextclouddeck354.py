@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""deck-354 website kill-check: Deck web 0.8.3 create card, set due
+date/time 09:30 in card detail, save. Expect duedate_time 09:30.
+Explore mode dumps DOM/inputs only."""
+import os,sys,json
+sys.path.insert(0,os.path.dirname(__file__))
+from prove_nextclouddeck354 import seed,get,PORT,BOARD,CARD
+from common import USER,PASS
+from web_common import *  # noqa
+from playwright.sync_api import sync_playwright
+before=seed(); print("website before",before,flush=True)
+with sync_playwright() as p:
+    b=p.chromium.launch(headless=True)
+    ctx=b.new_context(viewport={"width":1400,"height":1000},timezone_id="UTC")
+    pg=ctx.new_page()
+    pg.goto(f"http://127.0.0.1:{PORT}/apps/deck/",wait_until="networkidle",timeout=90000)
+    pg.wait_for_timeout(3000); dump_dom(pg,"landing")
+    try: login_generic(pg,USER,PASS,"web-login")
+    except Exception as e: print("login miss",e,flush=True)
+    pg.wait_for_timeout(3000); dump_dom(pg,"after-login")
+    try_click(pg,[f"text={BOARD}"],"board"); pg.wait_for_timeout(4000); dump_dom(pg,"board")
+    if MODE!="explore":
+        try_click(pg,["[aria-label*='Add card' i]","text=Add card","button:has-text('Add card')",".stack--add-card"],"add-card")
+        pg.wait_for_timeout(2000); dump_dom(pg,"add-card-form")
+        try:
+            pg.fill("#new-stack-input-main",CARD)
+        except Exception as e:
+            print("fill miss",e,flush=True)
+            pg.click("input[placeholder='Add a new card']"); pg.keyboard.type(CARD,delay=40)
+        dump_dom(pg,"before-save")
+        pg.keyboard.press("Enter"); pg.wait_for_timeout(3000); dump_dom(pg,"after-create")
+        # card detail may auto-open; else click card
+        if CARD not in pg.content() or "Due" not in pg.content():
+            try_click(pg,[f"text={CARD}"],"open-card"); pg.wait_for_timeout(3000)
+        dump_dom(pg,"card-detail")
+        info=pg.evaluate("""() => [...document.querySelectorAll('input')]
+          .map((e,i)=>{const r=e.getBoundingClientRect();return{i,type:e.type,value:e.value,ph:e.placeholder||'',aria:e.getAttribute('aria-label')||'',cls:e.className||'',x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)};}).filter(e=>e.w>0&&e.h>0)""")
+        print("INPUTS",json.dumps(info)[:4000],flush=True)
+        # click Due date label/field if present
+        for sel in ["text=Due date","[aria-label*='Due' i]","input[placeholder*='Due' i]",".card-due-date","text=Select date"]:
+            try:
+                pg.click(sel,timeout=3000); print("clicked due",sel,flush=True); break
+            except Exception as e: print("due click miss",sel,str(e)[:120],flush=True)
+        pg.wait_for_timeout(2000); dump_dom(pg,"due-open")
+        info=pg.evaluate("""() => [...document.querySelectorAll('input')]
+          .map((e,i)=>{const r=e.getBoundingClientRect();return{i,type:e.type,value:e.value,ph:e.placeholder||'',aria:e.getAttribute('aria-label')||'',x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)};}).filter(e=>e.w>0&&e.h>0)""")
+        print("INPUTS2",json.dumps(info)[:4000],flush=True)
+        # fill date/time inputs by type or value shape
+        for e in info:
+            val=None
+            if e["type"]=="date": val="2027-01-15"
+            elif e["type"]=="time": val="09:30"
+            elif e["type"]=="datetime-local": val="2027-01-15T09:30"
+            if val:
+                try:
+                    loc=pg.locator("input").nth(e["i"]); loc.click(timeout=3000)
+                    loc.fill(val,timeout=3000); pg.keyboard.press("Tab")
+                    print("filled",e,val,flush=True)
+                except Exception as ex: print("fill dt miss",e,ex,flush=True)
+        pg.wait_for_timeout(1500); dump_dom(pg,"due-filled")
+        # calendar picker: click day 15 if a picker is open and no date input filled
+        if not any(e["type"] in ("date","datetime-local") for e in info):
+            for sel in ["td:has-text('15')","button:has-text('15')",".mx-calendar td"]:
+                try:
+                    pg.click(sel,timeout=3000); print("picker day",sel,flush=True); break
+                except Exception as ex: print("picker miss",sel,str(ex)[:100],flush=True)
+            pg.wait_for_timeout(1500); dump_dom(pg,"due-picked")
+        for sel in ["button:has-text('Save')","button:has-text('OK')","button:has-text('Confirm')","text=Save"]:
+            try:
+                pg.click(sel,timeout=3000); print("save click",sel,flush=True); break
+            except Exception as ex: print("save miss",sel,str(ex)[:100],flush=True)
+        pg.wait_for_timeout(4000); dump_dom(pg,"after-save")
+        print("api after web",get(),flush=True)
+    b.close()
+after=get(); print("website after",after,flush=True)
+write_result(before,after)
