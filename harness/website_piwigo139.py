@@ -40,7 +40,7 @@ with sync_playwright() as p:
     print("manage inputs", pg.evaluate("() => [...document.querySelectorAll('input,textarea,select')].map(e=>e.name+'|'+e.id+'|'+e.type).join(',')"), flush=True)
     print("manage links", pg.evaluate("() => [...document.querySelectorAll('a')].map(e=>(e.textContent||'').trim()+'|'+(e.title||'')+'|'+e.getAttribute('href')).join(' ;; ').slice(0,3000)"), flush=True)
     # Edit-photo properties form: name/tags/description
-    try_click(pg, ["a[title='Edit photo']", "text=Unit mode", "a:has-text('Unit mode')"], "edit-photo")
+    try_click(pg, ["a:has-text('single mode')", "a[title='Edit photo']"], "edit-photo")
     pg.wait_for_timeout(3000); dump_dom(pg, "unit")
     print("unit inputs", pg.evaluate("() => [...document.querySelectorAll('input,textarea,select')].map(e=>e.name+'|'+e.id+'|'+e.type+'|'+(e.value||'').slice(0,40)).join(',')"), flush=True)
     print("unit body", pg.inner_text("body")[:2000], flush=True)
