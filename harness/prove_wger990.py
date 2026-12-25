@@ -32,6 +32,10 @@ def auth_client():
     return c
 _ex = None
 def seed():
+    # wger-1084 pattern: routine+day+slot+entry+configs first,
+    # prior log linked routine+slot_entry, start -7d/end +7d.
+    # 51747624031: unlinked log + today..+30 routine -> app
+    # Routines empty ("Ready to start?").
     global _ex
     import datetime
     c = auth_client()
@@ -39,23 +43,22 @@ def seed():
     results = out.get("results", []) if isinstance(out, dict) else []
     if not results: raise RuntimeError("SEED GATE: no exercise stock data")
     _ex = results[0]["id"]
-    today = datetime.date.today().isoformat()
+    today = datetime.date.today()
     code, out = c.json("GET", "/api/v2/workoutlog/?limit=200")
     for log in out.get("results", []) if isinstance(out, dict) else []:
         if log.get("exercise") == _ex:
             print("delete log", log.get("id"), c.req("DELETE", f"/api/v2/workoutlog/{log['id']}/")[0], flush=True)
-    code, out = c.json("POST", "/api/v2/workoutlog/",
-                       {"exercise": _ex, "date": today, "reps": 8, "weight": 40,
-                        "repetitions_unit": 1, "weight_unit": 1, "rir": None})
-    print("seed previous log rir=null", code, out, flush=True)
     code, out = c.json("GET", "/api/v2/routine/?limit=50")
     for r in out.get("results", []) if isinstance(out, dict) else []:
         if r.get("name") == "Parity Routine 990":
             print("delete routine", r["id"], c.req("DELETE", f"/api/v2/routine/{r['id']}/")[0], flush=True)
+    start = (today - datetime.timedelta(days=7)).isoformat()
+    end = (today + datetime.timedelta(days=7)).isoformat()
     code, out = c.json("POST", "/api/v2/routine/",
-                       {"name": "Parity Routine 990", "start": today, "end": (datetime.date.today()+datetime.timedelta(days=30)).isoformat()})
+                       {"name": "Parity Routine 990", "start": start, "end": end})
     print("routine", code, out, flush=True)
     rid = out.get("id") if isinstance(out, dict) else None
+    eid = None
     if rid:
         code, day = c.json("POST", "/api/v2/day/",
                            {"routine": rid, "order": 1, "name": "Day 1",
@@ -73,6 +76,21 @@ def seed():
                                      {"slot": sid, "exercise": _ex, "order": 1,
                                       "type": "normal", "comment": ""})
                 print("slot-entry", code, entry, flush=True)
+                eid = entry.get("id") if isinstance(entry, dict) else None
+                if eid:
+                    for route, val in [("sets-config", 1),
+                                       ("repetitions-config", 8),
+                                       ("weight-config", 40)]:
+                        code, out = c.json("POST", f"/api/v2/{route}/",
+                                           {"slot_entry": eid, "iteration": 1,
+                                            "value": val})
+                        print(route, eid, code, out, flush=True)
+    code, out = c.json("POST", "/api/v2/workoutlog/",
+                       {"exercise": _ex, "date": today.isoformat(),
+                        "repetitions": 8, "weight": 40,
+                        "repetitions_unit": 1, "weight_unit": 1,
+                        "rir": None, "routine": rid, "slot_entry": eid})
+    print("seed previous log rir=null linked", code, out, flush=True)
     return get()
 def get():
     c = auth_client()
