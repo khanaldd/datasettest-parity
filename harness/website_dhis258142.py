@@ -151,6 +151,24 @@ errors (expanded patterns, fail fast), tracker POSTs (network
 listener logs every /api/tracker request/response), form exit,
 and server event readback -- and returns False, never True,
 when Complete saves nothing.
+
+CI 51728068443 post-mortem: partner present-unpicked at the
+event form (absent at registration). Every plain click on
+input#ParityCat58 timed out 4000ms, JS focus+click opened no
+menu (unscoped option search found None, click_text on the
+option missed), typed-filter DOM showed 'Parity Partner A'
+in the body yet verify read value='' + 'Please select' --
+Fix8's Escape+blur + input_value=='Parity Partner A' gate
+could never pass a real react-select pick (committed value
+is a .Select-value-label chip, input value='', and Escape
+clears a clearable value: dhis2-77368 Fix8-Fix10). Fix9:
+77368 react-select lessons -- PARTNER-DOM ancestor/class/
+hit-stack logging, wrapper-ancestor clicks (wrap2 first),
+menu-scoped option click with mousedown dispatch fallback,
+type-filter + menu-option/Enter commit, committed gate
+chip + value='' + menu closed + no 'Please select' with
+blur-outside (never Escape on a live chip), fallback routes
+gated the same way when the react-select input is present.
 """
 import datetime
 import json
@@ -997,214 +1015,504 @@ def _partner_validation_error(pg):
     51727033582 de-filled/before-save/after-Complete). Its
     presence proves React state has no partner, whatever the
     filter input's DOM value says."""
-    return "please select" in (full_body(pg) or "").lower() \
-        and seed_mod.CATEGORY_NAME.lower() in \
-        (full_body(pg) or "").lower()
+    body = (full_body(pg) or "").lower()
+    return "please select" in body \
+        and seed_mod.CATEGORY_NAME.lower() in body
 
 
-def _partner_verified(pg, where):
-    """True only for a REAL selection. CI 51727033582 verified
-    input_value == 'Parity Partner A' right after fill()ing the
-    filter with that exact text -- typing, not selecting; state
-    stayed empty and Complete was silently validation-blocked.
-    Escape-close the menu and blur the input first: a typed
-    filter reverts to the selected value (empty), a real
-    selection persists. Also require no 'Please select' error."""
+def _partner_state(pg):
+    """Partner react-select reading, or None if input#<CAT> is
+    absent (registration form / Tracker Capture native select).
+
+    dhis2-77368 lessons (Fix8-Fix10): the committed value is a
+    .Select-value-label chip and the input value returns to ''
+    (it only ever holds typed filter text); chips must be the
+    value LABEL only -- [class*="multi-value"] also matches
+    .Select-multi-value-wrapper, whose autosize sizer holds the
+    typed filter, faking a chip before any commit. Menu options
+    are reported separately: a lingering [role=option] beside a
+    real chip is not a veto, and option text in the body is not
+    a pick."""
+    cat = getattr(seed_mod, "CAT", None)
+    if not cat:
+        return None
     try:
-        pg.keyboard.press("Escape")
-        pg.wait_for_timeout(500)
-        pg.evaluate("document.activeElement && "
-                    "document.activeElement.blur()")
-        pg.wait_for_timeout(800)
-    except Exception:
-        pass
-    value = _partner_input_value(pg)
-    err = _partner_validation_error(pg)
-    ok = bool(value and seed_mod.PARTNER_A in value and not err)
-    print("partner verify", where, "value", repr(value),
-          "please_select_err", err, "ok", ok, flush=True)
-    return ok
+        return pg.evaluate("""(a) => {
+          const norm = s => (s || '').replace(/\\s+/g, ' ').trim();
+          const inp = document.getElementById(a.cat);
+          if (!inp) return null;
+          let scope = document, box = inp.parentElement;
+          for (let i = 0; i < 6 && box; i++, box = box.parentElement)
+            if (/Select/.test(box.className || '')) scope = box;
+          const chips = [...scope.querySelectorAll(
+              '.Select-value-label, .Select-multi-value-label')]
+            .map(e => norm(e.textContent).replace(/\\s*×\\s*$/, ''))
+            .filter(t => t).slice(0, 10);
+          const menuOptions = [...document.querySelectorAll(
+              '.Select-menu-outer [role=option],'
+              + '.Select-menu [role=option],'
+              + '[class*="Select-menu"] [class*="Select-option"]')]
+            .map(e => norm(e.textContent)).filter(t => t)
+            .slice(0, 20);
+          const body = (document.body.innerText || '').toLowerCase();
+          return {value: inp.value || '',
+                  readOnly: !!inp.readOnly,
+                  disabled: !!inp.disabled,
+                  expanded: inp.getAttribute('aria-expanded'),
+                  focused: document.activeElement === inp,
+                  chips, menuOptions,
+                  pleaseSelect: body.includes('please select')
+                    && body.includes(a.category.toLowerCase())};
+        }""", {"cat": cat, "category": seed_mod.CATEGORY_NAME})
+    except Exception as e:
+        print("partner state fail",
+              str(e).splitlines()[0][:200], flush=True)
+        return None
 
 
-def _click_partner_option_js(pg, where, dispatch=True):
-    """JS-click the smallest visible exact-text Partner A
-    element (or its [role=option]/li ancestor). Playwright
-    click_text timed out on this option twice in CI
-    51727033582 (intercepted / not actionable), while the
-    option text was plainly in the body."""
-    info = pg.evaluate("""(a) => { const label = a.label, dispatch = a.dispatch;
-      const norm = x => (x || '').replace(/\\s+/g, ' ').trim();
-      const vis = e => {
-        const r = e.getBoundingClientRect();
-        const st = getComputedStyle(e);
-        return r.width > 0 && r.height > 0
-          && st.display !== 'none' && st.visibility !== 'hidden';
-      };
-      const cands = [...document.querySelectorAll(
-          '[role=option],li,div,span,button')]
-        .filter(e => vis(e) && norm(e.textContent) === label)
-        .sort((a, b) => {
-          const ra = a.getBoundingClientRect();
-          const rb = b.getBoundingClientRect();
-          return ra.width * ra.height - rb.width * rb.height;
-        });
-      if (!cands.length) return null;
-      const el = cands[0];
-      const target = el.closest('[role=option],li') || el;
-      const r = target.getBoundingClientRect();
-      const out = {tag: target.tagName,
-                   cls: (target.className || '').toString().slice(0, 80),
-                   role: target.getAttribute('role') || '',
-                   x: r.x + r.width / 2, y: r.y + r.height / 2,
-                   n: cands.length};
-      target.scrollIntoView({block: 'center'});
-      if (dispatch)
-        for (const type of ['mousedown', 'mouseup', 'click'])
-          target.dispatchEvent(new MouseEvent(type,
-            {bubbles: true, cancelable: true, view: window}));
-      return out;
-    }""", {"label": seed_mod.PARTNER_A, "dispatch": dispatch})
-    print("partner option JS click", where, info, flush=True)
-    pg.wait_for_timeout(1200)
+def _partner_is_picked(state):
+    """Real Partner A selection showing: value-label chip with
+    the filter text gone. Typed filter text (value non-empty)
+    vetoes first -- CI 51728068443's aoc-filter body showed
+    'Parity Partner A' while state stayed empty."""
+    if not state or (state.get("value") or "").strip():
+        return False
+    chips = [c.strip() for c in state.get("chips") or []]
+    return any(c in (seed_mod.PARTNER_A,
+                     seed_mod.PARTNER_A + "×",
+                     "×" + seed_mod.PARTNER_A) for c in chips)
+
+
+def _partner_committed(state):
+    """Partner A committed to form state, safe to Complete:
+    real chip + value='' + menu closed + no 'Please select'
+    error (the 77368 y_committed gate, partner edition)."""
+    return _partner_is_picked(state) \
+        and not (state.get("menuOptions") or []) \
+        and not state.get("pleaseSelect")
+
+
+def _log_partner_dom(pg, where):
+    """DOM around the partner select: input attrs, ancestor
+    classes/rects, hit stack at the input centre, open-menu
+    options with classes. CI 51728068443 logged only
+    input#ParityCat58 value='' and first-line click timeouts,
+    so WHY the input click timed out (hidden/covered/wrapper)
+    was unknowable. Also (re)marks input + ancestors
+    data-parity-partner=input/wrap1..6 for wrapper clicks;
+    React re-renders drop marks, so call before every attempt."""
+    cat = getattr(seed_mod, "CAT", None)
+    if not cat:
+        return None
+    try:
+        info = pg.evaluate("""(cat) => {
+          document.querySelectorAll('[data-parity-partner]')
+            .forEach(e => e.removeAttribute('data-parity-partner'));
+          const norm = s => (s || '').replace(/\\s+/g, ' ').trim();
+          const desc = e => {
+            if (!e) return null;
+            const r = e.getBoundingClientRect();
+            const cs = getComputedStyle(e);
+            return {tag: e.tagName, id: e.id || '',
+              cls: norm(e.className
+                && e.className.baseVal !== undefined
+                ? e.className.baseVal : e.className).slice(0, 120),
+              dataTest: e.getAttribute('data-test') || '',
+              role: e.getAttribute('role') || '',
+              ariaExpanded: e.getAttribute('aria-expanded'),
+              text: norm(e.textContent).slice(0, 120),
+              rect: [r.x, r.y, r.width, r.height].map(Math.round),
+              display: cs.display, visibility: cs.visibility,
+              opacity: cs.opacity, pointerEvents: cs.pointerEvents};
+          };
+          const inp = document.getElementById(cat);
+          const opts = [...document.querySelectorAll(
+              '.Select-menu-outer [role=option],'
+              + '.Select-menu [role=option],'
+              + '[class*="Select-menu"] [class*="Select-option"]')]
+            .map(desc).slice(0, 20);
+          const out = {found: !!inp, menuOptions: opts};
+          if (!inp) return out;
+          inp.setAttribute('data-parity-partner', 'input');
+          const r = inp.getBoundingClientRect();
+          out.input = {...desc(inp), type: inp.type,
+            value: inp.value || '', readOnly: !!inp.readOnly,
+            disabled: !!inp.disabled,
+            placeholder: inp.placeholder || '',
+            outer: inp.outerHTML.slice(0, 500)};
+          out.ancestors = [];
+          let box = inp.parentElement;
+          for (let i = 1; i <= 6 && box;
+               i++, box = box.parentElement) {
+            box.setAttribute('data-parity-partner', 'wrap' + i);
+            out.ancestors.push({level: i, ...desc(box)});
+          }
+          out.siblings = inp.parentElement
+            ? [...inp.parentElement.children].map(desc) : [];
+          const cx = r.x + r.width / 2, cy = r.y + r.height / 2;
+          out.hitStack = (r.width && r.height)
+            ? document.elementsFromPoint(cx, cy).slice(0, 8)
+                .map(desc)
+            : [];
+          return out;
+        }""", cat)
+    except Exception as e:
+        print("partner DOM fail", where,
+              str(e).splitlines()[0][:200], flush=True)
+        return None
+    print("PARTNER-DOM", where, json.dumps(info)[:9000], flush=True)
     return info
 
 
-def _pick_partner_by_category_input(pg, where):
-    """Pick Partner A via the @dhis2/ui select input itself.
+def _partner_verified(pg, where):
+    """True only for a COMMITTED Partner A: chip + value='' +
+    menu closed + no 'Please select'.
 
-    The select is a text input whose id is the category uid
-    from the seed (input#ParityCat58 = seed_mod.CAT). Attempts,
-    each re-verified by _partner_verified (Escape+blur, no
-    'Please select' error) before success is claimed:
-    (1) click input, click the Partner A option;
-    (2) JS mousedown/mouseup/click on the option element;
-    (3) real mouse click at the option's centre coordinates;
-    (4) keyboard: type the name (press_sequentially, never
-        fill -- fill was the CI 51727033582 false verify),
-        ArrowDown, Enter;
-    (5) keyboard: reopen, ArrowDown, Enter (first option).
-    Any unresolved path Escape-closes the menu so later clicks
-    are not intercepted."""
+    Never Escape here: CI 51728068443 verified with Escape+blur
+    and demanded input_value == 'Parity Partner A', but a
+    committed react-select value lives in the chip with
+    value='', and Escape on a closed clearable select CLEARS
+    it (77368 Fix9) -- every attempt read value='' +
+    please_select_err=True, picked or not. Blur OUTSIDE instead
+    (click 'Basic info', then Tab) so Capture revalidates and
+    any 'Please select' error clears/persists honestly."""
+    state = _partner_state(pg)
+    for poll in range(3):
+        if _partner_committed(state):
+            print("partner verify", where, "committed", state,
+                  flush=True)
+            return True
+        if not _partner_is_picked(state):
+            break
+        pg.wait_for_timeout(700)
+        state = _partner_state(pg)
+    if not _partner_is_picked(state):
+        print("partner verify", where, "not picked", state,
+              flush=True)
+        return False
+    # Chip showing but menu open / error lagging: blur outside.
+    # Click first -- Tab on an open menu could commit whatever
+    # option is focused (77368 blur_outside_y).
+    for desc, fn in (
+            ("click-basic-info", lambda: pg.get_by_text(
+                "Basic info", exact=True).first.click(timeout=3000)),
+            ("tab", lambda: pg.keyboard.press("Tab"))):
+        try:
+            fn()
+            print("partner blur outside via", where, desc,
+                  flush=True)
+        except Exception as e:
+            print("partner blur fail", where, desc,
+                  str(e).splitlines()[0][:200], flush=True)
+            continue
+        for poll in range(3):
+            pg.wait_for_timeout(700)
+            state = _partner_state(pg)
+            if _partner_committed(state):
+                print("partner verify", where, "committed via",
+                      desc, state, flush=True)
+                return True
+            if not _partner_is_picked(state):
+                print("partner verify", where, "chip lost on",
+                      desc, state, flush=True)
+                return False
+    print("partner verify", where, "chip not committed", state,
+          flush=True)
+    return False
+
+
+def _clear_partner_chip(pg, where):
+    """Clear a Partner A chip whose 'Please select' error will
+    not clear (chip and form state disagree), so the next
+    attempt starts empty instead of toggling the chip
+    (77368 clear_y)."""
+    for desc, loc in (
+            ("value-icon", pg.locator(
+                ".Select-value-icon, .Select-clear,"
+                "[class*='Select-clear']")),
+            ("chip-x", pg.get_by_text("×", exact=True))):
+        try:
+            if loc.count() and loc.first.is_visible():
+                loc.first.click(timeout=3000)
+                pg.wait_for_timeout(800)
+                print("partner cleared via", where, desc,
+                      _partner_state(pg), flush=True)
+                return
+        except Exception as e:
+            print("partner clear fail", where, desc,
+                  str(e).splitlines()[0][:200], flush=True)
+    print("partner clear: no clear control", where,
+          _partner_state(pg), flush=True)
+
+
+def _click_partner_menu_option(pg, where):
+    """Commit Partner A from the OPEN menu. Menu-scoped only:
+    CI 51728068443's unscoped exact-text click_text timed out
+    (it can land on the label/chip/heading) and its JS search
+    over every div/span found no option because the menu never
+    opened. Real Playwright click on the exact-text menu
+    option first; mousedown/mouseup/click dispatch on that
+    same element as fallback -- react-select v1 commits on
+    option mousedown (77368 click_menu_beta). Returns True on
+    a Partner A chip; _partner_verified still decides commit."""
+    loc = pg.locator(
+        ".Select-menu-outer [role='option'],"
+        ".Select-menu [role='option'],"
+        "[class*='Select-menu'] [class*='Select-option']").filter(
+            has_text=seed_mod.PARTNER_A)
+    try:
+        n = loc.count()
+    except Exception:
+        n = 0
+    for i in range(min(n, 6)):
+        try:
+            if not loc.nth(i).is_visible():
+                continue
+            if (loc.nth(i).inner_text(timeout=2000) or ""
+                    ).strip() != seed_mod.PARTNER_A:
+                continue
+            loc.nth(i).click(timeout=3000)
+            print("partner menu option clicked", where, i,
+                  flush=True)
+        except Exception as e:
+            # Full error names the intercepting element.
+            print("partner menu click fail", where, i,
+                  str(e)[:1000], flush=True)
+            continue
+        pg.wait_for_timeout(1000)
+        state = _partner_state(pg)
+        print("partner after menu click", where, state, flush=True)
+        if _partner_is_picked(state):
+            return True
+    try:
+        hit = pg.evaluate("""(label) => {
+          const opts = [...document.querySelectorAll(
+            '.Select-menu-outer [role=option],'
+            + '.Select-menu [role=option],'
+            + '[class*="Select-menu"] [class*="Select-option"]')];
+          const el = opts.find(e =>
+            (e.textContent || '').replace(/\\s+/g, ' ').trim()
+              === label);
+          if (!el) return null;
+          const out = {tag: el.tagName,
+            cls: (el.className || '').toString().slice(0, 120),
+            role: el.getAttribute('role') || '',
+            n: opts.length};
+          el.scrollIntoView({block: 'center'});
+          for (const t of ['mousedown', 'mouseup', 'click'])
+            el.dispatchEvent(new MouseEvent(t,
+              {bubbles: true, cancelable: true, view: window}));
+          return out;
+        }""", seed_mod.PARTNER_A)
+        print("partner menu mousedown dispatch", where, hit,
+              flush=True)
+        if hit:
+            pg.wait_for_timeout(1000)
+            state = _partner_state(pg)
+            print("partner after menu dispatch", where, state,
+                  flush=True)
+            return _partner_is_picked(state)
+    except Exception as e:
+        print("partner menu dispatch fail", where,
+              str(e)[:500], flush=True)
+    return False
+
+
+def _pick_partner_by_category_input(pg, where):
+    """Pick Partner A via the react-select input#<seed CAT>.
+
+    CI 51728068443: plain click on the input timed out 4000ms
+    on every attempt (the visible control is the wrapper, the
+    input hidden/covered inside it -- 77368 CI 51722875438),
+    JS focus+click opened no menu (option search found None),
+    and Escape+value verification could never pass a real
+    chip. Attempts, each ending in the committed gate
+    (chip + value='' + menu closed + no 'Please select'),
+    never stacking a second strategy on a live chip:
+    (1) type-filter: focus, type Partner A, click/mousedown
+        the filtered menu option, else Enter, else
+        ArrowDown+Enter (77368 Fix10 order);
+    (2) wrapper-ancestor clicks wrap2/wrap3/wrap4/wrap1
+        (wrap2 was 77368's proven opener), then menu option;
+    (3) focus + ArrowDown, then menu option / Enter only if
+        Partner A is the first menu option;
+    (4) force-click input, then menu option;
+    (5) DOM click wrapper, then input, each + menu option.
+    Escape-reset between attempts ONLY with no live chip."""
     cat = getattr(seed_mod, "CAT", None)
     if not cat:
         print("partner category id missing from seed", flush=True)
         return False
-    loc = pg.locator(f"input#{cat}")
-    try:
-        if loc.count() == 0:
-            print("partner input absent", where, f"input#{cat}",
-                  flush=True)
-            return False
-    except Exception:
-        return False
-    loc = loc.first
-    value = _partner_input_value(pg)
-    print("partner input probe", where, f"input#{cat}",
-          "value", repr(value), flush=True)
-    if value and seed_mod.PARTNER_A in value \
-            and _partner_verified(pg, where + "-already"):
-        print("partner already picked (verified)", where, value,
+    state = _partner_state(pg)
+    if state is None:
+        print("partner input absent", where, f"input#{cat}",
               flush=True)
-        return True
-
-    def open_menu():
-        try:
-            loc.scroll_into_view_if_needed(timeout=3000)
-            loc.click(timeout=4000)
-            print("clicked partner input", where, f"input#{cat}",
+        return False
+    print("partner input probe", where, f"input#{cat}", state,
+          flush=True)
+    if _partner_is_picked(state):
+        if _partner_verified(pg, where + "-already"):
+            print("partner already picked (committed)", where,
                   flush=True)
-        except Exception as e:
-            print("partner input click fail", where,
-                  str(e).splitlines()[0][:300], flush=True)
-            try:
-                loc.evaluate("e => { e.focus(); e.click(); }")
-                print("partner input JS click", where, flush=True)
-            except Exception as e2:
-                print("partner input JS click fail", where,
-                      str(e2).splitlines()[0][:200], flush=True)
-                return False
-        pg.wait_for_timeout(1200)
-        return True
-
-    def attempt(name, fn):
-        try:
-            fn()
-        except Exception as e:
-            print("partner attempt fail", where, name,
-                  str(e).splitlines()[0][:300], flush=True)
-            return False
-        if _partner_verified(pg, where + "-" + name):
-            print("partner picked (verified)", where, name,
-                  f"input#{cat}", flush=True)
-            dump_dom(pg, f"aoc-picked-{where}")
             return True
-        print("partner attempt not verified", where, name,
-              flush=True)
-        return False
+        print("partner chip not committed; clearing + repicking",
+              where, _partner_state(pg), flush=True)
+        _clear_partner_chip(pg, where)
 
-    def by_option_click():
-        if not open_menu():
-            raise RuntimeError("menu did not open")
-        dump_dom(pg, f"aoc-open-{where}")
-        if not click_text(pg, [seed_mod.PARTNER_A],
-                          f"aoc-pick-{where}"):
-            raise RuntimeError("option click missed")
+    loc = pg.locator(f"input#{cat}").first
 
-    def by_js_click():
-        if not open_menu():
-            raise RuntimeError("menu did not open")
-        if not _click_partner_option_js(pg, where):
-            raise RuntimeError("no option element for JS click")
+    def focus_input():
+        try:
+            loc.focus(timeout=3000)
+        except Exception as e:
+            print("partner input focus fail", where,
+                  str(e).splitlines()[0][:200], flush=True)
+            loc.evaluate("e => e.focus()")
+        pg.wait_for_timeout(500)
+        print("partner input focused", where,
+              _partner_state(pg), flush=True)
 
-    def by_mouse():
-        if not open_menu():
-            raise RuntimeError("menu did not open")
-        info = _click_partner_option_js(pg, where + "-coords",
-                                        dispatch=False)
-        if not info:
-            raise RuntimeError("no option element for mouse click")
-        pg.mouse.click(info["x"], info["y"])
-        pg.wait_for_timeout(1200)
+    def commit_from_menu(name):
+        """Menu should be open: menu-option commit first, then
+        keyboard only where it cannot land on Partner B."""
+        pg.wait_for_timeout(800)
+        state = _partner_state(pg)
+        print("partner menu probe", where, name, state, flush=True)
+        if _partner_is_picked(state):
+            return True
+        if _click_partner_menu_option(pg, where + "-" + name):
+            return True
+        state = _partner_state(pg)
+        menu = state.get("menuOptions") or [] if state else []
+        typed = bool(state and (state.get("value") or "").strip())
+        # Enter is safe only filtered to Partner A alone, or
+        # with Partner A first in an unfiltered menu.
+        if menu and all(m == seed_mod.PARTNER_A for m in menu):
+            keys = [("Enter",), ("ArrowDown", "Enter")]
+        elif typed or (menu and menu[0] == seed_mod.PARTNER_A):
+            keys = [("Enter",)]
+        else:
+            keys = []
+        for key_seq in keys:
+            state = _partner_state(pg)
+            if _partner_is_picked(state):
+                return True
+            if not ((state.get("value") or "").strip()
+                    or state.get("menuOptions")):
+                print("partner filter/menu gone before", key_seq,
+                      where, name, state, flush=True)
+                break
+            for key in key_seq:
+                pg.keyboard.press(key)
+                pg.wait_for_timeout(900)
+                print("partner after key", where, name, key,
+                      _partner_state(pg), flush=True)
+            if _partner_is_picked(_partner_state(pg)):
+                return True
+        return _partner_is_picked(_partner_state(pg))
 
-    def by_keyboard_typed():
-        if not open_menu():
-            raise RuntimeError("menu did not open")
-        loc.press("Control+a", timeout=2000)
-        loc.press_sequentially(seed_mod.PARTNER_A, delay=40,
-                               timeout=6000)
+    def type_filter():
+        state = _partner_state(pg)
+        if state.get("readOnly") or state.get("disabled"):
+            raise RuntimeError(f"partner input not editable: {state}")
+        focus_input()
+        if (state.get("value") or "").strip():
+            pg.keyboard.press("Control+a")
+            pg.keyboard.press("Backspace")
+            pg.wait_for_timeout(500)
+        pg.keyboard.type(seed_mod.PARTNER_A, delay=40)
         pg.wait_for_timeout(1000)
         dump_dom(pg, f"aoc-filter-{where}")
-        pg.keyboard.press("ArrowDown")
-        pg.wait_for_timeout(500)
-        pg.keyboard.press("Enter")
-        pg.wait_for_timeout(1200)
+        _log_partner_dom(pg, where + "-filter")
+        return commit_from_menu("type-filter")
 
-    def by_keyboard_first():
-        if not open_menu():
-            raise RuntimeError("menu did not open")
-        loc.press("Control+a", timeout=2000)
-        loc.press("Backspace", timeout=2000)
-        pg.wait_for_timeout(800)
-        pg.keyboard.press("ArrowDown")
-        pg.wait_for_timeout(500)
-        pg.keyboard.press("Enter")
-        pg.wait_for_timeout(1200)
+    def click_marked(mark, force=False):
+        _log_partner_dom(pg, where + "-" + mark)
+        mloc = pg.locator(f"[data-parity-partner='{mark}']").first
+        try:
+            mloc.scroll_into_view_if_needed(timeout=3000)
+        except Exception as e:
+            if not force:
+                raise
+            print("partner scroll fail (force-clicking anyway)",
+                  where, mark, str(e).splitlines()[0][:200],
+                  flush=True)
+        mloc.click(timeout=4000, force=force)
+        return commit_from_menu(mark)
 
-    for name, fn in (("option-click", by_option_click),
-                     ("js-click", by_js_click),
-                     ("mouse", by_mouse),
-                     ("keyboard-typed", by_keyboard_typed),
-                     ("keyboard-first", by_keyboard_first)):
-        if attempt(name, fn):
-            return True
-    print("partner pick NOT verified", where, f"input#{cat}",
-          "value", repr(_partner_input_value(pg)),
-          "please_select_err", _partner_validation_error(pg),
-          flush=True)
-    pg.keyboard.press("Escape")
-    pg.wait_for_timeout(1000)
+    def focus_arrowdown():
+        focus_input()
+        pg.keyboard.press("ArrowDown")
+        return commit_from_menu("focus-arrowdown")
+
+    def dom_click(mark):
+        _log_partner_dom(pg, where + "-dom-" + mark)
+        pg.evaluate("""(mark) => {
+          const el = document.querySelector(
+            "[data-parity-partner='" + mark + "']");
+          if (!el) throw new Error('no marked ' + mark);
+          el.click();
+        }""", mark)
+        return commit_from_menu("dom-" + mark)
+
+    attempts = (
+        ("type-filter", type_filter),
+        ("wrap2-click", lambda: click_marked("wrap2")),
+        ("focus-arrowdown", focus_arrowdown),
+        ("wrap3-click", lambda: click_marked("wrap3")),
+        ("wrap4-click", lambda: click_marked("wrap4")),
+        ("wrap1-click", lambda: click_marked("wrap1")),
+        ("input-force-click",
+         lambda: click_marked("input", force=True)),
+        ("wrap-dom-click", lambda: dom_click("wrap2")),
+        ("input-dom-click", lambda: dom_click("input")),
+    )
+    for name, fn in attempts:
+        try:
+            picked = fn()
+        except Exception as e:
+            # Full error: Playwright names the interceptor.
+            print("partner attempt fail", where, name,
+                  str(e)[:1500], flush=True)
+            picked = False
+        state = _partner_state(pg)
+        print("partner attempt", where, name, "chip", picked,
+              state, flush=True)
+        if picked or _partner_is_picked(state):
+            if _partner_verified(pg, where + "-" + name):
+                print("partner picked (committed)", where, name,
+                      f"input#{cat}", flush=True)
+                dump_dom(pg, f"aoc-picked-{where}")
+                return True
+            print("partner chip via", name,
+                  "did not commit; clearing, next attempt",
+                  where, _partner_state(pg), flush=True)
+            if _partner_is_picked(_partner_state(pg)):
+                _clear_partner_chip(pg, where)
+            continue
+        # Escape-reset only with no live chip to clear.
+        try:
+            pg.keyboard.press("Escape")
+            pg.wait_for_timeout(600)
+        except Exception:
+            pass
+    print("partner pick NOT committed", where, f"input#{cat}",
+          _partner_state(pg), flush=True)
+    _log_partner_dom(pg, where + "-unverified")
     dump_dom(pg, f"aoc-unverified-{where}")
     return False
+
+
+def _partner_gate_or_legacy(pg, where):
+    """Committed gate for fallback pick routes. With the
+    react-select input present, a click/native-select success
+    is not a pick until chip + value='' + no 'Please select'
+    (CI 51727033582/51728068443 false verifies). Without it
+    (Tracker Capture native select), keep the legacy verdict."""
+    if _partner_state(pg) is None:
+        return True
+    return _partner_verified(pg, where)
+
 
 def select_partner(pg, where):
     """Partner selector may be a <select> (Tracker Capture), a
@@ -1215,13 +1523,16 @@ def select_partner(pg, where):
     a harness pick failure and kills. Absence is judged on the
     FULL body text, never dump_dom's 2500-char slice. A dropdown
     left open blocks every later click (the CI trap), so
-    Escape-close on any unresolved path."""
+    Escape-close on unresolved paths with no live chip (Escape
+    clears a clearable react-select value, 77368 Fix9); every
+    "picked" return passes the committed gate when the
+    react-select input is present."""
     dump_dom(pg, f"aoc-probe-{where}")
     body = full_body(pg)
     present = (seed_mod.CATEGORY_NAME in body
                or seed_mod.PARTNER_A in body
                or seed_mod.PARTNER_B in body
-               or _partner_input_value(pg) is not None)
+               or _partner_state(pg) is not None)
     print("partner probe", where, "present", present,
           "body_len", len(body), flush=True)
     # Category-input route first (CI 51719926901): the select is
@@ -1230,19 +1541,22 @@ def select_partner(pg, where):
         partner_seen.append(where)
         return "picked"
     if _native_select_option(pg, seed_mod.PARTNER_A,
-                             f"aoc-native-{where}"):
+                             f"aoc-native-{where}") \
+            and _partner_gate_or_legacy(pg, where + "-native"):
         partner_seen.append(where)
         dump_dom(pg, f"aoc-picked-{where}")
         return "picked"
     out = select_by_option(pg, seed_mod.PARTNER_A, f"aoc-select-{where}")
-    if out and out.get("chosen"):
+    if out and out.get("chosen") \
+            and _partner_gate_or_legacy(pg, where + "-select"):
         partner_seen.append(where)
         pg.wait_for_timeout(1500)
         dump_dom(pg, f"aoc-picked-{where}")
         return "picked"
     if seed_mod.CATEGORY_NAME in body:
         click_text(pg, [seed_mod.CATEGORY_NAME], f"aoc-open-{where}")
-        if click_text(pg, [seed_mod.PARTNER_A], f"aoc-pick-{where}"):
+        if click_text(pg, [seed_mod.PARTNER_A], f"aoc-pick-{where}") \
+                and _partner_gate_or_legacy(pg, where + "-label"):
             partner_seen.append(where)
             return "picked"
         # Clicking the label text may not open a @dhis2/ui select;
@@ -1269,21 +1583,25 @@ def select_partner(pg, where):
         print("aoc open retry", where, opened, flush=True)
         pg.wait_for_timeout(1500)
         dump_dom(pg, f"aoc-reopen-{where}")
-        if click_text(pg, [seed_mod.PARTNER_A], f"aoc-pick2-{where}"):
+        if click_text(pg, [seed_mod.PARTNER_A], f"aoc-pick2-{where}") \
+                and _partner_gate_or_legacy(pg, where + "-reopen"):
             partner_seen.append(where)
             return "picked"
-        pg.keyboard.press("Escape")
-        pg.wait_for_timeout(1000)
+        if not _partner_is_picked(_partner_state(pg)):
+            pg.keyboard.press("Escape")
+            pg.wait_for_timeout(1000)
         dump_dom(pg, f"aoc-unresolved-{where}")
         print("partner selector present but Partner A not picked at",
               where, flush=True)
         return "present-unpicked"
     if seed_mod.PARTNER_A in body:
-        if click_text(pg, [seed_mod.PARTNER_A], f"aoc-direct-{where}"):
+        if click_text(pg, [seed_mod.PARTNER_A], f"aoc-direct-{where}") \
+                and _partner_gate_or_legacy(pg, where + "-direct"):
             partner_seen.append(where)
             return "picked"
-        pg.keyboard.press("Escape")
-        pg.wait_for_timeout(1000)
+        if not _partner_is_picked(_partner_state(pg)):
+            pg.keyboard.press("Escape")
+            pg.wait_for_timeout(1000)
         return "present-unpicked"
     print("partner selector absent at", where, flush=True)
     return "absent"
@@ -1956,7 +2274,7 @@ with sync_playwright() as p:
             # was already in de-filled/before-save, nobody
             # rechecked, Complete silently saved nothing).
             if _partner_validation_error(pg) \
-                    or (_partner_input_value(pg) is not None
+                    or (_partner_state(pg) is not None
                         and not _partner_verified(
                             pg, "event-before-complete")):
                 print("partner lost/unset before Complete; "
