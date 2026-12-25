@@ -152,8 +152,11 @@ def wger_setup(tag):
         tap_any([], ["Use custom server"], tag + "-custom"); time.sleep(2)
     # Fill EditTexts in order as they appear: username, password, server
     # (server prefilled https://wger.de). Identify server by its value.
-    for attempt in range(4):
+    for attempt in range(10):
         r = dump(tag + f"-form{attempt}"); print("WGER FORM", texts(r), flush=True)
+        if find(r, substr="An Error Occurred"):
+            # 51729013022 second-route: error dialog mid-form-fill
+            try_tap([], ["OK"], tag + "-form-err-ok"); time.sleep(2); continue
         edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
         vals = [(n.get("text") or "") for n in edits]
         print("wger edits", vals, flush=True)
