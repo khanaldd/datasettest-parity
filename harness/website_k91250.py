@@ -14,15 +14,31 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={"width": 1280, "height": 900})
     pg.goto(WEB, wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); dump_dom(pg, "landing")
-    try: login_generic(pg, USER, PASS, "web-login")
-    except Exception as e: print("login miss (explore)", e, flush=True)
+    # Roundcube 1.6 explicit ids, generic fallback.
+    try:
+        fill_any(pg, ["#rcmloginuser", "input[name=_user]"], USER, "web-user")
+        fill_any(pg, ["#rcmloginpwd", "input[name=_pass]"], PASS, "web-pass")
+        click_any(pg, ["#rcmloginsubmit", "input[type=submit]"], "web-submit")
+        pg.wait_for_timeout(4000); dump_dom(pg, "web-after-login")
+    except Exception as e:
+        print("roundcube login miss, generic fallback", e, flush=True)
+        login_generic(pg, USER, PASS, "web-login")
     if MODE != "explore":
         try_click(pg, ["text=Inbox", "text=INBOX"], "inbox"); pg.wait_for_timeout(3000); dump_dom(pg, "inbox")
         try_click(pg, ["text=Parity original 1250"], "msg"); pg.wait_for_timeout(2000); dump_dom(pg, "msg")
-        try_click(pg, ["button:has-text('Reply')", "[title*='Reply' i]", "text=Reply"], "reply"); dump_dom(pg, "composer")
-        fill_by_label(pg, "body|message|compose", "Parity reply 1250", "body")
+        try_click(pg, ["a.button.reply", "#messagetoolbar a.reply",
+                       "button:has-text('Reply')", "[title='Reply']",
+                       "[title*='Reply' i]", "text=Reply"], "reply")
+        pg.wait_for_timeout(3000); dump_dom(pg, "composer")
+        try:
+            fill_any(pg, ["#composebody", "textarea[name=_message]"],
+                     "Parity reply 1250", "body")
+        except Exception:
+            fill_by_label(pg, "body|message|compose", "Parity reply 1250", "body")
         dump_dom(pg, "before-save")
-        try_click(pg, ["button:has-text('Send')", "[title*='Send' i]"], "send")
-        pg.wait_for_timeout(3000); dump_dom(pg, "after-save")
+        try_click(pg, ["a.button.send", "#composeheaders + * a.send",
+                       "button:has-text('Send')", "[title='Send']",
+                       "[title*='Send' i]", "text=Send"], "send")
+        pg.wait_for_timeout(5000); dump_dom(pg, "after-save")
     b.close()
 after = get(); write_result(before, after)

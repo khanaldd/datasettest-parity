@@ -131,17 +131,23 @@ def do_task(tag, second=False):
     try_tap([], ["INBOX", "Inbox"], tag+"-inbox"); time.sleep(4); dump(tag+"-inbox-open")
     tap_any([], [SUBJ], tag+"-open-msg"); time.sleep(3); dump(tag+"-msg-open")
     if second:
-        # Second route: overflow menu -> Reply (fallback direct Reply).
-        if try_tap([], ["More options"], tag+"-overflow"):
-            time.sleep(2); dump(tag+"-overflow-open")
-        if not try_tap(["reply"], ["Reply"], tag+"-reply2"):
-            tap_any(["reply"], ["Reply"], tag+"-reply")
+        # Second route: reply-options icon (single_message_options)
+        # -> Reply in its menu (51724636101: overflow menu has no
+        # Reply; main route compose icon opened Reply-all composer
+        # and buggy 3/3 absent / fixed 3/3 present).
+        tap_rid_exact("single_message_options", tag+"-reply-options")
+        time.sleep(2); dump(tag+"-reply-menu")
+        if not try_tap([], ["Reply"], tag+"-reply-menu-reply"):
+            if not try_tap([], ["Reply all"], tag+"-reply-menu-replyall"):
+                back(); time.sleep(2)
+                tap_rid_exact("compose", tag+"-reply-fallback")
     else:
-        tap_any(["reply"], ["Reply"], tag+"-reply")
+        # Main route: compose icon in message view = Reply all.
+        tap_rid_exact("compose", tag+"-reply")
     time.sleep(3); dump(tag+"-composer")
-    set_field(["body","message","compose"], ["Message", "Body"], "Parity reply 1250", tag+"-body"); hide_kb()
+    fill_rid_exact("message_content", "Parity reply 1250", tag+"-body")
     dump(tag+"-before-save")
-    tap_any(["send"], ["Send"], tag+"-send"); time.sleep(6); dump(tag+"-after-save")
+    tap_rid_exact("send", tag+"-send"); time.sleep(6); dump(tag+"-after-save")
     try_tap([], ["Refresh", "Check mail"], tag+"-refresh"); time.sleep(5); dump(tag+"-synced")
 
 def arm(apk, tag, second=False):
