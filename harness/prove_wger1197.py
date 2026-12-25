@@ -374,6 +374,13 @@ def do_task(tag, second=False):
     for round_no, (old, new_val) in enumerate(edits, 1):
         r = dump(tag + f"-detail-r{round_no}")
         print("WGER DETAIL", round_no, texts(r), flush=True)
+        # Fixed 2.0 create/edit returns to plan list; open the plan card.
+        card = [n for n in nodes(r)
+                if (n.get("content-desc") or "").startswith(DESC)]
+        if card and exact_nodes(r, "Ernährungspläne"):
+            step("tap plan Parity1197"); tap_node(card[0]); time.sleep(3)
+            r = dump(tag + f"-plan-detail-r{round_no}")
+            print("WGER PLAN DETAIL", round_no, texts(r), flush=True)
         if try_tap([], ["Bearbeiten", "Edit"], tag + f"-edit-r{round_no}"):
             step("tap Edit")
         else:
