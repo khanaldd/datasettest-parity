@@ -43,6 +43,36 @@ def seed():
         print("profile set lb",meth,code2,str(out2)[:500],flush=True)
         if code2<300 and isinstance(out2,dict) and out2.get("weight_unit")=="lb": break
     code,out=c.json("GET","/api/v2/userprofile/"); print("profile after",code,out.get("weight_unit") if isinstance(out,dict) else out,flush=True)
+    if not (isinstance(out,dict) and out.get("weight_unit")=="lb"):
+        set_profile_lb_web()
+        code,out=c.json("GET","/api/v2/userprofile/"); print("profile after web",code,out.get("weight_unit") if isinstance(out,dict) else out,flush=True)
+def set_profile_lb_web():
+    """Profile API read-only (405, 51735091573). Set via web preferences
+    form session, generic field parse."""
+    import re
+    w=Client(BASE)
+    code,html=w.req("GET","/en/user/login")
+    csrf=re.search(r'name="csrfmiddlewaretoken" value="([^"]+)"',html)
+    code,html=w.req("POST","/en/user/login",{"csrfmiddlewaretoken":csrf.group(1) if csrf else "","username":USER,"password":PASS},form=True,headers={"Referer":BASE+"/en/user/login"})
+    print("web login",code,flush=True)
+    code,html=w.req("GET","/en/user/preferences")
+    print("preferences page",code,len(html),flush=True)
+    fields={}
+    for m in re.finditer(r'<input[^>]*name="([^"]+)"[^>]*>',html):
+        tag=m.group(0); val=re.search(r'value="([^"]*)"',tag)
+        if 'type="checkbox"' in tag and "checked" not in tag: continue
+        fields[m.group(1)]=val.group(1) if val else ""
+    for m in re.finditer(r'<select[^>]*name="([^"]+)"[^>]*>(.*?)</select>',html,re.S):
+        opts=re.findall(r'<option[^>]*value="([^"]*)"[^>]*>([^<]*)</option>',m.group(2))
+        sel=re.search(r'<option[^>]*value="([^"]*)"[^>]*selected',m.group(2))
+        fields[m.group(1)]=sel.group(1) if sel else (opts[0][0] if opts else "")
+        print("pref select",m.group(1),opts,flush=True)
+        if "weight" in m.group(1):
+            for v,t in opts:
+                if "lb" in t.lower() or "pound" in t.lower() or v=="lb": fields[m.group(1)]=v
+    print("pref fields",{k:v for k,v in fields.items() if "weight" in k or "unit" in k},flush=True)
+    code,html=w.req("POST","/en/user/preferences",fields,form=True,headers={"Referer":BASE+"/en/user/preferences"})
+    print("preferences POST",code,html[:500],flush=True)
     code,out=c.json("GET","/api/v2/exerciseinfo/?limit=5")
     results=out.get("results",[]) if isinstance(out,dict) else []
     if not results: raise RuntimeError("SEED GATE no exercises")
