@@ -155,8 +155,11 @@ def compose_account_setup(tag, url, user, password):
                          ("pass", uy + 193, password)]:
         adb("shell", "input", "tap", "500", str(y)); time.sleep(1.5)
         adb("shell", "input", "keyevent", "KEYCODE_CTRL_A"); time.sleep(0.4)
+        adb("shell", "input", "keyevent", "KEYCODE_DEL"); time.sleep(0.4)
         type_value(val); time.sleep(0.8)
-        hide_kb(); time.sleep(1.2)
+        # hide_kb dumpsys check missed open keyboard -> layout stayed
+        # shifted and next tap hit server field (51745912167 splice).
+        adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(1.5)
         print("FIELD TYPED", tag, name, len(val), flush=True)
     r = dump(tag + "-account-filled"); print("ACCOUNT FILLED", texts(r), flush=True)
     if not try_tap([], ["Add", "Save", "Log in", "Login", "Sign in", "Done"],
