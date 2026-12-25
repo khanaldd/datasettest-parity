@@ -36,6 +36,16 @@ def seed():
     c, uid, item = ensure_item(PORT, "jellyfin-565", ITEM, 1200,
                                subtitles=True)
     _state.update(c=c, uid=uid, item=item["Id"])
+    # CONT2B1 51756057940: seek works, mid 318s after 377s (right).
+    # Subtitle not selected -> DirectPlay, no transcode offset, no
+    # sum bug. Report user had subtitles on: seed SubtitleMode
+    # Always (user setting) so subtitle stream is selected.
+    code, cfg = c.json("GET", f"/Users/{uid}/Configuration")
+    if isinstance(cfg, dict):
+        cfg["SubtitleMode"] = "Always"
+        cfg["RememberSubtitleSelections"] = True
+        print("jf subtitle config", c.json(
+            "POST", f"/Users/{uid}/Configuration", cfg)[0], flush=True)
     reset_userdata(c, uid, item["Id"])
     return get()
 
