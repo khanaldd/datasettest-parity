@@ -2,17 +2,17 @@
 
 Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/ (23 cases).
 
-Total: **74 cases — 71 PROVEN + 3 ROUTE-DEPENDENT** (folder truth 2026-12-25: 50 above-15 + 24 15-or-below; some rows pending backfill) (lagrange-288, lissen-337, paperless-mobile-303).
+Total: **75 cases — 72 PROVEN + 3 ROUTE-DEPENDENT** (folder truth 2026-12-25: 51 above-15 + 24 15-or-below; some rows pending backfill) (lagrange-288, lissen-337, paperless-mobile-303).
 All: buggy wrong 3/3, fixed right 3/3, website right, second route checked.
 
 Step = one agent action in the app, login included (type username + type password + tap Login = 3, plus server entry/navigation/selector/confirm/scroll). Bands below use full-agent floor counts (CONTINUE-7 audit, 2026-12-25); exactly 15 goes in 15-or-below-steps.
 
 ## Folders
-- `above-15-steps/` — 50 cases (49 PROVEN + 1 ROUTE-DEPENDENT)
+- `above-15-steps/` — 51 cases (50 PROVEN + 1 ROUTE-DEPENDENT)
 - `15-or-below-steps/` — 24 cases (22 PROVEN + 2 ROUTE-DEPENDENT)
-- `10-or-above-steps/` — 69 cases with full-agent steps >=10 (APKs + config)
+- `10-or-above-steps/` — 70 cases with full-agent steps >=10 (APKs + config)
 
-## above-15-steps (50)
+## above-15-steps (51)
 
 | case | status | buggy wrong | fixed right | website right | full-agent steps | run |
 |---|---|---|---|---|---|---|
@@ -89,5 +89,6 @@ Integrity audit (CONTINUE-7R, 2026-12-25): all 39 verdict.json show buggy wrong 
 | avocook-129 | PROVEN | 3/3 | 3/3 | True | 15 | https://github.com/khanaldd/datasettest-parity/actions/runs/51750221600 |
 | nextcloud-talk-5420 | PROVEN | 3/3 | 3/3 | True | 21 | https://github.com/khanaldd/datasettest-parity/actions/runs/51762453320 |
 | piwigo-166 | PROVEN | 3/3 | 3/3 | True | 19 | https://github.com/khanaldd/datasettest-parity/actions/runs/51768595633 |
+| piwigo-139 | PROVEN | 3/3 | 3/3 | True | 19 | https://github.com/khanaldd/datasettest-parity/actions/runs/51789903035 |
 | koharia-100 | PROVEN | 3/3 | 3/3 | True | 10 | https://github.com/khanaldd/datasettest-parity/actions/runs/51766842887 |
 | lespas-40 | PROVEN | 3/3 | 3/3 | True | 12 | https://github.com/khanaldd/datasettest-parity/actions/runs/51771562928 |
