@@ -73,9 +73,10 @@ def setup_fluffy(tag):
             if entry:
                 # 51740138767 screenshot: entry auto-selected, big
                 # Continue button at bottom (540,2230)
-                print("fl: homeserver selected, tapping Continue", flush=True)
-                if not try_tap([], ["Continue"], tag + "-fl-continue"):
-                    adb("shell", "input", "tap", "540", "2230")
+                print("fl: select entry row then Continue", flush=True)
+                adb("shell", "input", "tap", "400", "640"); time.sleep(2)
+                dump(tag + "-fl-entry-tapped")
+                adb("shell", "input", "tap", "540", "2230")
                 time.sleep(8); continue
             set_field(["homeserver", "server", "url"],
                       ["Homeserver", "Server", "URL"], APP_URL, tag + "-fl-server")
@@ -85,8 +86,9 @@ def setup_fluffy(tag):
             entry = [n for n in nodes(r2)
                      if APP_URL in (n.get("content-desc") or "")]
             if entry:
-                if not try_tap([], ["Continue"], tag + "-fl-continue2"):
-                    adb("shell", "input", "tap", "540", "2230")
+                adb("shell", "input", "tap", "400", "640"); time.sleep(2)
+                dump(tag + "-fl-entry-tapped2")
+                adb("shell", "input", "tap", "540", "2230")
                 time.sleep(8)
             else:
                 try_tap([], ["Continue", "Next", "Login", "Sign in"],
