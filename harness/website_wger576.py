@@ -22,6 +22,17 @@ for ep in ("/api/v2/nutritionplan/",):
     if isinstance(out, dict):
         plan_id = out.get("id")
 
+# React bundle /static/react/main.js 404s: static volume unpopulated
+# (51721192965). collectstatic into shared volume before browsing.
+import subprocess
+compose = os.path.join(os.path.dirname(__file__), "..", "cases",
+                       "wger-576", "docker", "compose.yml")
+r = subprocess.run(["docker", "compose", "-f", compose, "exec", "-T", "web",
+                    "./manage.py", "collectstatic", "--noinput"],
+                   capture_output=True, text=True, timeout=600)
+print("collectstatic rc", r.returncode, (r.stdout or "")[-500:],
+      (r.stderr or "")[-500:], flush=True)
+
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
     ctx = b.new_context(viewport={"width": 1280, "height": 900},
