@@ -7,21 +7,24 @@
 # addons bind, userdata named volume, USER_ID/GROUP_ID = runner uid
 # so bind files are writable by the openhab user it drops to.
 services:
-  # OH2.4 online addon repo (dl.bintray.com) is dead, so BasicUI/Nest
+  # OH2.3 online addon repo (dl.bintray.com) is dead, so BasicUI/Nest
   # cannot install online (explore 51355367696). Fetch the official
-  # 2.4.0 addons .kar from Maven Central into the addons bind first;
-  # size/md5 pinned from the Maven Central artifact record.
+  # 2.3.0 addons .kar from Maven Central into the addons bind first.
+  # Server 2.3.0 = reporter era (Nov 2018, before OH2.4 release);
+  # on OH2.4.0 server bare setpoint command defaults to SD unit F
+  # and buggy gave right 72F (51738209080), so 2.4 server pin cannot
+  # reproduce the reported wrong-unit save.
   addons-fetch:
     image: busybox:1.36
     volumes:
       - "./seed/addons:/addons"
-    command: ["sh", "-c", "if [ ! -s /addons/openhab-addons-2.4.0.kar ]; then wget -O /addons/openhab-addons-2.4.0.kar.tmp 'https://search.maven.org/remotecontent?filepath=org/openhab/distro/openhab-addons/2.4.0/openhab-addons-2.4.0.kar' && mv /addons/openhab-addons-2.4.0.kar.tmp /addons/openhab-addons-2.4.0.kar; fi; ls -l /addons; test $(stat -c%s /addons/openhab-addons-2.4.0.kar) = 182006216 && echo KAR_SIZE_OK; md5sum /addons/openhab-addons-2.4.0.kar"]
+    command: ["sh", "-c", "if [ ! -s /addons/openhab-addons-2.3.0.kar ]; then wget -O /addons/openhab-addons-2.3.0.kar.tmp 'https://search.maven.org/remotecontent?filepath=org/openhab/distro/openhab-addons/2.3.0/openhab-addons-2.3.0.kar' && mv /addons/openhab-addons-2.3.0.kar.tmp /addons/openhab-addons-2.3.0.kar; fi; ls -l /addons; echo KAR_SIZE=$(stat -c%s /addons/openhab-addons-2.3.0.kar); md5sum /addons/openhab-addons-2.3.0.kar"]
     restart: "no"
   openhab:
     depends_on:
       addons-fetch:
         condition: service_completed_successfully
-    image: openhab/openhab:2.4.0@sha256:8135031d19722acb51e6a1f0647e6b717cc1cce88cfa8db2eca3cea43ac6d6ef
+    image: openhab/openhab:2.3.0-amd64-debian
     ports: ["127.0.0.1:12122:8080"]
     environment: ["TZ=Etc/UTC", "USER_ID=1001", "GROUP_ID=1001", "CRYPTO_POLICY=unlimited"]
     volumes:
