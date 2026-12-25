@@ -35,6 +35,17 @@ with sync_playwright() as p:
         print("BODYDST", pg.evaluate(
             "() => document.body.innerText.slice(0,1200)"), flush=True)
         # add-task input in list view
+        try:
+            pg.click("[aria-label*='Add a task' i]", timeout=5000)
+            print("clicked add-task button", flush=True)
+            pg.wait_for_timeout(2000)
+        except Exception as e:
+            print("add-task button miss", e, flush=True)
+        print("INPUTS", pg.evaluate("""() => [...document
+          .querySelectorAll('input')].filter(e =>
+          e.getBoundingClientRect().width > 0).map(e =>
+          [e.placeholder, e.getAttribute('aria-label'), e.type])"""),
+          flush=True)
         filled = False
         for sel in ["input[placeholder*='Add a task' i]",
                     "input[placeholder*='task' i]"]:

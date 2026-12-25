@@ -65,6 +65,23 @@ with sync_playwright() as p:
           if (e) { e.click(); return e.innerText; } return null; }""")
         print("save evaluate click", saved, flush=True)
         if not saved:
+            # popover again: More details opens full editor
+            try_click(pg, ["button:has-text('More details')"],
+                      "more-details")
+            pg.wait_for_timeout(3000); editor_dump(pg, "more")
+            btns = pg.evaluate("""() => [...document.querySelectorAll(
+              'button')].map(e => (e.innerText||
+              e.getAttribute('aria-label')||'').trim()).filter(Boolean)""")
+            print("BUTTONS2", btns, flush=True)
+            saved = pg.evaluate("""() => { const e = [...document
+              .querySelectorAll('button')]
+              .filter(x => ['Save','Update','Done'].includes(
+                (x.innerText||'').trim()))
+              .sort((a,b) => b.getBoundingClientRect().x -
+                             a.getBoundingClientRect().x)[0];
+              if (e) { e.click(); return e.innerText; } return null; }""")
+            print("save2 evaluate click", saved, flush=True)
+        if not saved:
             click_button(pg, ["Save", "Update"], "save")
         pg.wait_for_timeout(6000); dump_dom(pg, "after-save")
     b.close()
