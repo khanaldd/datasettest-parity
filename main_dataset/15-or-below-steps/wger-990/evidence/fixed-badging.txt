@@ -1,0 +1,5 @@
+package: name='de.wger.flutter' versionCode='120' versionName='1.9.2' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+sdkVersion:'24'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.WAKE_LOCK'
+uses-permission: name='android.permission.INTERNET'
