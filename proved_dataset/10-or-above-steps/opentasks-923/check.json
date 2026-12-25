@@ -3,7 +3,7 @@
   "field": "VTODO COMPLETED",
   "right": "20:00 Europe/Berlin on fixed CEST date (=18:00Z)",
   "wrong": "22:00 Europe/Berlin (=20:00Z), +2h offset double-applied",
-  "status": "NOT YET RUN",
-  "verdict": "READY-B",
+  "status": "PROVEN run 51778632396",
+  "verdict": "PROVEN",
   "port": 12606
 }

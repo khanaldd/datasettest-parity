@@ -1,0 +1,10 @@
+{
+  "buggy": {
+    "libs": [],
+    "has_manifest": true
+  },
+  "fixed": {
+    "libs": [],
+    "has_manifest": true
+  }
+}
