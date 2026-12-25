@@ -1,0 +1,11 @@
+{
+  "endpoint": "FreshRSS GReader unread-items list / web unread view (filter Parity A-C)",
+  "field": "read state of A (old, pre-read), B (old, unread), C (new, unread)",
+  "method": "GET",
+  "note": "NOT YET RUN",
+  "right": "A read, B read, C unread",
+  "wrong": "A unread (inverted), B read, C unread",
+  "port": 12706,
+  "port_loopback": 10440,
+  "status": "READY-B ready-to-prove NOT PROVEN - batch7 prep"
+}

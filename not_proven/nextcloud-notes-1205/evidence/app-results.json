@@ -1,0 +1,11 @@
+[
+  {
+    "tag": "explore-buggy",
+    "before": {
+      "title": null
+    },
+    "after": {
+      "title": "Test.txt"
+    }
+  }
+]

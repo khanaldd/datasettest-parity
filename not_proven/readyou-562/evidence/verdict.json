@@ -1,0 +1,14 @@
+{
+  "case": "readyou-562",
+  "mode": "explore",
+  "status": "NOT_PROVEN",
+  "runs": [],
+  "app-results.json_error": "[Errno 2] No such file or directory: 'evidence/app-results.json'",
+  "website-result.json_error": "[Errno 2] No such file or directory: 'evidence/website-result.json'",
+  "counts": {
+    "buggy_wrong": "0/0",
+    "fixed_right": "0/0",
+    "website_right": false,
+    "second_route_after": null
+  }
+}

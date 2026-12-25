@@ -1,0 +1,13 @@
+{
+  "tag": "website",
+  "before": {
+    "A": "read",
+    "B": "unread",
+    "C": "unread"
+  },
+  "after": {
+    "A": "read",
+    "B": "read",
+    "C": "unread"
+  }
+}

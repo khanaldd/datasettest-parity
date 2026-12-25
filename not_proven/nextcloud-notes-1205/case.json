@@ -1,0 +1,36 @@
+{
+  "case": "nextcloud-notes-1205",
+  "tier": "B",
+  "port": 12906,
+  "extra_ports": [],
+  "compose": "cases/nextcloud-notes-1205/docker/compose.yml",
+  "health": "http://127.0.0.1:12906/status.php",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/it.niedermann.owncloud.notes_3004001.apk",
+    "size_bytes": 7034112,
+    "version": "3.4.1"
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/it.niedermann.owncloud.notes_3004002.apk",
+    "size_bytes": 7052721,
+    "version": "3.4.2"
+  },
+  "app_script": "harness/prove_nextcloudnotes1205.py",
+  "web_script": "harness/website_nextcloudnotes1205.py",
+  "wrong": {
+    "title": "# Test.md"
+  },
+  "right": {
+    "title": "Test.md"
+  },
+  "status": "NOT_PROVEN",
+  "note": "FLAG: exact archive asset URLs unresolved (url null); Files SSO companion; Notes 4.0.4 occ-verify + web-strips-# gates. | NOT_PROVEN 2026-12-25; see validation.md",
+  "companion_apk": {
+    "name": "Nextcloud Files",
+    "url": "https://github.com/nextcloud/android/releases/download/stable-3.10.1/nextcloud-30100190.apk",
+    "size_bytes": 16454013,
+    "version": "3.10.1",
+    "env": "COMPANION_APK",
+    "note": "51294* Files-not-installed dialog: no companion was pinned. 3.10.1 pin copied from cases/nextcloud-5416/case.json buggy_apk (same URL/size); era mismatch vs server app must be recorded, SSO companion only, not the case APK pair."
+  }
+}
