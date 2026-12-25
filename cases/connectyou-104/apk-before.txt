@@ -3,4 +3,4 @@ Package: UNKNOWN labelled (you-apps/ConnectYou; verify at download approval)
 Version: v2.3 (reported 2.3 (14); released 2023-03-12)
 URL: https://github.com/you-apps/ConnectYou/releases/download/v2.3/app-release.apk
 Size: 1,926,207 bytes (GitHub release asset listing). Version code/SHA-256/signer/x86_64: UNKNOWN. NOT downloaded.
-Companion: DAVx5-ose 4.3.1-ose, cleartext exact at tag. NOT downloaded.
+Companion: DAVx5-ose 4.4.3.2-ose (proven jtx-1583 pin, 16,308,448B; not bug-relevant). Switched from 4.3.1-ose after CI 51724832518 login-form drift.

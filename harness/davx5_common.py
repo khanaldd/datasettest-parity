@@ -31,8 +31,14 @@ def setup_davx5(tag, app_url, collections=()):
         r = dismiss_dialogs(r, tag)
         t = " ".join((x[0] or "") + " " + (x[1] or "") for x in texts(r))
         print("DAVX5", step, texts(r), flush=True)
-        if _edits(r) and ("Base URL" in t or "User name" in t
-                          or "Password" in t):
+        # Require Base URL: 51724832518 (DAVx5 4.3.1) Add-account
+        # preselects 'Login with email address' (Email/Password edits,
+        # no Base URL); the old Password alternative mistook it for
+        # the URL form and typed the server URL into the email field.
+        # 4.4.3.2 URL form always shows Base URL/User name/Password.
+        # Without it, fall through and tap 'Login with URL and user
+        # name' below to select/enter the URL form first.
+        if _edits(r) and "Base URL" in t:
             break
         acted = False
         # 51301785749 screenshot: radio preselected, Continue button
@@ -85,12 +91,14 @@ def setup_davx5(tag, app_url, collections=()):
             tap_any([], ["Finish"], tag + "-davx5-finish")
             time.sleep(3); continue
         # account / collection list reached?
-        if any(k in t for k in ("CALDAV", "CARDDAV", "Collections",
+        if any(k in t for k in ("CALDAV", "CARDDAV", "CalDAV", "CardDAV",
+                                "Collections", "Contacts",
                                 "Personal", "parity1366", "parity1583")):
             break
     # enable collections: tap row/checkbox for each named collection.
     # Tabs (CALDAV) may need selecting first for calendar/task lists.
     for coll in collections:
+        tab_tapped = False
         for attempt in range(4):
             r = dump(f"{tag}-davx5-coll-{coll}-{attempt}")
             print("DAVX5 COLL", coll, texts(r), flush=True)
@@ -110,8 +118,13 @@ def setup_davx5(tag, app_url, collections=()):
                 else:
                     tap_node(cands[0]); time.sleep(2)
                 break
-            if exact_nodes(r, "CALDAV"):
-                try_tap([], ["CALDAV"], tag + "-davx5-caldav-tab")
+            # 4.4.3.2 tabs are mixed-case CalDAV/CardDAV; contacts
+            # collections live under CardDAV, calendars/tasks CalDAV.
+            tabs = (["CARDDAV", "CardDAV"] if "contact" in coll.lower()
+                    else ["CALDAV", "CalDAV"])
+            if not tab_tapped and any(exact_nodes(r, tb) for tb in tabs):
+                tab_tapped = True
+                try_tap([], tabs, tag + "-davx5-tab")
                 time.sleep(2); continue
             swipe("up", tag + "-davx5-coll-scroll")
         dump(f"{tag}-davx5-coll-{coll}-done")
