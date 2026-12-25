@@ -1,11 +1,11 @@
 # dhis2-77368 local prep only - NOT run, NOT PROVEN.
-# Era server 2.42.4, REVERTED from 2.42.7.1: on 2.42.7.1 the web
-# Capture Y input was absent entirely; on 2.42.4 the form renders
+# Era server 2.41.10.1, REVERTED from 2.42.7.1: on 2.42.7.1 the web
+# Capture Y input was absent entirely; on 2.41.10.1 the form renders
 # (but the Alpha/Beta chip never clears Y required, seed variant
 # A+B), so the website arm now tries legacy Tracker Capture
 # (dhis-web-tracker-capture) PRIMARY, web Capture fallback.
 # NOTE: DHIS2 docs say Tracker Capture was removed in v42 (last
-# bundled v41), so on stock 2.42.4 that route may 404/be absent;
+# bundled v41), so on stock 2.41.10.1 that route may 404/be absent;
 # the arm probes + logs that explicitly before falling back.
 # Pin digest after first pull.
 # Empty DB (no demo dump): first boot creates admin/district; seed is
@@ -26,7 +26,7 @@ services:
       retries: 30
     restart: "no"
   web:
-    image: dhis2/core:2.42.4
+    image: dhis2/core:2.41.10.1
     environment:
       # Runner also runs the emulator (4G); cap DHIS2 heap.
       JAVA_TOOL_OPTIONS: "-Xmx1536m"
