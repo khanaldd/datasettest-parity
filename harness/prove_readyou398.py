@@ -69,6 +69,10 @@ def seed():
                                    "fever_password": FEVER_PASS}}):
         print("fever enable try", list(body),
               c.json("PUT", f"/v1/users/{uid}", body)[0], flush=True)
+    code, me2 = c.json("GET", "/v1/me")
+    integ = (me2.get("integrations") or {}) if isinstance(me2, dict) else {}
+    print("fever integ", {k: (bool(v) if "pass" in k or "token" in k else v)
+          for k, v in integ.items() if "fever" in k}, flush=True)
     code, cats = c.json("GET", "/v1/categories")
     cat = [x for x in cats if x.get("title") == "Parity"] \
         if isinstance(cats, list) else []
