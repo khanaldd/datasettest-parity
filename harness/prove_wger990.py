@@ -53,7 +53,7 @@ def seed():
         if r.get("name") == "Parity Routine 990":
             print("delete routine", r["id"], c.req("DELETE", f"/api/v2/routine/{r['id']}/")[0], flush=True)
     code, out = c.json("POST", "/api/v2/routine/",
-                       {"name": "Parity Routine 990", "start": today, "end": today})
+                       {"name": "Parity Routine 990", "start": today, "end": (datetime.date.today()+datetime.timedelta(days=30)).isoformat()})
     print("routine", code, out, flush=True)
     rid = out.get("id") if isinstance(out, dict) else None
     if rid:
@@ -131,6 +131,15 @@ def do_task(tag, second=False):
     # Day 1 -> Start -> exercise detail -> next-arrow log page -> copy
     # previous set -> save. Dumps at every page for label locking.
     r = dump(tag + "-dashboard"); print("WGER990 DASH", texts(r), flush=True)
+    # 51741461954: dashboard "You have no routines"; go Workout tab
+    # and wait for sync before looking for the routine.
+    for i in range(3):
+        if exact_nodes(r, "Parity Routine 990") or find(r, substr="Parity Routine"):
+            break
+        try_tap([], ["Workout"], tag+"-workout-tab"); time.sleep(6)
+        r = dump(tag+f"-workout{i}"); print("WGER990 WORKOUT", i, texts(r), flush=True)
+        swipe("down", tag+"-workout-refresh"); time.sleep(6)
+        r = dump(tag+f"-workout-refresh{i}"); print("WGER990 WORKOUT R", i, texts(r), flush=True)
     if exact_nodes(r, "Go to detail page"):
         tap_any([], ["Go to detail page"], tag + "-routine")
     else:
