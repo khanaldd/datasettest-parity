@@ -34,8 +34,8 @@ with sync_playwright() as p:
         dump_dom(pg,"before-save")
         pg.keyboard.press("Enter"); pg.wait_for_timeout(3000); dump_dom(pg,"after-create")
         # card detail may auto-open; else click card
-        if CARD not in pg.content() or "Due" not in pg.content():
-            try_click(pg,[f"text={CARD}"],"open-card"); pg.wait_for_timeout(3000)
+        opened=pg.evaluate("""(card) => {const es=[...document.querySelectorAll('*')].filter(x=>x.children.length===0 && x.textContent.trim()===card); if(es.length){es[es.length-1].click(); return es.length;} return 0;}""",CARD)
+        print("open card click",opened,flush=True); pg.wait_for_timeout(3000)
         dump_dom(pg,"card-detail")
         info=pg.evaluate("""() => [...document.querySelectorAll('input')]
           .map((e,i)=>{const r=e.getBoundingClientRect();return{i,type:e.type,value:e.value,ph:e.placeholder||'',aria:e.getAttribute('aria-label')||'',cls:e.className||'',x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)};}).filter(e=>e.w>0&&e.h>0)""")
