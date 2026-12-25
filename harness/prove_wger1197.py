@@ -168,9 +168,21 @@ def wger_setup(tag, use_api_token=False):
                 type_value(APP_URL); hide_kb(); time.sleep(1)
             r = dump(tag + "-selfhosted-filled")
             print("WGER SELFHOSTED FILLED", texts(r), flush=True)
-            if try_tap([], ["Schließen", "Close", "Fertig", "Done"],
-                       tag + "-close-advanced"):
-                step("tap Close (advanced)"); time.sleep(2)
+            step("tap Close (advanced)")
+            cn = [n for n in nodes(r)
+                  if (n.get("content-desc") or "").strip()
+                  in ("Schließen", "Close", "Fertig", "Done")]
+            if cn:
+                tap_node(cn[0])
+            else:
+                adb("shell", "input", "keyevent", "4")
+            time.sleep(2)
+            r = dump(tag + "-advanced-closed")
+            print("WGER ADVANCED CLOSED", texts(r), flush=True)
+            if "Self-hosted" in str(texts(r)):
+                adb("shell", "input", "keyevent", "4"); time.sleep(2)
+                r = dump(tag + "-advanced-closed2")
+                print("WGER ADVANCED CLOSED2", texts(r), flush=True)
     for lab in CUSTOM:
         if exact_nodes(r, lab):
             step(f"tap {lab}")
@@ -287,13 +299,8 @@ def do_task(tag, second=False):
     print("WGER PLAN FORM", texts(r), flush=True)
     print("plan form edits", [(n.get("text"), n.get("content-desc"))
                               for n in edits_of(r)], flush=True)
-    # Description = first EditText
-    es = edits_of(r)
-    if not es:
-        raise RuntimeError(f"plan form: no EditText ui={texts(r)}")
-    fill_edit(es[0], DESC, "description")
-    # Goal type dropdown: Von Mahlzeiten -> Normal (Basic)
-    r = dump(tag + "-plan-form2"); print("WGER PLAN FORM2", texts(r), flush=True)
+    # Goal type dropdown FIRST (selecting it rebuilds the form and would
+    # clear a description typed before it): Von Mahlzeiten -> Normal
     if try_tap([], ["Von Mahlzeiten", "From meals"], tag + "-goal-type"):
         step("tap goal-type dropdown"); time.sleep(2)
         r = dump(tag + "-goal-type-open")
@@ -301,6 +308,12 @@ def do_task(tag, second=False):
         tap_label(["Normal", "Basic"], tag + "-goal-basic",
                   "select Basic goal type")
         time.sleep(2)
+    # Description = first EditText
+    r = dump(tag + "-plan-form2"); print("WGER PLAN FORM2", texts(r), flush=True)
+    es = edits_of(r)
+    if not es:
+        raise RuntimeError(f"plan form: no EditText ui={texts(r)}")
+    fill_edit(es[0], DESC, "description")
     # Macro fields: scroll to reveal, fill last-4 EditTexts in order.
     vals = [("2000", "energy"), ("150", "protein"),
             ("250", "carbohydrates"), ("70", "fat")]
@@ -328,15 +341,17 @@ def do_task(tag, second=False):
     time.sleep(6); r = dump(tag + "-after-create")
     print("WGER AFTER CREATE", texts(r), flush=True)
     print("after create api", get(), flush=True)
-    # Open plan detail if we landed on list
-    if exact_nodes(r, DESC) and not find(r, substr="Bearbeiten") \
-            and not find(r, substr="Edit"):
-        # only tap if a plan card (not form field) - check no Save button
-        if not exact_nodes(r, "Speichern") and not exact_nodes(r, "Save"):
-            step("tap plan Parity1197")
-            tap_any([], [DESC], tag + "-open-plan"); time.sleep(3)
-            r = dump(tag + "-plan-detail")
-            print("WGER PLAN DETAIL", texts(r), flush=True)
+    # Back to plan list and reopen the plan (edit an existing plan, as in
+    # the report; fresh server fetch populates goal fields)
+    step("tap Back to plan list")
+    adb("shell", "input", "keyevent", "4"); time.sleep(3)
+    r = dump(tag + "-plan-list")
+    print("WGER PLAN LIST", texts(r), flush=True)
+    if exact_nodes(r, DESC):
+        step("tap plan Parity1197")
+        tap_any([], [DESC], tag + "-open-plan"); time.sleep(3)
+        r = dump(tag + "-plan-detail")
+        print("WGER PLAN DETAIL", texts(r), flush=True)
     # Edit: direct Bearbeiten/Edit, else overflow menu then Bearbeiten
     if try_tap([], ["Bearbeiten", "Edit"], tag + "-edit"):
         step("tap Edit")
@@ -362,7 +377,11 @@ def do_task(tag, second=False):
                         if (n.get("text") or "").strip() in
                         ("150.0", "150", "150,0")), None)
             if tgt is not None:
-                fill_edit(tgt, "160", "protein"); break
+                step("type protein=160")
+                tap_node(tgt); time.sleep(0.8)
+                adb("shell", "input", "keycombination", "113", "29")
+                time.sleep(0.4); type_value("160"); hide_kb(); time.sleep(0.8)
+                break
             swipe("up", tag + "-edit-scroll")
         else:
             raise RuntimeError("protein field not found in edit form")
