@@ -28,7 +28,7 @@ def seed_visible_only():
     print("mkcol lespas", dav(cu,"MKCOL",f"/remote.php/dav/files/{USER}/lespas/")[0], flush=True)
     _clean(cu)
     print("mkcol ParityTrip", dav(cu,"MKCOL",_davroot(cu)+"ParityTrip/")[0], flush=True)
-    print("put photo-B", dav(cu,"PUT",_davroot(cu)+"ParityTrip/photo-B.jpg",_jpg()+b"PARITY-B",ctype="image/jpeg")[0], flush=True)
+    print("put photo-A", dav(cu,"PUT",_davroot(cu)+"ParityTrip/photo-A.jpg",_jpg()+b"PARITY-A",ctype="image/jpeg")[0], flush=True)
     return get()
 def seed():  # visible only; hidden seeded mid-task + app restart
     return seed_visible_only()
@@ -141,12 +141,31 @@ def lespas_setup(tag):
 def do_task(tag, second=False):
     time.sleep(6); r = dump(tag+"-albums")
     print("ALBUMS BEFORE HIDDEN SEED", texts(r), flush=True)
-    # Open visible so app writes album meta, seed hidden with meta
-    # copy, restart app so initial sync recognises hidden album
-    # (51744523774/51741517922: Unhide greyed otherwise).
-    if try_tap([], ["ParityTrip"], tag+"-open-visible"):
-        time.sleep(4); dump(tag+"-visible-open"); back(); time.sleep(3)
-    _seed_hidden_a()
+    # Genuine reporter route: hide ParityTrip (photo A) in-app,
+    # then a new visible ParityTrip (photo B) appears, then Unhide.
+    # External hidden folder never recognised (Unhide greyed
+    # 51750459278 even with fileid metas + restart).
+    r = dump(tag+"-albums-pre-hide"); print("ALBUMS PRE HIDE", texts(r), flush=True)
+    card = exact_nodes(r, "ParityTrip")
+    if card:
+        b = card[0].get("bounds","")
+        print("album card", b, flush=True)
+        adb("shell","input","swipe","540","600","540","600","1200")
+    time.sleep(3); r = dump(tag+"-album-longpress")
+    print("ALBUM LONGPRESS", texts(r), flush=True)
+    if not try_tap([], ["Hide"], tag+"-hide"):
+        # overflow inside album
+        if try_tap([], ["ParityTrip"], tag+"-open-for-hide"):
+            time.sleep(4); dump(tag+"-album-open-hide")
+            try_tap([], ["More options"], tag+"-album-more"); time.sleep(2)
+            r = dump(tag+"-album-menu"); print("ALBUM MENU", texts(r), flush=True)
+            try_tap([], ["Hide"], tag+"-hide2")
+    time.sleep(4); r = dump(tag+"-after-hide"); print("AFTER HIDE", texts(r), flush=True)
+    print("after hide get", get(), flush=True)
+    # New visible album with photo B (harness seed, disclosed)
+    cu = nc_client(PORT)
+    print("mkcol visible ParityTrip", dav(cu,"MKCOL",_davroot(cu)+"ParityTrip/")[0], flush=True)
+    print("put photo-B", dav(cu,"PUT",_davroot(cu)+"ParityTrip/photo-B.jpg",_jpg()+b"PARITY-B",ctype="image/jpeg")[0], flush=True)
     adb("shell","am","force-stop",PKG); time.sleep(2)
     launch(PKG, tag+"-relaunch"); time.sleep(8)
     r = dump(tag+"-albums-relaunch"); print("ALBUMS RELAUNCH", texts(r), flush=True)
