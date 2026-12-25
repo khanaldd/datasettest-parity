@@ -1,0 +1,8 @@
+URL: UNKNOWN exact asset URL - GitHub release app-release.apk v1.10.0 (resolve before download approval, do not guess)
+Package: UNKNOWN - verify at download
+Version: 1.10.0
+Size: 100488208 bytes (bug.md O2 metadata)
+Signer: UNKNOWN - verify both APKs same signer at download
+SHA-256: UNKNOWN - compute at download
+x86_64: universal per bug.md, inspect native libs at download
+NOT downloaded (screening only).

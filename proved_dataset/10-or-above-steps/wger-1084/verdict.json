@@ -1,0 +1,87 @@
+{
+  "case": "wger-1084",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "log_date": "none-or-mixed today_adj=0 earlier_adj=0"
+      },
+      "after": {
+        "log_date": "earlier seeded date"
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "log_date": "none-or-mixed today_adj=0 earlier_adj=0"
+      },
+      "after": {
+        "log_date": "earlier seeded date"
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "log_date": "none-or-mixed today_adj=0 earlier_adj=0"
+      },
+      "after": {
+        "log_date": "earlier seeded date"
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "log_date": "none-or-mixed today_adj=0 earlier_adj=0"
+      },
+      "after": {
+        "log_date": "today"
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "log_date": "none-or-mixed today_adj=0 earlier_adj=0"
+      },
+      "after": {
+        "log_date": "today"
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "log_date": "none-or-mixed today_adj=0 earlier_adj=0"
+      },
+      "after": {
+        "log_date": "today"
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "log_date": "none-or-mixed today_adj=0 earlier_adj=0"
+      },
+      "after": {
+        "log_date": "earlier seeded date"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "log_date": "none-or-mixed today_adj=0 earlier_adj=0"
+      },
+      "after": {
+        "log_date": "today"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "log_date": "earlier seeded date"
+    }
+  }
+}

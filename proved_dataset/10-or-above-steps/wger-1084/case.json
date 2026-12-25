@@ -1,0 +1,27 @@
+{
+  "case": "wger-1084",
+  "tier": "B",
+  "port": 12604,
+  "compose": "cases/wger-1084/docker/compose.yml",
+  "health": "http://127.0.0.1:12604/",
+  "buggy_apk": {
+    "url": "https://github.com/wger-project/flutter/releases/download/1.10.0/app-release.apk",
+    "size_bytes": 100488208,
+    "version": "1.10.0"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/wger-project/flutter/releases/download/1.10.1/app-release.apk",
+    "size_bytes": 100619276,
+    "version": "1.10.1"
+  },
+  "app_script": "harness/prove_wger1084.py",
+  "web_script": "harness/website_wger1084.py",
+  "wrong": {
+    "log_date": "earlier seeded date"
+  },
+  "right": {
+    "log_date": "today"
+  },
+  "status": "READY-TO-PROVE (not proven)",
+  "note": "Pair verified 2026-12-25: issue 1084 verbatim 255w, fix 1d2bcc62 setLog date=clock.now() (1.10.0...fix ahead1, fix...1.10.1 ahead19, 1.10.1 first fixed), official app-release.apk sizes match, same signer in run 51725497935, package de.wger.flutter 170/180, x86_64 libs present. Cleartext: no cleartextTrafficPermitted in NSC at either tag, http ^1.6.0 dart:io stack, http://10.0.2.2 login+sync worked in prior runs. Server wger/server:2.4 digest-pinned (reported 2.4-dev). Website add-logs saved today 2/2 in 51725497935. Bug trigger: tap past-log tile 8x40kg/date in gym mode (setLog), adjust 9/42, save; check adjusted-entry date via workoutlog API."
+}
