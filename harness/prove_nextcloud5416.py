@@ -75,10 +75,11 @@ def do_task(tag, second=False):
         if not pasted:
             # Long-press U on Gboard for ü popup
             clear_field(); type_value("Gr"); time.sleep(1)
-            adb("shell","input","keyevent","--longpress","KEYCODE_U"); time.sleep(2)
+            adb("shell","input","swipe","702","1725","702","1725","900"); time.sleep(2)
             rr = dump(tag+"-u-longpress"); print("U LONGPRESS", texts(rr), flush=True)
             if not try_tap([], ["ü"], tag+"-u-umlaut"):
-                print("no ü popup node", flush=True)
+                print("no ü popup node, tap above u key", flush=True)
+                adb("shell","input","tap","702","1600")
             time.sleep(1.5)
             rr = dump(tag+"-u-after"); print("U AFTER", texts(rr), flush=True)
             if any("Grü" in (n.get("text") or "") for n in nodes(rr)):
@@ -108,6 +109,8 @@ def do_task(tag, second=False):
         if exact_nodes(r, "Select template"):
             adb("shell","input","tap","540","1143"); time.sleep(2)
             dump(tag+"-template-midtap")
+            adb("shell","input","keyevent","KEYCODE_ENTER"); time.sleep(3)
+            dump(tag+"-template-enter")
     else:
         try_tap([], ["Empty file"], tag+"-type")
     time.sleep(3); r = dump(tag+"-type-picked"); print("AFTER TEMPLATE TAP", texts(r), flush=True)
