@@ -92,11 +92,13 @@ def play_stop(tag, seek_label):
     # 51751988184 OSD shot: seekbar y~820, x 340..2220, time labels
     # 00:11 / 19:59. Earlier rows 900+ hit buttons row, no seek.
     sx = int(340 + 1880 * frac)
-    for sy in (820, 820):
-        adb("shell", "input", "tap", "1200", "540"); time.sleep(0.6)
-        adb("shell", "input", "tap", str(sx), str(sy)); time.sleep(1.2)
-        shot(f"{tag}-seek-{sy}")
-        print("JF SEEK tap", sx, sy, frac, flush=True)
+    # center tap toggles OSD: do NOT re-tap center (51753986145).
+    adb("shell", "input", "swipe", "340", "820", str(sx), "820", "800")
+    time.sleep(1.5); shot(tag + "-seek-drag")
+    print("JF SEEK drag to", sx, frac, flush=True)
+    adb("shell", "input", "tap", str(sx), "820"); time.sleep(1.5)
+    shot(tag + "-seek-820")
+    print("JF SEEK tap", sx, 820, frac, flush=True)
     dump(tag + "-seeked")
     # resume if seek paused, play a few seconds, then back/stop
     adb("shell", "input", "tap", "1200", "540"); time.sleep(6)
