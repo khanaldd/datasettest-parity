@@ -53,8 +53,15 @@ def move_via_sidebar(pg, target):
             if box and box["x"] > 850:
                 loc.nth(i).click(); pg.wait_for_timeout(2000); dump_dom(pg, "list-selector-open")
                 print("BODY selector", pg.inner_text("body")[-1500:].replace(chr(10), " | "), flush=True)
-                if try_click(pg, [f"text={target}"], "pick-target-list"):
-                    pg.wait_for_timeout(4000); return True
+                # 51734987201/51735015302: text=List 2 first match is
+                # left nav, move never persisted. Click option x>850.
+                tloc = pg.get_by_text(target, exact=True)
+                for j in range(tloc.count()):
+                    tb = tloc.nth(j).bounding_box()
+                    print("target candidate", target, j, tb, flush=True)
+                    if tb and tb["x"] > 850:
+                        tloc.nth(j).click(); pg.wait_for_timeout(4000)
+                        return True
     detail_menu(pg, "move-menu")
     if try_click(pg, ["text=Move task", "text=Move", "text=Move to list"], "move-item"):
         pg.wait_for_timeout(2000); dump_dom(pg, "move-targets")
