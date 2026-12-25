@@ -69,3 +69,4 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 | lissen-337 | ROUTE-DEPENDENT | 8-10 | 15-or-below-steps | 71.3 MB | 71.3 MB | — |
 | etar-1686 | PROVEN | 27 | above-15-steps | 7.5 MB | 7.5 MB | DAVx5 |
 | avocook-129 | PROVEN | 15 | 15-or-below-steps | 134.5 MB (parts) | 134.8 MB (parts) | — |
+| nextcloud-talk-5420 | PROVEN | 21 | above-15-steps | 111.4 MB (parts) | 111.4 MB (parts) | — |
