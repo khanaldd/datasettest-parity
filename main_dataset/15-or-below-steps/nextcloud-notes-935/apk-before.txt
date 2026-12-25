@@ -1,0 +1,5 @@
+APK BEFORE nextcloud-notes-935
+3.0.0 (last buggy; reporter 2.16.7)
+https://f-droid.org/archive/it.niedermann.owncloud.notes_3000000.apk
+size 6039923 (HEAD verified 2026-12-25; sha256 in CI evidence)
+Downloaded in CI runner only.

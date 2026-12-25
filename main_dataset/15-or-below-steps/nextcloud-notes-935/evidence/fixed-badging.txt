@@ -1,0 +1,5 @@
+package: name='it.niedermann.owncloud.notes' versionCode='3000001' versionName='3.0.1' platformBuildVersionName='10' platformBuildVersionCode='29' compileSdkVersion='29' compileSdkVersionCodename='10'
+sdkVersion:'19'
+targetSdkVersion:'29'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'

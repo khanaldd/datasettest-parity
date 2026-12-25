@@ -1,0 +1,87 @@
+{
+  "case": "nextcloud-notes-935",
+  "mode": "full",
+  "status": "ROUTE-DEPENDENT",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "title": null
+      },
+      "after": {
+        "title": "This is a note"
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "title": null
+      },
+      "after": {
+        "title": "This is a note"
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "title": null
+      },
+      "after": {
+        "title": "This is a note"
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "title": null
+      },
+      "after": {
+        "title": "Foo Bar"
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "title": null
+      },
+      "after": {
+        "title": "Foo Bar"
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "title": null
+      },
+      "after": {
+        "title": "Foo Bar"
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "title": null
+      },
+      "after": {
+        "title": "Foo Bar"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "title": null
+      },
+      "after": {
+        "title": "Foo Bar"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "title": "Foo Bar"
+    }
+  }
+}

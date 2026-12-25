@@ -1,0 +1,55 @@
+Source: https://github.com/nextcloud/notes-android/issues/935
+Reporter: kamni, 2020-08-06T12:14:36Z. Captured via GitHub Search API dump 2026-12-22 (raw/ in sliceA). Closed 2021-01-10T13:01:35Z.
+---
+<!--
+Guidelines for submitting issues:
+
+* Bug reports which do not fill the complete issue template will be closed.
+* Please have a look at our [FAQ](https://github.com/stefan-niedermann/nextcloud-notes/blob/master/FAQ.md)
+* Please search the existing issues first, it's likely that your issue was already reported or even fixed.
+* This repository is *only* for issues within the Nextcloud Notes Android app
+-->
+Please use **[GitHub reactions](https://blog.github.com/2016-03-10-add-reactions-to-pull-requests-issues-and-comments/)** 👍 to show that you are affected by the same issue. Please don't comment if you have no relevant information to add!
+
+**Describe the bug**
+<!-- A clear and concise description of what the bug is. -->
+When editing either a new note or an existing note (created from the Android Notes app), the editor updates the title to whatever the first line of the file is, even after the title has been manually set (to something else).
+
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Start a new note.
+2. Manually set the title to "Foo Bar"
+3. Put the following in the actual text area: "This is a note"
+4. Title becomes "This is a note", instead of "Foo Bar"
+5. Manually edit the title back to "Foo Bar"
+6. Exit the note
+7. Title changes back to "This is a note" on save.
+8. Fix the title in reading mode, back to "Foo Bar"
+9. Go into the document in edit mode (pretend you needed to change it to "This is a great note").
+10. Title resets itself to "This is a great note".
+11. Fixing the title requires exiting, going back into reading mode, and editing the title from there, otherwise the change will undo itself on exit (again).
+
+This does not happen if I first create a note in the NextCloud web interface and sync it to the Android app, or if I create the note in Android then sync it and fix the name in the web interface and sync it back to the phone -- I can edit the note after fixing it on the server, and it stops resetting the title in the Android app.
+
+**Expected behavior**
+<!-- A clear and concise description of what you expected to happen. -->
+The Notes app should have the same behavior as the web interface -- the title can be set manually, independent of what the first line of the file is. A user should not have to first create a note outside of the Android app in order to get the desired title.
+
+**Smartphone (please complete the following information):**
+ - Nextcloud Notes-Version (android app): 
+ - F-Droid or Play Store:  F-Droid
+ - Android-Version: 6.0
+ - Device: HTC M8
+
+
+**Server**
+I don't control the server this runs on, so I don't have access to the server information. Clicking on "About" in the web interface shows an empty popup, which leads me to believe that the information may have been removed by my server admins (if this is where I would find this information).
+
+However, I'll answer this for the apps installed on my phone:
+
+ - Nextcloud version (android app): 3.12.1
+ - Nextcloud Notes version (android app): v2.16.7
+
+**Stacktrace**
+None.

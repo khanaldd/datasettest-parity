@@ -1,0 +1,10 @@
+{
+  "case": "nextcloud-notes-935",
+  "wrong": {
+    "title": "This is a note"
+  },
+  "right": {
+    "title": "Foo Bar"
+  },
+  "note": "CONTINUE-3D attempt despite Notes cap/label. Pair adjacent 3.0.0/3.0.1, fix explicit in 3.0.1 changelog for #935. NC31.0.8 + Notes server app via occ; Files SSO companion. Steps incl login ~12 pack, verify locked. Website early: Notes web create+rename to Foo Bar must save title Foo Bar."
+}
