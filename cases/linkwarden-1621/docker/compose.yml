@@ -10,6 +10,11 @@ services:
       POSTGRES_USER: linkwarden
       POSTGRES_PASSWORD: parity-madeup-pg-pass-123
     volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U linkwarden -d linkwarden"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
   meilisearch:
     image: getmeili/meilisearch:v1.13.3
     environment:
@@ -18,7 +23,9 @@ services:
     volumes: [meili:/meili_data]
   linkwarden:
     image: ghcr.io/linkwarden/linkwarden:v2.17.0
-    depends_on: [postgres, meilisearch]
+    depends_on:
+      postgres: {condition: service_healthy}
+      meilisearch: {condition: service_started}
     environment:
       DATABASE_URL: postgresql://linkwarden:parity-madeup-pg-pass-123@postgres:5432/linkwarden
       NEXTAUTH_SECRET: parity-madeup-nextauth-secret-123456
