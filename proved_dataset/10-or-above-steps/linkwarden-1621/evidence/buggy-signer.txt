@@ -1,0 +1,4 @@
+V2 Signer: certificate DN: CN=, OU=, O=, L=, ST=, C=US
+V2 Signer: certificate SHA-256 digest: 8ec49e91a32192e7a7228cd93dc2d85039e8754d18c178ad55db8ae4931bb4e7
+V2 Signer: certificate SHA-1 digest: c69c60b4f349d59b00e34f7cf5766272596d0bbc
+V2 Signer: certificate MD5 digest: 6ebb59ce802dfa681d448b899e10102c

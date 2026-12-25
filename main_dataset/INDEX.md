@@ -4,13 +4,14 @@ All PROVEN / ROUTE-DEPENDENT datasets combined, only proven ones. Samarg directi
 Each case is a separate dataset (own app/report/pack/server/verdict). All: buggy wrong 3/3, fixed right 3/3, website right.
 Source of truth for verdicts: ../proved_dataset/INDEX.md.
 
-Total: **38 cases — 36 PROVEN + 2 ROUTE-DEPENDENT** (lagrange-288, paperless-mobile-303).
-Bands: 10 above-15-steps, 28 15-or-below-steps. 25 cases in ../proved_dataset/10-or-above-steps/.
+Total: **39 cases — 37 PROVEN + 2 ROUTE-DEPENDENT** (lagrange-288, paperless-mobile-303).
+Bands: 11 above-15-steps, 28 15-or-below-steps. 26 cases in ../proved_dataset/10-or-above-steps/.
 
-Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (actual APK binaries, Samarg approved 2026-12-23; companion.apk where the case needs one) plus docker config, check.json, bug report, evidence and screenshots. 82 APK paths, 1876.7 MB total in main_dataset/.
+Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (actual APK binaries, Samarg approved 2026-12-23; companion.apk where the case needs one) plus docker config, check.json, bug report, evidence and screenshots. 84 APK paths, 2131.4 MB total in main_dataset/.
 
 | Case | Status | Steps | Band | APK before | APK after | Companion |
 |---|---|---|---|---|---|---|
+| linkwarden-1621 | PROVEN | 27 | above-15-steps | 127.4 MB | 127.4 MB | — |
 | grocy-731 | PROVEN | 21 | above-15-steps | 18.2 MB | 18.4 MB | — |
 | etar-1904 | PROVEN | 19 floor (23 incl. month nav) | above-15-steps | 7.3 MB | 7.3 MB | 15.6 MB |
 | jtx-1583 | PROVEN | ~18 | above-15-steps | 10.5 MB | 11.0 MB | 15.6 MB |

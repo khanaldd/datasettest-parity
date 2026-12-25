@@ -1,0 +1,21 @@
+{
+  "tag": "website",
+  "before": {
+    "A_count": 1,
+    "B_count": 0,
+    "B_name": null,
+    "B_collection": null,
+    "B_tags": null,
+    "B_description": null
+  },
+  "after": {
+    "A_count": 1,
+    "B_count": 1,
+    "B_name": "Parity Linkwarden 1621",
+    "B_collection": "Reading Parity",
+    "B_tags": [
+      "Nature"
+    ],
+    "B_description": "Share target check"
+  }
+}

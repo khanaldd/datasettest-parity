@@ -1,0 +1,25 @@
+Title: Android app share function saves a previously saved link
+Link: https://github.com/linkwarden/linkwarden/issues/1621
+Opened: 2026-03-06 by ellingson17
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+**Describe the bug**
+When sharing a link from Google Chrome on Android, the first time sharing causes a previously saved link to be created again.  Sharing the new link a second time creates the proper saved link
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Open a web page in Chrome
+2. Click Share
+3. Share with Linkwarden app
+4. New saved link is created for an already saved page (not the current page open in Chrome)
+
+**Expected behavior**
+The Linkwarden app should save the currently opened page from Chrome
+
+**Smartphone (please complete the following information):**
+ - Device: Samsung S24 Ultra
+ - OS: Android 16
+ - Browser: Google Chrome
+ - Version: 145.0.7632.120
+

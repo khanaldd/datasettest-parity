@@ -6,3 +6,4 @@ Size: 133537820 bytes (GitHub release asset metadata)
 Signer/SHA-256: unknown, pending download approval; must match before-APK signer or install fresh
 ABI: single universal APK; verify lib/x86_64 at download
 Fix evidence: commit f64c8bea restored-share ignore + shareRedirect; NOT explicitly linked to #1621 (HOLD gate)
+Verified in CI run 51721935421: size 133537820, sha256 1cc97fe8499e20747ac0cc768a39224ad27824106de5b7448e622d5696717c05, versionCode 90, signer cert sha256 8ec49e91a32192e7a7228cd93dc2d85039e8754d18c178ad55db8ae4931bb4e7 (same signer as before)

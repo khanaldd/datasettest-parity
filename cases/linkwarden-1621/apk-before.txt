@@ -6,3 +6,4 @@ Size: 133534272 bytes (GitHub release asset metadata)
 Signer/SHA-256: unknown, pending download approval
 ABI: single universal APK; verify lib/x86_64 at download
 Cleartext: usesCleartextTraffic=true in apps/mobile/app.config.ts at v2.17.0 tag (app 1.4.5)
+Verified in CI run 51721935421: size 133534272, sha256 eb561b6f7d759f47502c5543177f59aab9f74cbcb8b4eafaef477370bdc9e1e4, versionCode 89, signer cert sha256 8ec49e91a32192e7a7228cd93dc2d85039e8754d18c178ad55db8ae4931bb4e7
