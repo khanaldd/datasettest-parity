@@ -70,15 +70,127 @@ def get():
             return {"completed": f"{utc:02d}:{m.group(2)}Z ({ber:02d}:{m.group(2)} Berlin)"}
     return {"completed": None}
 
-def set_datetime(tag, field_labels, typed_date, typed_time):
-    tap_any([], field_labels, tag + "-open"); time.sleep(2)
-    r = dump(tag + "-picker"); print("PICKER", texts(r), flush=True)
-    for val, labs in [(typed_date, ["Date"]), (typed_time, ["Time"])]:
-        try: set_field(["date", "time"], labs, val, tag + "-" + labs[0].lower())
-        except Exception as e: print("picker field miss", val, e, flush=True)
-    dump(tag + "-before-picker-done")
-    try_tap([], ["OK", "Done", "Set"], tag + "-picker-done"); time.sleep(1.5)
-    dump(tag + "-picked")
+
+MONTHS={m:i+1 for i,m in enumerate(["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"])}
+
+def scroll_to(tag, section):
+    for i in range(6):
+        r=dump(tag+f"-scroll{i}")
+        hit=[n for n in nodes(r) if (n.get("text") or "")==section]
+        if hit and center(hit[0])[1]<2000:
+            print("section",section,"at",center(hit[0]),flush=True); return r,hit[0]
+        swipe("up",tag+f"-swipe{i}"); time.sleep(1)
+    raise RuntimeError(f"section {section} not found")
+
+def field_button(tag, section, kind):
+    r,title=scroll_to(tag,section)
+    ty=center(title)[1]
+    rid="task_date_picker" if kind=="date" else "task_time_picker"
+    cands=[n for n in nodes(r) if (n.get("resource-id") or "").endswith("/"+rid)
+           and 0<center(n)[1]-ty<320]
+    print(section,kind,[(n.get("text"),n.get("bounds")) for n in cands],flush=True)
+    if not cands: raise RuntimeError(f"no {kind} button for {section}")
+    return cands[0]
+
+def set_date(tag, section, y=2026, m=7, d=15):
+    tap_node(field_button(tag,section,"date")); time.sleep(2)
+    r=dump(tag+"-datepicker"); print("DATEPICKER",texts(r)[:8],flush=True)
+    hdr=[n.get("text") or "" for n in nodes(r)
+         if (n.get("resource-id") or "").endswith("date_picker_header_date")]
+    yr=[n.get("text") or "" for n in nodes(r)
+        if (n.get("resource-id") or "").endswith("date_picker_header_year")]
+    cur_m=next((MONTHS[k] for k in MONTHS if hdr and k in hdr[0]),None)
+    cur_y=int(yr[0]) if yr and yr[0].isdigit() else y
+    print("picker at",hdr,yr,"target",y,m,d,flush=True)
+    if cur_m:
+        diff=(y-cur_y)*12+(m-cur_m)
+        btn="Previous month" if diff<0 else "Next month"
+        for i in range(abs(diff)):
+            rr=dump(tag+f"-month{i}")
+            hit=[n for n in nodes(rr) if (n.get("content-desc") or "")==btn]
+            if not hit: raise RuntimeError("no month nav "+btn)
+            tap_node(hit[0]); time.sleep(0.8)
+    r=dump(tag+"-datepicker2"); print("DATEPICKER2",texts(r)[:8],flush=True)
+    import calendar as _cal
+    desc=f"{d:02d} {_cal.month_name[m]} {y}"
+    hit=[n for n in nodes(r) if (n.get("content-desc") or "")==desc]
+    if not hit:
+        hit=[n for n in nodes(r) if (n.get("text") or "")==str(d)
+             and n.get("clickable")=="true"]
+    if not hit: raise RuntimeError(f"day {desc} not in picker {texts(r)}")
+    tap_node(hit[0]); time.sleep(1)
+    tap_any([],["OK"],tag+"-date-ok"); time.sleep(1.5)
+    dump(tag+"-date-set")
+
+def set_time(tag, section, hh, mm=0):
+    tap_node(field_button(tag,section,"time")); time.sleep(2)
+    r=dump(tag+"-timepicker"); print("TIMEPICKER",texts(r),flush=True)
+    # Switch to text input if offered
+    tog=[n for n in nodes(r) if (n.get("resource-id") or "").endswith("toggle_mode")
+         or "text input" in (n.get("content-desc") or "")]
+    if tog:
+        tap_node(tog[0]); time.sleep(1.5)
+        r=dump(tag+"-timepicker-text"); print("TIMEPICKER TEXT",texts(r),flush=True)
+    eds=[n for n in nodes(r) if "EditText" in n.get("class","")]
+    print("time edits",[(n.get("resource-id"),n.get("text"),n.get("bounds")) for n in eds],flush=True)
+    if len(eds)>=2:
+        h12=hh%12 or 12
+        for node,val in [(eds[0],str(h12)),(eds[1],f"{mm:02d}")]:
+            tap_node(node); time.sleep(0.6); clear_field(); type_value(val); time.sleep(0.6)
+        r=dump(tag+"-time-typed"); print("TIME TYPED",texts(r),flush=True)
+        want="PM" if hh>=12 else "AM"
+        hit=[n for n in nodes(r) if (n.get("text") or "")==want]
+        if hit: tap_node(hit[0]); time.sleep(0.8)
+        hide_kb()
+    else:
+        # Radial fallback: tap hour numeral, then minute 00 at top, AM/PM
+        h12=hh%12 or 12
+        hit=[n for n in nodes(r) if (n.get("text") or "")==str(h12)
+             and n.get("clickable")=="true"]
+        print("radial hour hits",[(n.get("bounds")) for n in hit],flush=True)
+        if hit: tap_node(hit[0]); time.sleep(1.5)
+        r=dump(tag+"-timepicker-min"); print("TIMEPICKER MIN",texts(r),flush=True)
+        hit=[n for n in nodes(r) if (n.get("text") or "") in ("00","0")
+             and n.get("clickable")=="true"]
+        if hit: tap_node(hit[0]); time.sleep(1)
+        want="PM" if hh>=12 else "AM"
+        r=dump(tag+"-timepicker-ampm")
+        hit=[n for n in nodes(r) if (n.get("text") or "")==want]
+        if hit: tap_node(hit[0]); time.sleep(0.8)
+    dump(tag+"-before-time-ok")
+    tap_any([],["OK"],tag+"-time-ok"); time.sleep(1.5)
+    dump(tag+"-time-set")
+
+def pick_list(tag):
+    r=dump(tag+"-listcheck"); print("LISTCHECK",texts(r)[:6],flush=True)
+    if any((n.get("text") or "")=="Parity923" for n in nodes(r)):
+        print("already Parity923 list",flush=True); return
+    tap_any(["task_list_spinner"],[],tag+"-list-spinner"); time.sleep(2)
+    r=dump(tag+"-list-picker"); print("LIST PICKER",texts(r),flush=True)
+    tap_any([],["Parity923"],tag+"-list-pick"); time.sleep(2)
+    r=dump(tag+"-list-picked"); print("LIST PICKED",texts(r)[:6],flush=True)
+    if not any((n.get("text") or "")=="Parity923" for n in nodes(r)):
+        raise RuntimeError("gate: editor list not Parity923 after pick")
+
+def pick_tz(tag):
+    r,title=scroll_to(tag,"TIME ZONE")
+    cur=[n.get("text") for n in nodes(r) if "GMT" in (n.get("text") or "")]
+    print("TZ current",cur,flush=True)
+    if cur and ("Berlin" in cur[0] or "Central European" in cur[0]):
+        return
+    ty=center(title)[1]
+    sp=[n for n in nodes(r) if (n.get("resource-id") or "").endswith("integer_choices_spinner")
+        and 0<center(n)[1]-ty<320]
+    if not sp: raise RuntimeError("no TZ spinner")
+    tap_node(sp[0]); time.sleep(2)
+    for i in range(14):
+        r=dump(tag+f"-tz-list{i}"); print("TZ LIST",i,texts(r)[:20],flush=True)
+        hit=[n for n in nodes(r) if "Berlin" in (n.get("text") or "")
+             or "Central European" in (n.get("text") or "")]
+        if hit:
+            tap_node(hit[0]); time.sleep(2); dump(tag+"-tz-picked"); return
+        swipe("up",tag+f"-tz-scroll{i}"); time.sleep(1)
+    raise RuntimeError("gate: Berlin/Central European TZ not found in spinner")
 
 def do_task(tag, second=False):
     for i in range(4):
@@ -89,7 +201,6 @@ def do_task(tag, second=False):
         raise RuntimeError("gate: Parity923 list not in OpenTasks (DAVx5 collection not enabled/synced)")
     time.sleep(2); dump(tag+"-list-open")
     if second:
-        # Alt route: quick-add dialog -> SAVE AND CONTINUE -> full editor
         tap_any(["quick_add_task"], [], tag + "-new-quick"); time.sleep(2)
         dump(tag + "-quick-form")
         set_field(["title", "name"], ["Title", "Name", "Task"], TITLE, tag + "-title")
@@ -97,24 +208,22 @@ def do_task(tag, second=False):
     else:
         tap_any(["floating_action_button"], [], tag + "-new"); time.sleep(2)
         dump(tag + "-form")
-        if try_tap([], ["SAVE AND CONTINUE"], tag + "-save-continue"):
-            time.sleep(2)
         set_field(["title", "name"], ["Title", "Name", "Task"], TITLE, tag + "-title")
     hide_kb(); time.sleep(1)
-    for _i in range(3):
-        r=dump(tag+f"-editor{_i}"); print("EDITOR",_i,texts(r),flush=True)
-        swipe("up",tag+f"-editor-scroll{_i}"); time.sleep(1)
-    swipe("down",tag+"-editor-top"); time.sleep(1); swipe("down",tag+"-editor-top2")
-    set_datetime(tag + "-start", ["Start", "Beginning", "Starts"], DATE, "19:00")
-    hide_kb(); dump(tag + "-before-save")
-    tap_any(["save", "done"], ["Save", "Done", "Create"], tag + "-save")
+    pick_list(tag)
+    pick_tz(tag)
+    set_date(tag+"-start","START")
+    set_time(tag+"-start","START",19,0)
+    dump(tag + "-before-save")
+    tap_any(["editor_action_save"], ["SAVE"], tag + "-save")
     time.sleep(3); dump(tag + "-after-save")
     tap_any([], [TITLE], tag + "-open"); time.sleep(2); dump(tag + "-detail")
-    try_tap(["edit"], ["Edit"], tag + "-edit"); time.sleep(2); dump(tag + "-edit-form")
-    set_datetime(tag + "-completed",
-                 ["Ending", "Completed", "Completion", "End", "Due"], DATE, "20:00")
-    hide_kb(); dump(tag + "-before-save2")
-    tap_any(["save", "done"], ["Save", "Done"], tag + "-save2")
+    try_tap(["edit_task"], ["Edit task"], tag + "-edit"); time.sleep(2); dump(tag + "-edit-form")
+    pick_tz(tag+"-edit")
+    set_date(tag+"-completed","COMPLETED")
+    set_time(tag+"-completed","COMPLETED",20,0)
+    dump(tag + "-before-save2")
+    tap_any(["editor_action_save"], ["SAVE"], tag + "-save2")
     time.sleep(3); dump(tag + "-after-save2")
     sync_davx5(tag)
 
@@ -137,6 +246,10 @@ def arm(apk, tag, second=False):
     if not companion_login(tag, PORT, pkg="at.bitfire.davdroid"):
         print("COMPANION GATE: DAVx5 COMPANION_APK required", flush=True)
     adb("shell", "settings", "put", "global", "time_zone", "Europe/Berlin")
+    adb("shell", "setprop", "persist.sys.timezone", "Europe/Berlin")
+    adb("shell", "am", "broadcast", "-a", "android.intent.action.TIMEZONE_CHANGED")
+    print("device tz", adb("shell","getprop","persist.sys.timezone").stdout,
+          adb("shell","date").stdout, flush=True)
     # Permissions already granted via pm grant in setup (51715142340:
     # "All permissions granted / Task sync possible"); Manage-permissions
     # loop only wasted time. Enable collection switch if off, then sync.
