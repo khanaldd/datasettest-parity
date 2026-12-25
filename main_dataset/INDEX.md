@@ -75,3 +75,5 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 | avocook-129 | PROVEN | 15 | 15-or-below-steps | 134.5 MB (parts) | 134.8 MB (parts) | — |
 | nextcloud-talk-5420 | PROVEN | 21 | above-15-steps | 111.4 MB (parts) | 111.4 MB (parts) | — |
 | piwigo-166 | PROVEN | 19 | above-15-steps | 26.9 MB | 26.9 MB | — |
+| koharia-100 | PROVEN | 10 |
+| lespas-40 | PROVEN | 12 |
