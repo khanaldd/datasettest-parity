@@ -1,0 +1,43 @@
+Title: Can't add/create a new tag to a link from android app
+Link: https://github.com/linkwarden/linkwarden/issues/1617
+Opened: 2026-02-25 by arqueon
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+**Describe the bug**
+It is impossible to create or add tags to a link from the Android application. While the self-hosted web interface and the Chrome extension work correctly, the mobile app does not allow the creation of new tags or the assignment of existing ones during link creation or editing.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+
+1. Open the Linkwarden Android app.
+2. Click on an existing link to edit it or click the "+" button to add a new one.
+3. Click on the "No tags" or "Tags" section.
+4. Type a new tag name (e.g., "Nature").
+5. See that no option appears to create the tag and the interface indicates "No tags match".
+
+**Expected behavior**
+The application should allow the user to select existing tags or provide an option to create a new tag if no matches are found, similar to the web and extension behavior.
+
+**Screenshots**
+
+<img width="428" height="951" alt="Image" src="https://github.com/user-attachments/assets/35ff76ab-f5f3-4257-a345-da2787c4012d" />
+
+<img width="428" height="951" alt="Image" src="https://github.com/user-attachments/assets/6785641e-7fd5-4bbe-ac24-40815164ca87" />
+
+**Desktop (please complete the following information):**
+
+* OS: Not applicable (works correctly on Web/Docker).
+* Browser: Chrome.
+* Version: Latest.
+
+**Smartphone Gemini 8:**
+
+* Device: Gemini 8
+* OS: Android 16
+* Browser: Linkwarden Native App.
+* Version: 1.1.1
+
+**Additional context**
+The issue is exclusive to the Android mobile application. The self-hosted instance (Docker) and the browser extension perform this task without errors.
+
