@@ -105,19 +105,27 @@ def setup_jellyfin(tag):
         print("JF SIGNIN", i, texts(r), flush=True)
         if find(r, rid="txtManualName") or exact_nodes(r, "Please sign in"):
             break
-    try:
-        set_field_by_rid("txtManualName", USER, tag + "-jf-user")
-    except Exception as e:
-        print("txtManualName miss", e, flush=True)
-        set_field(["txtManualName", "user"], ["User:"], USER, tag + "-jf-user2")
-    try:
-        set_field_by_rid("txtManualPassword", PASS, tag + "-jf-pass")
-    except Exception as e:
-        print("txtManualPassword miss", e, flush=True)
-        set_field(["txtManualPassword", "password"], ["Password:"], PASS,
-                  tag + "-jf-pass2")
-    hide_kb(); dump(tag + "-jf-filled")
-    tap_any([], ["Sign in"], tag + "-jf-signin-btn")
+    # 51734049227: set_field/hide_kb back() exited WebView to launcher.
+    # Coordinate taps from signin XML: user [34,739][1047,847],
+    # password [34,970][1047,1075], Sign In [34,1296][1047,1419].
+    # Keyboard may resize WebView; re-dump and tap by rid when present.
+    def fill_coord(rid, x, y, val, nm):
+        r = dump(tag + "-" + nm + "-probe")
+        hit = [n for n in nodes(r) if (n.get("resource-id") or "") == rid]
+        if hit:
+            tap_node(hit[0])
+        else:
+            adb("shell", "input", "tap", str(x), str(y))
+        time.sleep(1); clear_field()
+        adb("shell", "input", "text", str(val).replace(" ", "%s"))
+        time.sleep(1); dump(tag + "-" + nm)
+    fill_coord("txtManualName", 540, 793, USER, "jf-user")
+    fill_coord("txtManualPassword", 540, 1022, PASS, "jf-pass")
+    r = dump(tag + "-jf-filled")
+    print("JF FILLED", texts(r), flush=True)
+    if not try_tap([], ["Sign In", "Sign in"], tag + "-jf-signin-btn"):
+        adb("shell", "input", "tap", "540", "1357"); time.sleep(2)
+        dump(tag + "-jf-signin-coord")
     for i in range(10):
         time.sleep(4)
         r = dump(f"{tag}-jf-after{i}")
