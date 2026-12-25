@@ -1,208 +1,179 @@
 #!/usr/bin/env python3
-"""piwigo-166: app upload strips EXIF metadata, web keeps it (LOCAL PREP ONLY, not run, NOT PROVEN). Tier B.
-Arms: MODE=explore one buggy arm; full buggy x3/fixed x3/second-route.
-Every step dumps UI+screenshot; before-save/after-save around saves.
-Made-up accounts only; tokens in memory, never printed."""
-import os, sys, time, re, json
+"""piwigo-166: app upload strips EXIF metadata, web keeps it.
+Fix vs 51340184149: login fields re-dumped before each tap (keyboard
+shift made stale user-field tap hit Login as guest -> empty Albums).
+Seed dummy is a real JPEG; get() filters category images by name and
+does not seed. Made-up accounts only."""
+import os, sys, time, json, base64, tempfile
 sys.path.insert(0, os.path.dirname(__file__))
-from common import *  # noqa: F401,F403
-
-# TeamD: ANR dialog ("X isn't responding", aerr_wait) ate qbit108 full
-# 51299026755 / opentasks829 51299088243. Patch common.dismiss_dialogs
-# (used by launch/tap_any/set_field/setup) to tap Wait first.
+from common import *  # noqa
 import common as _common
-_orig_dismiss_dialogs = _common.dismiss_dialogs
-def _dismiss_anr(r, tag, rounds=5):
+_orig=_common.dismiss_dialogs
+def _anr(r,tag,rounds=5):
     for _i in range(6):
-        title = " ".join((n.get("text") or "") for n in nodes(r)
-                         if (n.get("resource-id") or "").endswith("alertTitle"))
-        if "isn't responding" not in title and "keeps stopping" not in title:
-            break
-        # Launcher/SystemUI ANR: Close app is safe and unblocks the app.
-        # App ANR: Wait (never Close, that kills the arm).
-        rid = "aerr_close" if ("Launcher" in title or "System UI" in title
-                               or "keeps stopping" in title) else "aerr_wait"
-        hit = [n for n in nodes(r) if (n.get("resource-id") or "").endswith(rid)]
-        if not hit:
-            break
-        print("dismissing ANR dialog", title, "via", rid, "at", tag, flush=True)
-        tap_node(hit[0]); time.sleep(4); r = dump(tag + "-anr-wait")
-    try:
-        return _orig_dismiss_dialogs(r, tag, rounds=rounds)
-    except Exception as e:
-        print("dismiss race ignored", e, flush=True)
-        return r
-_common.dismiss_dialogs = _dismiss_anr
+        title=" ".join((n.get("text") or "") for n in nodes(r) if (n.get("resource-id") or "").endswith("alertTitle"))
+        if "isn't responding" not in title and "keeps stopping" not in title: break
+        rid="aerr_close" if ("Launcher" in title or "System UI" in title or "keeps stopping" in title) else "aerr_wait"
+        hit=[n for n in nodes(r) if (n.get("resource-id") or "").endswith(rid)]
+        if not hit: break
+        tap_node(hit[0]); time.sleep(4); r=dump(tag+"-anr")
+    try: return _orig(r,tag,rounds=rounds)
+    except Exception as e: print("dismiss race",e,flush=True); return r
+_common.dismiss_dialogs=_anr
 from api import Client, wait_health
-PORT, PKG = 12916, "com.piwigo.piwigo_ng"
-BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
-
-_client = None
+PORT,PKG=12916,"com.piwigo.piwigo_ng"
+BASE,APP_URL=f"http://127.0.0.1:{PORT}",f"http://10.0.2.2:{PORT}"
+FIXTURE_B64="/9j/4AAQSkZJRgABAQAAAQABAAD/4QEMRXhpZgAASUkqAAgAAAAFAA8BAgAKAAAAqgAAABABAgAMAAAAtAAAADIBAgAUAAAAwAAAAGmHBAABAAAASgAAACWIBAABAAAAaAAAAAAAAAACAAOQAgAUAAAAwAAAAASQAgAUAAAAwAAAAAAAAAAFAAAAAQAEAAAAAgMAAAEAAgACAAAATgAAAAIABQADAAAA1AAAAAMAAgACAAAARQAAAAQABQADAAAA7AAAAAAAAABQYXJpdHlDYW0AUGFyaXR5TW9kZWwAMjAyMzowNToxNyAxMjozNDo1NgAzAAAAAQAAAB4AAAABAAAAAAAAAAEAAAAAAAAAAQAAAAcAAAABAAAAHgAAAAEAAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCABAAEADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDkKKKK8U/TAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD//Z"
+FIXTURE_NAME="parity-piwigo.jpg"
+_client=None
 def _login(c):
-    code, out = c.req("POST", "/ws.php?format=json", {"method": "pwg.session.login", "username": USER, "password": PASS}, form=True)
-    ok = '"stat":"ok"' in out.replace(" ", "") or '"stat": "ok"' in out
-    print("piwigo login", code, "ok" if ok else str(out)[:300], flush=True)
-    return ok
+    code,out=c.req("POST","/ws.php?format=json",{"method":"pwg.session.login","username":USER,"password":PASS},form=True)
+    ok='"stat":"ok"' in out.replace(" ","")
+    print("piwigo login",code,"ok" if ok else out[:300],flush=True); return ok
 def _install(c):
-    # 51294318982/51294326482: server sat on the web installer, every
-    # ws.php call returned installer HTML. DB password is PARITY_PASS
-    # (compose MYSQL_PASSWORD=${PARITY_PASS:-...}); admin = parity/PASS.
-    form = {"language": "en_UK", "dbhost": "db", "dbuser": "piwigo",
-            "dbpasswd": PASS, "dbname": "piwigo", "prefix": "piwigo_",
-            "admin_name": USER, "admin_pass1": PASS, "admin_pass2": PASS,
-            "admin_mail": "parity@example.invalid",
-            "install": "Start installation"}
-    code, out = c.req("POST", "/install.php?language=en_UK", form, form=True)
-    print("piwigo installer", code, str(out)[:400], flush=True)
-def ws_post(c, method, **kw):
-    body = {"method": method}; body.update(kw)
-    code, d = c.json("POST", "/ws.php?format=json", body, form=True)
-    print("ws POST", method, code, str(d)[:500], flush=True); return d
+    form={"language":"en_UK","dbhost":"db","dbuser":"piwigo","dbpasswd":PASS,"dbname":"piwigo","prefix":"piwigo_","admin_name":USER,"admin_pass1":PASS,"admin_pass2":PASS,"admin_mail":"parity@example.invalid","install":"Start installation"}
+    code,out=c.req("POST","/install.php?language=en_UK",form,form=True)
+    print("piwigo installer",code,out[:300],flush=True)
+def ws_post(c,method,**kw):
+    body={"method":method}; body.update(kw)
+    code,d=c.json("POST","/ws.php?format=json",body,form=True)
+    print("ws POST",method,code,str(d)[:600],flush=True); return d
+def ws(c,method,**kw):
+    q="&".join([f"method={method}"]+[f"{k}={v}" for k,v in kw.items()])
+    code,d=c.json("GET",f"/ws.php?format=json&{q}")
+    print("ws",method,code,str(d)[:900],flush=True); return d
 def client():
     global _client
     if _client: return _client
-    c = Client(BASE); wait_health(c, "/", want=(200,302,401,403))
-    for attempt in range(6):
+    c=Client(BASE); wait_health(c,"/",want=(200,302,401,403))
+    for _ in range(6):
         if _login(c): break
         _install(c); time.sleep(5)
-    else:
-        raise RuntimeError("seed gate: Piwigo installer/login still failing; do not launch app against uninstalled server")
-    _client = c; return c
-def ws(c, method, **kw):
-    q = "&".join([f"method={method}"] + [f"{k}={v}" for k, v in kw.items()])
-    code, d = c.json("GET", f"/ws.php?format=json&{q}")
-    print("ws", method, code, str(d)[:700], flush=True); return d
+    else: raise RuntimeError("seed gate: installer/login failing")
+    _client=c; return c
+def album_id(c):
+    cats=ws(c,"pwg.categories.getList")
+    rows=(((cats.get("result") or {}).get("categories")) if isinstance(cats,dict) else None) or []
+    for r in rows:
+        if isinstance(r,dict) and r.get("name")=="Parity Album": return r.get("id"),rows
+    return None,rows
+def cat_images(c,cid):
+    d=ws(c,"pwg.categories.getImages",cat_id=cid,per_page=100)
+    imgs=(((d.get("result") or {}).get("images")) if isinstance(d,dict) else None) or []
+    return imgs if isinstance(imgs,list) else []
+def add_image(c,cid,name,filename,data):
+    b="----parityseed"
+    body=(f"--{b}\r\nContent-Disposition: form-data; name=\"method\"\r\n\r\npwg.images.addSimple\r\n--{b}\r\nContent-Disposition: form-data; name=\"category\"\r\n\r\n{cid}\r\n--{b}\r\nContent-Disposition: form-data; name=\"name\"\r\n\r\n{name}\r\n--{b}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"{filename}\"\r\nContent-Type: image/jpeg\r\n\r\n").encode()+data+(f"\r\n--{b}--\r\n").encode()
+    code,out=c.req("POST","/ws.php?format=json",body,{"Content-Type":f"multipart/form-data; boundary={b}"})
+    print("addSimple",name,code,out[:600],flush=True); return out
 def seed():
-    c = client()
-    cats = ws(c, "pwg.categories.getList")
-    cat_rows = (((cats.get("result") or {}).get("categories")) if isinstance(cats, dict) else None) or []
-    if not any(isinstance(r, dict) and r.get("name") == "Parity Album" for r in cat_rows):
-        ws_post(c, "pwg.categories.add", name="Parity Album", status="public")
-    tags = ws(c, "pwg.tags.getList")
-    tag_rows = (((tags.get("result") or {}).get("tags")) if isinstance(tags, dict) else None) or []
-    have = {r.get("name") for r in tag_rows if isinstance(r, dict)}
-    for t in ("parity-tag-1", "parity-tag-2", "parity-tag-3"):
-        if t not in have:
-            ws_post(c, "pwg.tags.add", name=t)
-    # Empty album hidden in app (51313936451): seed dummy image in album
-    try:
-        import base64 as _b64
-        _jpg=_b64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=")
-        _cats=ws(c,"pwg.categories.getList")
-        _rows=((((_cats.get("result") or {}).get("categories")) if isinstance(_cats,dict) else None) or [])
-        _cid=next((r.get("id") for r in _rows if isinstance(r,dict) and r.get("name")=="Parity Album"),1)
-        _b="----parityseed"
-        _body=(f"--{_b}\r\nContent-Disposition: form-data; name=\"method\"\r\n\r\npwg.images.addSimple\r\n--{_b}\r\nContent-Disposition: form-data; name=\"category\"\r\n\r\n{_cid}\r\n--{_b}\r\nContent-Disposition: form-data; name=\"name\"\r\n\r\nSeed Dummy\r\n--{_b}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"seed.png\"\r\nContent-Type: image/png\r\n\r\n").encode()+_jpg+(f"\r\n--{_b}--\r\n").encode()
-        _code,_out=c.req("POST","/ws.php?format=json",_body,{"Content-Type":f"multipart/form-data; boundary={_b}"}); print("seed dummy image",_code,str(_out)[:600],flush=True)
-    except Exception as e: print("seed dummy miss",e,flush=True)
-    d = ws(c, "pwg.images.search", query="Parity")
-    imgs = (((d.get("result") or {}).get("images")) if isinstance(d, dict) else None) or []
+    c=client(); cid,rows=album_id(c)
+    if not cid:
+        ws_post(c,"pwg.categories.add",name="Parity Album",status="public")
+        cid,rows=album_id(c)
+    tags=ws(c,"pwg.tags.getList")
+    have={r.get("name") for r in ((((tags.get("result") or {}).get("tags")) if isinstance(tags,dict) else None) or []) if isinstance(r,dict)}
+    for t in ("parity-tag-1","parity-tag-2","parity-tag-3"):
+        if t not in have: ws_post(c,"pwg.tags.add",name=t)
+    imgs=cat_images(c,cid)
     for im in imgs:
-        if isinstance(im, dict) and im.get("id"):
-            ws_post(c, "pwg.images.delete", image_id=im["id"])
+        if isinstance(im,dict) and "Parity Piwigo" in (im.get("name") or ""):
+            ws_post(c,"pwg.images.delete",image_id=im["id"])
+    imgs=cat_images(c,cid)
+    if not any(isinstance(im,dict) and (im.get("name") or "")=="Seed Dummy" for im in imgs):
+        add_image(c,cid,"Seed Dummy","seed-dummy.jpg",base64.b64decode(FIXTURE_B64))
+    cid,rows=album_id(c); print("seed album rows",rows,flush=True)
+    print("seed cat images",[(i.get("id"),i.get("name")) for i in cat_images(c,cid) if isinstance(i,dict)],flush=True)
     return get()
 def get():
-    c = client()
-    # Empty album hidden in app (51313936451): seed dummy image in album
-    try:
-        import base64 as _b64
-        _jpg=_b64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=")
-        _cats=ws(c,"pwg.categories.getList")
-        _rows=((((_cats.get("result") or {}).get("categories")) if isinstance(_cats,dict) else None) or [])
-        _cid=next((r.get("id") for r in _rows if isinstance(r,dict) and r.get("name")=="Parity Album"),1)
-        _b="----parityseed"
-        _body=(f"--{_b}\r\nContent-Disposition: form-data; name=\"method\"\r\n\r\npwg.images.addSimple\r\n--{_b}\r\nContent-Disposition: form-data; name=\"category\"\r\n\r\n{_cid}\r\n--{_b}\r\nContent-Disposition: form-data; name=\"name\"\r\n\r\nSeed Dummy\r\n--{_b}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"seed.png\"\r\nContent-Type: image/png\r\n\r\n").encode()+_jpg+(f"\r\n--{_b}--\r\n").encode()
-        _code,_out=c.req("POST","/ws.php?format=json",_body,{"Content-Type":f"multipart/form-data; boundary={_b}"}); print("seed dummy image",_code,str(_out)[:600],flush=True)
-    except Exception as e: print("seed dummy miss",e,flush=True)
-    d = ws(c, "pwg.images.search", query="Parity")
-    imgs = (((d.get("result") or {}).get("images")) if isinstance(d, dict) else None) or []
-    out = []
-    for im in imgs if isinstance(imgs, list) else []:
-        info = ws(c, "pwg.images.getInfo", image_id=im.get("id"))
-        out.append({"id": im.get("id"), "info": str(info)[:1500]})
-    print("piwigo parity images", out, flush=True)
-    if not out: return {"metadata": "missing/default"}
-    info = out[-1]["info"]
-    ok = ("2023-05-17" in info or "2023:05:17" in info) and ("51.5" in info or "latitude" in info.lower())
-    return {"metadata": "seeded EXIF DateTimeOriginal+GPS" if ok else "missing/default"}
-def do_task(tag, second=False):
-    import base64, tempfile
-    jpg = base64.b64decode("/9j/4AAQSkZJRgABAQAAAQABAAD/4QEMRXhpZgAASUkqAAgAAAAFAA8BAgAKAAAAqgAAABABAgAMAAAAtAAAADIBAgAUAAAAwAAAAGmHBAABAAAASgAAACWIBAABAAAAaAAAAAAAAAACAAOQAgAUAAAAwAAAAASQAgAUAAAAwAAAAAAAAAAFAAAAAQAEAAAAAgMAAAEAAgACAAAATgAAAAIABQADAAAA1AAAAAMAAgACAAAARQAAAAQABQADAAAA7AAAAAAAAABQYXJpdHlDYW0AUGFyaXR5TW9kZWwAMjAyMzowNToxNyAxMjozNDo1NgAzAAAAAQAAAB4AAAABAAAAAAAAAAEAAAAAAAAAAQAAAAcAAAABAAAAHgAAAAEAAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCABAAEADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDkKKKK8U/TAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD//Z")
-    fn = "parity-piwigo.jpg"
-    tmp = os.path.join(tempfile.gettempdir(), fn); open(tmp, "wb").write(jpg)
-    print("push fixture", adb("push", tmp, f"/sdcard/DCIM/{fn}").stdout, flush=True)
-    print("fixture: EXIF DateTimeOriginal 2023:05:17 12:34:56 GPS 51.5,0.125 ParityCam", flush=True)
-    for _i in range(3):
-        r = dump(tag + f"-albums-probe{_i}"); print("ALBUMS UI", texts(r), flush=True)
-        if any("Parity Album" in ((n.get("text") or "")+(n.get("content-desc") or "")) for n in nodes(r)):
-            break
-        swipe("down", tag + f"-albums-refresh{_i}"); time.sleep(4)
+    c=client(); cid,_=album_id(c)
+    imgs=[im for im in cat_images(c,cid) if isinstance(im,dict) and "Parity Piwigo" in (im.get("name") or "")]
+    print("parity images",[(i.get("id"),i.get("name"),i.get("date_creation"),i.get("latitude"),i.get("longitude")) for i in imgs],flush=True)
+    if not imgs: return {"metadata":"missing/default"}
+    info=ws(c,"pwg.images.getInfo",image_id=imgs[-1]["id"])
+    s=str(info); print("getInfo full",s[:2500],flush=True)
+    ok=("2023-05-17" in s or "2023:05:17" in s)
+    gps=("51.5" in s)
+    print("metadata check date_ok",ok,"gps_ok",gps,flush=True)
+    return {"metadata":"seeded EXIF DateTimeOriginal+GPS" if (ok and gps) else "missing/default"}
+def piwigo_setup(tag):
+    r=dump(tag+"-login-probe"); print("LOGIN UI",texts(r),flush=True)
+    proto=[n for n in nodes(r) if "https://" in (n.get("content-desc") or "")]
+    if proto:
+        tap_node(proto[0]); time.sleep(1.5); r=dump(tag+"-proto"); print("PROTO",texts(r),flush=True)
+        hit=[n for n in nodes(r) if (n.get("text") or "") in ("http://","http") or (n.get("content-desc") or "") in ("http://","http")]
+        if hit: tap_node(hit[0]); time.sleep(1.5)
+    vals=[APP_URL.replace("http://",""),USER,PASS]
+    for idx,(val,nm) in enumerate(zip(vals,["server","user","pass"])):
+        r=dump(tag+f"-fields{idx}")  # fresh coords: keyboard shifts form
+        edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
+        edits.sort(key=lambda n:center(n)[1])
+        print("edits",nm,len(edits),[n.get("bounds") for n in edits],flush=True)
+        if len(edits)<3: raise RuntimeError(f"login fields gone at {nm} ui={texts(r)}")
+        tap_node(edits[idx]); time.sleep(0.8); clear_field()
+        adb("shell","input","text",val); time.sleep(0.8)
+        dump(tag+"-"+nm+"-positional")
+    hide_kb(); time.sleep(1); r=dump(tag+"-before-save-login"); print("BEFORE LOGIN TAP",texts(r),flush=True)
+    hit=[n for n in nodes(r) if (n.get("text") or "").strip()=="Login" or (n.get("content-desc") or "").strip()=="Login"]
+    if not hit: raise RuntimeError("exact Login button not found "+str(texts(r)))
+    tap_node(hit[0]); time.sleep(6)
+    for i in range(4):
+        r=dump(tag+f"-after-setup{i}"); print("AFTER SETUP",texts(r),flush=True)
+        r2=_common.dismiss_dialogs(r,tag)
+        if r2 is not r: time.sleep(2); continue
+        break
+def do_task(tag,second=False):
+    jpg=base64.b64decode(FIXTURE_B64)
+    tmp=os.path.join(tempfile.gettempdir(),FIXTURE_NAME); open(tmp,"wb").write(jpg)
+    print("push fixture",adb("push",tmp,f"/sdcard/DCIM/{FIXTURE_NAME}").stdout,flush=True)
+    adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d",f"file:///sdcard/DCIM/{FIXTURE_NAME}")
+    for i in range(3):
+        r=dump(tag+f"-albums-probe{i}"); print("ALBUMS UI",texts(r),flush=True)
+        if any("Parity Album" in ((n.get("text") or "")+(n.get("content-desc") or "")) for n in nodes(r)): break
+        swipe("down",tag+f"-albums-refresh{i}"); time.sleep(4)
     r=dump(tag+"-albums-final"); print("ALBUMS FINAL",texts(r),flush=True)
-    if any("Parity Album" in ((n.get("text") or "")+(n.get("content-desc") or "")) for n in nodes(r)):
-        tap_any([], ["Parity Album"], tag+"-album"); time.sleep(3); dump(tag+"-album-open")
-    if not try_tap(["add","fab","upload"], ["Upload", "Add photo", "+"], tag+"-upload-entry"):
-        # 51313936451: Albums screen has gear + overflow (top-right);
-        # upload/create-album lives in overflow menu.
+    if not second and any("Parity Album" in ((n.get("text") or "")+(n.get("content-desc") or "")) for n in nodes(r)):
+        tap_any([],["Parity Album"],tag+"-album"); time.sleep(3); dump(tag+"-album-open")
+    # overflow menu dump (admin upload entry may live there)
+    r=dump(tag+"-pre-upload"); print("PRE UPLOAD",texts(r),flush=True)
+    if not try_tap(["add","fab","upload"],["Upload","Add photo","Add photos","+"],tag+"-upload-entry"):
         adb("shell","input","tap","1010","200"); time.sleep(2)
         r=dump(tag+"-overflow"); print("OVERFLOW",texts(r),flush=True)
-        tap_any([], ["Upload","Add photos","Add photo","Create album","New album","Add album"], tag+"-overflow-pick")
-    time.sleep(2); dump(tag+"-upload-menu")
-    tap_any([], ["Upload from gallery", "Gallery", "Choose photo"], tag+"-gallery"); time.sleep(3); dump(tag+"-picker")
-    tap_any([], [fn, "parity-piwigo"], tag+"-pick-photo"); time.sleep(3); dump(tag+"-upload-form")
-    set_field(["name","title"], ["Name", "Title"], "Parity Piwigo 12916", tag+"-name")
-    set_field(["author"], ["Author"], "Parity Author", tag+"-author")
-    try: set_field(["description"], ["Description"], "Parity description", tag+"-desc"); hide_kb()
-    except Exception as e: print("desc miss", e, flush=True)
-    tap_any([], ["Tags", "Add tags"], tag+"-tags"); time.sleep(2); dump(tag+"-tags-picker")
-    for t in ['parity-tag-1']:
-        try_tap([], [t], tag+"-pick-"+t); time.sleep(1)
-    try_tap([], ["Confirm", "Done", "OK"], tag+"-tags-confirm"); time.sleep(2); dump(tag+"-form-filled")
+        tap_any([],["Upload","Add photos","Add photo","Upload photos"],tag+"-overflow-pick")
+    time.sleep(2); r=dump(tag+"-upload-menu"); print("UPLOAD MENU",texts(r),flush=True)
+    # permission dialogs for gallery
+    r=_common.dismiss_dialogs(r,tag)
+    if not try_tap([],["Upload from gallery","Gallery","Choose photo","From gallery"],tag+"-gallery"):
+        print("no gallery entry; assuming picker/menu already",flush=True)
+    time.sleep(3); r=dump(tag+"-picker"); print("PICKER",texts(r),flush=True)
+    r=_common.dismiss_dialogs(r,tag)
+    # photo picker may show thumbnails without filename; tap first image-ish / filename
+    if not try_tap([],[FIXTURE_NAME,"parity-piwigo"],tag+"-pick-photo"):
+        print("picker filename miss, tapping first thumbnail area",flush=True)
+        adb("shell","input","tap","270","600"); time.sleep(3)
+    r=dump(tag+"-upload-form"); print("UPLOAD FORM",texts(r),flush=True)
+    # album selector if present and not already in album (second route)
+    if try_tap([],["Select album","Choose album","Album"],tag+"-album-select"):
+        time.sleep(2); r=dump(tag+"-album-picker"); print("ALBUM PICKER",texts(r),flush=True)
+        try_tap([],["Parity Album"],tag+"-album-pick"); time.sleep(2); dump(tag+"-form-album")
+    set_field(["name","title"],["Name","Title"],"Parity Piwigo 12916",tag+"-name")
+    try: set_field(["author"],["Author"],"Parity Author",tag+"-author")
+    except Exception as e: print("author miss",e,flush=True)
+    try: set_field(["description"],["Description"],"Parity description",tag+"-desc"); hide_kb()
+    except Exception as e: print("desc miss",e,flush=True)
+    if try_tap([],["Tags","Add tags"],tag+"-tags"):
+        time.sleep(2); r=dump(tag+"-tags-picker"); print("TAGS",texts(r),flush=True)
+        try_tap([],["parity-tag-1"],tag+"-pick-tag"); time.sleep(1)
+        try_tap([],["Confirm","Done","OK"],tag+"-tags-confirm"); time.sleep(2)
+    r=dump(tag+"-form-filled"); print("FORM FILLED",texts(r),flush=True)
     dump(tag+"-before-save")
-    tap_any(["upload","save"], ["Upload", "Save", "Submit"], tag+"-upload"); time.sleep(10); dump(tag+"-after-save")
-
-def piwigo_setup(tag):
-    """51307853013: 3 unlabeled EditTexts server/user/pass; generic
-    label fallback overwrote server field thrice. Protocol selector
-    desc 'https://\nhttp' left of server field: choose http, server
-    value without scheme."""
-    r = dump(tag + "-login-probe"); print("PIWIGO LOGIN UI", texts(r), flush=True)
-    proto = [n for n in nodes(r) if "https://" in (n.get("content-desc") or "")]
-    if proto:
-        tap_node(proto[0]); time.sleep(1.5)
-        r = dump(tag + "-proto"); print("PROTO UI", texts(r), flush=True)
-        hit = [n for n in nodes(r) if (n.get("text") or "") in ("http://", "http")
-               or (n.get("content-desc") or "") in ("http://", "http")]
-        if hit:
-            tap_node(hit[0]); time.sleep(1.5)
-        # else: tapping selector already toggled https->http
-        # (51309784655 desc changed); back() exited to launcher
-    r = dump(tag + "-login-fields")
-    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
-    edits.sort(key=lambda n: center(n)[1])
-    print("piwigo edits", len(edits), flush=True)
-    vals = [APP_URL.replace("http://", "").replace("https://", ""), USER, PASS]
-    for node, val, nm in zip(edits, vals, ["server", "user", "pass"]):
-        tap_node(node); time.sleep(0.8); clear_field()
-        adb("shell", "input", "text", val); time.sleep(0.8)
-        dump(tag + "-" + nm + "-positional")
-    hide_kb(); time.sleep(1); dump(tag + "-before-save-login")
-    tap_any([], ["Login", "Log in", "Sign in"], tag + "-submit")
-    time.sleep(6)
-    for i in range(4):
-        r = dump(tag + f"-after-setup{i}"); print("AFTER SETUP", texts(r), flush=True)
-        r2 = _common.dismiss_dialogs(r, tag)
-        if r2 is not r:
-            time.sleep(2); continue
-        break
-
-def arm(apk, tag, second=False):
-    before = seed(); print(tag, "before", str(before)[:900], flush=True)
-    pkg = install_discover(apk, tag, PKG)
-    launch(pkg, tag)
-    piwigo_setup(tag)
-    time.sleep(5); dump(tag + "-ready")
-    do_task(tag, second=second); time.sleep(4)
-    after = get(); print(tag, "after", str(after)[:900], flush=True)
-    return {"tag": tag, "before": before, "after": after}
-if __name__ == "__main__":
+    tap_any(["upload","save"],["Upload","Save","Submit"],tag+"-upload"); time.sleep(12); r=dump(tag+"-after-save"); print("AFTER SAVE",texts(r),flush=True)
+def arm(apk,tag,second=False):
+    before=seed(); print(tag,"before",before,flush=True)
+    pkg=install_discover(apk,tag,PKG); launch(pkg,tag)
+    piwigo_setup(tag); time.sleep(3); dump(tag+"-ready")
+    do_task(tag,second=second); time.sleep(4)
+    after=get(); print(tag,"after",after,flush=True)
+    return {"tag":tag,"before":before,"after":after}
+if __name__=="__main__":
     run_main(arm)
