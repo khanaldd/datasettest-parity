@@ -39,6 +39,12 @@ with sync_playwright() as p:
         opened=pg.evaluate("""(card) => {const es=[...document.querySelectorAll('*')].filter(x=>x.children.length===0 && x.textContent.trim()===card); if(es.length){const e=es[es.length-1]; const r=e.getBoundingClientRect(); return {n:es.length,x:r.x+r.width/2,y:r.y+r.height/2};} return {n:0};}""",CARD)
         # card title click = inline edit; options button opens menu
         try:
+            pg.dblclick(".card-upper",timeout=5000); print("card dblclick",flush=True)
+            pg.wait_for_timeout(2500); dump_dom(pg,"card-dblclick")
+            leaves0=pg.evaluate("""() => [...document.querySelectorAll('*')].filter(e=>e.children.length===0 && e.textContent.trim()).map(e=>{const r=e.getBoundingClientRect();return{t:e.textContent.trim().slice(0,60),x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)};}).filter(x=>x.w>0&&x.h>0&&x.x>300)""")
+            print("DBL LEAVES",json.dumps(leaves0)[:4000],flush=True)
+        except Exception as e: print("dblclick miss",e,flush=True)
+        try:
             pg.click("button.card-options",timeout=5000); print("card options clicked",flush=True)
         except Exception as e:
             print("card options miss",e,flush=True)
