@@ -37,8 +37,20 @@ with sync_playwright() as p:
         probe0=pg.evaluate("""() => [...document.querySelectorAll('*')].filter(e=>/card/i.test((e.className||'').toString())).map(e=>{const r=e.getBoundingClientRect();return{tag:e.tagName,cls:(e.className||'').toString().slice(0,90),text:e.textContent.trim().slice(0,60),x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)};}).filter(x=>x.w>0&&x.h>0).slice(0,50)""")
         print("CARD PROBE",json.dumps(probe0)[:5000],flush=True)
         opened=pg.evaluate("""(card) => {const es=[...document.querySelectorAll('*')].filter(x=>x.children.length===0 && x.textContent.trim()===card); if(es.length){const e=es[es.length-1]; const r=e.getBoundingClientRect(); return {n:es.length,x:r.x+r.width/2,y:r.y+r.height/2};} return {n:0};}""",CARD)
-        if opened.get("n"):
-            pg.mouse.click(opened["x"],opened["y"])
+        # card title click = inline edit; options button opens menu
+        try:
+            pg.click("button.card-options",timeout=5000); print("card options clicked",flush=True)
+        except Exception as e:
+            print("card options miss",e,flush=True)
+            if opened.get("n"): pg.mouse.click(opened["x"],opened["y"])
+        pg.wait_for_timeout(2000); dump_dom(pg,"card-menu")
+        menu=pg.evaluate("""() => [...document.querySelectorAll('*')].filter(e=>e.children.length===0 && e.textContent.trim()).map(e=>{const r=e.getBoundingClientRect();return{t:e.textContent.trim().slice(0,60),x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)};}).filter(x=>x.w>0&&x.h>0&&x.x>300)""")
+        print("MENU LEAVES",json.dumps(menu)[:4000],flush=True)
+        for lab in ["Edit card","Open card","Details","Edit"]:
+            hit=[m for m in menu if m["t"]==lab]
+            if hit:
+                pg.mouse.click(hit[0]["x"]+hit[0]["w"]/2,hit[0]["y"]+hit[0]["h"]/2)
+                print("menu clicked",lab,flush=True); break
         print("open card click",opened,flush=True); pg.wait_for_timeout(3000)
         dump_dom(pg,"card-detail")
         info=pg.evaluate("""() => [...document.querySelectorAll('input')]
