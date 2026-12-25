@@ -83,6 +83,8 @@ def get():
     print("label counts",counts,"found",found,flush=True)
     return {"labels":counts}
 def create_card(tag):
+    # pull-refresh + wait for label sync
+    adb("shell","input","swipe","540","600","540","1400","600"); time.sleep(8)
     r=dump(tag+"-board-open"); print("BOARD",texts(r),flush=True)
     if not exact_nodes(r,BOARD):
         tap_any([], [BOARD], tag+"-board"); time.sleep(3); r=dump(tag+"-board-open2"); print("BOARD2",texts(r),flush=True)
