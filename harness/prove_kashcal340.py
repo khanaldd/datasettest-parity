@@ -154,9 +154,18 @@ def do_task(tag, second=False):
               ATTENDEE, tag + "-attendee-email")
     time.sleep(2); dump(tag + "-attendee-suggest")
     if not try_tap([], [f'Add "{ATTENDEE}"', "Add"], tag + "-attendee-add"):
-        adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(1.5)
-        dump(tag + "-attendee-entered")
-    hide_kb(); back(); time.sleep(2); dump(tag + "-attendee-back")
+        # Fixed build auto-returns to the event form after attendee
+        # entry (51752505481 fixed arms): pressing Enter there opens
+        # the date picker and the event never saves. Only Enter/back
+        # when still on the attendee screen.
+        r = dump(tag + "-attendee-entered")
+        if "New Event" not in " ".join((x[0] or "") for x in texts(r)):
+            adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+            time.sleep(1.5); dump(tag + "-attendee-entered2")
+            hide_kb(); back(); time.sleep(2)
+    else:
+        hide_kb(); back(); time.sleep(2)
+    dump(tag + "-attendee-back")
     try:  # note field may have overwritten title (51310803381)
         swipe("down", tag + "-form-top"); time.sleep(1.5)
         set_field(["title", "name"], ["Title", "Event title", "Name"], TITLE,

@@ -69,8 +69,23 @@ with sync_playwright() as p:
                     ?e.labels[0].textContent:''}))"""), flush=True)
             fill_by_label(pg, "attendee|invite",
                           ATTENDEE, "attendee2")
-        pg.wait_for_timeout(2500); editor_dump(pg, "attendee-suggest")
-        try_click(pg, [f"text={ATTENDEE}"], "attendee-pick")
+        # JS fill does not trigger NcSelect search (51752505481: no
+        # suggestion, event saved without attendee). Real typing into
+        # the invitees search, then click suggestion or Enter.
+        try:
+            pg.click("#invitees-search-uid", timeout=5000)
+            pg.keyboard.press("Control+a"); pg.keyboard.press("Backspace")
+            pg.keyboard.type(ATTENDEE, delay=60)
+            print("typed attendee into invitees search", flush=True)
+        except Exception as e:
+            print("invitees type miss", e, flush=True)
+        pg.wait_for_timeout(3000); editor_dump(pg, "attendee-suggest")
+        if not try_click(pg, [f"text={ATTENDEE}",
+                              "[role=option]:has-text('attendee')",
+                              "li:has-text('attendee@example.com')"],
+                         "attendee-pick"):
+            pg.keyboard.press("Enter"); pg.wait_for_timeout(1500)
+            editor_dump(pg, "attendee-enter")
         pg.wait_for_timeout(1500); editor_dump(pg, "attendee-added")
         dump_dom(pg, "before-save")
         click_button(pg, ["Save", "Create"], "save")
