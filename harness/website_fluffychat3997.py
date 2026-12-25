@@ -47,7 +47,7 @@ with sync_playwright() as p:
         dump_dom(pg, "before-save")
         # 51738529679 dialog: room row + Send button
         # id=mx_ForwardDialog_entry_<room>_send; no separate room pick
-        click_any(pg, ["[id^='mx_ForwardDialog_entry']",
+        click_any(pg, ["[id^='mx_ForwardDialog_entry'][id$='_send']",
                        "button:has-text('Send')"], "step4-send")
         pg.wait_for_timeout(4000); dump_dom(pg, "after-save")
     b.close()
