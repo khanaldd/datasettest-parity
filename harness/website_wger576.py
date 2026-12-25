@@ -61,38 +61,20 @@ with sync_playwright() as p:
     dump_dom(pg, "after-login")
     # Plan view renders (screenshot 51722696742): red FAB bottom-right
     # is log-ingredient. Click via MUI Fab selector, else coordinates.
-    print("FABDOM", pg.evaluate("""() => {
-      return [...document.querySelectorAll('div,span,svg,a')].map(e=>{
-        const r=e.getBoundingClientRect();
-        return {tag:e.tagName,
-          cls:((e.className&&e.className.baseVal!==undefined)
-               ?e.className.baseVal:(e.className||'')).slice(0,100),
-          aria:e.getAttribute('aria-label'), title:e.getAttribute('title'),
-          rect:[r.x,r.y,r.width,r.height]};})
-        .filter(o=>o.rect[0]>1050 && o.rect[2]>20 && o.rect[2]<120
-                    && o.rect[3]>20 && o.rect[3]<120); }"""), flush=True)
-    pg.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-    pg.wait_for_timeout(1500); dump_dom(pg, "plan-scrolled")
-    clicked = pg.evaluate("""() => {
-      const info=[...document.querySelectorAll('button,[role=button],a')]
-        .map(b=>{const r=b.getBoundingClientRect();
-          return {t:b.textContent.trim().slice(0,30),cls:b.className.slice(0,60),
-                  x:r.x,y:r.y,w:r.width,h:r.height};})
-        .filter(o=>o.y>window.innerHeight-160 && o.w>0);
-      console.log('BOTTOM-ELS '+JSON.stringify(info));
-      const el=document.elementFromPoint(window.innerWidth-44,
-                                       window.innerHeight-62);
-      console.log('ATPOINT '+(el?el.outerHTML.slice(0,300):'none'));
-      let n=el;
-      while(n && n.tagName!=='BODY'){
-        if(n.tagName==='BUTTON'||n.getAttribute('role')==='button'){
-          n.click(); return 'clicked-'+n.tagName+'-'+n.className.slice(0,40);}
-        n=n.parentElement;}
-      if(el){el.click(); return 'clicked-el-'+el.tagName;}
-      return 0; }""")
+    print("VIEWPORT", pg.evaluate(
+        "() => [window.innerWidth, window.innerHeight, document.body.scrollHeight]"),
+        flush=True)
+    clicked = None
+    for sel in ["button[aria-label='add']", ".MuiFab-root",
+                "button.MuiButtonBase-root:has(svg)"]:
+        try:
+            loc = pg.locator(sel).last
+            loc.wait_for(state="visible", timeout=8000)
+            print("fab locator", sel, loc.bounding_box(), flush=True)
+            loc.click(timeout=5000); clicked = sel; break
+        except Exception as e:
+            print("fab miss", sel, str(e)[:200], flush=True)
     print("fab clicked", clicked, flush=True)
-    if not clicked:
-        pg.mouse.click(1228, 848)
     pg.wait_for_timeout(3000); dump_dom(pg, "log-form")
     # ingredient search/typeahead
     filled = None
