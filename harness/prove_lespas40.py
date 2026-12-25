@@ -45,18 +45,32 @@ def seed_web():
     return get()
 def _seed_hidden_a():
     cu = nc_client(PORT)
-    # Album meta files the app wrote for visible ParityTrip, if any.
-    code, txt = dav(cu,"PROPFIND",_davroot(cu)+"ParityTrip/",b"<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:getetag/></d:prop></d:propfind>",depth=1)
-    metas = [h for h in hrefs(txt) if h.endswith(".json")]
-    print("visible album metas", code, metas, flush=True)
     print("mkcol .ParityTrip", dav(cu,"MKCOL",_davroot(cu)+".ParityTrip/")[0], flush=True)
     print("put photo-A", dav(cu,"PUT",_davroot(cu)+".ParityTrip/photo-A.jpg",_jpg()+b"PARITY-A",ctype="image/jpeg")[0], flush=True)
-    for h in metas:
-        name = h.rstrip("/").split("/")[-1]
-        code, body = cu.req("GET", h)
-        print("meta copy", name, code, str(body)[:500], flush=True)
-        if code == 200:
-            print("put meta", name, dav(cu,"PUT",_davroot(cu)+".ParityTrip/"+name,body if isinstance(body,bytes) else str(body).encode(),ctype="application/json")[0], flush=True)
+    # Album meta files are named by folder fileid (<id>.json,
+    # <id>-content.json; visible was 76/77). Copying 76.* into the
+    # hidden folder duplicates the visible album id and Unhide
+    # stays greyed (51747634616). Name metas by hidden fileids.
+    body = (b"<?xml version=\"1.0\"?>"
+            b"<d:propfind xmlns:d=\"DAV:\" xmlns:oc=\"http://owncloud.org/ns\">"
+            b"<d:prop><oc:fileid/></d:prop></d:propfind>")
+    code, txt = dav(cu,"PROPFIND",_davroot(cu)+".ParityTrip/",body,depth=1)
+    print("hidden propfind", code, txt[:1500], flush=True)
+    pairs = re.findall(r"<d:href>([^<]+)</d:href>.*?<oc:fileid>(\d+)</oc:fileid>", txt, re.S)
+    print("hidden fileids", pairs, flush=True)
+    folder_id = next((i for h,i in pairs if h.rstrip("/").endswith(".ParityTrip")), None)
+    photo_id = next((i for h,i in pairs if "photo-A" in h), None)
+    if folder_id:
+        import json as _json, time as _t
+        content = {"lespas":{"photos":[{"id":str(photo_id or folder_id),
+            "name":"photo-A.jpg","stime":int(_t.time()),
+            "mime":"image/jpeg","width":1,"height":1}]}}
+        meta = {"lespas":{"cover":{"id":str(photo_id or folder_id),
+            "filename":"photo-A.jpg","baseline":0,"width":1,"height":1},"sort":0}}
+        for name, obj in [(f"{folder_id}-content.json",content),
+                          (f"{folder_id}.json",meta)]:
+            print("put meta", name, dav(cu,"PUT",_davroot(cu)+".ParityTrip/"+name,
+                  _json.dumps(obj).encode(),ctype="application/json")[0], flush=True)
     print("mid get", get(), flush=True)
 def get():
     cu = nc_client(PORT); out = {}
