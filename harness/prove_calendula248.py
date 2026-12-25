@@ -221,21 +221,42 @@ def open_occurrence(tag, day_label_variants):
     return None
 
 def open_nth(tag, nth, day_variants):
-    res = open_occurrence(tag, day_variants)
-    if res is True:
-        return
-    if isinstance(res, list) and len(res) > nth:
-        tap_node(res[nth]); time.sleep(2); dump(tag + "-detail")
-        return
-    # fallback: agenda/month direct title tap
-    r = dump(tag + "-fallback")
-    print("FALLBACK UI", tag, texts(r), flush=True)
-    hits = [n for n in nodes(r) if TITLE in (n.get("text") or "")]
-    if len(hits) > nth:
-        tap_node(hits[nth]); time.sleep(2); dump(tag + "-detail")
-        return
-    raise RuntimeError(f"open occurrence gate {tag} nth={nth} "
-                       f"ui={texts(r)}")
+    # Agenda list (51780817112): date headers Mon, Jan 4/11/18... 2027
+    # with TITLE below each; search only returns first occurrence.
+    dates = ["Mon, Jan 4, 2027", "Mon, Jan 11, 2027",
+             "Mon, Jan 18, 2027", "Mon, Jan 25, 2027",
+             "Mon, Feb 1, 2027", "Mon, Feb 8, 2027"]
+    # nth is occurrence index in current list; caller maps via variants
+    want = None
+    for v in day_variants:
+        for d in dates:
+            if v.split()[-1] in d and any(m in d for m in ("Jan", "Feb")):
+                pass
+    # explicit mapping from variant day number
+    daynum = None
+    for v in day_variants:
+        m = re.search(r"(\d{1,2})", v)
+        if m:
+            daynum = int(m.group(1)); break
+    for d in dates:
+        if daynum and f" {daynum}," in d:
+            want = d; break
+    launch("de.jeanlucmakiola.calendula", tag + "-home"); time.sleep(3)
+    r = onboard(tag)
+    for attempt in range(6):
+        r = dump(f"{tag}-agenda{attempt}")
+        print("AGENDA", tag, attempt, "want", want, texts(r), flush=True)
+        heads = exact_nodes(r, want) if want else []
+        titles = [n for n in nodes(r) if (n.get("text") or "") == TITLE]
+        if heads and titles:
+            hy = center(heads[0])[1]
+            below = [n for n in titles if center(n)[1] > hy]
+            if below:
+                tap_node(below[0]); time.sleep(3); dump(tag + "-detail")
+                return
+        adb("shell", "input", "swipe", "540", "1800", "540", "700", "300")
+        time.sleep(2)
+    raise RuntimeError(f"agenda open gate {tag} want={want} ui={texts(r)}")
 
 def delete_occurrence(tag):
     # Jan 11 = 2nd occurrence (nth=1 in search results order)
@@ -258,8 +279,7 @@ def delete_occurrence(tag):
     time.sleep(2); dump(tag + "-delete-done")
 
 def edit_series_time(tag, nth=0):
-    open_nth(tag, nth, ["4 Jan", "Jan 4", "04.01", "2027-01-04",
-                        "Monday, 4", "4 January"])
+    open_nth(tag, nth, ["18 Jan"] if nth == 2 else ["4 Jan"])
     r = dump(tag + "-detail-ui")
     print("DETAIL EDIT", tag, texts(r), flush=True)
     if not try_tap(["edit", "action_edit"], ["Edit"], tag + "-edit"):
@@ -317,7 +337,7 @@ def do_task(tag, second=False):
     print(tag, "after delete+sync", get(), flush=True)
     # second route: edit series from Jan 18 occurrence (nth shifts after
     # deletion: Jan4=0, Jan18=1) with all-occurrences scope
-    edit_series_time(tag + "-series", nth=1 if second else 0)
+    edit_series_time(tag + "-series", nth=2 if second else 0)
     davx5_sync(tag + "-sync2")
 
 def arm(apk, tag, second=False):
