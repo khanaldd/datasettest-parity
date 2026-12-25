@@ -35,17 +35,14 @@ def units(c):
     print("unit map",m,flush=True); return m
 def seed():
     c=auth(); um=units(c)
-    # profile lbs (discover shape, print)
-    for route in ["/api/v2/userprofile/","/api/v2/profile/"]:
-        code,out=c.json("GET",route); print("profile",route,code,str(out)[:800],flush=True)
-        res=out.get("results") if isinstance(out,dict) else None
-        prof=res[0] if res else out if isinstance(out,dict) and out.get("id") else None
-        if prof and um.get("lb"):
-            body=dict(prof); body["weight_unit"]=um["lb"]
-            for meth,path in [("PATCH",f"{route}{prof['id']}/"),("PUT",f"{route}{prof['id']}/")]:
-                code2,out2=c.json(meth,path,body); print("profile set lb",meth,code2,str(out2)[:400],flush=True)
-                if code2<300: break
-            break
+    # profile lbs: server 2.4 profile weight_unit is string "kg"
+    # (51734269400), no id. PATCH singleton with "lb".
+    code,out=c.json("GET","/api/v2/userprofile/"); print("profile",code,str(out)[:500],flush=True)
+    for meth,body in [("PATCH",{"weight_unit":"lb"}),("PUT",dict(out,weight_unit="lb") if isinstance(out,dict) else {"weight_unit":"lb"})]:
+        code2,out2=c.json(meth,"/api/v2/userprofile/",body)
+        print("profile set lb",meth,code2,str(out2)[:500],flush=True)
+        if code2<300 and isinstance(out2,dict) and out2.get("weight_unit")=="lb": break
+    code,out=c.json("GET","/api/v2/userprofile/"); print("profile after",code,out.get("weight_unit") if isinstance(out,dict) else out,flush=True)
     code,out=c.json("GET","/api/v2/exerciseinfo/?limit=5")
     results=out.get("results",[]) if isinstance(out,dict) else []
     if not results: raise RuntimeError("SEED GATE no exercises")
@@ -73,6 +70,7 @@ def seed():
     return get()
 def get():
     c=auth(); um=units(c); inv={v:k for k,v in um.items()}
+    inv.setdefault(1,"kg"); inv.setdefault(2,"lb")  # 51734269400 kg=1
     code,out=c.json("GET","/api/v2/workoutlog/?limit=200")
     logs=[l for l in out.get("results",[]) if str(l.get("date",""))[:10]==TODAY] if isinstance(out,dict) else []
     print("today logs",logs,flush=True)
