@@ -106,7 +106,7 @@ jobs:
           COMPANION_APK: ${{ github.workspace }}/apks/companion.apk
           EVIDENCE_DIR: ${{ github.workspace }}/evidence
         with:
-          api-level: ${{ (inputs.case == 'waterfly-795' || inputs.case == 'paperless-mobile-303') && 34 || 33 }}
+          api-level: ${{ (inputs.case == 'waterfly-795' || inputs.case == 'paperless-mobile-303' || inputs.case == 'keepit-22') && 34 || 33 }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
