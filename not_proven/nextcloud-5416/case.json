@@ -1,0 +1,28 @@
+{
+  "case": "nextcloud-5416",
+  "tier": "B",
+  "port": 12905,
+  "extra_ports": [],
+  "compose": "cases/nextcloud-5416/docker/compose.yml",
+  "health": "http://127.0.0.1:12905/status.php",
+  "buggy_apk": {
+    "url": "https://github.com/nextcloud/android/releases/download/stable-3.10.1/nextcloud-30100190.apk",
+    "size_bytes": 16454013,
+    "version": "3.10.1"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/nextcloud/android/releases/download/stable-3.11.0/nextcloud-30110090.apk",
+    "size_bytes": 16568045,
+    "version": "3.11.0"
+  },
+  "app_script": "harness/prove_nextcloud5416.py",
+  "web_script": "harness/website_nextcloud5416.py",
+  "wrong": {
+    "filename": "gr??e.md"
+  },
+  "right": {
+    "filename": "grüße.md"
+  },
+  "status": "NOT_PROVEN",
+  "note": "CONTINUE-2F-RETRY 2026-12-25: buggy 3.10.1 clean-blocked, directEditing/create 403, no file saved on NC 18.0.0/18.0.4 (51796979457, 51794712893); fixed 3.11.0 right grüße.md (51793077741); website right (51738480853). No wrong saved data -> NOT_PROVEN, not counted proven. Steps 10-12 claimed, not verified."
+}
