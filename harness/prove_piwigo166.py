@@ -79,7 +79,7 @@ def seed():
         if t not in have: ws_post(c,"pwg.tags.add",name=t)
     imgs=cat_images(c,cid)
     for im in imgs:
-        if isinstance(im,dict) and "Parity Piwigo" in (im.get("name") or ""):
+        if isinstance(im,dict) and ("Parity Piwigo" in (im.get("name") or "") or "parity-piwigo" in (im.get("name") or "") or (im.get("file") or "")=="parity-piwigo.jpg"):
             ws_post(c,"pwg.images.delete",image_id=im["id"])
     imgs=cat_images(c,cid)
     if not any(isinstance(im,dict) and (im.get("name") or "")=="Seed Dummy" for im in imgs):
@@ -89,7 +89,7 @@ def seed():
     return get()
 def get():
     c=client(); ws_post(c,"pwg.images.emptyLounge"); cid,_=album_id(c)
-    imgs=[im for im in cat_images(c,cid) if isinstance(im,dict) and "Parity Piwigo" in (im.get("name") or "")]
+    imgs=[im for im in cat_images(c,cid) if isinstance(im,dict) and ("Parity Piwigo" in (im.get("name") or "") or "parity-piwigo" in (im.get("name") or "") or (im.get("file") or "")=="parity-piwigo.jpg")]
     print("parity images",[(i.get("id"),i.get("name"),i.get("date_creation"),i.get("latitude"),i.get("longitude")) for i in imgs],flush=True)
     if not imgs: return {"metadata":"missing/default"}
     info=ws(c,"pwg.images.getInfo",image_id=imgs[-1]["id"])

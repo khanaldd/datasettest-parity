@@ -2,14 +2,13 @@
 """Piwigo web upload oracle piwigo-166."""
 import os, sys, re, base64, tempfile
 sys.path.insert(0, os.path.dirname(__file__))
-from prove_piwigo166 import seed, get, PORT
+from prove_piwigo166 import seed, get, PORT, FIXTURE_B64
 from common import USER, PASS
 from web_common import *  # noqa
 from playwright.sync_api import sync_playwright
 WEB = f"http://127.0.0.1:{PORT}/"
 before = seed(); print("website before", before, flush=True)
-src = open(os.path.join(os.path.dirname(__file__), "prove_piwigo166.py")).read()
-b64 = max(re.findall(r'b64decode\("([A-Za-z0-9+/=]{200,})"\)', src), key=len)
+b64 = FIXTURE_B64
 fx = os.path.join(tempfile.gettempdir(), "parity-piwigo.jpg")
 open(fx,"wb").write(base64.b64decode(b64))
 with sync_playwright() as p:
