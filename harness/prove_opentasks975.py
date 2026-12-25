@@ -82,8 +82,14 @@ def do_task(tag, second=False):
                 try_tap([], [TITLE], tag+f"-open-task{attempt}"); time.sleep(2); continue
             if "CalDAV" in flat or "Synchronization" in flat:
                 launch(PKG, tag+f"-relaunch{attempt}"); time.sleep(3); continue
+            if "Parity975" in flat and attempt==0:
+                tap_xy(990,340,tag+"-search-icon"); time.sleep(2)
+                r2=dump(tag+"-search-form"); print("SEARCH FORM",texts(r2),flush=True)
+                eds=edit_fields(r2)
+                if eds:
+                    tap_node(eds[0]); type_text(TITLE,tag+"-search-type"); time.sleep(3)
+                continue
             if "Parity975" in flat and "1 task" in flat:
-                # list row tap opens task list; then task should appear
                 try_tap([], ["Parity975"], tag+f"-expand{attempt}"); time.sleep(3); continue
             swipe("down", tag+f"-refresh{attempt}"); time.sleep(4)
         dump(tag+"-detail")
