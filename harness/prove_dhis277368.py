@@ -379,11 +379,59 @@ def seed_metadata(c):
 
 
 def events(c):
-    code, d = c.json("GET", f"/api/tracker/events?program={PRG}"
-                     "&fields=event,status,occurredAt,"
-                     "dataValues[dataElement,value]&paging=false")
-    evs = d.get("events", []) if isinstance(d, dict) else []
-    print("events", code, str(evs)[:1500], flush=True)
+    """Readback, scoped + fallbacks (Fix8, CI 51724055076).
+
+    That run's only query was events?program=PRG and every poll
+    returned 200 {"events":[]} with after=all-null. Two distinct
+    causes were conflated: (a) Complete genuinely never saved
+    (form still open, Y "This field is required" -- website arm
+    fix), and (b) this readback was fragile: no orgUnit scoping
+    (sibling dhis2-58142: orgUnit is mandatory on tracker
+    trackedEntities in 2.40, and unscoped tracker queries can
+    silently return [] for a capture-OU the session principal
+    does not carry), only the "events" key (2.40 returns
+    "instances"), and no enrollment/TEI filter, so a saved event
+    could be missed -- or another arm's event picked up.
+    Now: union of (1) program+orgUnit+programStage+enrollment
+    scoped events, (2) the old program-only events query, and
+    (3) the seeded TEI's nested enrollment events (definitive:
+    no OU/program filtering at all); accept events/instances;
+    keep only this enrollment/TEI when those fields come back;
+    dedupe by event UID; log code+raw body per query so an empty
+    readback is distinguishable from a failed/filtered one."""
+    fields = ("event,status,occurredAt,orgUnit,enrollment,"
+              "trackedEntity,dataValues[dataElement,value]")
+    queries = [
+        ("scoped", f"/api/tracker/events?program={PRG}"
+                   f"&orgUnit={OU}&programStage={STG}"
+                   f"&enrollment={ENR}&fields={fields}"
+                   "&paging=false"),
+        ("program-only", f"/api/tracker/events?program={PRG}"
+                         f"&fields={fields}&paging=false"),
+        ("tei-nested", f"/api/tracker/trackedEntities/{TEI}"
+                       "?fields=enrollments[enrollment,program,"
+                       f"status,events[{fields}]]"),
+    ]
+    found = {}
+    for name, path in queries:
+        code, d = c.json("GET", path)
+        evs = []
+        if isinstance(d, dict):
+            evs = d.get("events") or d.get("instances") or []
+            if name == "tei-nested":
+                evs = [e for enr in d.get("enrollments") or []
+                       if enr.get("enrollment") in (ENR, None)
+                       for e in enr.get("events") or []]
+        kept = [e for e in evs if isinstance(e, dict)
+                and e.get("enrollment") in (ENR, None)
+                and e.get("trackedEntity") in (TEI, None)]
+        print("events", name, code, "raw", str(d)[:1200],
+              "kept", len(kept), flush=True)
+        for e in kept:
+            if e.get("event"):
+                found[e["event"]] = e
+    evs = list(found.values())
+    print("events union", len(evs), str(evs)[:1500], flush=True)
     return evs
 
 
@@ -410,7 +458,11 @@ def get():
            **{k: None for k, _l, _v in FILL}}
     if not evs:
         return out
-    ev = sorted(evs, key=lambda e: e.get("occurredAt") or "")[-1]
+    # Prefer a COMPLETED event over an ACTIVE save of the same
+    # form (same occurredAt date would otherwise tie-break by
+    # dict order and could verdict on the incomplete copy).
+    ev = sorted(evs, key=lambda e: (e.get("status") == "COMPLETED",
+                                    e.get("occurredAt") or ""))[-1]
     vals = {dv["dataElement"]: dv.get("value")
             for dv in ev.get("dataValues", [])}
     out["status"] = ev.get("status")

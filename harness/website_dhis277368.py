@@ -53,7 +53,20 @@ options) and full click errors; open the menu via wrapper-ancestor
 click, force-click, focus+ArrowDown/Space, typing "Beta" as a
 filter (if editable), and DOM click, in that order; pick Beta by
 role=option / exact text; gate on Y actually reading Beta before
-completing again -- a click that did not throw is not a pick."""
+completing again -- a click that did not throw is not a pick.
+Fix8 CI 51724055076: Beta chip WAS picked on the first click but
+y_is_beta vetoed it (lingering [role=option] Beta), extra Beta
+clicks toggled/cleared it, typed filter text then false-verified,
+Complete stayed blocked on "This field is required", nothing was
+POSTed, and the program-only events readback polled 200 [] to an
+all-null result. Fix: chip-based y_is_beta (typed text/menu !=
+pick, lingering option != veto), menu-scoped option click, stop
+on first verified pick, proven openers first (wrap2/arrow-down;
+wrap3/4 demoted, focus-space dropped), Escape+blur settle polling
+the required error, complete_until_saved (judge Complete by
+server COMPLETED + validation lines, clear+repick+retry x3,
+raise instead of all-null), tracker POST response logging, and
+scoped+fallback readback in prove_dhis277368.events()."""
 import datetime
 import json
 import os
@@ -516,8 +529,20 @@ def log_y_dom(fr, tag):
 
 
 def y_state(fr):
-    """Y's current reading: input value + nearest wrapper text +
-    open options. A pick counts only if this reads Beta."""
+    """Y's current reading: selected-value chip(s), input value,
+    nearest wrapper text, open-menu options, required error.
+
+    Fix8 (CI 51724055076): the first Beta click DID select Beta
+    (wrapText='Beta', body 'Y choice * Beta x'), but the old
+    y_is_beta rejected it because a [role=option] 'Beta' remained
+    (the selected value / still-open menu), so try_pick_beta kept
+    clicking every other Beta locator -- reopening the menu,
+    toggling, and eventually clearing the pick (wrapText='') --
+    then 'verified' via typed filter text value='Beta', which is
+    not a selection at all. Complete stayed blocked on 'This
+    field is required', no event was POSTed, and every readback
+    poll was 200 []. So: chip = selection, typed input = filter
+    text only, menu options are reported separately from chips."""
     return fr.evaluate("""(deY) => {
       const norm = s => (s || '').replace(/\\s+/g, ' ').trim();
       const inp = document.getElementById(deY);
@@ -530,10 +555,29 @@ def y_state(fr):
             if (/Beta|Alpha|Gamma/.test(wrapText)) break;
           }
       }
+      // Selected value chip(s) of the react-select control,
+      // scoped to Y's own select container when identifiable.
+      let scope = document;
+      if (inp) {
+        let box = inp.parentElement;
+        for (let i = 0; i < 6 && box; i++, box = box.parentElement)
+          if (/Select/.test(box.className || '')) scope = box;
+      }
+      const chips = [...scope.querySelectorAll(
+          '.Select-value, .Select-multi-value,'
+          + '[class*="Select-value-label"],'
+          + '[class*="multi-value"]')]
+        .map(e => norm(e.textContent).replace(/\\s*×\\s*$/, ''))
+        .filter(t => t).slice(0, 10);
+      const menuOptions = [...document.querySelectorAll(
+          '.Select-menu-outer [role=option],'
+          + '.Select-menu [role=option],'
+          + '[class*="Select-menu"] [class*="Select-option"]')]
+        .map(e => norm(e.textContent)).filter(t => t).slice(0, 20);
       return {value: inp ? inp.value || '' : null,
               readOnly: inp ? !!inp.readOnly : null,
               disabled: inp ? !!inp.disabled : null,
-              wrapText,
+              wrapText, chips, menuOptions,
               options: [...document.querySelectorAll(
                   '[role=option],[role=menuitem]')]
                 .map(e => norm(e.textContent)).filter(t => t)
@@ -544,12 +588,20 @@ def y_state(fr):
 
 
 def y_is_beta(state):
-    val = (state.get("value") or "").strip()
-    if val in ("Beta", "BETA"):
+    """True only on a real selection: a Beta value chip, or the
+    wrapper reading exactly Beta(+clear x) with no Alpha/Gamma
+    menu open. Typed filter text (value='Beta', no chip) and an
+    open Alpha/Beta menu are NOT a pick; a lingering
+    [role=option] Beta beside the chip does not veto one."""
+    chips = [c.strip() for c in state.get("chips") or []]
+    if any(c in ("Beta", "BETA", "Beta×", "×Beta") for c in chips):
         return True
-    wrap = state.get("wrapText") or ""
-    return "Beta" in wrap and "Alpha" not in wrap \
-        and "Gamma" not in wrap and not state.get("options")
+    if (state.get("value") or "").strip():
+        return False  # filter text typed, nothing selected yet
+    wrap = (state.get("wrapText") or "").strip()
+    menu = state.get("menuOptions") or []
+    return wrap in ("Beta", "Beta×", "×Beta") \
+        and "Alpha" not in menu and "Gamma" not in menu
 
 
 def try_pick_beta(pg, fr, tag, allow_enter=False):
@@ -561,7 +613,18 @@ def try_pick_beta(pg, fr, tag, allow_enter=False):
     print("y menu probe", tag, state, flush=True)
     if y_is_beta(state):
         return True
+    # Menu-scoped option first: a bare Beta text/role match can
+    # be the already-selected chip, and clicking that reopens or
+    # clears the selection (CI 51724055076 toggle loop). Return
+    # on the first click that yields a Beta chip; never click a
+    # second Beta locator after a verified pick.
     for desc, loc in (
+            ("menu-option", fr.locator(
+                ".Select-menu-outer [role='option'],"
+                ".Select-menu [role='option'],"
+                "[class*='Select-menu'] "
+                "[class*='Select-option']").filter(
+                    has_text="Beta")),
             ("role=option", fr.get_by_role("option", name="Beta",
                                            exact=True)),
             ("role=menuitem", fr.get_by_role("menuitem",
@@ -608,6 +671,52 @@ def try_pick_beta(pg, fr, tag, allow_enter=False):
     return False
 
 
+def settle_y(pg, fr, tag):
+    """After a Beta chip appears: close the menu (Escape), blur
+    (Tab), and poll for the mandatory-Y error to clear. Returns
+    the final state; requiredError may legitimately lag the pick
+    until blur/revalidation, so a chip + stale error is logged,
+    not treated as no-pick -- the complete loop re-checks and
+    clear+repicks if Complete still blocks on it."""
+    for key in ("Escape", "Tab"):
+        try:
+            pg.keyboard.press(key)
+            pg.wait_for_timeout(700)
+        except Exception as e:
+            print("y settle key fail", tag, key, str(e)[:300],
+                  flush=True)
+    state = y_state(fr)
+    for _ in range(5):
+        if y_is_beta(state) and not state.get("requiredError"):
+            break
+        pg.wait_for_timeout(1000)
+        state = y_state(fr)
+    print("y settled", tag, state, flush=True)
+    return state
+
+
+def clear_y(pg, fr):
+    """Clear a Beta chip whose required error will not clear
+    (form state and react-select chip disagree), so the next
+    pick starts from empty instead of toggling the chip."""
+    for desc, loc in (
+            ("value-icon", fr.locator(
+                ".Select-value-icon, .Select-clear,"
+                "[class*='Select-clear']")),
+            ("chip-x", fr.get_by_text("×", exact=True))):
+        try:
+            if loc.count() and loc.first.is_visible():
+                loc.first.click(timeout=3000)
+                pg.wait_for_timeout(800)
+                print("y cleared via", desc, y_state(fr),
+                      flush=True)
+                return
+        except Exception as e:
+            print("y clear fail", desc, str(e)[:500], flush=True)
+    print("y clear: no clear control found", y_state(fr),
+          flush=True)
+
+
 def pick_y_beta(pg, fr):
     """Open Y's custom option select and pick Beta, verified.
 
@@ -623,7 +732,7 @@ def pick_y_beta(pg, fr):
     log_y_dom(fr, "y-before-pick")
     if y_is_beta(y_state(fr)):
         print("y already Beta", flush=True)
-        return
+        return settle_y(pg, fr, "already-beta")
 
     def opener(desc, fn):
         log_y_dom(fr, "y-open-" + desc)
@@ -648,23 +757,6 @@ def pick_y_beta(pg, fr):
                   str(e)[:500], flush=True)
         loc.first.click(timeout=4000, force=force)
 
-    attempts = []
-    for lvl in (1, 2, 3, 4):
-        attempts.append((f"wrap{lvl}-click",
-                         lambda lvl=lvl: click_marked(f"wrap{lvl}")))
-    attempts += [
-        ("input-force-click",
-         lambda: click_marked("input", force=True)),
-        ("focus-arrowdown", lambda: (
-            fr.locator("[data-parity-y='input']").first.focus(
-                timeout=3000),
-            pg.keyboard.press("ArrowDown"))),
-        ("focus-space", lambda: (
-            fr.evaluate(
-                "id => document.getElementById(id).focus()", DE_Y),
-            pg.keyboard.press("Space"))),
-    ]
-
     def type_filter():
         state = y_state(fr)
         if state.get("readOnly") or state.get("disabled"):
@@ -672,9 +764,29 @@ def pick_y_beta(pg, fr):
         loc = fr.locator("[data-parity-y='input']").first
         loc.scroll_into_view_if_needed(timeout=3000)
         loc.click(timeout=4000, force=True)
+        # Clear any stale filter text (CI focus-space left ' ')
+        # so the filter is exactly Beta; Enter then picks it.
+        loc.fill("", timeout=3000)
         loc.press_sequentially("Beta", delay=90, timeout=5000)
-    attempts.append(("type-filter", type_filter))
-    attempts += [
+
+    # Proven openers first (CI 51724055076: wrap2-click and
+    # focus-arrowdown both opened Alpha/Beta; wrap1 timed out on
+    # the 5px input, wrap3/wrap4 clicks cleared a live pick, and
+    # focus-space typed a filter space -> 'No results', so those
+    # are demoted/dropped). type-filter must end in a chip via
+    # menu click or Enter, never typed text alone.
+    attempts = [
+        ("wrap2-click", lambda: click_marked("wrap2")),
+        ("focus-arrowdown", lambda: (
+            fr.locator("[data-parity-y='input']").first.focus(
+                timeout=3000),
+            pg.keyboard.press("ArrowDown"))),
+        ("type-filter", type_filter),
+        ("input-force-click",
+         lambda: click_marked("input", force=True)),
+        ("wrap3-click", lambda: click_marked("wrap3")),
+        ("wrap4-click", lambda: click_marked("wrap4")),
+        ("wrap1-click", lambda: click_marked("wrap1")),
         ("wrap-dom-click", lambda: fr.evaluate(
             "() => { const w = document.querySelector("
             "\"[data-parity-y='wrap2']\")"
@@ -687,13 +799,7 @@ def pick_y_beta(pg, fr):
         if opener(desc, fn):
             print("y Beta verified via", desc, y_state(fr),
                   flush=True)
-            try:
-                pg.keyboard.press("Tab")  # blur: clear required error
-                pg.wait_for_timeout(800)
-            except Exception:
-                pass
-            print("y Beta post-blur", y_state(fr), flush=True)
-            return
+            return settle_y(pg, fr, desc)
         try:
             pg.keyboard.press("Escape")
             pg.wait_for_timeout(600)
@@ -702,17 +808,76 @@ def pick_y_beta(pg, fr):
         if y_is_beta(y_state(fr)):
             print("y Beta verified after Escape-reset", desc,
                   y_state(fr), flush=True)
-            return
+            return settle_y(pg, fr, desc + "-escape")
     # Native <select> last resort (none seen in CI, cheap to try).
     out = select_by_option(fr, "Beta", "y-select")
     if out and out.get("chosen") and y_is_beta(y_state(fr)):
         print("y Beta verified via native select", y_state(fr),
               flush=True)
-        return
+        return settle_y(pg, fr, "native-select")
     log_y_dom(fr, "y-miss")
     dump_app(pg, "y-miss")
     raise RuntimeError("web gate: Y=Beta not pickable (see Y-DOM "
                        f"dumps); last state {y_state(fr)}")
+
+
+def validation_lines(pg):
+    body = frame_body(app_frame(pg))
+    return [ln.strip() for ln in body.splitlines()
+            if any(s in ln.lower() for s in
+                   ("required", "error", "mandatory",
+                    "must be", "invalid"))][:20]
+
+
+def complete_until_saved(pg):
+    """Complete with Y=Beta and prove it saved (Fix8).
+
+    CI 51724055076 clicked Complete once, never checked whether
+    it took, closed the browser, and polled an empty readback
+    for 180s: the form was still open with 'This field is
+    required' under Y, so nothing was ever POSTed. Now each
+    attempt is judged by server state (COMPLETED via the scoped
+    readback) plus the form's own validation lines; if Complete
+    blocks again on mandatory Y, clear the chip and repick Beta
+    from empty, then complete again (max 3 attempts, then raise
+    with the validation + Y state + server state in the log --
+    a harness gate, never a silent all-null result)."""
+    last = None
+    for attempt in (1, 2, 3):
+        fr = app_frame(pg)
+        print(f"complete2 attempt {attempt} pre-state",
+              y_state(fr), "validation", validation_lines(pg),
+              flush=True)
+        complete_attempt(pg, fr, f"complete2-{attempt}")
+        for _ in range(6):  # ~30s for the tracker POST to land
+            last = get()
+            print(f"complete2 attempt {attempt} server", last,
+                  flush=True)
+            if last["status"] == "COMPLETED":
+                return last
+            pg.wait_for_timeout(5000)
+        body = frame_body(app_frame(pg))
+        print(f"complete2 attempt {attempt} not saved; "
+              "form_still_open", "X trigger" in body,
+              "validation", validation_lines(pg),
+              "y_state", y_state(app_frame(pg))
+              if "X trigger" in body else None, flush=True)
+        dump_app(pg, f"complete2-{attempt}-unsaved")
+        if "X trigger" not in body:
+            # Form exited but server not COMPLETED yet (async
+            # save / ACTIVE): outer wait_event keeps polling.
+            return last
+        if attempt < 3:
+            fr = app_frame(pg)
+            if y_state(fr).get("requiredError"):
+                clear_y(pg, fr)
+            pick_y_beta(pg, app_frame(pg))
+            pg.wait_for_timeout(1500)
+            dump_app(pg, f"y-refilled-{attempt}")
+    raise RuntimeError(
+        "web gate: Complete with Y=Beta never saved after 3 "
+        f"attempts; validation={validation_lines(pg)} "
+        f"y_state={y_state(app_frame(pg))} server={last}")
 
 
 def open_event_form(pg):
@@ -780,6 +945,20 @@ with sync_playwright() as p:
     pg.on("requestfailed",
           lambda r: print("requestfailed", r.url[:200],
                           r.failure, flush=True))
+
+    def _tracker_response(r):
+        # Fix8: prove whether Complete actually POSTed the event
+        # (CI 51724055076 had no network log, so 'events []' could
+        # not be split into never-saved vs readback-filtered).
+        try:
+            if "/api/tracker" in r.url and r.request.method != "GET":
+                print("tracker POST", r.request.method,
+                      r.url[:200], r.status,
+                      r.text()[:1500], flush=True)
+        except Exception as e:
+            print("tracker response log fail", str(e)[:200],
+                  flush=True)
+    pg.on("response", _tracker_response)
     pg.goto(BASE + "/", wait_until="domcontentloaded", timeout=120000)
     pg.wait_for_timeout(3000)
     dump_dom(pg, "login")
@@ -845,7 +1024,11 @@ with sync_playwright() as p:
         pick_y_beta(pg, fr)
         pg.wait_for_timeout(2000)
         dump_app(pg, "y-filled")
-        complete_attempt(pg, app_frame(pg), "complete2")
+        # Fix8: judge Complete by server COMPLETED + validation
+        # lines, clear+repick+retry if mandatory-Y still blocks;
+        # never close the browser on an unsaved form and poll an
+        # empty readback (CI 51724055076).
+        complete_until_saved(pg)
     b.close()
 
 after = wait_event("website", timeout=180) if MODE != "explore" else get()
