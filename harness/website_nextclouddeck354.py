@@ -64,43 +64,20 @@ with sync_playwright() as p:
         info=pg.evaluate("""() => [...document.querySelectorAll('input')]
           .map((e,i)=>{const r=e.getBoundingClientRect();return{i,type:e.type,value:e.value,ph:e.placeholder||'',aria:e.getAttribute('aria-label')||'',cls:e.className||'',x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)};}).filter(e=>e.w>0&&e.h>0)""")
         print("INPUTS",json.dumps(info)[:4000],flush=True)
-        probe=pg.evaluate("""() => [...document.querySelectorAll('*')].map(e=>({tag:e.tagName,cls:(e.className||'').toString().slice(0,80),title:e.title||'',aria:e.getAttribute&&e.getAttribute('aria-label')||'',text:(e.children.length===0?e.textContent.trim().slice(0,60):'')})).filter(x=>/due|date|calendar/i.test(x.cls+' '+x.title+' '+x.aria+' '+x.text)).slice(0,60)""")
-        print("DUE PROBE",json.dumps(probe)[:4000],flush=True)
-        leaves=pg.evaluate("""() => [...document.querySelectorAll('*')].filter(e=>e.children.length===0 && e.textContent.trim()).map(e=>{const r=e.getBoundingClientRect();return{t:e.textContent.trim().slice(0,70),tag:e.tagName,cls:(e.className||'').toString().slice(0,60),x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)};}).filter(x=>x.w>0&&x.h>0)""")
-        print("LEAVES",json.dumps(leaves)[:6000],flush=True)
-        # click Due date label/field if present
-        for sel in ["text=Due date","[aria-label*='Due' i]","input[placeholder*='Due' i]",".card-due-date","text=Select date"]:
+        # Deck 0.8 sidebar: .datepicker-input + .timepicker-input (51783243799)
+        for sel,val in [(".datepicker-input","01/15/2027"),(".timepicker-input","09:30")]:
             try:
-                pg.click(sel,timeout=3000); print("clicked due",sel,flush=True); break
-            except Exception as e: print("due click miss",sel,str(e)[:120],flush=True)
-        pg.wait_for_timeout(2000); dump_dom(pg,"due-open")
-        info=pg.evaluate("""() => [...document.querySelectorAll('input')]
-          .map((e,i)=>{const r=e.getBoundingClientRect();return{i,type:e.type,value:e.value,ph:e.placeholder||'',aria:e.getAttribute('aria-label')||'',x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)};}).filter(e=>e.w>0&&e.h>0)""")
-        print("INPUTS2",json.dumps(info)[:4000],flush=True)
-        # fill date/time inputs by type or value shape
-        for e in info:
-            val=None
-            if e["type"]=="date": val="2027-01-15"
-            elif e["type"]=="time": val="09:30"
-            elif e["type"]=="datetime-local": val="2027-01-15T09:30"
-            if val:
-                try:
-                    loc=pg.locator("input").nth(e["i"]); loc.click(timeout=3000)
-                    loc.fill(val,timeout=3000); pg.keyboard.press("Tab")
-                    print("filled",e,val,flush=True)
-                except Exception as ex: print("fill dt miss",e,ex,flush=True)
-        pg.wait_for_timeout(1500); dump_dom(pg,"due-filled")
-        # calendar picker: click day 15 if a picker is open and no date input filled
-        if not any(e["type"] in ("date","datetime-local") for e in info):
-            for sel in ["td:has-text('15')","button:has-text('15')",".mx-calendar td"]:
-                try:
-                    pg.click(sel,timeout=3000); print("picker day",sel,flush=True); break
-                except Exception as ex: print("picker miss",sel,str(ex)[:100],flush=True)
-            pg.wait_for_timeout(1500); dump_dom(pg,"due-picked")
-        for sel in ["button:has-text('Save')","button:has-text('OK')","button:has-text('Confirm')","text=Save"]:
-            try:
-                pg.click(sel,timeout=3000); print("save click",sel,flush=True); break
-            except Exception as ex: print("save miss",sel,str(ex)[:100],flush=True)
+                loc=pg.locator(sel); print("due input",sel,loc.count(),loc.first.input_value(),flush=True)
+                loc.first.click(timeout=5000); pg.keyboard.press("Control+A")
+                pg.keyboard.type(val,delay=50); pg.keyboard.press("Tab")
+                pg.wait_for_timeout(1500); print("due filled",sel,loc.first.input_value(),flush=True)
+            except Exception as e: print("due fill miss",sel,e,flush=True)
+            dump_dom(pg,"due-"+sel.split("-")[0][1:])
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(2000)
+        try: pg.click(".details-view .icon-close",timeout=3000)
+        except Exception as e: print("close miss",e,flush=True)
+        pg.wait_for_timeout(2000); dump_dom(pg,"due-done")
+        print("api after due",get(),flush=True)
         pg.wait_for_timeout(4000); dump_dom(pg,"after-save")
         print("api after web",get(),flush=True)
     b.close()
