@@ -36,7 +36,24 @@ FAB was search, 'Create new' on no-results opened the Enrollment
 date picker (clear/Accept, no OK/Cancel) before the registration
 form and _open_form gated on it; _open_form now confirms the
 picker with Accept (never clear) and continues to the attribute
-form refill, then enroll/event as above. If the open form
+form refill, then enroll/event as above. CI 51749792862: Accept
+lands NOT on a flat attribute form but on the sectioned enrollment
+form 'Enroll in Parity Tracker 58142': section 1 'Enrollment data'
+2/2 expanded (Enrollment date * = 2026-12-25 inputEditText,
+Enrolling OU: * = Parity Org Unit, 'Next' com.dhis2:id/sectionButton
+[807,896][1038,1001]), section 2 'Attributes - Parity Person' 4/4
+collapsed (search attributes carried over, hence 4/4) -- no First/
+Last name nodes exist until that section expands, so _open_form's
+attribute gate looped 20x on an already-complete form. _open_form
+now recognises the sectioned enrollment form and navigates it:
+tap the sectionButton Next first, then the Attributes section
+header, then (only if both are no-ops) the icon FAB, returning the
+expanded attribute form for refill or the dashboard if the FAB
+enrolled directly. Section-form labels carry the mandatory '*'
+(Enrollment date *), so attribute/DE label matching is
+asterisk-tolerant. The same section navigation (Next/header/FAB,
+partner probe before advancing) carries the event-pre screen to
+the DE form. If the open form
 proves to be search (exact Search action, no enroll action),
 search, tap register on the results, refill any non-carried
 attributes, then org/partner/enroll as above. Then add event, accept date, fill 4 data elements,
@@ -346,25 +363,45 @@ def login(tag):
 def select_partner(tag, where):
     """Select Parity Partner A if the category selector is on screen.
     Returns True if selected here. Selector may be a labelled field
-    ('Implementing partner') opening an option list, or inline
-    options. Already-selected value alone does not count as proof of
-    selection unless we tapped it in this journey."""
-    r = dump(tag + f"-aoc-probe-{where}")
-    flat = ui_text(r)
-    print("AOC PROBE", where, texts(r), flush=True)
-    if seed_mod.CATEGORY_NAME not in flat and \
-            seed_mod.PARTNER_A not in flat:
+    ('Implementing partner', possibly 'Implementing partner *' in
+    the sectioned form) opening an option list, or inline options.
+    Already-selected value alone does not count as proof of
+    selection unless we tapped it in this journey. If the selector
+    is below the fold (event form sections), scroll-probe down and
+    restore the scroll position when it is not found, so the DE
+    fill that follows still starts where it left off."""
+    r = None
+    scrolled = 0
+    for probe in range(3):
+        r = dump(tag + f"-aoc-probe-{where}-{probe}")
+        flat = ui_text(r)
+        print("AOC PROBE", where, probe, texts(r), flush=True)
+        if seed_mod.CATEGORY_NAME in flat or \
+                seed_mod.PARTNER_A in flat:
+            break
+        if probe < 2:
+            adb("shell", "input", "swipe", "540", "1700", "540",
+                "800", "300")
+            time.sleep(1.2)
+            scrolled += 1
+    else:
+        for _ in range(scrolled):
+            adb("shell", "input", "swipe", "540", "800", "540",
+                "1700", "300")
+            time.sleep(0.8)
         return False
-    if exact_nodes(r, seed_mod.CATEGORY_NAME):
+    if _label_nodes(r, seed_mod.CATEGORY_NAME):
         # Label tap may not open the selector; tap the clickable
-        # field/spinner below the label when one exists.
-        lab_node = exact_nodes(r, seed_mod.CATEGORY_NAME)[0]
+        # field/spinner below the label when one exists. Never the
+        # sectionButton Next below it -- advancing the section
+        # without selecting would skip the AOC entirely.
+        lab_node = _label_nodes(r, seed_mod.CATEGORY_NAME)[0]
         lx, ly = center(lab_node)
         below = [n for n in nodes(r)
                  if n.get("clickable") == "true"
                  and 0 <= center(n)[1] - ly < 300
                  and not (n.get("resource-id") or "").endswith(
-                     "/spinner_text")]
+                     ("/spinner_text", "/sectionButton"))]
         if below and lab_node.get("clickable") != "true":
             tap_node(min(below, key=lambda n: center(n)[1] - ly))
         else:
@@ -504,13 +541,37 @@ def _fab_action(r):
             or node.get("class") or "fab"), node
 
 
+def _label_nodes(r, label):
+    """Form-label nodes for `label`, asterisk/colon tolerant: the
+    search form shows plain 'First name' (51738127346) but the
+    sectioned enrollment form marks mandatory fields 'Enrollment
+    date *' / 'Enrolling OU: *' (51749792862), so the carried-over
+    attributes and compulsory DEs presumably render 'First name *'
+    / 'Visit reason *' once their section expands. Exact match
+    first, then label + only '*'/':'/space suffix. Never a bare
+    prefix match ('Age' must not match 'Age years')."""
+    hits = exact_nodes(r, label)
+    if hits:
+        return hits
+    out = []
+    for n in nodes(r):
+        for raw in (n.get("text") or "", n.get("content-desc") or ""):
+            t = raw.strip()
+            if t.lower().startswith(label.lower()) and \
+                    t[len(label):].strip(" *:") == "":
+                out.append(n)
+                break
+    return out
+
+
 def _attr_input(r, label):
     """Input under an exact form label. CI 51738127346: attributes are
     label + AutoCompleteTextView rid input_editText ('Enter text' /
     'Enter number' hints), so common.set_field (EditText-class only)
     sees no field at all. Pair by geometry: nearest input at/below
-    the label."""
-    labs = exact_nodes(r, label)
+    the label. Section-form inputs use rid inputEditText instead
+    (51749792862); the EditText-class arm covers both."""
+    labs = _label_nodes(r, label)
     if not labs:
         return None
     lx, ly = center(labs[0])
@@ -531,16 +592,23 @@ def _fill_attr(label, value, tag, step_name):
     input, prove focus, clear without Ctrl+A (AutoComplete splice
     class, as login), type slowly, verify the paired input's text.
     Already-correct values (search carry-over) are not re-typed and
-    not counted as a step. Scrolls down if the label is off-screen."""
-    for attempt in range(6):
+    not counted as a step. Scrolls if the label is off-screen: down
+    first (fields below), then back up -- a partner probe or section
+    advance may have left the form scrolled past the first DE, and
+    down-only scrolling would gate on a field that is above."""
+    for attempt in range(9):
         r = dump(tag + f"-probe{attempt}")
         r = dismiss_dialogs(r, tag)
         node = _attr_input(r, label)
         if node is None:
             print("ATTR not on screen, scroll", label, texts(r),
                   flush=True)
-            adb("shell", "input", "swipe", "540", "1700", "540",
-                "800", "300")
+            if attempt < 3:
+                adb("shell", "input", "swipe", "540", "1700", "540",
+                    "800", "300")
+            else:
+                adb("shell", "input", "swipe", "540", "800", "540",
+                    "1700", "300")
             time.sleep(1.2)
             continue
         cur = (node.get("text") or "").strip()
@@ -641,6 +709,202 @@ def _select_org_unit(r, tag):
     return True
 
 
+def _section_headers(r):
+    """Section header rows of a sectioned form: (name, info, node)
+    from com.dhis2:id/sectionName + sectionFieldsInfo ('2/2',
+    '4/4'). CI 51749792862 enrollment form: 'Enrollment data' 2/2
+    expanded, 'Attributes - Parity Person' 4/4 collapsed, plus a
+    duplicate 'Enrollment data' header (sticky/RecyclerView echo)
+    with no fields under it -- callers must not assume uniqueness,
+    and must prefer the header that has a sectionButton/fields."""
+    infos = [n for n in nodes(r)
+             if (n.get("resource-id") or "").endswith(
+                 "/sectionFieldsInfo")]
+    out = []
+    for n in nodes(r):
+        if (n.get("resource-id") or "").endswith("/sectionName"):
+            ny = center(n)[1]
+            info = min(infos, key=lambda m: abs(center(m)[1] - ny),
+                       default=None)
+            out.append(((n.get("text") or "").strip(),
+                        (info.get("text") or "").strip()
+                        if info is not None
+                        and abs(center(info)[1] - ny) < 80 else "",
+                        n))
+    return out
+
+
+def _is_enrollment_form(r):
+    """Sectioned enrollment form (51749792862): title 'Enroll in
+    Parity Tracker 58142', section 1 Enrollment data 2/2 with
+    Enrollment date * already set (2026-12-25, confirmed via the
+    date picker) and Enrolling OU already Parity Org Unit, section
+    2 Attributes 4/4 collapsed. Distinct from the flat search form
+    (spinner_text + attribute inputs, no sectionName nodes)."""
+    names = [name for name, _info, _n in _section_headers(r)]
+    return any(name == "Enrollment data" for name in names) or \
+        any((n.get("text") or "").strip().startswith("Enroll in ")
+            for n in nodes(r))
+
+
+def _is_dashboard(r):
+    return bool(exact_nodes(r, seed_mod.STAGE_NAME)) or \
+        _exact_action(r, ("Add event", "New event",
+                          "Add new event"))[1] is not None
+
+
+def _attributes_visible(r):
+    """Attribute section expanded: at least two attribute labels on
+    screen (First name may have scrolled off the top after the
+    section advance + scroll probe; a collapsed Attributes header
+    shows none of them)."""
+    return sum(bool(_label_nodes(r, lab)) for lab in
+               ("First name", "Last name", "Age years",
+                "Village")) >= 2
+
+
+def _tap_section_button(r, tag, step_name):
+    """Tap the sectioned form's advance button by exact rid
+    sectionButton ('Next' [807,896][1038,1001] on Enrollment data,
+    51749792862; text may become Save/Done on the last section).
+    Exact rid only: a text-'Next' hunt could hit the date picker's
+    Next month or a dialog. Returns the button text, or None."""
+    btns = [n for n in nodes(r)
+            if (n.get("resource-id") or "").endswith("/sectionButton")
+            and n.get("enabled") != "false" and _bounds(n)]
+    if not btns:
+        return None
+    # The expanded section's button sits above the next collapsed
+    # header; with duplicate/sticky echoes, the topmost enabled
+    # button is the live one.
+    btn = min(btns, key=lambda n: center(n)[1])
+    print("SECTION BUTTON", tag, repr(btn.get("text")),
+          btn.get("bounds"), "of", len(btns), flush=True)
+    dump(tag + "-before-section-button")
+    tap_node(btn)
+    step(step_name)
+    time.sleep(3)
+    return (btn.get("text") or "Next").strip()
+
+
+def _tap_section_header(r, prefix, tag, step_name):
+    """Tap a collapsed section header by sectionName prefix (e.g.
+    'Attributes'). The TextView itself may not be clickable; the
+    tap lands on its header row, whose parent handles it. Skips a
+    header already expanded (its fields are the ones on screen is
+    the caller's check -- here: prefer the lowest matching header
+    so a sticky duplicate at the top is not tapped instead of the
+    real collapsed row below the expanded section)."""
+    hits = [(name, info, n) for name, info, n in _section_headers(r)
+            if name.lower().startswith(prefix.lower())]
+    if not hits:
+        return False
+    name, info, node = max(hits, key=lambda h: center(h[2])[1])
+    print("SECTION HEADER TAP", tag, repr(name), info,
+          node.get("bounds"), flush=True)
+    dump(tag + "-before-section-header")
+    tap_node(node)
+    step(step_name)
+    time.sleep(3)
+    return True
+
+
+def _navigate_enrollment_sections(tag):
+    """Drive the sectioned enrollment form (51749792862) to the
+    expanded attribute form, or to the dashboard if advancing
+    enrolls directly. Enrollment data is already 2/2 (date
+    2026-12-25 from the picker Accept, OU Parity Org Unit) and
+    Attributes already 4/4 carried from search, so nothing here
+    re-types date/OU/attributes -- refill verification is the
+    caller's _fill_attributes, which skips already-correct values.
+    Order: sectionButton Next (the form's own advance), then the
+    Attributes section header, then the icon FAB (enroll/save
+    checkmark) only if both were no-ops. A no-op is an unchanged
+    text signature; each strategy is tried at most twice so a
+    validation block gates with full UI+clickables instead of
+    looping. Returns the landing dump (attributes or dashboard)."""
+    tried = {"next": 0, "header": 0, "fab": 0}
+    scrolled = False
+    prev_sig = None
+    for i in range(8):
+        r = dump(tag + f"-enroll-section{i}")
+        r = dismiss_dialogs(r, tag)
+        print("ENROLL SECTION UI", i, texts(r), flush=True)
+        print("ENROLL SECTION HEADERS", i,
+              [(name, info) for name, info, _n
+               in _section_headers(r)],
+              "clickables", _clickables(r), flush=True)
+        if _attributes_visible(r):
+            print("ENROLL SECTION attributes expanded", flush=True)
+            return r
+        if _is_dashboard(r):
+            print("ENROLL SECTION dashboard (enrolled)", flush=True)
+            return r
+        if _confirm_date_picker(r, tag + f"-enroll-section{i}"):
+            prev_sig = None
+            continue
+        if not _is_enrollment_form(r):
+            # Left the enrollment form some other way (dialog,
+            # TEI list...): hand back to _open_form's loop rather
+            # than tapping section controls that are not there.
+            return r
+        sig = tuple(texts(r))
+        moved = prev_sig is None or sig != prev_sig
+        prev_sig = sig
+        if (tried["next"] or tried["header"]) and not scrolled:
+            # The advance may have expanded Attributes below the
+            # fold (header was at y~1081, 4 fields + button follow):
+            # scroll once to reveal First/Last name before tapping
+            # Next again, which on the last section could save/
+            # enroll without the refill verification.
+            scrolled = True
+            adb("shell", "input", "swipe", "540", "1800", "540",
+                "700", "300")
+            time.sleep(1.2)
+            prev_sig = None
+            continue
+        # Next first while it is moving the form; a Next that
+        # changed nothing twice means it is not the advance here.
+        if tried["next"] < 2 and (moved or tried["next"] == 0):
+            btn = _tap_section_button(
+                r, tag + f"-enroll-next{i}",
+                "tap Next (enrollment section)")
+            if btn is not None:
+                tried["next"] += 1
+                continue
+        if tried["header"] < 2:
+            if _tap_section_header(
+                    r, "Attributes", tag + f"-enroll-header{i}",
+                    "tap Attributes section"):
+                tried["header"] += 1
+                continue
+        if tried["fab"] < 1:
+            fab_lab, fab_node = _fab_action(r)
+            if fab_node is not None:
+                print("ENROLL SECTION FAB TAP", fab_lab,
+                      fab_node.get("bounds"), flush=True)
+                dump(tag + "-before-enroll-fab")
+                tap_node(fab_node)
+                step(f"tap enrollment FAB {fab_lab} (enroll/save)")
+                time.sleep(4)
+                tried["fab"] += 1
+                prev_sig = None
+                continue
+        # Nothing left to try on this screen: scroll once in case
+        # the Attributes header / FAB is below the fold, then gate.
+        if i < 7 and tried["next"] >= 2 and tried["header"] >= 2:
+            adb("shell", "input", "swipe", "540", "1800", "540",
+                "700", "300")
+            time.sleep(1.2)
+            prev_sig = None
+            continue
+        break
+    r = dump(tag + "-enroll-section-timeout")
+    raise RuntimeError(
+        f"enrollment section gate: attributes never expanded and "
+        f"no dashboard ui={texts(r)} clickables={_clickables(r)}")
+
+
 def _confirm_date_picker(r, tag):
     """Confirm an interposed date picker, True if one was confirmed.
     CI 51746341599: search FAB -> no results -> 'Create new' opens an
@@ -686,18 +950,31 @@ def _open_form(tag):
     card on a home list. CI 51746341599: 'Create new' after search
     interposes the Enrollment date picker before the form; confirm
     it (Accept) and keep looping to the attribute form, after which
-    the caller refills attributes and continues to enroll/event."""
+    the caller refills attributes and continues to enroll/event.
+    CI 51749792862: Accept lands on the sectioned enrollment form
+    (Enrollment data 2/2, date 2026-12-25 set, Attributes 4/4
+    collapsed -- no First/Last name nodes at all), so the plain
+    attribute gate looped 20x and died. That form is navigated by
+    its sections (Next sectionButton / Attributes header / FAB);
+    the return is then the expanded attribute form OR the
+    dashboard if advancing enrolled directly -- callers check
+    _is_dashboard before refilling."""
     for i in range(20):
         r = dump(tag + f"-open{i}")
         r = dismiss_dialogs(r, tag)
         print("OPEN UI", i, texts(r), flush=True)
-        if exact_nodes(r, "First name") and \
-                exact_nodes(r, "Last name"):
+        if _attributes_visible(r):
             print("FORM ALREADY OPEN (attributes on screen)",
                   flush=True)
             return r
         if _confirm_date_picker(r, tag + f"-open{i}"):
             continue
+        if _is_enrollment_form(r):
+            return _navigate_enrollment_sections(tag)
+        if _is_dashboard(r):
+            print("FORM OPEN landed on dashboard (enrolled)",
+                  flush=True)
+            return r
         cards = [n for n in exact_nodes(r, seed_mod.PROGRAM_NAME)
                  if not (n.get("resource-id") or "").endswith(
                      "/spinner_text")]
@@ -713,26 +990,54 @@ def _open_form(tag):
             time.sleep(3)
             continue
         time.sleep(3)
+    r = dump(tag + "-open-timeout")
     raise RuntimeError(f"open gate: attribute form never appeared "
-                       f"ui={texts(dump(tag + '-open-timeout'))}")
+                       f"ui={texts(r)} clickables={_clickables(r)}")
 
 
 def do_task(tag, first_name, second=False):
     selected_at = []
-    _open_form(tag)
-    # Registration/search attribute form is open: fill directly. No
-    # program-spinner tap, no search-name field hunt (51738127346).
-    _fill_attributes(tag, first_name)
+    opened = _open_form(tag)
+    # Section navigation may have enrolled directly (FAB/Next on
+    # the last enrollment section -> dashboard): then there is no
+    # attribute form to refill and no enroll action left to find.
+    already_enrolled = _is_dashboard(opened) and \
+        not _attributes_visible(opened)
+    if already_enrolled:
+        print("OPEN landed on dashboard (already enrolled)",
+              flush=True)
+    else:
+        # Registration/search attribute form is open: fill
+        # directly. No program-spinner tap, no search-name field
+        # hunt (51738127346). Carried-over section values (4/4)
+        # verify as already-correct and are not re-typed/counted.
+        _fill_attributes(tag, first_name)
     searched = False
     org_done = False
     partner_probes = 0
     prev_sig = None
     fab_taps = 0
-    for i in range(20):
+    for i in range(0 if already_enrolled else 20):
         r = dump(tag + f"-reg-scan{i}")
         r = dismiss_dialogs(r, tag)
         print("REG SCAN UI", i, texts(r), flush=True)
         print("REG SCAN CLICKABLES", i, _clickables(r), flush=True)
+        if _is_enrollment_form(r) and not _attributes_visible(r) \
+                and not _is_dashboard(r) and not any(
+                    _label_nodes(r, lab) for lab in
+                    ("First name", "Last name", "Age years",
+                     "Village")):
+            # Sectioned enrollment form with Attributes collapsed
+            # again (51749792862 shape): navigate its sections
+            # (Next/header/FAB) instead of hunting enroll labels
+            # on a form whose only advance is sectionButton Next.
+            landed = _navigate_enrollment_sections(tag + "-reg")
+            if _is_dashboard(landed):
+                break
+            _fill_attributes(tag + "-reg-section", first_name)
+            prev_sig = None
+            partner_probes = 0
+            continue
         if not org_done and _select_org_unit(r, tag + "-reg"):
             org_done = True
             prev_sig = None
@@ -797,7 +1102,10 @@ def do_task(tag, first_name, second=False):
                 raise RuntimeError(
                     f"no register action after search "
                     f"ui={texts(dump(tag + '-search-timeout'))}")
-            _open_form(tag + "-post-search")
+            landed = _open_form(tag + "-post-search")
+            if _is_dashboard(landed) and \
+                    not _attributes_visible(landed):
+                break  # section advance enrolled directly
             _fill_attributes(tag + "-post-search", first_name)
             prev_sig = None
             partner_probes = 0
@@ -812,7 +1120,9 @@ def do_task(tag, first_name, second=False):
         # below instead of assuming the tap enrolled.
         fab_lab, fab_node = _fab_action(r)
         if fab_node is not None and form_end and fab_taps < 4 \
-                and exact_nodes(r, "First name"):
+                and any(_label_nodes(r, lab) for lab in
+                        ("First name", "Last name", "Age years",
+                         "Village")):
             pre_sig = sig
             fab_taps += 1
             print("REG FAB TAP", fab_taps, fab_lab,
@@ -843,10 +1153,28 @@ def do_task(tag, first_name, second=False):
                     tap_node(node)
                     step(f"tap {lab} (register after search)")
                     time.sleep(3)
-                    _open_form(tag + "-post-fab-register")
-                    refill = True
+                    landed = _open_form(tag + "-post-fab-register")
+                    # Create new -> date Accept -> enrollment
+                    # sections (51749792862): _open_form navigates
+                    # Next/header/FAB; landing may be the expanded
+                    # attributes (refill-verify) or the dashboard
+                    # (already enrolled, nothing to refill).
+                    if _is_dashboard(landed) and \
+                            not _attributes_visible(landed):
+                        enrolled = True
+                    else:
+                        refill = True
                     break
-                if exact_nodes(r, "First name"):
+                if _is_enrollment_form(r) and \
+                        not _attributes_visible(r):
+                    landed = _navigate_enrollment_sections(
+                        tag + "-post-fab-section")
+                    if _is_dashboard(landed):
+                        enrolled = True
+                    else:
+                        refill = True
+                    break
+                if _label_nodes(r, "First name"):
                     if k == 0 and tuple(texts(r)) == pre_sig:
                         raise RuntimeError(
                             f"enroll gate: FAB {fab_lab!r} at "
@@ -883,19 +1211,36 @@ def do_task(tag, first_name, second=False):
             "300")
         time.sleep(1.2)
     else:
-        r = dump(tag + "-enroll-timeout")
-        raise RuntimeError(
-            f"enroll gate: no enroll/register/save action found "
-            f"ui={texts(r)} clickables={_clickables(r)}")
-    # A date/org dialog may still interpose after the enroll tap.
-    for i in range(3):
+        if not already_enrolled:
+            r = dump(tag + "-enroll-timeout")
+            raise RuntimeError(
+                f"enroll gate: no enroll/register/save action found "
+                f"ui={texts(r)} clickables={_clickables(r)}")
+    # A date/org dialog or a further enrollment section may still
+    # interpose after the enroll tap: REG SCAN's Next may only have
+    # advanced Enrollment data -> Attributes, in which case the
+    # sectionButton here is Save/Next on the last section.
+    for i in range(6):
         r = dump(tag + f"-post-enroll{i}")
         print("POST ENROLL UI", i, texts(r), flush=True)
-        if exact_nodes(r, seed_mod.STAGE_NAME) or \
-                _exact_action(r, ("Add event", "New event",
-                                  "Add new event"))[1] is not None:
+        print("POST ENROLL CLICKABLES", i, _clickables(r),
+              flush=True)
+        if _is_dashboard(r):
             break
+        if _confirm_date_picker(r, tag + f"-post-enroll{i}"):
+            continue
+        if _is_enrollment_form(r) and not _attributes_visible(r):
+            landed = _navigate_enrollment_sections(
+                tag + "-post-enroll-section")
+            if _is_dashboard(landed):
+                break
+            _fill_attributes(tag + "-post-enroll-section",
+                             first_name)
+            continue
         if _select_org_unit(r, tag + "-post-enroll"):
+            continue
+        if _tap_section_button(r, tag + f"-post-enroll-next{i}",
+                               "tap Next/Save (enrollment section)"):
             continue
         if accept_if_present(tag + f"-post-enroll-date{i}",
                              ["Accept", "Done", "OK", "Enroll",
@@ -903,51 +1248,156 @@ def do_task(tag, first_name, second=False):
                              "confirm enrollment"):
             time.sleep(2)
             continue
+        if _is_enrollment_form(r) or _attributes_visible(r):
+            fab_lab, fab_node = _fab_action(r)
+            if fab_node is not None:
+                print("POST ENROLL FAB TAP", fab_lab,
+                      fab_node.get("bounds"), flush=True)
+                tap_node(fab_node)
+                step(f"tap enrollment FAB {fab_lab} (enroll/save)")
+                time.sleep(4)
+                continue
         time.sleep(2)
     wait_for([seed_mod.STAGE_NAME, "Add event", "New event"],
              tag + "-dashboard", timeout=90)
-    # Add the stage event.
+    # Add the stage event: exact Add-event label, else the stage
+    # row, else the icon-only '+' FAB (texts() drops it; the
+    # dashboard FAB is add-event, as searchButton was search).
     r = dump(tag + "-dashboard2")
     print("DASHBOARD UI", texts(r), flush=True)
+    print("DASHBOARD CLICKABLES", _clickables(r), flush=True)
     lab, node = _exact_action(
         r, ("Add event", "New event", "Add new event", "Add", "+"))
     if node is None:
         lab, node = _exact_action(r, (seed_mod.STAGE_NAME,))
+        if node is not None:
+            tap_node(node)
+            step("tap stage")
+            time.sleep(2)
+            r = dump(tag + "-stage-open")
+            print("STAGE UI", texts(r), flush=True)
+            print("STAGE CLICKABLES", _clickables(r), flush=True)
+            lab, node = _exact_action(
+                r, ("Add event", "New event", "Add new event",
+                    "Add", "+"))
         if node is None:
-            raise RuntimeError(f"dashboard gate: no stage/add-event "
-                               f"ui={texts(r)}")
-        tap_node(node)
-        step("tap stage")
-        time.sleep(2)
-        r = dump(tag + "-stage-open")
-        print("STAGE UI", texts(r), flush=True)
-        lab, node = _exact_action(
-            r, ("Add event", "New event", "Add new event", "Add",
-                "+"))
-        if node is None:
-            raise RuntimeError(f"stage gate: no add-event action "
-                               f"ui={texts(r)}")
+            lab, node = _fab_action(r)
+            if node is None:
+                raise RuntimeError(
+                    f"dashboard gate: no stage/add-event/FAB "
+                    f"ui={texts(r)} clickables={_clickables(r)}")
+            lab = f"FAB {lab}"
     tap_node(node)
     step("add event")
     time.sleep(3)
-    for i in range(4):
+    # Event-pre: date picker, org/category dialog, or sectioned
+    # event form (Event data section -> DE section) may interpose
+    # before the DE labels. Navigate sections to the DE form:
+    # partner selector first if it lives here (never advance past
+    # it unselected on the first route; second route defers and
+    # the gate below surfaces if the dialog will not proceed
+    # without it), then sectionButton Next, then a collapsed
+    # section header, then FAB only on a dashboard-like screen
+    # (add-event '+'; a FAB inside the event form is save, and
+    # tapping it before DEs are filled would save an empty event).
+    tapped_headers = set()
+    event_scrolled = False
+    for i in range(10):
         r = dump(tag + f"-event-pre{i}")
+        r = dismiss_dialogs(r, tag)
         print("EVENT PRE UI", i, texts(r), flush=True)
-        if exact_nodes(r, "Visit reason"):
+        print("EVENT PRE CLICKABLES", i, _clickables(r), flush=True)
+        if _label_nodes(r, "Visit reason"):
             break
+        if _confirm_date_picker(r, tag + f"-event-pre{i}"):
+            continue
+        if (seed_mod.CATEGORY_NAME in ui_text(r)
+                or seed_mod.PARTNER_A in ui_text(r)):
+            if second:
+                print("EVENT PRE partner selector present; "
+                      "second route defers selection until after "
+                      "DEs", flush=True)
+            elif "event" not in selected_at and \
+                    select_partner(tag, "event"):
+                selected_at.append("event")
+                continue
         if _select_org_unit(r, tag + "-event"):
             continue
+        if _section_headers(r) and not event_scrolled:
+            # DE section may already be expanded below the fold;
+            # scroll once before advancing, so Next is not tapped
+            # on the DE section itself (which could save/complete
+            # an empty event instead of revealing its fields).
+            event_scrolled = True
+            adb("shell", "input", "swipe", "540", "1800", "540",
+                "700", "300")
+            time.sleep(1.2)
+            continue
+        if _tap_section_button(r, tag + f"-event-next{i}",
+                               "tap Next (event section)"):
+            event_scrolled = False
+            continue
+        headers = [(name, info, n) for name, info, n
+                   in _section_headers(r)
+                   if name != "Enrollment data"
+                   and name not in tapped_headers]
+        if headers:
+            tapped_headers.add(headers[-1][0])
+            if _tap_section_header(
+                    r, headers[-1][0], tag + f"-event-header{i}",
+                    "tap event section"):
+                event_scrolled = False
+                continue
         if accept_if_present(tag + f"-event-date{i}",
-                             ["Accept", "Done", "OK", "Next"],
+                             ["Accept", "Done", "OK"],
                              "accept event date"):
             continue
-        time.sleep(2)
+        if _is_dashboard(r):
+            fab_lab, fab_node = _fab_action(r)
+            if fab_node is not None:
+                print("EVENT PRE FAB TAP (add event)", fab_lab,
+                      fab_node.get("bounds"), flush=True)
+                tap_node(fab_node)
+                step(f"tap dashboard FAB {fab_lab} (add event)")
+                time.sleep(3)
+                continue
+        # Flat DE form below the fold, or a screen we have not
+        # classified: scroll to reveal, loop re-classifies.
+        adb("shell", "input", "swipe", "540", "1800", "540",
+            "700", "300")
+        time.sleep(1.2)
     wait_for(["Visit reason"], tag + "-event-form", timeout=60)
-    if not second and select_partner(tag, "event"):
+    if not second and "event" not in selected_at and \
+            select_partner(tag, "event"):
         selected_at.append("event")
     for label, value in seed_mod.DE_VALUES.items():
-        _fill_attr(label, value,
-                   tag + "-de-" + label.split()[0], f"type {label}")
+        try:
+            _fill_attr(label, value,
+                       tag + "-de-" + label.split()[0],
+                       f"type {label}")
+        except RuntimeError:
+            # _fill_attr already scroll-searched down and up: the
+            # DE is in a later collapsed section, not merely below
+            # the fold. Advance once (Next sectionButton, else
+            # lowest section header) and retry; a second failure
+            # gates with the section dumps in the log.
+            r = dump(tag + "-de-section-" + label.split()[0])
+            print("DE SECTION ADVANCE", label, texts(r),
+                  _clickables(r), flush=True)
+            if not _section_headers(r):
+                raise
+            if not _tap_section_button(
+                    r, tag + "-de-next-" + label.split()[0],
+                    "tap Next (event section)"):
+                headers = _section_headers(r)
+                if not _tap_section_header(
+                        r, headers[-1][0],
+                        tag + "-de-header-" + label.split()[0],
+                        "tap event section"):
+                    raise
+            _fill_attr(label, value,
+                       tag + "-de-retry-" + label.split()[0],
+                       f"type {label}")
     if second and select_partner(tag, "event-second-route"):
         selected_at.append("event-second-route")
     if not selected_at:
@@ -983,11 +1433,42 @@ def do_task(tag, first_name, second=False):
             print("OVERFLOW UI", texts(r), flush=True)
             lab, node = _exact_action(
                 r, ("Complete", "Complete event", "COMPLETE"))
+            if node is None:
+                back()  # close menu before section/FAB fallback
+                time.sleep(1.5)
+    if node is None:
+        # Sectioned event form: Complete may live past the DE
+        # section's Next, or the save/complete action is the
+        # icon-only FAB checkmark. Only after the overflow search
+        # above failed -- advancing/saving without completing
+        # could store the AOC correctly even on the buggy build,
+        # so this fallback must never pre-empt a real Complete.
+        for i in range(3):
+            r = dump(tag + f"-complete-section{i}")
+            print("COMPLETE SECTION UI", i, texts(r),
+                  _clickables(r), flush=True)
+            lab, node = _exact_action(
+                r, ("Complete", "Complete event", "COMPLETE"))
+            if node is not None:
+                break
+            if _tap_section_button(
+                    r, tag + f"-complete-next{i}",
+                    "tap Next (event section)"):
+                continue
+            fab_lab, fab_node = _fab_action(r)
+            if fab_node is not None:
+                print("COMPLETE FAB TAP", fab_lab,
+                      fab_node.get("bounds"), flush=True)
+                lab, node = f"FAB {fab_lab}", fab_node
+                break
+            break
     if node is None:
         raise RuntimeError(f"complete gate: no Complete action "
-                           f"ui={texts(r)}")
+                           f"ui={texts(r)} "
+                           f"clickables={_clickables(r)}")
     tap_node(node)
-    step("tap Complete")
+    step("tap Complete" if not str(lab).startswith("FAB")
+         else f"tap Complete FAB {lab}")
     time.sleep(2)
     accept_if_present(tag + "-complete-confirm",
                       ["Complete", "Yes", "OK", "Save and complete"],
@@ -1003,8 +1484,17 @@ def sync_and_read(tag, first_name):
     fixed/website presence returns early."""
     for i in range(3):
         r = dump(tag + f"-sync-nav{i}")
-        flat = ui_text(r)
         print("SYNC NAV UI", i, texts(r), flush=True)
+        print("SYNC NAV CLICKABLES", i, _clickables(r), flush=True)
+        # Dashboard sync icon is rid syncButton (seen on the
+        # search-results toolbar, 51749792862); exact rid first so
+        # try_tap's substring phase cannot hit an unrelated node.
+        sync_node = _exact_rid_node(r, "syncButton") or \
+            _exact_rid_node(r, "sync_button")
+        if sync_node is not None:
+            tap_node(sync_node)
+            step("tap sync")
+            break
         if try_tap(["sync"], ["Sync now", "Sync"], tag + "-sync"):
             step("tap sync")
             break
