@@ -360,7 +360,20 @@ def setup_collect(tag):
     edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
     if not edits:
         raise RuntimeError(f"manual config: no URL field ui={texts(r)}")
-    set_field_by_label("URL", url, tag + "-url")
+    # adb input text dropped the /projects/1 suffix on a long URL
+    # (explore 51727143280); type in chunks and verify exact value.
+    for attempt in range(3):
+        set_field_by_label("URL", url[:40], tag + "-url")
+        for i in range(40, len(url), 20):
+            type_value(url[i:i + 20])
+        r = dump(tag + "-url-check")
+        vals = [(n.get("text") or "") for n in nodes(r)
+                if "url_input" in (n.get("resource-id") or "")]
+        print("URL CHECK attempt", attempt, vals == [url], flush=True)
+        if vals == [url]:
+            break
+    else:
+        raise RuntimeError("URL field never held exact token URL")
     step("type server token URL")
     hide_kb()
     r = dump(tag + "-url-filled"); print("URL FILLED", texts(r), flush=True)
