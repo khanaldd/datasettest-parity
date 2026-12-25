@@ -1,0 +1,30 @@
+{
+  "case": "lissen-337",
+  "tier": "B",
+  "port": 12205,
+  "compose": "cases/lissen-337/docker/compose.yml",
+  "health": "http://127.0.0.1:12205/",
+  "buggy_apk": {
+    "url": "https://github.com/GrakovNe/lissen-android/releases/download/1.9.4/app-release.apk",
+    "size_bytes": 74748549,
+    "version": "1.9.4"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/GrakovNe/lissen-android/releases/download/1.9.5/app-release.apk",
+    "size_bytes": 74748549,
+    "version": "1.9.5"
+  },
+  "app_script": "harness/prove_lissen337.py",
+  "web_script": "harness/website_lissen337.py",
+  "wrong": {
+    "finished": false,
+    "at_start": true
+  },
+  "right": {
+    "finished": true,
+    "at_start": false
+  },
+  "status": "ROUTE-DEPENDENT",
+  "verified_steps": "8-10",
+  "note": "ROUTE-DEPENDENT run 51736144458: buggy wrong 3/3 (finished=false at_start) via Play+Next-track x11 to final track end; fixed right 3/3; website right (51734961644 + full); second route direct Chapter 12 tap right, so route-dependent not proven. Raw journey incl login/setup + 11 next taps; honest stripped-repeat count 8-10."
+}

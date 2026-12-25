@@ -23,5 +23,8 @@
   "right": {
     "finished": true,
     "at_start": false
-  }
+  },
+  "status": "ROUTE-DEPENDENT",
+  "verified_steps": "8-10",
+  "note": "ROUTE-DEPENDENT run 51736144458: buggy wrong 3/3 (finished=false at_start) via Play+Next-track x11 to final track end; fixed right 3/3; website right (51734961644 + full); second route direct Chapter 12 tap right, so route-dependent not proven. Raw journey incl login/setup + 11 next taps; honest stripped-repeat count 8-10."
 }

@@ -1,0 +1,79 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "finished": false,
+      "at_start": true
+    },
+    "after": {
+      "finished": false,
+      "at_start": true
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "finished": false,
+      "at_start": true
+    },
+    "after": {
+      "finished": false,
+      "at_start": true
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "finished": false,
+      "at_start": true
+    },
+    "after": {
+      "finished": false,
+      "at_start": true
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "finished": false,
+      "at_start": true
+    },
+    "after": {
+      "finished": true,
+      "at_start": false
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "finished": false,
+      "at_start": true
+    },
+    "after": {
+      "finished": true,
+      "at_start": false
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "finished": false,
+      "at_start": true
+    },
+    "after": {
+      "finished": true,
+      "at_start": false
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "finished": false,
+      "at_start": true
+    },
+    "after": {
+      "finished": true,
+      "at_start": false
+    }
+  }
+]

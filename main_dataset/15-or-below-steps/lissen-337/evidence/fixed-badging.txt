@@ -1,0 +1,5 @@
+package: name='org.grakovne.lissen' versionCode='10905' versionName='1.9.5-eb7479d5' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+sdkVersion:'28'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.FOREGROUND_SERVICE'

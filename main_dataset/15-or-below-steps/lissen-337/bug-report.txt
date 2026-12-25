@@ -1,0 +1,9 @@
+Title: Audiobooks not getting finished on server
+Link: https://github.com/GrakovNe/lissen-android/issues/337
+Opened: 2026-01-16
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+Hi,
+using the latest server and app.
+The progress of my audiobooks gets synced fine, but once I finish an audiobook in the lissen app the audiobook doesn't show up as finished in ABS.

@@ -1,0 +1,10 @@
+# Local prep only - NOT run. Single service, pack pin advplyr/audiobookshelf:2.33.1 digest.
+# Harness generates 12 short fixture tracks into ./audiobooks before scan.
+services:
+  audiobookshelf:
+    image: advplyr/audiobookshelf:2.33.1@sha256:5a8a20c28e0193ab8b038623dd16d2f68f490c2544cc7debfe4658f42c71b3f9
+    container_name: parity-lissen337
+    ports: ["127.0.0.1:12205:80"]
+    volumes: ["lissen337-config:/config", "lissen337-metadata:/metadata", "./audiobooks:/audiobooks"]
+    restart: "no"
+volumes: {lissen337-config: {}, lissen337-metadata: {}}

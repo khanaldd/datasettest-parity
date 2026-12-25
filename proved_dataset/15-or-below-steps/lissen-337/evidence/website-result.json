@@ -1,0 +1,11 @@
+{
+  "tag": "website",
+  "before": {
+    "finished": false,
+    "at_start": true
+  },
+  "after": {
+    "finished": true,
+    "at_start": false
+  }
+}
