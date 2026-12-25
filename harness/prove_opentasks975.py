@@ -85,7 +85,7 @@ def do_task(tag, second=False):
             if "Parity975" in flat and attempt==0:
                 adb("shell","input","tap","990","340"); dump(tag+"-search-icon"); time.sleep(2)
                 r2=dump(tag+"-search-form"); print("SEARCH FORM",texts(r2),flush=True)
-                eds=edit_fields(r2)
+                eds=[n for n in nodes(r2) if 'EditText' in (n.get('class') or '') or 'AutoComplete' in (n.get('class') or '')]
                 if eds:
                     tap_node(eds[0]); type_text(TITLE,tag+"-search-type"); time.sleep(3)
                 continue
