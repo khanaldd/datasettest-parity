@@ -206,19 +206,30 @@ def do_task(tag, second=False):
     # Reporter route (issue comments): save beginning, edit, add ending
     # (completed) 20:00, save -> overview/server 22:00 on buggy.
     # Create-all-at-once gave right value (51723348429/51728086008).
-    for attempt in range(4):
-        r=dump(tag+f"-open{attempt}"); print("OPEN",attempt,texts(r)[:10],flush=True)
+    for attempt in range(10):
+        r=dump(tag+f"-open{attempt}"); print("OPEN",attempt,texts(r)[:12],flush=True)
         flat=" ".join((n.get("text") or "") for n in nodes(r))
-        if "keeps stopping" in flat or "CalDAV" in flat or TITLE not in flat:
-            print("relaunch OpenTasks",attempt,flush=True)
-            launch(PKG,tag+f"-relaunch{attempt}"); time.sleep(3)
-            try_tap([],["Parity923"],tag+f"-reopen-list{attempt}"); time.sleep(2)
-            continue
         if any((n.get("resource-id") or "").endswith("edit_task") for n in nodes(r)):
             break
-        if try_tap([], [TITLE], tag+f"-open-task{attempt}"):
-            time.sleep(2); continue
-        break
+        if "keeps stopping" in flat:
+            try_tap([],["Close app"],tag+f"-close{attempt}"); time.sleep(2)
+            launch(PKG,tag+f"-relaunch{attempt}"); time.sleep(3); continue
+        if "Synchronization" in flat or "CalDAV" in flat:
+            back(); time.sleep(2); launch(PKG,tag+f"-relaunch{attempt}"); time.sleep(3); continue
+        if TITLE in flat:
+            if attempt>=4:
+                # long-press menu route (tap crashed twice)
+                hit=[n for n in nodes(r) if (n.get("text") or "")==TITLE][0]
+                x,y=center(hit)
+                adb("shell","input","swipe",str(x),str(y),str(x),str(y),"900")
+                time.sleep(2); dump(tag+f"-longpress{attempt}")
+                if try_tap([],["Edit","Edit task"],tag+f"-menu-edit{attempt}"):
+                    time.sleep(2); continue
+                back(); time.sleep(1)
+            try_tap([], [TITLE], tag+f"-open-task{attempt}"); time.sleep(2); continue
+        if "Parity923" in flat:
+            try_tap([],["Parity923"],tag+f"-expand{attempt}"); time.sleep(2); continue
+        launch(PKG,tag+f"-relaunch{attempt}"); time.sleep(3)
     dump(tag+"-detail")
     tap_any(["edit_task"], ["Edit task"], tag + "-edit"); time.sleep(2)
     dump(tag + "-edit-form")
