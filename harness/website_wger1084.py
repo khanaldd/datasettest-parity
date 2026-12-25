@@ -23,6 +23,10 @@ def links(pg, tag):
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
     pg = b.new_page(viewport={"width": 1280, "height": 900})
+    pg.on("console", lambda m: print("CONSOLE", m.type, m.text[:300], flush=True))
+    pg.on("pageerror", lambda e: print("PAGEERROR", str(e)[:300], flush=True))
+    pg.on("response", lambda r: print("RESP", r.status, r.url, flush=True)
+          if "/api/" in r.url else None)
     pg.goto(BASE + "/en/user/login", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(2000); dump_dom(pg, "login")
     pg.fill("input[name=username]", USER)
@@ -57,7 +61,7 @@ with sync_playwright() as p:
     dump_dom(pg, "filled")
     try_click(pg, ["button:text-is('Save')", "button:text-is('Submit')",
                    "button[type=submit]", "input[type=submit]"], "save-log")
-    pg.wait_for_timeout(4000); dump_dom(pg, "after-save"); links(pg, "after-save")
+    pg.wait_for_timeout(9000); dump_dom(pg, "after-save"); links(pg, "after-save")
     print("BODY after-save", pg.evaluate("() => document.body.innerText")[:1500], flush=True)
     b.close()
 after = get(); write_result(before, after)
