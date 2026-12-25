@@ -35,18 +35,17 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3000); dump_dom(pg, "routine-overview"); links(pg, "overview")
     if try_click(pg, ["text=Parity Routine 1084"], "routine"):
         pg.wait_for_timeout(4000); dump_dom(pg, "routine"); links(pg, "routine")
-    # Log entry UI (React in routine view): dump then try common labels
-    for label in ["Log", "Add log", "New entry", "Add entry"]:
-        if try_click(pg, [f"button:has-text('{label}')", f"a:has-text('{label}')",
-                          f"text={label}"], f"open-{label}"):
-            pg.wait_for_timeout(2500); dump_dom(pg, f"after-{label}"); links(pg, label)
-            break
+    # Add training log (51720226851: aria-label button -> /routine/1/day/1/add-logs)
+    if try_click(pg, ["a[href$='/add-logs']", "[aria-label='Add training log']"],
+                 "add-training-log"):
+        pg.wait_for_timeout(4000); dump_dom(pg, "add-logs"); links(pg, "add-logs")
     dump_dom(pg, "before-save2")
     for pat, val in [("repetition|reps", "9"), ("weight", "42")]:
         try: fill_by_label(pg, pat, val, pat)
         except Exception as e: print("fill miss", pat, e, flush=True)
-    try_click(pg, ["button:has-text('Save')", "input[type=submit]",
-                   "button[type=submit]"], "save-log")
-    pg.wait_for_timeout(3500); dump_dom(pg, "after-save")
+    dump_dom(pg, "filled")
+    try_click(pg, ["button:text-is('Save')", "button:text-is('Submit')",
+                   "button[type=submit]", "input[type=submit]"], "save-log")
+    pg.wait_for_timeout(4000); dump_dom(pg, "after-save"); links(pg, "after-save")
     b.close()
 after = get(); write_result(before, after)
