@@ -92,9 +92,17 @@ def sync_davx5(tag):
 def do_task(tag, second=False):
     sync_davx5(tag + "-pre")
     launch(PKG, tag); time.sleep(3); dump(tag + "-ready")
-    tap_any([], ["List 1"], tag + "-list1"); time.sleep(2)
-    dump(tag + "-list1-open")
-    tap_any([], [TITLE], tag + "-task"); time.sleep(2); dump(tag + "-task-open")
+    for attempt in range(3):
+        tap_any([], ["List 1"], tag + "-list1"); time.sleep(2)
+        dump(tag + "-list1-open")
+        tap_any([], [TITLE], tag + "-task"); time.sleep(2)
+        r = dump(tag + "-task-open")
+        print("TASK OPEN", texts(r)[:12], flush=True)
+        if not exact_nodes(r, "CardDAV"):
+            break
+        # 51737634152: DAVx5 came to foreground instead of editor
+        print("davx5 foreground, relaunch opentasks", attempt, flush=True)
+        launch(PKG, tag); time.sleep(3); dump(tag + "-ready2")
     try_tap(["edit"], ["Edit"], tag + "-edit"); time.sleep(2)
     dump(tag + "-editor")
     # list selector in editor (explore-lock label), then List 2
