@@ -115,6 +115,16 @@ def vikunja_setup(tag):
         tap_any([], ["Sign in"], tag + "-signin-confirm"); time.sleep(5)
         r = dump(tag + "-signin2"); print("SIGNIN2 UI", texts(r), flush=True)
     dismiss_dialogs(r, tag)
+    # full2: retained browser session auto-signs-in after Continue to sign-in
+    r = dump(tag + "-signin-autocheck"); print("SIGNIN AUTOCHECK", texts(r), flush=True)
+    if any("signed in as" in (n.get("content-desc") or "") for n in nodes(r)) \
+            or exact_nodes(r, "New task"):
+        print("auto signed in, skip credentials", flush=True)
+        for lab in ["Not now", "Skip", "OK", "No thanks"]:
+            rr = dump(tag + "-post-probe")
+            if exact_nodes(rr, lab):
+                try_tap([], [lab], tag + "-post"); time.sleep(2)
+        return
     # browser sign-in form: username/password EditTexts
     for attempt in range(3):
         r = dump(tag + f"-signin-probe{attempt}")
