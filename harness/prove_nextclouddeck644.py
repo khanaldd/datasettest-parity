@@ -102,13 +102,6 @@ def create_card(tag):
     pick_labels(tag)
     dump(tag+"-before-save")
     tap_any(["action_card_save"],["Save"],tag+"-save1"); time.sleep(6); dump(tag+"-after-save")
-    r=dump(tag+"-board-after-save1"); print("BOARD AFTER SAVE1",texts(r),flush=True)
-    if exact_nodes(r,CARD):
-        tap_any([],[CARD],tag+"-reopen-for-labels"); time.sleep(3)
-        r=dump(tag+"-detail-for-labels"); print("DETAIL LABELS",texts(r),flush=True)
-        pick_labels(tag+"-retry")
-        dump(tag+"-before-save-retry")
-        tap_any(["action_card_save"],["Save"],tag+"-save-retry"); time.sleep(6); dump(tag+"-after-save-retry")
 def pick_labels(tag):
     for lab in ["Parity","Urgent"]:
         r=dump(tag+f"-labels-{lab}"); print("LABELS",lab,texts(r),flush=True)
