@@ -81,16 +81,78 @@ def onboard(tag):
             time.sleep(3); continue
         time.sleep(2)
 
+def save_form(tag, title, new_tag=None):
+    r = dump(tag + "-before-save")
+    print("TASKS BEFORE SAVE", texts(r), flush=True)
+    if not exact_nodes(r, title):
+        swipe("down", tag + "-presave-top")
+        r = dump(tag + "-before-save2")
+        print("TASKS BEFORE SAVE2", texts(r), flush=True)
+    if not exact_nodes(r, title) and not (
+            exact_nodes(r, "Save") and new_tag and exact_nodes(r, new_tag)):
+        raise RuntimeError(f"tasks pre-save title gate ui={texts(r)}")
+    dump(tag + "-before-save-shot")
+    if not tap_exact(tag + "-save", ["Save"]):
+        adb("shell", "input", "tap", "74", "212"); time.sleep(2)
+    time.sleep(3); r = dump(tag + "-after-save")
+    print("TASKS AFTER SAVE", texts(r), flush=True)
+
+def add_tag(tag, title, new_tag, second=False):
+    for i in range(4):
+        if tap_exact(f"{tag}-tags-open{i}", ["Add tags", "Tags"]):
+            break
+        swipe("up", f"{tag}-tags-scroll{i}")
+    r = dump(tag + "-tags"); print("TASKS TAGS", texts(r), flush=True)
+    if exact_nodes(r, title) and exact_nodes(r, "Add tags"):
+        raise RuntimeError(f"tasks tag picker did not open ui={texts(r)}")
+    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    print("TAG EDITS", [(n.get("text"), n.get("bounds")) for n in edits],
+          flush=True)
+    if edits:
+        tap_node(edits[0]); time.sleep(1)
+    type_value(new_tag); time.sleep(1.5)
+    r = dump(tag + "-tag-typed"); print("TASKS TAG TYPED", texts(r), flush=True)
+    if second:
+        adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(2)
+    else:
+        done = False
+        for lab in [f'Create new tag "{new_tag}"',
+                    f'Create tag "{new_tag}"', "Create new tag",
+                    "Create tag", "Create", "Add tag", new_tag]:
+            rr = dump(tag + "-tag-confirm-probe")
+            hit = exact_nodes(rr, lab)
+            hit = [n for n in hit if "EditText" not in n.get("class", "")]
+            if hit:
+                print("tag confirm via", lab, hit[0].get("bounds"), flush=True)
+                tap_node(hit[0]); time.sleep(2); done = True; break
+        if not done:
+            print("tag confirm: no create row, pressing enter", flush=True)
+            adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(2)
+    r = dump(tag + "-tag-done")
+    print("TASKS TAG DONE", texts(r), flush=True)
+    for i in range(4):
+        r = dump(f"{tag}-back-form{i}")
+        print("BACK FORM", i, texts(r), flush=True)
+        if exact_nodes(r, title):
+            break
+        if exact_nodes(r, "Save") and exact_nodes(r, new_tag):
+            break
+        if exact_nodes(r, "Keep editing"):
+            tap_exact(tag + "-keep", ["Keep editing"]); continue
+        if exact_nodes(r, "Done"):
+            tap_exact(tag + "-picker-done", ["Done"]); continue
+        back(); time.sleep(2)
+
 def create_task(tag, title, desc, new_tag, second=False):
-    # Locked actions: tap Create-new-task FAB, type title,
-    # [scroll, tap description row, type description],
-    # tap Add tags, type new tag, tap create/confirm, back, tap Save.
+    # Report route: add a new tag to an EXISTING task. Create+save
+    # first (t1 no description, t2 with description), reopen, add
+    # tag, save. Create-with-tag produced right data on buggy
+    # 15.7.2 (explore 51746638013), so it is not the bug route.
     onboard(tag)
     r = dump(tag + "-list"); print("TASKS LIST", texts(r), flush=True)
     if not tap_exact(tag + "-add", ["Create new task"]):
         adb("shell", "input", "tap", "955", "2225"); time.sleep(2)
     r = dump(tag + "-form"); print("TASKS FORM", texts(r), flush=True)
-    # title EditText labelled "Task name" (explore 51735152481)
     hit = [n for n in exact_nodes(r, "Task name")
            if "EditText" in n.get("class", "")]
     if hit:
@@ -102,7 +164,6 @@ def create_task(tag, title, desc, new_tag, second=False):
     if not exact_nodes(r, title):
         raise RuntimeError(f"tasks title gate {title} ui={texts(r)}")
     if desc:
-        # description row is below the fold; scroll form
         for i in range(4):
             r = dump(f"{tag}-desc-probe{i}")
             print("DESC PROBE", i, texts(r), flush=True)
@@ -124,75 +185,17 @@ def create_task(tag, title, desc, new_tag, second=False):
             swipe("up", f"{tag}-desc-scroll{i}")
         r = dump(tag + "-desc-typed")
         print("TASKS DESC", texts(r), flush=True)
-        # scroll back to top for Add tags row
         for i in range(3):
             if exact_nodes(dump(f"{tag}-top{i}"), "Add tags"):
                 break
             swipe("down", f"{tag}-scroll-top{i}")
-    # Add tags row (exact; explore: generic tag tap overwrote title)
-    for i in range(4):
-        if tap_exact(f"{tag}-tags-open{i}", ["Add tags", "Tags"]):
-            break
-        swipe("up", f"{tag}-tags-scroll{i}")
-    r = dump(tag + "-tags"); print("TASKS TAGS", texts(r), flush=True)
-    if exact_nodes(r, title) and exact_nodes(r, "Add tags"):
-        raise RuntimeError(f"tasks tag picker did not open ui={texts(r)}")
-    # tag picker: type into its EditText (search/create), then confirm
-    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
-    print("TAG EDITS", [(n.get("text"), n.get("bounds")) for n in edits],
-          flush=True)
-    if edits:
-        tap_node(edits[0]); time.sleep(1)
-    type_value(new_tag); time.sleep(1.5)
-    r = dump(tag + "-tag-typed"); print("TASKS TAG TYPED", texts(r), flush=True)
-    if second:
-        adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(2)
-    else:
-        # create option usually "Create tag \"x\"" / + row / checkbox
-        done = False
-        for lab in [f'Create new tag "{new_tag}"',
-                    f'Create tag "{new_tag}"', "Create new tag",
-                    "Create tag", "Create", "Add tag", new_tag]:
-            rr = dump(tag + "-tag-confirm-probe")
-            hit = exact_nodes(rr, lab)
-            # for bare new_tag, only tap a non-EditText row
-            hit = [n for n in hit if "EditText" not in n.get("class", "")]
-            if hit:
-                print("tag confirm via", lab, hit[0].get("bounds"), flush=True)
-                tap_node(hit[0]); time.sleep(2); done = True; break
-        if not done:
-            print("tag confirm: no create row, pressing enter", flush=True)
-            adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(2)
-    r = dump(tag + "-tag-done")
-    print("TASKS TAG DONE", texts(r), flush=True)
-    # picker Done check (top-left) returns to form; back() triggers
-    # discard dialog (explore 51738527627), so prefer Done.
-    for i in range(4):
-        r = dump(f"{tag}-back-form{i}")
-        print("BACK FORM", i, texts(r), flush=True)
-        if exact_nodes(r, title):
-            break
-        if exact_nodes(r, "Save") and exact_nodes(r, new_tag):
-            break  # form, title scrolled off (t2 desc scroll)
-        if exact_nodes(r, "Keep editing"):
-            tap_exact(tag + "-keep", ["Keep editing"]); continue
-        if exact_nodes(r, "Done"):
-            tap_exact(tag + "-picker-done", ["Done"]); continue
-        back(); time.sleep(2)
-    r = dump(tag + "-before-save")
-    print("TASKS BEFORE SAVE", texts(r), flush=True)
-    if not exact_nodes(r, title):
-        swipe("down", tag + "-presave-top")
-        r = dump(tag + "-before-save2")
-        print("TASKS BEFORE SAVE2", texts(r), flush=True)
-    if not exact_nodes(r, title) and not (
-            exact_nodes(r, "Save") and exact_nodes(r, new_tag)):
-        raise RuntimeError(f"tasks pre-save title gate ui={texts(r)}")
-    dump(tag + "-before-save-shot")
-    if not tap_exact(tag + "-save", ["Save"]):
-        adb("shell", "input", "tap", "74", "212"); time.sleep(2)
-    time.sleep(3); r = dump(tag + "-after-save")
-    print("TASKS AFTER SAVE", texts(r), flush=True)
+    save_form(tag + "-create", title)
+    # reopen existing task from list, add new tag, save
+    if not tap_exact(tag + "-reopen", [title]):
+        raise RuntimeError(f"tasks reopen gate {title}")
+    r = dump(tag + "-edit-form"); print("TASKS EDIT FORM", texts(r), flush=True)
+    add_tag(tag + "-edit", title, new_tag, second=second)
+    save_form(tag + "-edit", title, new_tag)
 
 def do_task(tag, second=False):
     onboard(tag)
