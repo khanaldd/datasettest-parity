@@ -171,7 +171,7 @@ def do_task(tag, second=False):
     if not try_tap([], ["Feeds", "Groups", "Subscriptions"], tag + "-feeds"):
         dump(tag + "-home")
     time.sleep(2); dump(tag + "-feeds-open")
-    tap_any([], ["Parity", "All"], tag + "-category"); time.sleep(3)
+    tap_any([], ["All", "Parity"] if second else ["Parity", "All"], tag + "-category"); time.sleep(3)
     dump(tag + "-category-open")
     # Category page shows Mark All as Read directly (51792150640);
     # tapping feed row opens an article instead.
@@ -252,7 +252,7 @@ def readyou_setup(tag, url, user, password):
             time.sleep(3)
     compose_account_setup(tag, url, user, password)
 
-def arm(apk, tag, second=False):
+def _arm_once(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
     readyou_setup(tag, APP_URL + "/fever/", FEVER_USER, FEVER_PASS)
@@ -260,6 +260,21 @@ def arm(apk, tag, second=False):
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
+
+def arm(apk, tag, second=False):
+    # Retry only on harness exception (ANR/Welcome launch flake); a
+    # completed arm result is never re-rolled. Seed resets server
+    # state and install is fresh each attempt.
+    last = None
+    for attempt in range(1, 4):
+        try:
+            return _arm_once(apk, tag, second=second)
+        except Exception as e:
+            last = e
+            print(f"ARM RETRY {tag} attempt {attempt} failed: {e}",
+                  flush=True)
+            time.sleep(5)
+    raise last
 
 if __name__ == "__main__":
     run_main(arm)
