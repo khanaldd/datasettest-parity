@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from prove_etar1686 import seed_web, get_web, BASE, TITLE, PORT
 from common import USER, PASS
 from web_common import *  # noqa: F401,F403
-from nc_cal_b2 import close_wizard, editor_dump, click_button
+from nc_cal_b2 import close_wizard, editor_dump, click_button, close_toasts
 from playwright.sync_api import sync_playwright
 
 before = seed_web(); print("website before", before, flush=True)
@@ -27,10 +27,17 @@ with sync_playwright() as p:
             pg.wait_for_timeout(3000); dump_dom(pg, "search")
         except Exception as e:
             print("search miss", e, flush=True)
-        click_any(pg, [f"text={TITLE}"], "event")
+        close_toasts(pg)
+        clicked = pg.evaluate("""(t) => { const e = [...document
+          .querySelectorAll('a,div,span')]
+          .filter(x => (x.innerText||'').trim() === t)
+          .sort((a,b) => a.innerText.length - b.innerText.length)[0];
+          if (e) { e.click(); return e.tagName + ':' + e.className; }
+          return null; }""", TITLE)
+        print("event evaluate click", clicked, flush=True)
         pg.wait_for_timeout(2000)
-        print("BODY", pg.evaluate(
-            "() => document.body.innerText.slice(0,2500)"), flush=True)
+        print("BODYTAIL", pg.evaluate(
+            "() => document.body.innerText.slice(-1800)"), flush=True)
         try:
             pg.dblclick(f"text={TITLE}", timeout=5000)
             print("dblclicked event", flush=True)
