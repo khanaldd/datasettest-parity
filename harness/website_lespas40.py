@@ -1,28 +1,61 @@
 #!/usr/bin/env python3
-"""lespas-40 Nextcloud Files rename conflict website (LOCAL PREP ONLY, not run, NOT PROVEN).
-Explore: DOM dumps only. before-save/after-save dumps around save."""
+"""lespas-40 Nextcloud Files rename conflict website.
+Seed both .ParityTrip/photo-A and ParityTrip/photo-B under lespas/;
+rename .ParityTrip -> ParityTrip in Files web must conflict / keep
+both. Explore: DOM dumps. Made-up account only."""
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
-from prove_lespas40 import seed, get, PORT
+from prove_lespas40 import seed_web, get, PORT
 from common import USER, PASS
 from web_common import *  # noqa: F401,F403
 from playwright.sync_api import sync_playwright
-WEB = f"http://127.0.0.1:{PORT}/apps/files/"
-before = seed(); print("website before", str(before)[:900], flush=True)
+WEB = f"http://127.0.0.1:{PORT}/apps/files/?dir=/lespas"
+before = seed_web(); print("website before", str(before)[:900], flush=True)
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
-    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    pg = b.new_page(viewport={"width": 1400, "height": 1000})
     pg.goto(WEB, wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); dump_dom(pg, "landing")
     try: login_generic(pg, USER, PASS, "web-login")
     except Exception as e: print("login miss (explore)", e, flush=True)
+    pg.goto(WEB, wait_until="networkidle", timeout=90000)
+    pg.wait_for_timeout(3000); dump_dom(pg, "lespas-dir")
     if MODE != "explore":
-        try_click(pg, ["text=.ParityTrip"], "hidden-folder")
-        try_click(pg, ["[aria-label*='Actions' i]", "button:has-text('Rename')", "text=Rename"], "rename")
-        fill_by_label(pg, "name|rename", "ParityTrip", "rename-to"); dump_dom(pg, "before-save")
-        try_click(pg, ["button:has-text('Rename')", "button:has-text('OK')", "button[type=submit]"], "rename-submit")
-        pg.wait_for_timeout(2000); dump_dom(pg, "conflict")  # expect conflict, keep both; cancel if prompted
-        try_click(pg, ["button:has-text('Cancel')", "button:has-text('Keep both')"], "keep-both")
-        pg.wait_for_timeout(3000); dump_dom(pg, "after-save")
+        # Row actions for .ParityTrip (NC23: ... menu in the file row)
+        opened = pg.evaluate("""() => {
+          const rows=[...document.querySelectorAll('tr,[data-file],.file-row')];
+          const row=rows.find(r=>r.textContent.includes('.ParityTrip'));
+          if(!row) return 'no-row:'+document.body.innerText.slice(0,800);
+          const btn=row.querySelector('a.action-menu,button[aria-label*="Actions" i],.action-menu,[class*="action"]');
+          if(btn){ btn.click(); return 'clicked:'+(btn.className||btn.tagName); }
+          row.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}));
+          return 'contextmenu'; }""")
+        print("row actions", opened, flush=True)
+        pg.wait_for_timeout(1500); dump_dom(pg, "row-menu")
+        if not try_click(pg, ["text=Rename", "a:has-text('Rename')",
+                              "[data-action='Rename']"], "rename"):
+            # Fallback: click row then F2
+            try_click(pg, ["text=.ParityTrip"], "hidden-folder")
+            pg.keyboard.press("F2")
+        pg.wait_for_timeout(1500); dump_dom(pg, "rename-form")
+        filled = pg.evaluate("""() => {
+          const els=[...document.querySelectorAll('input')].filter(e=>
+            (e.offsetWidth||e.offsetHeight) && !['hidden','checkbox','radio','file','submit','button','password'].includes(e.type));
+          const el=els.find(e=>e.value.includes('ParityTrip')) || els[els.length-1];
+          if(!el) return null;
+          el.focus(); el.select();
+          document.execCommand('insertText', false, 'ParityTrip');
+          el.dispatchEvent(new Event('input',{bubbles:true}));
+          el.dispatchEvent(new Event('change',{bubbles:true}));
+          return {id:el.id, name:el.name, value:el.value}; }""")
+        print("rename filled", filled, flush=True)
+        dump_dom(pg, "before-save")
+        pg.keyboard.press("Enter")
+        pg.wait_for_timeout(2500); dump_dom(pg, "conflict")
+        print("conflict body", pg.inner_text("body")[:2000], flush=True)
+        try_click(pg, ["button:has-text('Cancel')", "button:has-text('Keep both')",
+                       "button:has-text('OK')"], "keep-both")
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(2500); dump_dom(pg, "after-save")
     b.close()
 after = get(); write_result(before, after)
