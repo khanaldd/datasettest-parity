@@ -65,6 +65,8 @@ def get():
 def do_task(tag, second=False):
     # login/setup flow unknown (Expo): dump-driven generic setup
     r = dump(tag + "-home"); print("AVO HOME", texts(r), flush=True)
+    if try_tap([], ["Connect Nextcloud account"], tag + "-connect"):
+        time.sleep(3); dump(tag + "-connect-form")
     try:
         setup_server_login(tag + "-login", APP_URL)
     except Exception as e:
