@@ -85,9 +85,33 @@ def resolve_firefox():
             print("firefox resolve miss", base, repr(e)[:200], flush=True)
     raise RuntimeError("companion gate: Firefox x86_64 APK not resolvable from Mozilla archive listing")
 
+
+def fix_login(tag):
+    # 51794284688 fixed UI: password typed into Server field ("gopher",
+    # Invalid url) after Server-reachable row shifted fields. Redo by
+    # EditText y-order if still on login screen.
+    import re as _re
+    for attempt in range(3):
+        r = dump(tag+f"-login-check{attempt}")
+        ts = [x[0] for x in texts(r)]
+        if not any(t in ts for t in ("Sign in", "Log in")):
+            print("login ok", ts[:8], flush=True); return
+        edits = [n for n in nodes(r) if "EditText" in n.get("class","")]
+        def _y(n):
+            m=_re.match(r"\[(\d+),(\d+)\]", n.get("bounds") or ""); return int(m.group(2)) if m else 0
+        edits.sort(key=_y)
+        print("login redo edits", [(e.get("text"), e.get("bounds")) for e in edits], flush=True)
+        if len(edits) < 3: return
+        for node, val in zip(edits[:3], [APP_URL, APP_USER, APP_PASS]):
+            tap_node(node); time.sleep(1); clear_field(); type_value(val); time.sleep(1)
+        hide_kb(); time.sleep(1)
+        if not try_tap([], ["Sign in", "Log in"], tag+f"-login-submit{attempt}"):
+            return
+        time.sleep(5)
+
 def do_task(tag, second=False):
     # sign in to Shiori first (setup), then Firefox share flow is the task
-    setup_server_login(tag+"-shiori", APP_URL, user=APP_USER, password=APP_PASS); time.sleep(4); dump(tag+"-shiori-ready")
+    setup_server_login(tag+"-shiori", APP_URL, user=APP_USER, password=APP_PASS); time.sleep(4); fix_login(tag); dump(tag+"-shiori-ready")
     comp = os.environ.get("COMPANION_APK", "")
     if not comp or not os.path.exists(comp):
         comp = resolve_firefox()
