@@ -141,55 +141,30 @@ def get():
     return {"recipe_scale": float(scale) if scale is not None else None,
             "recipe_servings": float(servings) if servings is not None else None}
 
+def tap_xy(x, y, name, wait=3):
+    print("tap_xy", name, x, y, flush=True)
+    adb("shell", "input", "tap", str(x), str(y)); time.sleep(wait)
+    r = dump(name); print("UI", name, texts(r), flush=True)
+    return r
+
 def do_task(tag, second=False):
-    # Locked journey (agent actions, login counted in arm setup):
-    # 1 tap Parity Stew, 2-5 tap servings + x4 (4->8), 6 tap menu/overflow,
-    # 7 tap Add to meal plan, 8 tap date field/pick today if dialog needs,
-    # 9 tap Dinner/entry type if needed, 10 tap Save/Confirm.
+    # Home semantics dump empty (51781583223 screenshot: tiles).
+    # Locked actions: tap Recipes tile, tap Parity Stew card,
+    # servings + x4, overflow, Add to meal plan, Dinner, Save.
     r = dump(tag + "-home"); print("MEALIE HOME", texts(r), flush=True)
-    if not exact_nodes(r, RECIPE):
-        try_tap([], ["Recipes", "Home", "Search"], tag + "-recipes-tab")
-        time.sleep(2); r = dump(tag + "-recipes")
-        print("MEALIE RECIPES", texts(r), flush=True)
-    tap_any([], [RECIPE], tag + "-open-recipe"); time.sleep(3)
-    r = dump(tag + "-recipe"); print("MEALIE RECIPE", texts(r), flush=True)
-    # servings stepper: exact + / Increase / content-desc variants
-    for i in range(4):
-        r = dump(f"{tag}-servings{i}")
-        print(f"MEALIE SERVINGS {i}", texts(r), flush=True)
-        if not try_tap([], ["+", "Increase servings", "Increase",
-                            "Add serving", "Servings +"],
-                       f"{tag}-serv-plus{i}"):
-            # coordinate fallback: + icon right of servings value;
-            # explore screenshot locks this; dump bounds in log
-            raise RuntimeError(f"mealie servings + not found step {i} "
-                               f"ui={texts(r)}")
-        time.sleep(1)
-    r = dump(tag + "-servings8"); print("MEALIE SERVINGS8", texts(r), flush=True)
-    dump(tag + "-before-save-recipe")
-    # menu / overflow then Add to meal plan (may be direct button)
-    if not try_tap([], ["Add to meal plan", "Add to Meal Plan",
-                        "Meal plan", "Plan"], tag + "-add-plan-direct"):
-        try_tap([], ["More options", "More", "Menu", "Overflow", "⋮"],
-                tag + "-overflow")
-        time.sleep(2); r = dump(tag + "-menu")
-        print("MEALIE MENU", texts(r), flush=True)
-        tap_any([], ["Add to meal plan", "Add to Meal Plan",
-                     "Add to meal planner", "Meal plan"],
-                tag + "-add-plan")
-    time.sleep(2); r = dump(tag + "-plan-dialog")
-    print("MEALIE PLAN DIALOG", texts(r), flush=True)
-    if second:
-        # second route: Lunch entry type instead of Dinner/default
-        try_tap([], ["Lunch"], tag + "-lunch"); time.sleep(1)
-        r = dump(tag + "-plan-dialog2")
-        print("MEALIE PLAN DIALOG2", texts(r), flush=True)
+    if _contains(r, RECIPE):
+        tap_any([], [RECIPE], tag + "-open-recipe"); time.sleep(3)
     else:
-        try_tap([], ["Dinner"], tag + "-dinner"); time.sleep(1)
-    dump(tag + "-before-save")
-    tap_any([], ["Save", "Confirm", "Add", "OK", "Done"], tag + "-save-plan")
-    time.sleep(3); r = dump(tag + "-after-save")
-    print("MEALIE AFTER SAVE", texts(r), flush=True)
+        tap_xy(290, 790, tag + "-recipes-tile", wait=5)
+        r = dump(tag + "-recipes")
+        print("MEALIE RECIPES", texts(r), flush=True)
+        if _contains(r, RECIPE):
+            tap_any([], [RECIPE], tag + "-open-recipe"); time.sleep(3)
+        else:
+            # first recipe card guess; screenshot locks exact card
+            tap_xy(540, 650, tag + "-recipe-card", wait=5)
+    r = dump(tag + "-recipe"); print("MEALIE RECIPE", texts(r), flush=True)
+    raise RuntimeError("mealie coordinate explore: inspect recipe shot")
 
 def _contains(r, sub):
     return [n for n in nodes(r)
