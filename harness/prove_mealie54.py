@@ -174,23 +174,11 @@ def do_task(tag, second=False):
     print("MEALIE PLAN DIALOG", texts(r), flush=True)
     # Dialog shot 51786374581: Meal Dinner dropdown ~(540,1310),
     # Save ~(785,1490). Second route: Lunch via dropdown.
-    # explicitly select meal type (defaults may not register)
-    tap_xy(540, 1310, tag + "-meal-dropdown", wait=3)
-    dump(tag + "-meal-options")
-    if second:
-        tap_xy(540, 1450, tag + "-lunch", wait=3)
-    else:
-        tap_xy(540, 1600, tag + "-dinner", wait=3)
-    dump(tag + "-plan-dialog2")
     dump(tag + "-before-save")
     tap_xy(785, 1490, tag + "-save-plan", wait=5)
     r = dump(tag + "-after-save")
     print("MEALIE AFTER SAVE", texts(r), flush=True)
-    # sync trigger: back to home, open Meal Planner
-    back(); time.sleep(2); back(); time.sleep(2)
-    dump(tag + "-back-home")
-    tap_xy(790, 790, tag + "-planner-tile", wait=6)
-    dump(tag + "-planner")
+    pass
 
 def _contains(r, sub):
     return [n for n in nodes(r)
