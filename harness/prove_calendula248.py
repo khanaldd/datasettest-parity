@@ -26,14 +26,14 @@ SEED_ICS = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"
             "PRODID:-//parity//calendula248//EN\r\nBEGIN:VEVENT\r\n"
             "UID:parity-weekly-248@parity\r\n"
             "DTSTAMP:20261225T000000Z\r\n"
-            "DTSTART;TZID=Etc/UTC:20270104T100000\r\nDTEND;TZID=Etc/UTC:20270104T110000\r\n"
+            "DTSTART;TZID=Europe/Berlin:20270104T100000\r\nDTEND;TZID=Europe/Berlin:20270104T110000\r\n"
             "RRULE:FREQ=WEEKLY;COUNT=6\r\n"
             f"SUMMARY:{TITLE}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")
 
 def seed():
     c = nc_client(PORT, "parityadmin"); ensure_user(c, USER)
     enable_app(c, "calendar")
-    occ(PORT, "user:setting", USER, "core", "timezone", "UTC")
+    occ(PORT, "user:setting", USER, "core", "timezone", "Europe/Berlin")
     cu = nc_client(PORT)
     mkcalendar(cu, USER, "personal", "Personal", components="VEVENT")
     delete_matching(cu, USER, ["personal"], TITLE)
@@ -124,9 +124,9 @@ def get():
     return state
 
 def set_tz_utc():
-    adb("shell", "setprop", "persist.sys.timezone", "UTC")
-    adb("shell", "settings", "put", "global", "time_zone", "UTC")
-    adb("shell", "service", "call", "alarm", "3", "s16", "UTC")
+    adb("shell", "setprop", "persist.sys.timezone", "Europe/Berlin")
+    adb("shell", "settings", "put", "global", "time_zone", "Europe/Berlin")
+    adb("shell", "service", "call", "alarm", "3", "s16", "Europe/Berlin")
     adb("shell", "settings", "put", "system", "time_12_24", "24")
 
 SCOPE_THIS = ["Only this event", "This occurrence only", "Only this occurrence",
