@@ -48,7 +48,7 @@ TITLE, UID = "Parity task", "parity829"
 LISTS = [("parity-list1", "List 1"), ("parity-list2", "List 2")]
 ICS = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Parity//EN\r\n"
        "BEGIN:VTODO\r\nUID:parity829\r\nDTSTAMP:20260101T000000Z\r\n"
-       "SUMMARY:Parity task\r\nSTATUS:NEEDS-ACTION\r\n"
+       "SUMMARY:Parity task\r\nSTATUS:NEEDS-ACTION\r\nCOLOR:#3F51B5\r\n"
        "END:VTODO\r\nEND:VCALENDAR\r\n")
 
 def seed():
