@@ -209,7 +209,11 @@ def piwigo_setup(tag):
         if edits0:
             tap_node(edits0[0]); time.sleep(1.5); r=dump(tag+"-server-focus")
             print("SERVER FOCUS",texts(r),flush=True)
-            x,y=center(edits0[0]); adb("shell","input","tap",str(x-320),str(y)); time.sleep(1.5)
+            tog=[n for n in nodes(r) if "https://" in (n.get("content-desc") or "")]
+            if tog: tap_node(tog[0])
+            else:
+                x,y=center(edits0[0]); adb("shell","input","tap","286",str(y))
+            time.sleep(1.5)
             r=dump(tag+"-proto-toggle"); print("PROTO TOGGLE",texts(r),flush=True)
     vals=[APP_URL.replace("http://",""),USER,PASS]
     for idx,(val,nm) in enumerate(zip(vals,["server","user","pass"])):
@@ -218,9 +222,19 @@ def piwigo_setup(tag):
         edits.sort(key=lambda n:center(n)[1])
         print("edits",nm,len(edits),[n.get("bounds") for n in edits],flush=True)
         if len(edits)<3: raise RuntimeError(f"login fields gone at {nm} ui={texts(r)}")
-        tap_node(edits[idx]); time.sleep(0.8); clear_field()
-        adb("shell","input","text",val); time.sleep(0.8)
-        dump(tag+"-"+nm+"-positional")
+        for attempt in range(3):
+            r=dump(tag+f"-fields{idx}-{attempt}")
+            edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
+            edits.sort(key=lambda n:center(n)[1])
+            tap_node(edits[idx]); time.sleep(0.8); clear_field()
+            adb("shell","input","text",val); time.sleep(0.8)
+            r=dump(tag+"-"+nm+"-positional")
+            if nm=="pass": break
+            edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
+            edits.sort(key=lambda n:center(n)[1])
+            got=(edits[idx].get("text") or "") if len(edits)>idx else ""
+            print("field verify",nm,repr(got),flush=True)
+            if val in got: break
     hide_kb(); time.sleep(1); r=dump(tag+"-before-save-login"); print("BEFORE LOGIN TAP",texts(r),flush=True)
     hit=[n for n in nodes(r) if (n.get("text") or "").strip()=="Login" or (n.get("content-desc") or "").strip()=="Login"]
     if not hit: raise RuntimeError("exact Login button not found "+str(texts(r)))
@@ -280,7 +294,9 @@ def arm(apk, tag, second=False):
             print("CRASH logcat tail", "\n".join(tail), flush=True)
         raise RuntimeError("piwigo-139 buggy APK crashes on launch (keeps stopping); see CRASH logcat")
     piwigo_setup(tag)
-    time.sleep(5); dump(tag + "-ready")
+    time.sleep(5); r=dump(tag + "-ready"); print("READY",texts(r),flush=True)
+    if any((n.get("content-desc") or "")=="Login" for n in nodes(r)) and any("EditText" in n.get("class","") for n in nodes(r)):
+        raise RuntimeError("login gate: still on login screen "+str(texts(r)))
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", str(after)[:900], flush=True)
     return {"tag": tag, "before": before, "after": after}
