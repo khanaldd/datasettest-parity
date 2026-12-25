@@ -79,7 +79,7 @@ def do_task(tag, second=False):
                    tag + "-convert"):
         raise RuntimeError("Convert Currency toggle not found")
     time.sleep(2); dump(tag + "-convert-on-form")
-    if second:
+    if not second:  # reporter route: delete default value first
         adb("shell", "input", "tap", "933", "1060")  # X clear Euro
         time.sleep(2); dump(tag + "-currency-cleared")
     # Currency field row (Euro), NOT Converted Amount below it.

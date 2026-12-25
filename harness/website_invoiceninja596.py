@@ -18,8 +18,11 @@ def combo(pg, nth, value, tag):
     box = pg.locator("input[id^='headlessui-combobox-input-']").nth(nth)
     box.click(); pg.wait_for_timeout(800); dump_dom(pg, tag + "-open")
     box.fill(value); pg.wait_for_timeout(1500); dump_dom(pg, tag + "-typed")
-    opt = pg.locator("[role='option']", has_text=value).first
-    opt.click(timeout=10000); pg.wait_for_timeout(1000)
+    try:
+        pg.locator("[role='option']", has_text=value).first.click(timeout=5000)
+    except Exception:
+        pg.locator(f"text={value}").last.click(timeout=10000)
+    pg.wait_for_timeout(1000)
     print("combo picked", tag, box.input_value(), flush=True)
     dump_dom(pg, tag + "-picked")
 
