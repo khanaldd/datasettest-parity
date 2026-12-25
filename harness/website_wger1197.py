@@ -147,6 +147,15 @@ with sync_playwright() as p:
               if(!b) return null; const r=b.getBoundingClientRect();
               return {x:r.x,y:r.y,w:r.width,h:r.height,
                 html:b.outerHTML.slice(0,300)};}"""), flush=True)
+            print("MENU PROBE", pg.evaluate("""() => ({
+              menus: [...document.querySelectorAll(
+                '[role=menu],[role=menuitem],.MuiMenu-root,.MuiPopover-root')]
+                .map(e=>e.innerText.slice(0,400)),
+              buttons: [...document.querySelectorAll('button')]
+                .map(e=>(e.getAttribute('aria-label')||'')+'|'+
+                  (e.textContent||'').trim().slice(0,40))
+                .filter(x=>!/Englisch|Spanisch|Franz|Deutsch \/|Bulgar|Katalan|Tschech|Griech|Italien|Korean|Mazedon|Niederl|Norweg|Polnisch|Portug|Rumän|Russisch|Slowak|Slowen|Serbisch|Schwed|Tamil|Thai|Türkisch|Ukrain|Chinese|Traditionell|Übersetze/.test(x))})"""),
+                flush=True)
             inventory(f"edit-form-r{round_no}")
             filled = False
             for sel in ["input[name=goalProtein]", "#goalProtein"]:
