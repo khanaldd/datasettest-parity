@@ -167,6 +167,7 @@ def compose_account_setup(tag, url, user, password):
         adb("shell", "input", "keyevent", "KEYCODE_DEL"); time.sleep(0.4)
         type_value(val); time.sleep(0.8)
         print("FIELD TYPED", tag, name, len(val), flush=True)
+    adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(1.5)
     r = dump(tag + "-account-filled"); print("ACCOUNT FILLED", texts(r), flush=True)
     if not try_tap([], ["Add", "Save", "Log in", "Login", "Sign in", "Done"],
                    tag + "-account-add"):
