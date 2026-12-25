@@ -1,0 +1,3 @@
+Buggy 22.4 WooCommerce-22.4-universal.apk 137938567 bytes
+https://github.com/woocommerce/woocommerce-android/releases/download/22.4/WooCommerce-22.4-universal.apk
+Official GitHub release asset; universal (x86_64); cleartext true at tag.
