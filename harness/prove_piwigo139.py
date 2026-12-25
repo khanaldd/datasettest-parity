@@ -303,10 +303,17 @@ def do_task(tag, second=False):
     dump(tag+"-before-save")
     # Upload: fixed has exact Upload button; buggy v1.2.1 only the
     # top-right orange icon (51752035616: label tap hit the header).
-    r=dump(tag+"-upload-probe")
-    up=[n for n in nodes(r) if ((n.get("text") or "").strip()=="Upload" or (n.get("content-desc") or "").strip()=="Upload") and "Button" in n.get("class","")]
+    up=[]
+    for ui_ in range(5):
+        r=dump(tag+f"-upload-probe{ui_}"); print("UPLOAD PROBE",ui_,texts(r),flush=True)
+        up=[n for n in nodes(r) if ((n.get("text") or "").strip()=="Upload" or (n.get("content-desc") or "").strip()=="Upload") and "Button" in n.get("class","")]
+        if up: break
+        adb("shell","input","swipe","540","1900","540","900","300"); time.sleep(2)
     if up:
         print("upload button",up[0].get("bounds"),flush=True); tap_node(up[0])
+    elif fixed_form:
+        print("upload button not in semantics; tap bottom",flush=True)
+        adb("shell","input","tap","540","2200")
     else:
         print("upload icon tap 990,200",flush=True)
         adb("shell","input","tap","990","200")
