@@ -51,7 +51,9 @@ def set_profile_lb_web():
     fields={}
     for m in re.finditer(r'<input[^>]*name="([^"]+)"[^>]*>',html):
         tag=m.group(0); val=re.search(r'value="([^"]*)"',tag)
-        if 'type="checkbox"' in tag and "checked" not in tag: continue
+        if 'type="checkbox"' in tag:
+            if "checked" in tag: fields[m.group(1)]="on"
+            continue
         fields[m.group(1)]=val.group(1) if val else ""
     for m in re.finditer(r'<select[^>]*name="([^"]+)"[^>]*>(.*?)</select>',html,re.S):
         opts=re.findall(r'<option[^>]*value="([^"]*)"[^>]*>([^<]*)</option>',m.group(2))
@@ -63,8 +65,10 @@ def set_profile_lb_web():
                 if "lb" in t.lower() or "pound" in t.lower() or v=="lb": fields[m.group(1)]=v
     print("pref fields",{k:v for k,v in fields.items() if "weight" in k or "unit" in k},flush=True)
     code,html=w.req("POST","/en/user/preferences",fields,form=True,headers={"Referer":BASE+"/en/user/preferences"})
-    print("preferences POST",code,html[:500],"errors",re.findall(r"errorlist.*?</ul>",html,re.S)[:3],flush=True)
-    print("pref submitted",fields,flush=True)
+    txt=re.sub(r"<[^>]+>"," ",html); txt=" ".join(txt.split())
+    i=txt.find("Please correct")
+    print("preferences POST",code,txt[max(0,i-100):i+700] if i>=0 else txt[:700],flush=True)
+    print("pref submitted",{k:v for k,v in fields.items() if k!="csrfmiddlewaretoken"},flush=True)
 def seed():
     c=auth(); um=units(c)
     # profile lbs: server 2.4 profile weight_unit is string "kg"
@@ -148,9 +152,13 @@ def set_unit_lb(tag):
     r=dump(tag+"-unit-screen"); print("UNIT SCREEN",texts(r),flush=True)
     # selector rows now visible; tap weight unit value (kg/lb) node
     tapped=False
-    for lab in ["Weight unit","kg","lbs","lb"]:
-        if exact_nodes(r,lab) and try_tap([],[lab],tag+"-unit-selector"):
-            tapped=True; break
+    for n in nodes(r):
+        if "Weight unit" in (n.get("content-desc") or ""):
+            tap_node(n); tapped=True; break
+    if not tapped:
+        for lab in ["kg","lbs","lb"]:
+            if exact_nodes(r,lab) and try_tap([],[lab],tag+"-unit-selector"):
+                tapped=True; break
     print("unit selector tapped",tapped,flush=True)
     time.sleep(2); r=dump(tag+"-unit-popup"); print("UNIT POPUP",texts(r),flush=True)
     for lab in ["lbs","lb","Pounds","Imperial (pound)","LB"]:
