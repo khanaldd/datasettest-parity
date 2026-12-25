@@ -49,7 +49,7 @@ with sync_playwright() as p:
         return {t:e.textContent.trim(), cls:e.className,
           parent:p.outerHTML.slice(0,800)};});}""")
     print("CHIP INFO", json.dumps(chipinfo)[:5000], flush=True)
-    for attempt in range(3):
+    for attempt in range(1):
         rect = pg.evaluate("""() => {
           const els=[...document.querySelectorAll('.v-card--link')]
             .filter(e=>(e.textContent||'').trim().startsWith('Serves'));
@@ -61,18 +61,13 @@ with sync_playwright() as p:
             pg.mouse.click(rect["x"], rect["y"])
             pg.wait_for_timeout(2500)
             overlays = pg.evaluate("""() => [...document.querySelectorAll(
-              '.v-overlay,.v-menu,[role=menu],[role=listbox]')]
-              .map(e=>e.outerHTML.slice(0,3000))""")
-            print("OVERLAYS", json.dumps(overlays)[:6000], flush=True)
-        clicked = pg.evaluate("""(attempt) => {
-          const els=[...document.querySelectorAll('.v-card')]
-            .filter(e=>/Serves/.test(e.textContent||'')
-              && !e.className.includes('disabled'));
-          const info=els.map(e=>({t:e.textContent.trim(), cls:e.className}));
-          const target=els[attempt % Math.max(els.length,1)];
-          if(target){target.click(); return {clicked:target.textContent.trim(), info};}
-          return {clicked:null, info};}""", attempt)
-        print("chip click", attempt, json.dumps(clicked)[:2000], flush=True)
+              '.v-overlay__content,[role=menu],[role=listbox]')]
+              .filter(e=>e.offsetParent || e.getBoundingClientRect().height>0)
+              .map(e=>({t:(e.textContent||'').trim().slice(0,500),
+                html:e.outerHTML.slice(0,2000)}))""")
+            print("OVERLAYS", json.dumps(overlays)[:8000], flush=True)
+            dump_dom(pg, "serves-menu")
+        print("chip click mouse only", attempt, flush=True)
         pg.wait_for_timeout(2000); dump_dom(pg, f"chip{attempt}")
         print("CHIP BODY", pg.inner_text("body")[:2500].replace("\n", " | "),
               flush=True)
