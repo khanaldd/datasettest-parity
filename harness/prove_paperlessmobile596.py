@@ -184,9 +184,16 @@ def paperless_setup(tag):
         if any((n.get("text") or "") == lab or (n.get("content-desc") or "") == lab
                for n in nodes(r)) and not [n for n in nodes(r) if "EditText" in n.get("class", "")]:
             try_tap([], [lab], tag + "-entry"); time.sleep(2); break
-    set_field(["server", "url", "host", "address"],
-              ["Server address", "Server URL", "Server", "URL", "Host"], APP_URL, tag + "-server")
-    hide_kb()
+    for _try in range(3):
+        set_field(["server", "url", "host", "address"],
+                  ["Server address", "Server URL", "Server", "URL", "Host"], APP_URL, tag + "-server")
+        hide_kb(); time.sleep(1)
+        r = dump(tag + "-server-check"); print("SERVER CHECK", texts(r), flush=True)
+        if any(APP_URL in (n.get("text") or "") for n in nodes(r)):
+            break
+        print("server field wrong, retry", _try, flush=True)
+    else:
+        raise RuntimeError(f"server field never held {APP_URL}: {texts(r)}")
     if try_tap([], ["Test connection", "Test Connection"], tag + "-test-conn"):
         time.sleep(6); r = dump(tag + "-test-result"); print("TEST CONN", texts(r), flush=True)
     tap_any([], ["Continue", "Next", "Connect"], tag + "-continue")
