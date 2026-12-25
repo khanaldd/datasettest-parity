@@ -149,15 +149,22 @@ def compose_account_setup(tag, url, user, password):
     r = dump(tag + "-account-form"); print("ACCOUNT FORM", texts(r), flush=True)
     lab = [n for n in nodes(r) if (n.get("text") or "") == "Username"]
     uy = center(lab[0])[1] if lab else 1297
-    # Tab between fields: coord taps splice when keyboard shifts
-    # layout (51745912167), BACK exits app when kb closed (51748121955).
-    adb("shell", "input", "tap", "500", str(uy - 214)); time.sleep(1.5)
-    for name, val in [("server", url), ("user", user),
-                      ("pass", password)]:
+    # Tap each label from a fresh dump: keyboard shifts layout
+    # -410px (51750225323), tab inserts literal \t in compose.
+    for name, lab, val in [("server", "Server URL", url),
+                           ("user", "Username", user),
+                           ("pass", "Password", password)]:
+        r = dump(tag + "-field-" + name)
+        hit = [n for n in nodes(r) if (n.get("text") or "") == lab]
+        if hit:
+            x, y = center(hit[0])
+            adb("shell", "input", "tap", "500", str(y + 60))
+        else:
+            adb("shell", "input", "tap", "500", str(uy - 214))
+        time.sleep(1.5)
         adb("shell", "input", "keyevent", "KEYCODE_CTRL_A"); time.sleep(0.4)
         adb("shell", "input", "keyevent", "KEYCODE_DEL"); time.sleep(0.4)
         type_value(val); time.sleep(0.8)
-        adb("shell", "input", "keyevent", "KEYCODE_TAB"); time.sleep(0.8)
         print("FIELD TYPED", tag, name, len(val), flush=True)
     r = dump(tag + "-account-filled"); print("ACCOUNT FILLED", texts(r), flush=True)
     if not try_tap([], ["Add", "Save", "Log in", "Login", "Sign in", "Done"],
