@@ -93,6 +93,9 @@ def _set_time(tag):
 def _set_date(tag):
     tap_any(["dueDateDate"],["Due date"],tag+"-due-date"); time.sleep(2)
     r=dump(tag+"-date-picker"); print("DATE PICKER",texts(r),flush=True)
+    # Dec 2026 -> Jan 2027 to match website 2027-01-15
+    try_tap(["next"],["Next month"],tag+"-next-month"); time.sleep(1)
+    r=dump(tag+"-date-picker2"); print("DATE PICKER2",texts(r)[:8],flush=True)
     try_tap([],["15"],tag+"-pick-day"); time.sleep(1)
     tap_any([],["OK","Done"],tag+"-date-ok"); time.sleep(2)
 def _set_due_time_field(tag):
