@@ -50,13 +50,30 @@ def ensure_ingredient(c):
     for ing in _results(out):
         if ing.get("name") == ING:
             _ing_id = ing["id"]; print("ingredient exists", _ing_id, flush=True); return _ing_id
-    payload = {"name": ING, "energy": 100, "protein": "10.00", "carbohydrates": "20.00",
-               "carbohydrates_sugar": "5.00", "fat": "5.00", "fat_saturated": "1.00",
-               "fiber": "3.00", "sodium": "0.10", "license_author": "parity"}
-    code, out = c.json("POST", "/api/v2/ingredient/", payload)
-    print("ingredient create", code, str(out)[:600], flush=True)
-    if isinstance(out, dict) and out.get("id"):
-        _ing_id = out["id"]; return _ing_id
+    # API POST /ingredient/ is 405 and fresh server has 0 ingredients
+    # (website run 51716117446). Seed via Django shell in web container.
+    import subprocess
+    compose = os.path.join(os.path.dirname(__file__), "..", "cases",
+                           "wger-576", "docker", "compose.yml")
+    script = (
+        "from wger.nutrition.models import Ingredient;"
+        "from wger.core.models import Language;"
+        "print('languages', list(Language.objects.values_list('id','short_name')[:10]));"
+        "lang = Language.objects.filter(short_name='en').first() or Language.objects.first();"
+        "ing, created = Ingredient.objects.get_or_create(name='Parity576 Oats',"
+        " defaults=dict(language=lang, energy=100, protein=10, carbohydrates=20,"
+        " carbohydrates_sugar=5, fat=5, fat_saturated=1, fiber=3, sodium='0.1',"
+        " license_author='parity'));"
+        "print('ingredient seeded', ing.id, ing.name, created)")
+    r = subprocess.run(["docker", "compose", "-f", compose, "exec", "-T", "web",
+                        "./manage.py", "shell", "-c", script],
+                       capture_output=True, text=True, timeout=300)
+    print("ingredient shell seed rc", r.returncode,
+          (r.stdout or "")[-800:], (r.stderr or "")[-800:], flush=True)
+    code, out = c.json("GET", "/api/v2/ingredient/?limit=200")
+    for ing in _results(out):
+        if ing.get("name") == ING:
+            _ing_id = ing["id"]; print("ingredient seeded id", _ing_id, flush=True); return _ing_id
     # stock ingredient fallback: rename-free, use first stock and search its name
     code, out = c.json("GET", "/api/v2/ingredient/?limit=5")
     rows = _results(out)
