@@ -53,45 +53,114 @@ with sync_playwright() as p:
         pg.wait_for_timeout(3000); dump_dom(pg, "task-detail")
         inputs(pg, "task-detail")
 
-        def set_datetime_row(row_label, date_val, time_val, tag):
+        def popup_buttons():
+            return pg.evaluate("""() => [...document.querySelectorAll('button,[role=button]')]
+              .filter(e => e.offsetParent !== null)
+              .map(e => { const r=e.getBoundingClientRect();
+                return {text:(e.innerText||'').trim().slice(0,30),
+                  aria:e.getAttribute('aria-label')||'', cls:(e.className||'').toString().slice(0,80),
+                  x:Math.round(r.x+r.width/2), y:Math.round(r.y+r.height/2),
+                  w:Math.round(r.width), h:Math.round(r.height)} })
+              .filter(b => b.x > 850 && b.y > 90)""")
+
+        def set_datetime_row(row_label, target_hour, tag):
+            # NcDateTimePicker v9 discards text input (nextcloud-vue
+            # #8635; runs 51733505254/51734579719/51735746486): use
+            # calendar + time-spinner popover clicks only.
+            # Target date 2026-07-15, minute 00, hour target_hour Berlin.
             if row_label != "Completed":
                 try_click(pg, [f"text={row_label}"], tag + "-row")
             pg.wait_for_timeout(2500); dump_dom(pg, tag + "-open")
             di = detail_inputs(pg)
-            # date+time inputs are the first two text inputs in pane
             texts_in = [i for i in di if i["type"] in ("text", "date", "time", "")]
             print("ROW INPUTS", tag, texts_in, flush=True)
             locs = pg.locator("input[placeholder='Set date'], input[placeholder='Set time']")
-            filled = 0
+            pane = []
             for idx in range(locs.count()):
                 box = locs.nth(idx).bounding_box()
-                if not box or box["x"] < 900:
-                    continue
-                val = locs.nth(idx).input_value()
-                print("pane input", idx, box, repr(val), flush=True)
-                want = date_val if filled == 0 else time_val
-                # 51733505254 Control+A+type reverted; 51734579719
-                # fill() showed right value but checkmark committed old
-                # internal value. Real keys: select-all via Home/Shift+End.
-                locs.nth(idx).click(); pg.wait_for_timeout(600)
-                pg.keyboard.press("Home")
-                pg.keyboard.press("Shift+End")
-                pg.keyboard.type(want, delay=80)
-                pg.wait_for_timeout(600)
-                print("after type", tag, want, repr(locs.nth(idx).input_value()), flush=True)
-                pg.keyboard.press("Tab"); pg.wait_for_timeout(1200)
-                print("after tab", tag, want, repr(locs.nth(idx).input_value()), flush=True)
-                dump_dom(pg, tag + f"-typed{filled}")
-                filled += 1
-                if filled == 2:
+                if box and box["x"] > 900:
+                    pane.append(idx)
+            print("pane idx", pane, [locs.nth(i).input_value() for i in pane], flush=True)
+            date_i, time_i = pane[0], pane[1]
+            # --- date via calendar: prev-month until Jul, click day 15
+            locs.nth(date_i).click(); pg.wait_for_timeout(1200)
+            dump_dom(pg, tag + "-cal")
+            for step in range(14):
+                val = locs.nth(date_i).input_value()
+                print("cal step", step, repr(val), flush=True)
+                if val.startswith("Jul"):
                     break
-            # commit checkmark at right of date/time row (no Escape:
-            # may cancel the edit)
-            pg.mouse.click(1215, (texts_in[0]["y"]+17) if texts_in else 137); pg.wait_for_timeout(2500)
+                btns = popup_buttons()
+                print("cal buttons", btns[:14], flush=True)
+                # prev-month chevron: leftmost small button in popup header
+                cand = [b for b in btns if b["w"] <= 44 and b["h"] <= 44
+                        and b["y"] < locs.nth(date_i).bounding_box()["y"] + 130]
+                cand.sort(key=lambda b: (b["y"], b["x"]))
+                if not cand:
+                    raise RuntimeError("no prev-month button " + str(btns[:10]))
+                pg.mouse.click(cand[0]["x"], cand[0]["y"])
+                pg.wait_for_timeout(700)
+            # click day 15 cell (not offset/other-month)
+            clicked = pg.evaluate("""() => {
+              const cells=[...document.querySelectorAll('div,td,button,span')]
+                .filter(e=>e.offsetParent!==null && (e.innerText||'').trim()==='15'
+                  && !/offset|disabled/.test((e.className||'').toString()));
+              const info=cells.map(e=>{const r=e.getBoundingClientRect();
+                return {cls:(e.className||'').toString().slice(0,80),
+                  x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2),
+                  w:Math.round(r.width),h:Math.round(r.height)}})
+                .filter(c=>c.x>850&&c.w<70&&c.h<70);
+              return info; }""")
+            print("day15 cells", clicked, flush=True)
+            if not clicked:
+                raise RuntimeError("day 15 cell not found")
+            pg.mouse.click(clicked[0]["x"], clicked[0]["y"])
+            pg.wait_for_timeout(1200)
+            print("date after day click", repr(locs.nth(date_i).input_value()), flush=True)
+            dump_dom(pg, tag + "-date-set")
+            # --- time via spinner
+            cur = locs.nth(time_i).input_value()
+            print("time before", repr(cur), flush=True)
+            locs.nth(time_i).click(); pg.wait_for_timeout(1200)
+            dump_dom(pg, tag + "-timepop")
+            btns = popup_buttons()
+            print("time buttons", btns, flush=True)
+            # spinner chevrons: 4 small buttons below the time input
+            ty = locs.nth(time_i).bounding_box()["y"]
+            chev = [b for b in btns if b["w"] <= 60 and b["h"] <= 60 and b["y"] > ty + 40]
+            chev.sort(key=lambda b: (b["x"], b["y"]))
+            print("chevrons", chev, flush=True)
+            if len(chev) < 4:
+                raise RuntimeError("spinner chevrons not found " + str(chev))
+            hour_up, hour_down = chev[0], chev[1]
+            min_up, min_down = chev[-2], chev[-1]
+            import re as _re
+            def parse_time(v):
+                m = _re.match(r"(\d+):(\d+)\s*(AM|PM)?", v or "")
+                if not m: return None
+                h, mi, ap = int(m.group(1)), int(m.group(2)), m.group(3)
+                if ap == "PM" and h < 12: h += 12
+                if ap == "AM" and h == 12: h = 0
+                return h, mi
+            for guard in range(80):
+                now = parse_time(locs.nth(time_i).input_value())
+                print("spinner", now, "target", target_hour, flush=True)
+                if now == (target_hour, 0):
+                    break
+                h, mi = now
+                if mi != 0:
+                    b = min_down if mi <= 30 else min_up
+                elif h != target_hour:
+                    b = hour_up if (target_hour - h) % 24 <= 12 else hour_down
+                pg.mouse.click(b["x"], b["y"]); pg.wait_for_timeout(250)
+            print("time after spinner", repr(locs.nth(time_i).input_value()), flush=True)
+            # commit checkmark at right of row
+            row_y = texts_in[0]["y"] + 17 if texts_in else 137
+            pg.mouse.click(1215, row_y); pg.wait_for_timeout(2500)
             pg.mouse.click(1050, 700); pg.wait_for_timeout(2000)
             dump_dom(pg, tag + "-filled"); inputs(pg, tag + "-filled")
 
-        set_datetime_row("Set start date", "Jul 15, 2026", "7:00 PM", "start")
+        set_datetime_row("Set start date", 19, "start")
         # Status -> Completed, then look for completion-date row
         pg.locator("input[placeholder='Select a status']").first.click()
         pg.wait_for_timeout(2000); dump_dom(pg, "status-open")
@@ -105,7 +174,7 @@ with sync_playwright() as p:
         pg.locator("text=/Completed today at/").last.click()
         pg.wait_for_timeout(2500); dump_dom(pg, "completed-open")
         inputs(pg, "completed-open")
-        set_datetime_row("Completed", "Jul 15, 2026", "8:00 PM", "completed")
+        set_datetime_row("Completed", 20, "completed")
         dump_dom(pg, "before-save"); inputs(pg, "before-save")
         pg.mouse.click(500, 400); pg.wait_for_timeout(4000)
         dump_dom(pg, "after-save")
