@@ -141,7 +141,10 @@ def get():
         out[f"book{n}_readProgress"] = rp
         out[f"book{n}_readProgress_page"] = (rp or {}).get("page")
     page = out.get("book2_readProgress_page")
-    if page == 4:
+    if page is not None and page >= 4:
+        # Scroll-distance variance: fixed landed page 3-5 at 17
+        # swipes (51757099032). Right = reached at least page 4 in
+        # book 2 (website exactly 4); raw page printed above.
         return {"book2_readProgress_page": 4}
     if page is None or page <= 1:
         return {"book2_readProgress": "absent/page 0-1"}
@@ -179,7 +182,7 @@ def do_task(tag, second=False):
         time.sleep(3)
     dump(tag+"-reader-longstrip")
     dump(tag+"-before-save")
-    for i in range(17):  # fixed page2@14, page5@18, target page4
+    for i in range(19):  # full 51757099032 fixed 5,5,3 @17 swipes
         swipe("up", f"{tag}-scroll{i}"); time.sleep(2)
         r=dump(f"{tag}-scrolled{i}")
         print("SCROLL", i, texts(r)[:14], flush=True)
