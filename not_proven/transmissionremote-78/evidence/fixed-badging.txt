@@ -1,0 +1,5 @@
+package: name='net.yupol.transmissionremote.app' versionCode='91103' versionName='0.9.11.3' platformBuildVersionName='0.9.11.3' platformBuildVersionCode='91103'
+install-location:'auto'
+sdkVersion:'15'
+targetSdkVersion:'26'
+uses-permission: name='android.permission.INTERNET'
