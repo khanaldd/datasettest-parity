@@ -134,7 +134,11 @@ def do_task(tag, second=False):
     # long-press item field -> Paste
     adb("shell","input","swipe","300","516","300","516","900"); time.sleep(1.5)
     r=dump(tag+"-paste-menu"); print("KEEPIT PASTEMENU",texts(r),flush=True)
-    if not try_tap([], ["Paste"], tag + "-paste"):
+    if second:
+        # alt paste route: Ctrl+V instead of KEYCODE_PASTE
+        adb("shell","input","keycombination","113","47"); time.sleep(2)
+        dump(tag + "-paste-ctrlv")
+    elif not try_tap([], ["Paste"], tag + "-paste"):
         adb("shell", "input", "keyevent", "KEYCODE_PASTE"); time.sleep(2)
         dump(tag + "-paste-keyevent")
     time.sleep(2); r=dump(tag + "-pasted"); print("KEEPIT PASTED",texts(r),flush=True)
