@@ -168,8 +168,8 @@ def onboard(tag):
         if "What should open first" in t:
             try_tap([], ["Agenda"], tag + "-agenda"); time.sleep(1)
             tap_any([], ["Continue"], tag + "-continue"); time.sleep(3); continue
-        if exact_nodes(r, "Continue"):
-            tap_any([], ["Continue"], tag + "-continue2"); time.sleep(3); continue
+        if exact_nodes(r, "Continue") or exact_nodes(r, "Open my calendar"):
+            tap_any([], ["Continue", "Open my calendar"], tag + "-continue2"); time.sleep(3); continue
         if "How should Month look" in t:
             try_tap([], ["Pages"], tag + "-pages"); time.sleep(2)
             r2 = dump(tag + "-pages-after"); print("PAGES AFTER", texts(r2), flush=True)
