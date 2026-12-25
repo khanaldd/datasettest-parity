@@ -88,7 +88,8 @@ def do_task(tag, second=False):
     clear_field(); time.sleep(1)
     type_value("US Dollar"); time.sleep(2)
     dump(tag + "-currency-typed")
-    try_tap([], ["US Dollar"], tag + "-pick-usd")
+    adb("shell", "input", "tap", "300", "360")  # US Dollar option row
+    dump(tag + "-pick-usd")
     time.sleep(2); hide_kb(); time.sleep(1)
     dump(tag + "-before-save")
     tap_any(["save"], ["Save"], tag + "-save")
