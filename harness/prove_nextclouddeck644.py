@@ -40,7 +40,7 @@ def seed(second=False):
     install_deck_server()
     cu=nc_client(PORT)
     for b in boards(cu):
-        if isinstance(b,dict) and b.get("title")==BOARD:
+        if isinstance(b,dict) and b.get("title")==BOARD and not b.get("deletedAt"):
             print("delete board",b.get("id"),cu.req("DELETE",f"/index.php/apps/deck/api/v1.0/boards/{b.get('id')}")[0],flush=True)
     code,board=cu.json("POST","/index.php/apps/deck/api/v1.0/boards",{"title":BOARD,"color":"0082c9"})
     print("board",code,str(board)[:600],flush=True); bid=board.get("id") if isinstance(board,dict) else None
@@ -69,7 +69,7 @@ def seed(second=False):
 def get():
     cu=nc_client(PORT); counts={"Parity":0,"Urgent":0}; found=False
     for b in boards(cu):
-        if not isinstance(b,dict) or b.get("title")!=BOARD: continue
+        if not isinstance(b,dict) or b.get("title")!=BOARD or b.get("deletedAt"): continue
         code,stacks=cu.json("GET",f"/index.php/apps/deck/api/v1.0/boards/{b.get('id')}/stacks")
         print("stacks",code,str(stacks)[:2000],flush=True)
         for s in stacks if isinstance(stacks,list) else []:
