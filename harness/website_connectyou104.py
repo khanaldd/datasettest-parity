@@ -5,12 +5,16 @@ by CardDAV readback (prove_connectyou104.get). Expect after == right
 in case.json. If the website cannot produce FN/TEL/EMAIL/ORG/NOTE,
 the case is killed here before any app arm is spent.
 
-NC 26 Contacts UI strings are explore-lock candidates: every step
-dumps DOM; MODE=explore stops after opening the new-contact editor.
+NC 26 Contacts editor (51720780516): single #contact-fullname
+'Name' input (no first/last), #contact-title, #contact-org
+'Company', default property sections with unlabelled value
+inputs, extra properties via the 'Add more info' menu, Save
+button. Every step dumps DOM/headings/inputs; MODE=explore
+stops after opening the new-contact editor.
 Made-up account/contact only."""
 import json, os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
-from prove_connectyou104 import (seed, get, PORT, FIRST, LAST, FN,
+from prove_connectyou104 import (seed, get, PORT, FN,
                                  PHONE, EMAIL, ORG, NOTE)
 from common import USER, PASS
 from web_common import *  # noqa: F401,F403
@@ -21,74 +25,259 @@ BASE = f"http://127.0.0.1:{PORT}"
 
 
 def inputs_info(pg, tag):
-    info = pg.evaluate("""() => [...document.querySelectorAll(
-        'input,textarea,select')]
-      .map((e,i)=>{const r=e.getBoundingClientRect();
-        return {i, tag:e.tagName, type:e.type||'', value:e.value||'',
-          ph:e.placeholder||'', aria:e.getAttribute('aria-label')||'',
-          name:e.name||'', id:e.id||'',
-          label:(e.labels&&e.labels[0]?e.labels[0].textContent.trim():''),
-          x:Math.round(r.x), y:Math.round(r.y),
-          w:Math.round(r.width), h:Math.round(r.height)};})
-      .filter(e=>e.w>0 && e.h>0)""")
-    print("INPUTS", tag, json.dumps(info)[:4000], flush=True)
-    return info
+    """Visible inputs + editor section headings (51720780516).
 
-
-def fill_matching(pg, patterns, val, tag):
-    """Fill first visible input whose placeholder/aria/label/id/name
-    matches any pattern; real keyboard typing so Vue state updates."""
-    info = inputs_info(pg, tag)
-    for pat in patterns:
-        for e in info:
-            hay = " ".join([e["ph"], e["aria"], e["label"], e["id"],
-                            e["name"]]).lower()
-            if pat in hay and e["tag"] in ("INPUT", "TEXTAREA"):
-                loc = pg.locator("input, textarea").nth(e["i"])
-                loc.click(timeout=5000)
-                pg.keyboard.press("Control+A")
-                pg.keyboard.type(val, delay=30)
-                pg.keyboard.press("Tab")
-                pg.wait_for_timeout(800)
-                print("filled", tag, pat, e, flush=True)
-                return True
-    print("fill miss", tag, patterns, flush=True)
-    return False
-
-
-def add_property(pg, names, tag):
-    """NC Contacts: extra fields hide behind an 'Add property'-style
-    selector. Try clicking it, then the named property entry."""
-    clicked = try_click(pg, [
-        "button:has-text('Add property')",
-        "button:has-text('Add new property')",
-        "[aria-label*='dd property']",
-        "button:has-text('Add field')",
-        "select[aria-label*='roperty']",
-    ], tag + "-add-prop")
-    pg.wait_for_timeout(1200); editor_dump(pg, tag + "-prop-menu")
-    for name in names:
-        if try_click(pg, [f"text='{name}'",
-                          f"[role=option]:has-text('{name}')",
-                          f"li:has-text('{name}')",
-                          f"button:has-text('{name}')"],
-                     tag + "-prop-" + name.lower()):
-            pg.wait_for_timeout(1200)
-            return True
-    print("add_property miss", tag, names, "clicked", clicked,
+    That run's editor had NO first/last-name inputs: one header
+    input#contact-fullname (name=fullname, value 'Name'), plus
+    #contact-title and #contact-org (placeholder 'Company'), then
+    stacked property sections whose value inputs carry no
+    placeholder/aria/label/id/name at all (only a type combobox
+    beside them). So phone/email/note can only be told apart by
+    the section heading above them -- which editor_dump never
+    printed (it skips h1-h4) and dump_dom truncated away. Print
+    HEADINGS on its own line and tag every input with its nearest
+    heading above it in the editor pane (x>=550; the contact list
+    sidebar sits left of that)."""
+    info = pg.evaluate("""() => {
+      const vis = e => { const r = e.getBoundingClientRect();
+        return r.width > 0 && r.height > 0; };
+      const headings = [...document.querySelectorAll(
+          'h1,h2,h3,h4,h5,[class*="property__title"]')]
+        .filter(vis)
+        .map(e => { const r = e.getBoundingClientRect();
+          return {t: (e.textContent || '').trim().slice(0, 60),
+                  x: Math.round(r.x), y: Math.round(r.y)}; })
+        .filter(h => h.t && h.x >= 550);
+      const inputs = [...document.querySelectorAll(
+          'input,textarea,select')]
+        .map((e, i) => { const r = e.getBoundingClientRect();
+          const above = headings.filter(h => h.y <= r.y + 4)
+            .sort((a, b) => b.y - a.y)[0];
+          // Primary: nearest ancestor holding exactly one
+          // heading is the property group; geometric heading
+          // above is the fallback if groups are not nested so.
+          let ancTitle = '';
+          for (let n = e.parentElement, d = 0; n && d < 8;
+               n = n.parentElement, d++) {
+            const hs = n.querySelectorAll('h1,h2,h3,h4,h5');
+            if (hs.length === 1) {
+              ancTitle = (hs[0].textContent || '').trim()
+                .slice(0, 60);
+              break;
+            }
+            if (hs.length > 1) break;
+          }
+          return {i, tag: e.tagName, type: e.type || '',
+            role: e.getAttribute('role') || '',
+            cls: (e.className || '').toString().slice(0, 40),
+            value: e.value || '', ph: e.placeholder || '',
+            aria: e.getAttribute('aria-label') || '',
+            name: e.name || '', id: e.id || '',
+            label: (e.labels && e.labels[0]
+              ? e.labels[0].textContent.trim() : ''),
+            section: r.x >= 550
+              ? (ancTitle || (above ? above.t : '')) : '',
+            x: Math.round(r.x), y: Math.round(r.y),
+            w: Math.round(r.width), h: Math.round(r.height)}; })
+        .filter(e => e.w > 0 && e.h > 0);
+      return {headings, inputs};
+    }""")
+    print("HEADINGS", tag, json.dumps(info["headings"]), flush=True)
+    print("INPUTS", tag, json.dumps(info["inputs"])[:6000],
           flush=True)
+    return info["inputs"]
+
+
+def _type_into(pg, loc, val, tag):
+    """Real keyboard typing so Vue state updates; verify readback.
+    Phone compare is digits-only (NC may reformat), email
+    case-insensitive, everything else exact. Falls back to
+    Playwright fill() (replaces, e.g. fullname's preset 'Name')
+    if typing left a wrong value."""
+    loc.scroll_into_view_if_needed(timeout=5000)
+    loc.click(timeout=5000)
+    pg.keyboard.press("Control+A")
+    pg.keyboard.type(val, delay=25)
+    pg.keyboard.press("Tab")
+    pg.wait_for_timeout(700)
+
+    def ok(got):
+        if tag == "phone":
+            return "".join(c for c in got if c.isdigit()) == \
+                "".join(c for c in val if c.isdigit())
+        if tag == "email":
+            return got.strip().lower() == val.lower()
+        return got.strip() == val
+
+    got = loc.input_value(timeout=3000)
+    if not ok(got):
+        print("type readback mismatch", tag, repr(got),
+              "want", repr(val), "-- fill() retry", flush=True)
+        loc.fill(val, timeout=5000)
+        pg.keyboard.press("Tab")
+        pg.wait_for_timeout(700)
+        got = loc.input_value(timeout=3000)
+    print("filled", tag, repr(got), flush=True)
+    return ok(got)
+
+
+def fill_named(pg, sels, val, tag):
+    """Fill a header input by exact selector (fullname/org)."""
+    for sel in sels:
+        loc = pg.locator(sel)
+        try:
+            if loc.count() and loc.first.is_visible():
+                if _type_into(pg, loc.first, val, tag):
+                    return True
+                print("fill_named readback fail", tag, sel,
+                      flush=True)
+        except Exception as e:
+            print("fill_named fail", tag, sel, str(e)[:200],
+                  flush=True)
     return False
 
 
-def ensure_field(pg, patterns, val, prop_names, tag):
-    if fill_matching(pg, patterns, val, tag):
-        return
-    if add_property(pg, prop_names, tag) and \
-            fill_matching(pg, patterns, val, tag + "-2"):
-        return
+def _section_candidate(info, patterns):
+    """First empty value input under a matching section heading.
+    Excludes the type comboboxes (type=search / role=combobox /
+    vs__search), the header inputs, and the sidebar search box."""
+    cands = []
+    for e in info:
+        sec = e["section"].lower()
+        if not any(p in sec for p in patterns):
+            continue
+        if e["tag"] not in ("INPUT", "TEXTAREA"):
+            continue
+        if e["type"] in ("search", "hidden", "checkbox", "radio",
+                         "file", "submit", "button"):
+            continue
+        if e["role"] == "combobox" or "vs__search" in e["cls"]:
+            continue
+        if e["name"] in ("fullname", "title", "org"):
+            continue
+        if e["x"] < 550 or e["ph"] == "Select type":
+            continue
+        cands.append(e)
+    cands.sort(key=lambda e: (bool(e["value"]), e["y"]))
+    return cands[0] if cands else None
+
+
+def add_more_info(pg, names, tag):
+    """Add a property section via the editor's 'Add more info'
+    menu (51720780516: that exact button, x=1224 y=204).
+
+    NEVER click '[aria-label*=dd property]': in this UI that is
+    the per-section 'Add property of this type' '+' -- the old
+    code clicked the first one and added a duplicate phone row
+    ('Select type' combobox), then text='Name' matched nothing
+    useful. Menu entries are exact-text leaves in the editor
+    pane; the menu renders last in the DOM, so take the last
+    candidate (a same-named section heading would come first)."""
+    # Locator click first: it scrolls into view. The button's
+    # left edge was x=1224 in a 1280 viewport (51720780516), so
+    # click_button's raw mouse-centre click can land off-screen.
+    opened = False
+    for name in ("Add more info", "Add property",
+                 "Add new property"):
+        try:
+            pg.get_by_role("button", name=name,
+                           exact=True).last.click(timeout=4000)
+            print("clicked", tag + "-add-more", name, flush=True)
+            opened = True
+            break
+        except Exception as e:
+            print("add-more locator fail", name, str(e)[:160],
+                  flush=True)
+    if not opened:
+        try:
+            click_button(pg, ["Add more info", "Add property",
+                              "Add new property"],
+                         tag + "-add-more", min_x=550)
+            opened = True
+        except Exception as e:
+            print("add_more_info no button", tag, str(e)[:200],
+                  flush=True)
+            return False
+    pg.wait_for_timeout(1200)
+    editor_dump(pg, tag + "-more-menu")
+    items = pg.evaluate("""() => [...document.querySelectorAll(
+        '[role=menuitem],.action-item,li,button')]
+      .map(e => { const r = e.getBoundingClientRect();
+        return {t: (e.textContent || '').trim().slice(0, 60),
+                role: e.getAttribute('role') || '',
+                x: Math.round(r.x), y: Math.round(r.y),
+                w: Math.round(r.width)}; })
+      .filter(e => e.t && e.w > 0 && e.x >= 550)""")
+    print("MENU", tag, json.dumps(items)[:3000], flush=True)
+    for name in names:
+        cands = pg.evaluate("""([text]) => {
+          return [...document.querySelectorAll('*')]
+            .filter(e => e.children.length == 0 &&
+              e.textContent.trim() === text)
+            .map(e => { const r = e.getBoundingClientRect();
+              return {x: r.x + r.width / 2, y: r.y + r.height / 2,
+                      rx: r.x, w: r.width, h: r.height,
+                      tag: e.tagName,
+                      role: e.getAttribute('role') || ''}; })
+            .filter(c => c.w > 0 && c.h > 0 && c.rx >= 550);
+        }""", [name])
+        print("menu cands", tag, name, cands, flush=True)
+        if cands:
+            c = cands[-1]
+            try:
+                # .last = menu entry (rendered after any
+                # same-named section heading); scrolls into view
+                # if the menu extends past the viewport edge.
+                pg.get_by_text(name, exact=True).last.click(
+                    timeout=4000)
+            except Exception as e:
+                print("menu locator fail", tag, name,
+                      str(e)[:160], "-- mouse fallback",
+                      flush=True)
+                pg.mouse.click(min(c["x"], 1270), c["y"])
+            pg.wait_for_timeout(1500)
+            print("added property", tag, name, flush=True)
+            return True
+    print("add_more_info miss", tag, names, flush=True)
+    pg.keyboard.press("Escape")
+    pg.wait_for_timeout(700)
+    return False
+
+
+def fill_section(pg, patterns, val, menu_names, tag):
+    """Fill the value input of a named property section, adding
+    the section via 'Add more info' first if it is absent (note;
+    phone/email ship as default sections). The chosen element is
+    tagged in the DOM so the locator cannot drift onto a
+    neighbouring row (the old nth(i) indexing counted hidden
+    initial-state inputs). Raises a named gate with headings/
+    inputs/editor dumps if the value cannot be set+verified."""
+    for attempt in range(2):
+        info = inputs_info(pg, tag if attempt == 0 else tag + "-2")
+        cand = _section_candidate(info, patterns)
+        if cand:
+            pg.evaluate("""([i, t]) => {
+              const els = [...document.querySelectorAll(
+                'input,textarea,select')];
+              els[i].setAttribute('data-parity-fill', t);
+              els[i].scrollIntoView({block: 'center'});
+            }""", [cand["i"], tag])
+            loc = pg.locator(f'[data-parity-fill="{tag}"]')
+            print("section candidate", tag, cand, flush=True)
+            if _type_into(pg, loc.first, val, tag):
+                return
+            print("section fill readback fail", tag, cand,
+                  flush=True)
+            break
+        print("section miss", tag, patterns, "attempt", attempt,
+              flush=True)
+        if attempt == 0 and not add_more_info(pg, menu_names, tag):
+            break
     editor_dump(pg, tag + "-gate")
     raise RuntimeError(f"website gate: cannot set {tag}={val!r} "
-                       f"(patterns={patterns}); see DOM dump")
+                       f"(sections={patterns}); see HEADINGS/"
+                       f"INPUTS/EDITOR dump")
+
 
 
 NEW_CONTACT_SELS = ["button:has-text('New contact')",
@@ -347,20 +536,30 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3000); editor_dump(pg, "contact-form")
     inputs_info(pg, "contact-form")
     if MODE != "explore":
-        ensure_field(pg, ["first name", "firstname", "given"],
-                     FIRST, ["Name"], "first-name")
-        ensure_field(pg, ["last name", "lastname", "surname", "family"],
-                     LAST, ["Name"], "last-name")
-        ensure_field(pg, ["phone", "telephone", "mobile", "tel"],
-                     PHONE, ["Phone", "Telephone"], "phone")
-        ensure_field(pg, ["email", "e-mail"],
-                     EMAIL, ["Email", "E-mail"], "email")
-        ensure_field(pg, ["organization", "organisation", "company",
-                          "org"],
-                     ORG, ["Organization", "Organisation", "Company"],
-                     "org")
-        ensure_field(pg, ["note", "notes"],
-                     NOTE, ["Note", "Notes"], "note")
+        # 51720780516 editor: single Name field, no first/last.
+        # FN is judged, so put the full name in fullname; ORG is
+        # the header Company input; phone/email are default
+        # property sections; note is added via 'Add more info'.
+        if not fill_named(pg, ["#contact-fullname",
+                               "input[name=fullname]"],
+                          FN, "fullname"):
+            editor_dump(pg, "fullname-gate")
+            raise RuntimeError(
+                f"website gate: cannot set fullname={FN!r} "
+                f"in #contact-fullname; see HEADINGS/INPUTS dump")
+        if not fill_named(pg, ["#contact-org", "input[name=org]"],
+                          ORG, "org"):
+            fill_section(pg, ["organization", "organisation",
+                              "company"],
+                         ORG, ["Organization", "Organisation",
+                               "Company"], "org")
+        fill_section(pg, ["phone", "telephone"], PHONE,
+                     ["Phone", "Telephone"], "phone")
+        fill_section(pg, ["email", "e-mail"], EMAIL,
+                     ["Email", "E-mail"], "email")
+        fill_section(pg, ["note", "notes"], NOTE,
+                     ["Note", "Notes"], "note")
+        inputs_info(pg, "before-save")
         editor_dump(pg, "before-save")
         # NC Contacts may autosave on blur; click Save if offered.
         try:
