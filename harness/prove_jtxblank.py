@@ -36,9 +36,19 @@ def get():
     print("jtxblank raw", raw, flush=True)
     return {"blank_entries": blank, "titled_in_dst": titled_dst}
 
+def _type_title(tag):
+    if not try_tap([], ["Summary"], tag + "-summary"):
+        raise RuntimeError("jtx gate: Summary field not found")
+    time.sleep(1); type_value(TITLE); time.sleep(1)
+    r = dump(tag + "-title-typed"); print("TITLE UI", texts(r), flush=True)
+    hide_kb(); time.sleep(1)
+    r = dump(tag + "-title-after-kb")
+    if exact_nodes(r, "Discard this entry?"):
+        try_tap([], ["Cancel"], tag + "-discard-cancel"); time.sleep(1)
+
 def do_task(tag, second=False):
     r = dump(tag + "-home"); print("JTX HOME", texts(r), flush=True)
-    for i in range(8):
+    for i in range(2):
         r = dump(f"{tag}-probe{i}"); t = " ".join((x[0] or "") for x in texts(r))
         print("JTX POLL", i, texts(r)[:12], flush=True)
         if "CalDAV" in t or "Parity DAV" in t:
@@ -49,10 +59,15 @@ def do_task(tag, second=False):
     dump(tag + "-tasks")
     tap_any(["fab", "add"], ["New task", "Add task", "Create", "+"],
             tag + "-new")
-    time.sleep(3); dump(tag + "-editor")
+    time.sleep(3); r = dump(tag + "-editor")
+    print("EDITOR UI", texts(r), flush=True)
+    swipe("down", tag + "-editor-top"); time.sleep(1)
+    r = dump(tag + "-editor2"); print("EDITOR2 UI", texts(r), flush=True)
     def change_collection():
-        # collection selector row shows current collection name
-        if not try_tap([], [SRC, "parity-src", "Collection", "Local"],
+        swipe("down", tag + "-coll-top"); time.sleep(1)
+        r = dump(tag + "-coll-probe")
+        print("COLL PROBE", texts(r), flush=True)
+        if not try_tap([], [SRC, "parity-src", "Local"],
                        tag + "-coll-open"):
             dump(tag + "-coll-miss"); return False
         time.sleep(2); dump(tag + "-collections")
@@ -61,14 +76,13 @@ def do_task(tag, second=False):
         return ok
     if second:
         change_collection()
-        set_field(["title", "summary"], ["Title", "Summary"], TITLE,
-                  tag + "-title")
+        _type_title(tag)
     else:
-        set_field(["title", "summary"], ["Title", "Summary"], TITLE,
-                  tag + "-title")
-        hide_kb(); dump(tag + "-titled")
+        _type_title(tag)
+        dump(tag + "-titled")
         change_collection()
-    dump(tag + "-before-save")
+    r = dump(tag + "-before-save")
+    print("BEFORE SAVE UI", texts(r), flush=True)
     tap_any(["save", "done"], ["Save", "Done"], tag + "-save")
     time.sleep(4); dump(tag + "-after-save")
     # trigger sync: pull refresh + wait, poll server
