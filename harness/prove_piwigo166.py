@@ -93,7 +93,7 @@ def get():
     imgs=[im for im in cat_images(c,cid) if isinstance(im,dict) and ("Parity Piwigo" in (im.get("name") or "") or "parity-piwigo" in (im.get("name") or "") or (im.get("file") or "")=="parity-piwigo.jpg")]
     print("parity images",[(i.get("id"),i.get("name"),i.get("date_creation"),i.get("latitude"),i.get("longitude")) for i in imgs],flush=True)
     if not imgs: return {"metadata":"missing/default"}
-    info=ws(c,"pwg.images.getInfo",image_id=imgs[-1]["id"])
+    info=ws(c,"pwg.images.getInfo",image_id=max(imgs,key=lambda i:int(i["id"]))["id"])
     s=str(info); print("getInfo full",s[:2500],flush=True)
     ok=("2023-05-17" in s or "2023:05:17" in s)
     gps=("51.5" in s)
