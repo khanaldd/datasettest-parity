@@ -2,7 +2,7 @@
 
 Completed proof attempts that did NOT prove. Not counted as proved.
 
-Total: **9 cases**.
+Total: **10 cases**.
 
 | case | status | buggy wrong | fixed right | website right | verified steps | run |
 |---|---|---|---|---|---|---|
@@ -15,3 +15,4 @@ Total: **9 cases**.
 | waterfly-795 | NOT_PROVEN | 0/3 | 3/3 | True | 15 | https://github.com/khanaldd/datasettest-parity/actions/runs/51618346031 |
 | tasks-1672 | NOT_PROVEN (oracle-impossible: NC Tasks 0.18.1 has no global tag rename) | — | — | False | — | https://github.com/khanaldd/datasettest-parity/actions/runs/51716688725 |
 | paperless-mobile-634 | NOT_PROVEN (missing-save: buggy PATCH Bad Request, nothing saves) | — | 1/1 explore | True | 19-21 claimed, not verified (class failed first) | https://github.com/khanaldd/datasettest-parity/actions/runs/51720713891 |
+| nextcloud-talk-5420 | NOT_PROVEN | 0/3 | 3/3 | True | 17-20 claimed, not verified (buggy right) | https://github.com/khanaldd/datasettest-parity/actions/runs/51721760976 |

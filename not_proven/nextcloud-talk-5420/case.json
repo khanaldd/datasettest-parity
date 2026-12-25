@@ -1,0 +1,28 @@
+{
+  "case": "nextcloud-talk-5420",
+  "tier": "B",
+  "port": 12900,
+  "extra_ports": [],
+  "compose": "cases/nextcloud-talk-5420/docker/compose.yml",
+  "health": "http://127.0.0.1:12900/status.php",
+  "buggy_apk": {
+    "url": "https://github.com/nextcloud/talk-android/releases/download/v22.0.2/nextcloud-talk-22.0.2.apk",
+    "size_bytes": 111401215,
+    "version": "22.0.2 (last buggy; SPAN_INCLUSIVE_INCLUSIVE verified at tag)"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/nextcloud/talk-android/releases/download/v22.0.3/nextcloud-talk-22.0.3.apk",
+    "size_bytes": 111408651,
+    "version": "22.0.3 (first fixed stable, backport; SPAN_EXCLUSIVE_EXCLUSIVE verified at tag)"
+  },
+  "app_script": "harness/prove_nextcloudtalk5420.py",
+  "web_script": "harness/website_nextcloudtalk5420.py",
+  "wrong": {
+    "mention_present": false
+  },
+  "right": {
+    "mention_present": true
+  },
+  "status": "READY corrected pair, proving",
+  "note": "CORRECTED PAIR 2026-12-25: pack pair 25.0.1->25.1.0 both already fixed (span EXCLUSIVE at both tags; full run 51721760976 buggy kept mention 3/3 = wrong pair, not verdict). Fix PR5446 backported to 22.0.3; 22.0.2 INCLUSIVE, 22.0.3 EXCLUSIVE, cleartext true both. NC32+spreed, visible mention-drop caveat."
+}
