@@ -60,7 +60,11 @@ with sync_playwright() as p:
           return 'none'; }"""), flush=True)
         pg.wait_for_timeout(1500); dump_dom(pg, "files-settings")
         print("settings body", pg.inner_text("body")[:1500], flush=True)
-        pg.mouse.click(70, 760)  # Show hidden files checkbox label
+        print("hidden toggle js", pg.evaluate("""() => {
+          const el=document.getElementById('showhiddenfilesToggle');
+          const lab=document.querySelector('label[for=showhiddenfilesToggle]');
+          if(lab){ lab.click(); return 'label'; }
+          if(el){ el.click(); return 'input'; } return 'none'; }"""), flush=True)
         pg.wait_for_timeout(1000)
         print("hidden checkbox", pg.evaluate(
             "() => [...document.querySelectorAll('input[type=checkbox]')].map(e=>e.id+'='+e.checked)"), flush=True)
