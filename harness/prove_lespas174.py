@@ -98,6 +98,11 @@ def do_task(tag, second=False):
         dump(tag+"-gallery-first")
     time.sleep(3); r = dump(tag+"-viewer")
     print("LESPAS174 VIEWER", texts(r)[:20], flush=True)
+    if exact_nodes(r, "Today"):
+        # Pictures grid: photo cell top-left ~[0,535][270,805]
+        adb("shell", "input", "tap", "135", "670"); time.sleep(3)
+        r = dump(tag+"-photo-viewer")
+        print("LESPAS174 PHOTO", texts(r)[:20], flush=True)
     if not try_tap([], ["Moving", "Move", "Copy/Move"], tag+"-viewer-move"):
         # viewer overflow / long-press selection
         adb("shell", "input", "tap", "1010", "180"); time.sleep(2)
@@ -106,7 +111,7 @@ def do_task(tag, second=False):
         if not try_tap([], ["Moving", "Move", "Copy/Move", "Add to album"],
                        tag+"-viewer-move2"):
             back(); time.sleep(1)
-            adb("shell", "input", "swipe", "180", "600", "180", "600", "900")
+            adb("shell", "input", "swipe", "135", "670", "135", "670", "900")
             time.sleep(2); r = dump(tag+"-gallery-longpress")
             print("LESPAS174 LONGPRESS", texts(r)[:20], flush=True)
             try_tap([], ["Moving", "Move"], tag+"-longpress-move")
