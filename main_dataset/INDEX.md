@@ -4,8 +4,8 @@ All PROVEN / ROUTE-DEPENDENT datasets combined. Samarg direction 2026-12-23.
 Each case is a separate dataset (own app/report/pack/server/verdict). All: buggy wrong 3/3, fixed right 3/3, website right.
 Source of truth for verdicts: ../proved_dataset/INDEX.md.
 
-Total: **65 cases — 62 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
-Bands by full-agent steps (login included): 44 above-15-steps, 21 15-or-below-steps (folder truth; some rows pending backfill). 61 cases in ../proved_dataset/10-or-above-steps/.
+Total: **67 cases — 64 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
+Bands by full-agent steps (login included): 44 above-15-steps, 23 15-or-below-steps (folder truth; some rows pending backfill). 63 cases in ../proved_dataset/10-or-above-steps/.
 
 Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (actual APK binaries, Samarg approved 2026-12-23; companion.apk where the case needs one) plus docker config, check.json, bug report, evidence and screenshots. 100 logical APKs (96 .apk files + linkwarden-1621/1617 before/after as 64 MiB parts), ~2948 MB total in main_dataset/.
 
