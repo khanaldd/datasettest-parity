@@ -22,10 +22,11 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3000); dump_dom(pg, "landing")
     # Login page (redirect): id_username/id_password/submit-id-submit
     try:
-        fill_any(pg, ["#id_username", "input[name=username]"], USER, "web-user")
+        fill_any(pg, ["#id_login", "input[name=login]", "#id_username", "input[name=username]"], USER, "web-user")
         fill_any(pg, ["#id_password", "input[name=password]"], PASS, "web-pass")
-        click_any(pg, ["#submit-id-submit", "input[type=submit]",
-                       "button[type=submit]"], "web-login-submit")
+        click_any(pg, ["#submit-id-submit", "button:has-text('Anmelden')",
+                       "input[type=submit]", "button[type=submit]"],
+                      "web-login-submit")
         pg.wait_for_timeout(4000); dump_dom(pg, "web-login-after")
     except Exception as e:
         print("login miss", e, flush=True); dump_dom(pg, "login-miss")
