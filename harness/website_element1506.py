@@ -10,7 +10,7 @@ from web_common import *  # noqa: F401,F403
 from matrix_web_common import login_element_web
 from playwright.sync_api import sync_playwright
 WEB = f'http://127.0.0.1:{WEB_PORT}'
-before = seed(); print("website before", before, flush=True)
+before = seed("website"); print("website before", before, flush=True)
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
     pg = b.new_page(viewport={"width": 1280, "height": 900})
@@ -20,8 +20,8 @@ with sync_playwright() as p:
     if MODE != "explore":
         try_click(pg, ["button:has-text('Not now')", "text=Not now"],
                   "dismiss-notnow")
-        click_any(pg, ["[aria-label='Open room Parity 1506']",
-                       "text=Parity 1506"], "step0-room")
+        click_any(pg, ["[aria-label='Open room Parity 1506 website']",
+                       "text=Parity 1506 website"], "step0-room")
         pg.wait_for_timeout(3000); dump_dom(pg, 'step0-room')
         click_any(pg, ["[contenteditable='true']", "textarea",
                        ".mx_BasicMessageComposer_input"], "step1-composer")
