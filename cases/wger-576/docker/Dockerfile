@@ -9,6 +9,11 @@
 #     of upstream's unpinned react master.zip, which no longer
 #     builds with yarn (packageManager npm) and is not era website.
 # Base image pinned by digest (wger/base:latest 2026-12-01).
+#  3. Editable install (-e, as upstream 2.3 Dockerfile): upstream
+#     non-editable install at fc05154 excludes wger/settings_global.py
+#     via .gitignore settings*.py in hatchling file selection, so
+#     bootstrap fails ModuleNotFoundError and / returns 500
+#     (runs 51731862122/51731871242/51733861566/51733872564).
 FROM wger/base@sha256:789d2001dd7a7d4533b3ac6e7e7299b39b9531b364ac9a954e5811529db99b5c AS builder
 ARG DEBIAN_FRONTEND=noninteractive
 RUN wget -O- https://deb.nodesource.com/setup_22.x | bash - \
@@ -72,7 +77,7 @@ RUN cp extras/docker/production/settings.py /home/wger/src/settings.py \
 USER wger
 RUN --mount=type=bind,from=builder,source=/wheels,target=/wheels \
     pip3 install --break-system-packages --no-cache-dir --user /wheels/* \
-    && pip3 install --break-system-packages --user . \
+    && pip3 install --break-system-packages --user -e . \
     && mkdir -p ~/media ~/static ~/beat ~/db \
     && cd wger \
     && django-admin compilemessages
