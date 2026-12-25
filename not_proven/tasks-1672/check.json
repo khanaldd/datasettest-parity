@@ -1,0 +1,9 @@
+{
+  "endpoint": "CalDAV GET both task .ics",
+  "field": "VTODO CATEGORIES",
+  "right": "both Test tag 2",
+  "wrong": "first task Test tag, second Test tag 2",
+  "status": "NOT YET RUN",
+  "verdict": "REJECT",
+  "port": 9702
+}

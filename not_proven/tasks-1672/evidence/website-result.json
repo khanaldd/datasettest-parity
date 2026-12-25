@@ -1,0 +1,11 @@
+{
+  "tag": "website",
+  "before": {
+    "test_task_categories": "Test tag",
+    "another_task_categories": null
+  },
+  "after": {
+    "test_task_categories": "Test tag",
+    "another_task_categories": null
+  }
+}

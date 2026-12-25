@@ -1,0 +1,86 @@
+Title: CalDAV: Categories in VTODO are not updated after renaming a tag
+Link: https://github.com/tasks/tasks/issues/1672
+Opened: 2021-11-07T15:49:59Z
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+Category names in tasks not updated after tag rename. Category name is updated only after task modification (for example, rename).
+
+Environment:
+- Android 10
+- Tasks.org 11.12 from F-Droid
+- DAVx5 4.0-ose as sync adapter
+- radicale 3.0.6-3 as CalDAV  server
+
+Steps to reproduce:
+1. Create new tag "Test tag"
+2. Create task "Test task" with tag "Test tag"
+3. Synchronize with CalDAV server via DAVx5
+4. Rename tag "Test tag" to "Test tag 2"
+5. Create task "Another task" with tag "Test tag 2"
+6. Synchronize with CalDAV server via DAVx5
+7. Rename task "Test task" to "Test task 2"
+8. Synchronize with CalDAV server via DAVx5
+
+Expected results:
+3. CalDAV server storage contains task "Test task" with category "Test tag"
+6. CalDAV server storage contains tasks "Test task" and "Another task" with category "Test tag 2"
+8. CalDAV server storage contains tasks "Test task 2" and "Another task" with category "Test tag 2"
+
+Actual results:
+3. OK:
+```
+BEGIN:VTODO
+CATEGORIES:Test tag
+CREATED:20211107T152158Z
+DTSTAMP:20211107T152200Z
+LAST-MODIFIED:20211107T152158Z
+PRIORITY:5
+STATUS:NEEDS-ACTION
+SUMMARY:Test task
+UID:928722822246408460
+X-APPLE-SORT-ORDER:559033419
+END:VTODO
+```
+6. FAIL. New task is created with new category name, "Test task" remains categorized with "Test tag":
+```
+BEGIN:VTODO
+CATEGORIES:Test tag
+CREATED:20211107T152158Z
+DTSTAMP:20211107T152200Z
+LAST-MODIFIED:20211107T152158Z
+PRIORITY:5
+STATUS:NEEDS-ACTION
+SUMMARY:Test task
+UID:928722822246408460
+X-APPLE-SORT-ORDER:559033419
+END:VTODO
+
+BEGIN:VTODO
+CATEGORIES:Test tag 2
+CREATED:20211107T152457Z
+DTSTAMP:20211107T152500Z
+LAST-MODIFIED:20211107T152457Z
+PRIORITY:5
+STATUS:NEEDS-ACTION
+SUMMARY:Another task
+UID:4219053619338508802
+X-APPLE-SORT-ORDER:559033418
+END:VTODO
+```
+8. OK, category name for "Test task 2" is now correct:
+```
+BEGIN:VTODO
+CATEGORIES:Test tag 2
+CREATED:20211107T152158Z
+DTSTAMP:20211107T152743Z
+LAST-MODIFIED:20211107T152740Z
+PRIORITY:5
+SEQUENCE:1
+STATUS:NEEDS-ACTION
+SUMMARY:Test task 2
+UID:928722822246408460
+X-APPLE-SORT-ORDER:559033419
+END:VTODO
+```
+----------------------------------------------------------------
