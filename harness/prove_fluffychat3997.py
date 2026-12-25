@@ -116,7 +116,7 @@ def setup_fluffy(tag):
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
-    pkg = install_discover(apk, tag, "")
+    pkg = install_discover(apk, tag, "chat.fluffy.fluffychat")
     launch(pkg, tag)
     setup_fluffy(tag); time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(3)
