@@ -69,7 +69,8 @@ with sync_playwright() as p:
             try:
                 loc=pg.locator(sel); print("due input",sel,loc.count(),loc.first.input_value(),flush=True)
                 loc.first.click(timeout=5000); pg.keyboard.press("Control+A")
-                pg.keyboard.type(val,delay=50); pg.keyboard.press("Tab")
+                pg.keyboard.type(val,delay=50); pg.keyboard.press("Enter")
+                pg.wait_for_timeout(1000); pg.keyboard.press("Escape")
                 pg.wait_for_timeout(1500); print("due filled",sel,loc.first.input_value(),flush=True)
             except Exception as e: print("due fill miss",sel,e,flush=True)
             dump_dom(pg,"due-"+sel.split("-")[0][1:])
