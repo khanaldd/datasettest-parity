@@ -59,6 +59,9 @@ def nc_client(port, user=None):
     c.headers["Authorization"] = "Basic " + base64.b64encode(
         f"{user or USER}:{PASS}".encode()).decode()
     c.headers["OCS-APIRequest"] = "true"
+    # Remember whose Basic auth this is: enable_app's web-session
+    # fallback must log in as the same (admin) user, not USER.
+    c.user = user or USER
     return c
 
 def ensure_user(c, userid):
@@ -84,20 +87,29 @@ def _app_enabled(c, app):
         return bool(data["enabled"])
     return True  # OCS ok and no enabled flag: app present/enabled
 
+def _settings_token(c, fallback=""):
+    code, html = c.req("GET", "/settings/apps")
+    token = _requesttoken(html if isinstance(html, str) else "") or fallback
+    print("settings/apps", code, "token", bool(token), flush=True)
+    return token
+
 def _web_session(c, user=None):
-    """Log in via the web form; return requesttoken for settings POSTs."""
-    user = user or USER
+    """Log in via the web form; return requesttoken for settings POSTs.
+
+    Default to the client's own user (nc_client sets c.user): the
+    connectyou-104 website run 51715853152 created the client as
+    parityadmin but this logged in as USER (parity, non-admin), so
+    every /settings/apps call 403'd 'Logged in user must be an
+    admin' and the not-yet-installed contacts app never enabled."""
+    user = user or getattr(c, "user", None) or USER
     code, html = c.req("GET", "/login")
     token = _requesttoken(html if isinstance(html, str) else "")
     code, html = c.req("POST", "/login",
                        {"user": user, "password": PASS,
                         "requesttoken": token, "timezone": "UTC"},
                        form=True)
-    print("web login", code, flush=True)
-    code, html = c.req("GET", "/settings/apps")
-    token = _requesttoken(html if isinstance(html, str) else "") or token
-    print("settings/apps", code, "token", bool(token), flush=True)
-    return token
+    print("web login", user, code, flush=True)
+    return _settings_token(c, token)
 
 def enable_app(c, app):
     """Install (from appstore if needed) + enable a server app.
@@ -105,9 +117,19 @@ def enable_app(c, app):
     Ladder: already-enabled check -> modern OCS appstore enable
     (POST /ocs/v2.php/apps/appstore/api/v1/apps/enable {appId}) ->
     bundled-app OCS enable (POST /ocs/v1.php/cloud/apps/{app}) ->
-    legacy settings route (POST /index.php/settings/apps/enable
-    {appIds:[app]}, NC<=33, session+requesttoken, password-confirm
-    retry). Verified by re-reading app info; returns bool."""
+    legacy settings routes (POST /index.php/settings/apps/install
+    {appId} then /enable {appIds:[app]}, NC<=33, admin
+    session+requesttoken, password-confirm retry) -> occ
+    app:install+app:enable in the container publishing the
+    client's port (deck-204/notes/talk proven route; last resort
+    so cases that enable over HTTP are unchanged).
+    Verified by re-reading app info; returns bool.
+    connectyou-104 51715853152: contacts is not bundled in the
+    NC26 apache image (OCS 998 'app was not found'), the OCS
+    appstore path 404'd, and the settings route 403'd because
+    _web_session logged in as the non-admin USER; no install
+    step existed at all, so /apps/contacts/ served 'Page not
+    found'. Install must precede enable for non-bundled apps."""
     if _app_enabled(c, app):
         print("enable_app already enabled", app, flush=True)
         return True
@@ -123,16 +145,33 @@ def enable_app(c, app):
         print("enable_app", app, name, code, str(d)[:400], flush=True)
         if _ocs_ok(d) or _app_enabled(c, app):
             return True
-    # Legacy settings route with a real web session.
+    # Legacy settings routes with a real (admin) web session:
+    # install from the appstore first, then enable. Enable alone
+    # cannot conjure a non-bundled app (contacts on NC26).
     try:
         token = _web_session(c)
         for confirm in (False, True):
             if confirm:
-                code, _ = c.req("POST", "/index.php/login/confirm-password",
-                                {"password": PASS, "requesttoken": token},
-                                form=True, headers={"requesttoken": token})
-                print("confirm-password", code, flush=True)
-                token = _web_session(c) or token
+                for path in ("/login/confirm-password",
+                             "/index.php/login/confirm-password"):
+                    code, _ = c.req("POST", path,
+                                    {"password": PASS,
+                                     "requesttoken": token},
+                                    form=True,
+                                    headers={"requesttoken": token})
+                    print("confirm-password", path, code, flush=True)
+                    if code in (200, 204):
+                        break
+                # Refresh token only; a full re-login can drop the
+                # password-confirmation timestamp just earned.
+                token = _settings_token(c, token)
+            code, d = c.json("POST", "/index.php/settings/apps/install",
+                             {"appId": app},
+                             headers={"requesttoken": token})
+            print("enable_app", app, "legacy-install", code,
+                  str(d)[:400], flush=True)
+            if _app_enabled(c, app):
+                return True
             code, d = c.json("POST", "/index.php/settings/apps/enable",
                              {"appIds": [app], "groups": []},
                              headers={"requesttoken": token})
@@ -142,6 +181,17 @@ def enable_app(c, app):
                 return True
     except Exception as e:
         print("enable_app legacy-settings error", app, e, flush=True)
+    # occ last resort (runner host only; no-op failure locally).
+    try:
+        port = urllib.parse.urlparse(c.base).port
+    except Exception:
+        port = None
+    if port:
+        occ(port, "app:install", app)
+        occ(port, "app:enable", app)
+        if _app_enabled(c, app):
+            print("enable_app", app, "via occ", flush=True)
+            return True
     print("enable_app FAILED", app,
           "(appstore unreachable or app incompatible; seed gate)", flush=True)
     return False
@@ -164,37 +214,9 @@ def companion_login(tag, port, pkg="com.nextcloud.client"):
         print("COMPANION GATE: COMPANION_APK not set; Deck SSO sign-in may fail",
               flush=True)
         return False
-    # 51435861421/51435867866: install_discover uninstalls the companion
-    # every arm, forcing a flaky web re-login (password field-check splice
-    # -> Reset-password page -> SSO gate) on buggy-2+. Companion is setup,
-    # not the app under test: if already installed and signed in (same
-    # port all arms), keep it. Fresh install only when absent/signed out.
-    installed = pkg in adb("shell", "pm", "list", "packages").stdout
-    if installed:
-        launch(pkg, tag + "-companion"); time.sleep(4)
-        r = dump(tag + "-companion-check")
-        t = " ".join((x[0] or "") + " " + (x[1] or "") for x in texts(r))
-        print("companion check", texts(r), flush=True)
-        if "Sign up with provider" not in t and "What's new" not in t \
-                and "Host your own server" not in t:
-            print("companion already signed in; keeping session", flush=True)
-            return True
-        print("companion installed but signed out; reinstalling", flush=True)
     install_discover(apk, tag + "-companion", pkg)
     launch(pkg, tag + "-companion")
-    try:
-        setup_server_login(tag + "-companion", f"http://10.0.2.2:{port}")
-    except Exception as e:
-        # Password field-check may fail yet submit still signs in
-        # (51435861421 buggy-1). Verify by relaunch before giving up.
-        print("companion setup error, verifying session:", e, flush=True)
-        launch(pkg, tag + "-companion"); time.sleep(4)
-        r = dump(tag + "-companion-verify")
-        t = " ".join((x[0] or "") + " " + (x[1] or "") for x in texts(r))
-        if "Sign up with provider" in t or "What's new" in t:
-            raise
-        print("companion signed in despite setup error", flush=True)
-        return True
+    setup_server_login(tag + "-companion", f"http://10.0.2.2:{port}")
     time.sleep(4); dump(tag + "-companion-ready")
     return True
 

@@ -91,22 +91,61 @@ def ensure_field(pg, patterns, val, prop_names, tag):
                        f"(patterns={patterns}); see DOM dump")
 
 
-before = seed(); print("website before", before, flush=True)
+NEW_CONTACT_SELS = ["button:has-text('New contact')",
+                    "[aria-label='New contact']",
+                    "[aria-label*='new contact' i]",
+                    "button:has-text('Create contact')",
+                    "button:has-text('Create new contact')",
+                    "a:has-text('New contact')",
+                    "text='New contact'"]
+
+
+def open_contacts(pg):
+    """Load /apps/contacts/ and wait for the New-contact control.
+
+    51715853152: contacts app was not installed, so this URL served
+    NC 'Page not found' (buttons only Back to Nextcloud/Nextcloud)
+    and click_any burned 4x5s timeouts before dying unnamed. Wait
+    for the control, reload a few times (first load after a fresh
+    app install can lag), then raise a named gate with DOM dumps."""
+    for attempt in range(3):
+        pg.goto(BASE + "/apps/contacts/", wait_until="networkidle",
+                timeout=90000)
+        try:
+            pg.wait_for_selector(", ".join(NEW_CONTACT_SELS),
+                                 timeout=30000)
+            print("contacts loaded attempt", attempt, pg.url,
+                  flush=True)
+            return
+        except Exception as e:
+            info = dump_dom(pg, f"contacts-load{attempt}")
+            body = info.get("body") or "" if isinstance(info, dict) \
+                else ""
+            print("contacts load miss", attempt, str(e)[:200],
+                  "page_not_found=", "Page not found" in body,
+                  flush=True)
+            pg.wait_for_timeout(3000)
+    raise RuntimeError(
+        "website gate: NC Contacts UI did not load (no New contact "
+        "control after 3 loads; 'Page not found' = contacts app not "
+        "installed/enabled, see seed enable_app/occ log)")
+
+
+# require_contacts: fail at seed, not on a 404 page, if the
+# Contacts app cannot be installed/enabled (51715853152).
+before = seed(require_contacts=True)
+print("website before", before, flush=True)
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
     pg = b.new_page(viewport={"width": 1280, "height": 900})
     pg.goto(BASE + "/login", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
-    pg.goto(BASE + "/apps/contacts/", wait_until="networkidle",
-            timeout=90000)
-    pg.wait_for_timeout(6000); dump_dom(pg, "contacts")
+    open_contacts(pg)
+    dump_dom(pg, "contacts")
     close_wizard(pg)
     dump_dom(pg, "contacts2")
     close_toasts(pg)
-    click_any(pg, ["button:has-text('New contact')",
-                   "[aria-label='New contact']",
-                   "button:has-text('Create contact')",
-                   "a:has-text('New contact')"], "new-contact")
+    click_any(pg, NEW_CONTACT_SELS, "new-contact")
     pg.wait_for_timeout(3000); editor_dump(pg, "contact-form")
     inputs_info(pg, "contact-form")
     if MODE != "explore":
