@@ -21,7 +21,7 @@ if (!empty($_SERVER['HTTP_HOST'])) {
 }
 PHP
 fi
-for i in $(seq 1 60); do $WP db check && break; sleep 2; done
+for i in $(seq 1 60); do php -r 'exit(@mysqli_connect("db","wordpress","parity-madeup-db-pass","wordpress")?0:1);' && break; sleep 2; done
 if ! $WP core is-installed; then
   $WP core install --url=http://127.0.0.1:12938 --title=ParityWoo \
     --admin_user=parity --admin_password=parity-madeup-pass-123 \
@@ -57,6 +57,6 @@ $WP wc product get $PID --user=parity || true
 # Application password for harness API readback (runtime-generated, disposable;
 # served only inside this CI job so harness can read it; never committed)
 APP_PW=$($WP user application-password create parity ci-harness --porcelain)
-python3 -c "import json,sys; json.dump({'product_id': int(sys.argv[1]), 'app_password': sys.argv[2]}, open('/var/www/html/parity-seed.json','w'))" "$PID" "$APP_PW"
+php -r 'file_put_contents("/var/www/html/parity-seed.json", json_encode(["product_id"=>(int)$argv[1],"app_password"=>$argv[2]]));' "$PID" "$APP_PW"
 $WP core version; $WP plugin list
 echo SETUP_DONE
