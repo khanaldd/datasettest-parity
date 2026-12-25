@@ -17,7 +17,6 @@ def seed():
         # Reporter created .xlsx too (richdocuments template); stock
         # text directEditing rejects buggy gr??e.md 403 clean-block
         # on 18.0.0/18.0.4. Enable richdocuments for xlsx route.
-        print("enable richdocuments", enable_app(c, "richdocuments"), flush=True)
     except Exception as e:
         print("enable text miss", e, flush=True)
     code, txt = dav(cu, "PROPFIND", f"/remote.php/dav/files/{USER}/", b"<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:getetag/></d:prop></d:propfind>", depth=1)
@@ -47,18 +46,8 @@ def do_task(tag, second=False):
         dump(tag+"-create-menu2")
     # 51297435342 menu: Upload files/content/camera, Create new folder,
     # "text document" (creator_name). Tap that exact row.
-    # Reporter xlsx route: scroll menu for spreadsheet creator
-    # (richdocuments). Text directEditing clean-blocks buggy 403.
-    swipe("up", tag+"-menu-scroll"); time.sleep(1.5)
-    r = dump(tag+"-create-menu-scroll"); print("MENU SCROLL", texts(r), flush=True)
-    sheet = [lab for lab in ["New spreadsheet", "Create new spreadsheet", "Spreadsheet"] if exact_nodes(r, lab)]
-    NAME = "Grüße.xlsx" if sheet else "Grüße.md"
-    print("NC5416 ROUTE", sheet, NAME, flush=True)
-    if sheet:
-        tap_any([], sheet, tag+"-new-file")
-    else:
-        swipe("down", tag+"-menu-scroll-back"); time.sleep(1)
-        tap_any([], ["Create new text document", "New text document", "text document", "New file", "Create file", "New text file"], tag+"-new-file")
+    NAME = "Grüße.md"
+    tap_any([], ["Create new text document", "New text document", "text document", "New file", "Create file", "New text file"], tag+"-new-file")
     time.sleep(2); dump(tag+"-name-form")
     # unicode typing explore-lock: adb input text may drop ü/ß; dump shows field, never self-correct silently
     # 51301597476: dialog EditText rid=filename prefilled ".md";
