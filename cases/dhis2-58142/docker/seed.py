@@ -278,7 +278,12 @@ def assign_admin_ou():
 
 
 def _teis(first_name=None):
+    # orgUnit is mandatory on this endpoint in 2.40: without it the
+    # call 409s ("At least one organisation unit must be specified",
+    # CI 51716034039), _teis silently returns [], reset() no-ops and
+    # get_state() can never see the TEI/event it must verdict on.
     code, d = req("GET", f"/api/tracker/trackedEntities?program={PROGRAM}"
+                         f"&orgUnit={OU}"
                          "&fields=trackedEntity,attributes[attribute,value],"
                          "enrollments[enrollment]&paging=false")
     teis = d.get("trackedEntities", []) if isinstance(d, dict) else []

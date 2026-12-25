@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""dhis2-58142 website arm (LOCAL PREP, NOT RUN, NOT PROVEN).
+"""dhis2-58142 website arm (NOT PROVEN).
 
 Web Capture (bundled in dhis2/core:2.40.3) same task: register +
 enroll with Implementing partner = Parity Partner A, add + complete
@@ -13,8 +13,33 @@ partner selector never appears, or the final server state != right,
 this script writes evidence/kill-check.json and exits nonzero with
 KILL-CHECK FAILED. No API-oracle substitution: an API-created event
 would not prove the website can do the task. (Tracker Capture, also
-bundled in 2.40 and AOC-capable, is a parent-ruling fallback only.)
+bundled in 2.40 and AOC-capable, is a parent-ruling fallback only;
+not used here -- the CI failure below never reached the AOC form,
+so it says nothing about AOC support either way.)
+
+CI 51716034039 post-mortem (evidence log + DOM dumps/screenshots):
+the deep link WORKED -- capture-home DOM already showed Program =
+Parity Tracker 58142, Registering unit = Parity Org Unit, and exact
+buttons "New" / "Search". The harness then unconditionally clicked
+the org-unit picker button (button:has-text('Parity Org Unit') hits
+"Registering unitParity Org Unit"), opening the OU tree popover
+(web-ou.png, extra Search input, "Parity Org Unit" tree node in
+body) and never closed it. Every later click (program, Search,
+register) timed out on Playwright actionability -- the popover
+intercepts pointer events -- while dump_dom kept listing the "New"
+button underneath; web-program-miss / web-search-miss /
+web-register-miss screenshots are byte-size-identical to web-ou.
+So: route/selectors for Capture home were right, AOC support is
+still untested, and the kill reason was a harness artifact. Fixes:
+skip picker clicks when the deep link preselected program+OU,
+exact-text clicks before substring (substring "Register" would hit
+"Registering unit...", "Create" would hit "Create saved list"),
+Escape-close any picker/dropdown that fails to resolve, proximity
+label fills (Capture React inputs have no id/name/placeholder/label
+association, so fill_by_label cannot find them), and the real
+search submit ("Search by attributes"; top "Search" is the tab).
 """
+import datetime
 import json
 import os
 import sys
@@ -29,6 +54,11 @@ EVID = os.environ.get("EVIDENCE_DIR", "evidence")
 os.makedirs(EVID, exist_ok=True)
 partner_seen = []
 
+# Substring-click traps on the Capture home / dashboard: never let a
+# generic label land on these composite buttons.
+TRAP_PREFIXES = ("registering unit", "create saved list",
+                 "search by attributes", "clear selections")
+
 
 def kill(reason, after=None):
     out = {"case": "dhis2-58142", "kill_check": "FAILED",
@@ -39,26 +69,112 @@ def kill(reason, after=None):
     raise SystemExit(1)
 
 
+def _try_click(pg, loc, tag, desc, timeout=4000):
+    try:
+        if loc.count() == 0:
+            return False
+    except Exception:
+        return False
+    try:
+        loc.first.click(timeout=timeout)
+    except Exception as e:
+        # First line only; the full Playwright log names the
+        # intercepting element, which is exactly what CI hid.
+        print("click fail", tag, desc, str(e).splitlines()[0][:300],
+              flush=True)
+        return False
+    print("clicked", tag, desc, flush=True)
+    pg.wait_for_timeout(2000)
+    dump_dom(pg, tag)
+    return True
+
+
 def click_text(pg, labels, tag, timeout=4000):
+    """Exact accessible-name / exact-text clicks for every label
+    first; substring button clicks only as a last resort and never
+    onto a known composite-button trap."""
     for lab in labels:
-        for sel in (f"button:has-text('{lab}')",
-                    f"a:has-text('{lab}')",
-                    f"[role=button]:has-text('{lab}')",
-                    f"text={lab}"):
-            try:
-                pg.locator(sel).first.click(timeout=timeout)
-                print("clicked", tag, sel, flush=True)
-                pg.wait_for_timeout(2000)
-                dump_dom(pg, tag)
+        for desc, loc in (
+                (f"role=button name={lab!r} exact",
+                 pg.get_by_role("button", name=lab, exact=True)),
+                (f"role=link name={lab!r} exact",
+                 pg.get_by_role("link", name=lab, exact=True)),
+                (f"text={lab!r} exact",
+                 pg.get_by_text(lab, exact=True))):
+            if _try_click(pg, loc, tag, desc, timeout):
                 return True
+    for lab in labels:
+        loc = pg.locator(f"button:has-text('{lab}')")
+        try:
+            n = min(loc.count(), 12)
+        except Exception:
+            continue
+        for i in range(n):
+            try:
+                txt = " ".join(
+                    (loc.nth(i).inner_text(timeout=1000) or "").split())
             except Exception:
                 continue
+            if txt.lower().startswith(TRAP_PREFIXES):
+                print("click skip trap", tag, lab, repr(txt), flush=True)
+                continue
+            if _try_click(pg, loc.nth(i), tag,
+                          f"button:has-text({lab!r})[{i}]={txt!r}",
+                          timeout):
+                return True
     print("click_text miss", tag, labels, flush=True)
     dump_dom(pg, tag + "-miss")
     return False
 
 
 def fill_label(pg, label, value, tag):
+    """Fill the input belonging to a visible form label.
+
+    Capture (@dhis2/ui React) inputs carry no id/name/placeholder
+    and their label text is a sibling div, so placeholder and
+    label-association fills miss (CI: search-first fill miss).
+    Mark the input in the smallest label container via JS, then do
+    a real Playwright fill so React state actually updates."""
+    marked = pg.evaluate("""(label) => {
+      document.querySelectorAll('[data-parity-fill]')
+        .forEach(e => e.removeAttribute('data-parity-fill'));
+      const norm = s => (s || '').replace(/\\s+/g, ' ').trim()
+        .replace(/\\s*\\*$/, '');
+      const cands = [...document.querySelectorAll('label,div,span,p')]
+        .filter(e => norm(e.textContent) === label)
+        .sort((a, b) => a.querySelectorAll('*').length
+                        - b.querySelectorAll('*').length);
+      const eligible = e => e.offsetParent !== null
+        && !['hidden','checkbox','radio','file','submit','button']
+             .includes(e.type);
+      for (const lab of cands) {
+        let box = lab;
+        for (let i = 0; i < 7 && box; i++, box = box.parentElement) {
+          const inps = [...box.querySelectorAll('input,textarea')]
+            .filter(eligible);
+          if (!inps.length) continue;
+          const after = inps.filter(e => lab.compareDocumentPosition(e)
+            & Node.DOCUMENT_POSITION_FOLLOWING);
+          const el = after[0] || inps[0];
+          el.setAttribute('data-parity-fill', '1');
+          return {label, type: el.type || el.tagName,
+                  value: el.value || ''};
+        }
+      }
+      return null;
+    }""", label)
+    print("fill_label mark", tag, label, marked, flush=True)
+    if marked:
+        try:
+            loc = pg.locator("[data-parity-fill='1']")
+            loc.fill(value, timeout=4000)
+            got = loc.input_value(timeout=2000)
+            print("filled", tag, label, "readback", repr(got),
+                  flush=True)
+            return got == value
+        except Exception as e:
+            print("fill fail", tag, label,
+                  str(e).splitlines()[0][:300], flush=True)
     for sel in (f"input[placeholder*='{label}' i]",):
         try:
             pg.fill(sel, value, timeout=3000)
@@ -74,10 +190,57 @@ def fill_label(pg, label, value, tag):
         return False
 
 
+def fill_date_if_empty(pg, labels, tag):
+    """Enrollment/event date fields: leave a prefilled date alone,
+    fill today only if the field is present and empty."""
+    today = datetime.date.today().isoformat()
+    for label in labels:
+        marked = pg.evaluate("""(label) => {
+          document.querySelectorAll('[data-parity-fill]')
+            .forEach(e => e.removeAttribute('data-parity-fill'));
+          const norm = s => (s || '').replace(/\\s+/g, ' ').trim()
+            .replace(/\\s*\\*$/, '');
+          const cands = [...document.querySelectorAll('label,div,span,p')]
+            .filter(e => norm(e.textContent) === label);
+          for (const lab of cands) {
+            let box = lab;
+            for (let i = 0; i < 7 && box; i++, box = box.parentElement) {
+              const inps = [...box.querySelectorAll('input')]
+                .filter(e => e.offsetParent !== null
+                  && !['hidden','checkbox','radio','file','submit',
+                       'button'].includes(e.type));
+              if (inps.length) {
+                inps[0].setAttribute('data-parity-fill', '1');
+                return {label, type: inps[0].type,
+                        value: inps[0].value || ''};
+              }
+            }
+          }
+          return null;
+        }""", label)
+        print("date probe", tag, label, marked, flush=True)
+        if not marked:
+            continue
+        if marked.get("value"):
+            return True
+        try:
+            pg.locator("[data-parity-fill='1']").fill(today,
+                                                      timeout=4000)
+            print("date filled", tag, label, today, flush=True)
+            return True
+        except Exception as e:
+            print("date fill fail", tag, label,
+                  str(e).splitlines()[0][:300], flush=True)
+            return False
+    return False
+
+
 def select_partner(pg, where):
     """Partner selector in web Capture may be a <select>, a dropdown
     button, or radio/option list. Try select-by-option, then click
-    category label -> Partner A, then direct Partner A click."""
+    category label -> Partner A, then direct Partner A click.
+    A dropdown left open blocks every later click (the CI trap),
+    so Escape-close on any unresolved path."""
     info = dump_dom(pg, f"aoc-probe-{where}")
     body = (info.get("body") or "")
     out = select_by_option(pg, seed_mod.PARTNER_A, f"aoc-select-{where}")
@@ -91,12 +254,74 @@ def select_partner(pg, where):
         if click_text(pg, [seed_mod.PARTNER_A], f"aoc-pick-{where}"):
             partner_seen.append(where)
             return True
+        # Clicking the label text may not open a @dhis2/ui select;
+        # retry via the label container's clickable control.
+        opened = pg.evaluate("""(label) => {
+          const norm = s => (s || '').replace(/\\s+/g, ' ').trim();
+          const lab = [...document.querySelectorAll('label,div,span')]
+            .find(e => norm(e.textContent) === label);
+          if (!lab) return null;
+          let box = lab;
+          for (let i = 0; i < 6 && box; i++, box = box.parentElement) {
+            const ctl = box.querySelector(
+              'button,[role=button],select,input');
+            if (ctl) { ctl.click();
+              return ctl.tagName + ':' + norm(ctl.textContent).slice(0, 60); }
+          }
+          lab.click(); return 'label-click';
+        }""", seed_mod.CATEGORY_NAME)
+        print("aoc open retry", where, opened, flush=True)
+        pg.wait_for_timeout(1500)
+        dump_dom(pg, f"aoc-reopen-{where}")
+        if click_text(pg, [seed_mod.PARTNER_A], f"aoc-pick2-{where}"):
+            partner_seen.append(where)
+            return True
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(1000)
+        dump_dom(pg, f"aoc-unresolved-{where}")
+        print("partner selector present but Partner A not picked at",
+              where, flush=True)
+        return False
     if seed_mod.PARTNER_A in body:
         if click_text(pg, [seed_mod.PARTNER_A], f"aoc-direct-{where}"):
             partner_seen.append(where)
             return True
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(1000)
     print("partner selector absent at", where, flush=True)
     return False
+
+
+def ensure_program_ou(pg):
+    """Deep link preselects program+OU (proven in CI capture-home).
+    Only touch the pickers if that preselection is missing, and
+    always leave them closed: an open OU popover intercepts all
+    subsequent clicks."""
+    info = dump_dom(pg, "capture-home")
+    body = info.get("body") or ""
+    if seed_mod.PROGRAM_NAME in body and seed_mod.OU_NAME in body:
+        print("program+OU preselected by deep link; pickers untouched",
+              flush=True)
+        return True
+    print("preselection missing; trying pickers", flush=True)
+    if seed_mod.PROGRAM_NAME not in body:
+        click_text(pg, ["Program"], "program-picker")
+        if not click_text(pg, [seed_mod.PROGRAM_NAME], "program-pick"):
+            pg.keyboard.press("Escape")
+            pg.wait_for_timeout(1000)
+    info = dump_dom(pg, "capture-program")
+    body = info.get("body") or ""
+    if seed_mod.OU_NAME not in body:
+        click_text(pg, ["Registering unit", "Organisation unit"],
+                   "ou-picker")
+        if not click_text(pg, [seed_mod.OU_NAME], "ou-pick"):
+            pg.keyboard.press("Escape")
+            pg.wait_for_timeout(1000)
+    info = dump_dom(pg, "capture-selected")
+    body = info.get("body") or ""
+    ok = seed_mod.PROGRAM_NAME in body and seed_mod.OU_NAME in body
+    print("program+OU selected", ok, flush=True)
+    return ok
 
 
 before = seed_mod.seed(FIRST)
@@ -108,7 +333,7 @@ with sync_playwright() as p:
     pg.goto(seed_mod.BASE + "/", wait_until="networkidle", timeout=120000)
     pg.wait_for_timeout(3000)
     dump_dom(pg, "login")
-    # DHIS2 2.40 login form: j_username / j_password.
+    # DHIS2 2.40 login form: j_username / j_password, "Sign in".
     filled = False
     for user_sel, pass_sel in (("input[name=j_username]",
                                 "input[name=j_password]"),
@@ -123,8 +348,11 @@ with sync_playwright() as p:
             print("login fill miss", user_sel, str(e)[:160], flush=True)
     if not filled:
         kill("DHIS2 login form fields not found")
-    click_any(pg, ["button:has-text('Log in')", "button:has-text('Login')",
-                   "input[type=submit]", "button[type=submit]"],
+    click_any(pg, ["button:has-text('Sign in')",
+                   "input[type=submit]",
+                   "button:has-text('Log in')",
+                   "button:has-text('Login')",
+                   "button[type=submit]"],
               "login-submit")
     pg.wait_for_timeout(5000)
     dump_dom(pg, "after-login")
@@ -132,54 +360,80 @@ with sync_playwright() as p:
                    f"?orgUnitId={seed_mod.OU}&programId={seed_mod.PROGRAM}")
     pg.goto(capture_url, wait_until="networkidle", timeout=120000)
     pg.wait_for_timeout(8000)
-    dump_dom(pg, "capture-home")
-    # Org unit / program pickers if the deep link did not preselect.
-    click_text(pg, [seed_mod.OU_NAME], "ou")
-    select_by_option(pg, seed_mod.PROGRAM_NAME, "program-select")
-    click_text(pg, [seed_mod.PROGRAM_NAME], "program")
-    pg.wait_for_timeout(3000)
-    dump_dom(pg, "capture-program")
+    if not ensure_program_ou(pg):
+        kill("web Capture program/org-unit selection not established "
+             "(deep link did not preselect and pickers did not resolve)")
     if MODE != "explore":
-        # Search-first, then register (Capture tracker flow).
-        fill_label(pg, "First name", FIRST, "search-first")
-        click_text(pg, ["Search"], "search")
-        pg.wait_for_timeout(3000)
-        dump_dom(pg, "search-results")
-        if not click_text(pg, ["Create new", "Register", "New",
-                               "Add new", "Create"], "register"):
+        # Search-first, then register (Capture tracker flow). The
+        # search submit is "Search by attributes"; the top "Search"
+        # button is the already-active tab. Search is journey
+        # fidelity, not verdict-critical: log and continue to New.
+        if fill_label(pg, "First name", FIRST, "search-first"):
+            click_text(pg, ["Search by attributes"], "search-submit")
+            pg.wait_for_timeout(3000)
+            dump_dom(pg, "search-results")
+        else:
+            print("search-first fill failed; proceeding to New",
+                  flush=True)
+        # Exact "New" is the registration button in bundled 2.40
+        # Capture (CI DOM); newer Capture labels it
+        # "Create new <tracked entity type>".
+        if not click_text(pg, ["New", "Create new parity person",
+                               "Create new person", "Create new",
+                               "Register", "Add new"], "register"):
             kill("no register/create action in web Capture")
         pg.wait_for_timeout(3000)
         dump_dom(pg, "reg-form")
         select_partner(pg, "registration")
+        fill_date_if_empty(pg, ["Enrollment date", "Date of enrollment",
+                                "Registration date"], "enrollment-date")
         for label, value in (("First name", FIRST),
                              ("Last name", seed_mod.LAST_NAME),
                              ("Age years", seed_mod.AGE),
                              ("Village", seed_mod.VILLAGE)):
-            fill_label(pg, label, value, "attr-" + label.split()[0])
+            if not fill_label(pg, label, value,
+                              "attr-" + label.split()[0]):
+                kill(f"registration attribute field not fillable: {label}")
         dump_dom(pg, "reg-filled")
-        if not click_text(pg, ["Save and enroll", "Enroll", "Save",
-                               "Submit", "Create"], "enroll-save"):
+        if not click_text(pg, ["Save and continue", "Save and enroll",
+                               "Save parity person", "Save person",
+                               "Enroll", "Save"], "enroll-save"):
             kill("no enrollment save action in web Capture")
         pg.wait_for_timeout(5000)
-        dump_dom(pg, "dashboard")
+        info = dump_dom(pg, "dashboard")
+        body = (info.get("body") or "").lower()
+        if "duplicate" in body or "already exists" in body:
+            click_text(pg, ["Save anyway", "Continue", "Yes"],
+                       "duplicate-confirm")
+            pg.wait_for_timeout(5000)
+            dump_dom(pg, "dashboard-after-duplicate")
         # Add + complete the stage event.
-        if not click_text(pg, ["Add event", "New event", "Create new event",
-                               seed_mod.STAGE_NAME, "Add"], "add-event"):
+        if not click_text(pg, ["Add event", "New event",
+                               "Create new event", seed_mod.STAGE_NAME,
+                               "Add"], "add-event"):
             kill("no add-event action on enrollment dashboard")
         pg.wait_for_timeout(3000)
         dump_dom(pg, "event-form")
         select_partner(pg, "event")
+        fill_date_if_empty(pg, ["Event date", "Report date", "Date"],
+                           "event-date")
         for label, value in seed_mod.DE_VALUES.items():
-            fill_label(pg, label, value, "de-" + label.split()[0])
+            if not fill_label(pg, label, value,
+                              "de-" + label.split()[0]):
+                kill(f"event data element field not fillable: {label}")
         dump_dom(pg, "before-save")
         if not click_text(pg, ["Save and complete", "Complete and save",
-                               "Complete", "Save"], "event-complete"):
+                               "Complete", "Save and exit", "Save"],
+                          "event-complete"):
             kill("no event complete/save action in web Capture")
         pg.wait_for_timeout(3000)
-        dump_dom(pg, "after-save")
-        click_text(pg, ["Complete", "Yes", "OK"], "complete-confirm")
-        pg.wait_for_timeout(4000)
-        dump_dom(pg, "after-complete")
+        info = dump_dom(pg, "after-save")
+        body = (info.get("body") or "").lower()
+        if "are you sure" in body or "complete this event" in body:
+            click_text(pg, ["Complete", "Yes", "OK", "Confirm"],
+                       "complete-confirm")
+            pg.wait_for_timeout(4000)
+            dump_dom(pg, "after-complete")
     b.close()
 
 after, detail = seed_mod.get_state(FIRST)
