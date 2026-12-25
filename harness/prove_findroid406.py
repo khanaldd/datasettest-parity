@@ -26,11 +26,18 @@ def get():
     return {"Played": raw.get("Played"),
             "position_positive": bool(raw.get("PlaybackPositionTicks"))}
 
+def set_offline(tag, want):
+    """51741041875: no toggle in Downloads; gear on Home -> Settings."""
+    adb("shell", "input", "tap", "135", "2220"); time.sleep(3)
+    dump(tag + "-home")
+    adb("shell", "input", "tap", "1010", "200"); time.sleep(3)
+    r = dump(tag + "-settings")
+    print("SETTINGS UI", texts(r), flush=True)
+    toggle_near("Offline mode", want, tag + "-offline-toggle")
+    dump(tag + "-offline-set")
+    back(); time.sleep(2); dump(tag + "-settings-back")
+
 def do_task(tag, second=False):
-    # 51736258098: offline toggle not on item page, seek swipes used
-    # portrait y=1200 in landscape player (off-screen), Played stayed
-    # false. Route: download -> Downloads tab -> offline toggle ->
-    # item -> Play -> seekbar drag to near end (landscape coords).
     tap_any([], [ITEM], tag + "-item"); time.sleep(3); dump(tag + "-item-open")
     tap_any([], ["Download"], tag + "-download"); time.sleep(15)
     dump(tag + "-downloaded")
@@ -39,14 +46,10 @@ def do_task(tag, second=False):
         time.sleep(2); dump(tag + "-offline-on")
         tap_any([], ["Play"], tag + "-play")
     else:
+        set_offline(tag, True)
         adb("shell", "input", "tap", "945", "2220"); time.sleep(3)
         r = dump(tag + "-downloads-tab")
         print("DOWNLOADS UI", texts(r), flush=True)
-        if not try_tap([], ["Offline mode", "Offline"], tag + "-offline"):
-            # toggle may be a switch row; dump shows labels for next fix
-            print("offline toggle not found, continuing online-route",
-                  flush=True)
-        time.sleep(3); dump(tag + "-offline-on")
         tap_any([], [ITEM], tag + "-dl-item"); time.sleep(3)
         dump(tag + "-dl-item-open")
         tap_any([], ["Play"], tag + "-play")
@@ -56,7 +59,6 @@ def do_task(tag, second=False):
         adb("shell", "input", "tap", "1542", "527"); time.sleep(2)
     adb("shell", "input", "tap", "1200", "540"); time.sleep(2)
     r = dump(tag + "-controls"); print("FINDROID CONTROLS", texts(r), flush=True)
-    # seekbar drag near end, landscape 2400x1080
     for i, x in enumerate((1800, 2150, 2300)):
         adb("shell", "input", "swipe", "300", "980", str(x), "980", "900")
         time.sleep(4); r = dump(f"{tag}-seek{i}")
@@ -67,9 +69,7 @@ def do_task(tag, second=False):
     if second:
         adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
     else:
-        adb("shell", "input", "tap", "945", "2220"); time.sleep(3)
-        dump(tag + "-downloads-again")
-        try_tap([], ["Offline mode", "Offline", "Online"], tag + "-online")
+        set_offline(tag, False)
     time.sleep(15); dump(tag + "-after-save")
     print(f"waiting {WAIT_S}s post-sync (idle timer gate)", flush=True)
     time.sleep(WAIT_S); dump(tag + "-waited")
