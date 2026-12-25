@@ -92,7 +92,7 @@ def _try_increment(tag, r):
 def do_task(tag, second=False):
     r = _open_dialog(tag)
     order = ([("increment", _try_increment)] if second else
-             [("increment", _try_increment), ("typed", _try_typed)])
+             [("typed", _try_typed), ("increment", _try_increment)])
     for name, fn in order:
         r = dump(tag + "-dialog-try-" + name)
         if fn(tag, r):

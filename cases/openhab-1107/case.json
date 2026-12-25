@@ -19,7 +19,7 @@
   },
   "app_script": "harness/prove_openhab1107.py",
   "web_script": "harness/website_openhab1107.py",
-  "docker_image": "openhab/openhab:2.3.0-amd64-debian + openhab-addons-2.3.0.kar from Maven Central",
+  "docker_image": "openhab/openhab:2.4.0@sha256:8135031d19722acb51e6a1f0647e6b717cc1cce88cfa8db2eca3cea43ac6d6ef + openhab-addons-2.4.0.kar from Maven Central",
   "item": "Thermostat_Setpoint",
   "task": "set thermostat setpoint to 72 degrees Fahrenheit (seed 70 F)",
   "check_field": "GET /rest/items/Thermostat_Setpoint field state, parsed to Fahrenheit (round 1dp; raw state logged)",
@@ -42,6 +42,7 @@
     "seed unit: explore 51355367696 seeded 70 F gave buggy RIGHT 72.0 F (bare command interpreted in state unit F); seed as 21.111111 C (=70 F display) so buggy bare 72 is interpreted as C -> 161.6 F, fixed sends 72 F -> 22.222 C",
     "channel anchor: dummy-item seed converted C seed to pattern unit F and buggy gave right 72F (51734107507); reporter item was Nest thermostat channel (unit C) with F display pattern, so seed links item to dummy Nest set_point channel (binding from 2.4.0 addons kar via Maven Central, bintray dead) + BasicUI from same kar, remote=false",
     "autoupdate: Nest-linked explore 51736003377 command left state at seed (offline binding, no prediction); explicit autoupdate=true metadata added, as an online Nest binding would update state from API",
-    "server era: OH2.4.0 server bare command defaults to state-description unit F (buggy right 72F, 51738209080); report 2018-11-21 predates OH2.4 server release, so server pin moved to 2.3.0-amd64-debian + 2.3.0 kar; app pair unchanged"
+    "server era: OH2.4.0 server bare command defaults to state-description unit F (buggy right 72F, 51738209080); report 2018-11-21 predates OH2.4 server release, so server pin moved to 2.3.0-amd64-debian + 2.3.0 kar; app pair unchanged",
+    "unit config v2: item SD [%.0f %unit%] SI unit C + sitemap label [%.0f F] display; SD-F seed buggy right on OH2.4 (51738209080) and OH2.3 (51742175585) servers, so server back to pack 2.4.0 pin; typed primary route (same actions both arms), increment second route"
   ]
 }
