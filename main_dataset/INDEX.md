@@ -4,8 +4,8 @@ All PROVEN / ROUTE-DEPENDENT datasets combined. Samarg direction 2026-12-23.
 Each case is a separate dataset (own app/report/pack/server/verdict). All: buggy wrong 3/3, fixed right 3/3, website right.
 Source of truth for verdicts: ../proved_dataset/INDEX.md.
 
-Total: **53 cases — 50 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
-Bands by full-agent steps (login included): 35 above-15-steps, 18 15-or-below-steps. 49 cases in ../proved_dataset/10-or-above-steps/.
+Total: **54 cases — 51 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
+Bands by full-agent steps (login included): 36 above-15-steps, 18 15-or-below-steps. 50 cases in ../proved_dataset/10-or-above-steps/.
 
 Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (actual APK binaries, Samarg approved 2026-12-23; companion.apk where the case needs one) plus docker config, check.json, bug report, evidence and screenshots. 93 logical APKs (89 .apk files + linkwarden-1621/1617 before/after as 64 MiB parts), ~2778 MB total in main_dataset/.
 
@@ -32,6 +32,7 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 | nextcloud-7925 | PROVEN | 21 | above-15-steps | 18.1 MB | 18.2 MB | — |
 | nextcloud-talk-4248 | PROVEN | 21 | above-15-steps | 94.5 MB | 94.9 MB | — |
 | nextcloud-16039 | PROVEN | 20 | above-15-steps | 39.5 MB | 73.9 MB | — |
+| wger-576 | PROVEN | 20 floor (21 incl. OK dialog) | above-15-steps | 104.1 MB (parts) | 98.1 MB (parts) | — |
 | nextcloud-deck-1720 | PROVEN | 20 | above-15-steps | 16.2 MB | 16.2 MB | 39.5 MB |
 | etar-1904 | PROVEN | 19 floor (23 incl. month nav) | above-15-steps | 7.3 MB | 7.3 MB | 15.6 MB |
 | kashcal-292 | PROVEN | 19 | above-15-steps | 10.3 MB | 10.3 MB | — |

@@ -14,18 +14,21 @@
   },
   "goal": "Create nutritional plan Parity576, then log 100 g of ingredient Parity576 Oats to the nutrition diary for today at the current local time shown in the form (device timezone America/New_York).",
   "health": "http://127.0.0.1:12950/",
-  "note": "Bug: buggy Log.toJson sends naive local datetime (2025-06-15T16:00) with no offset; server TIME_ZONE=Europe/Berlin (wger docker default, pinned in compose) interprets it as Berlin time = 14:00Z. Fixed PR #891 serializes dateToUtcIso8601 = 20:00Z for 16:00 America/New_York (EDT UTC-4). Website in America/New_York browser must store 20:00Z. Device clock pinned 2025-06-15 16:00 local so form date/time defaults are the goal values. Cleartext: no cleartextTrafficPermitted at either tag but http ^1.5.0 dart:io stack both tags (wger-990 precedent), verify by login in explore. x86_64/signer verified in workflow download step.",
+  "note": "PROVEN run 51753976266: buggy wrong 3/3 hours_off=-6, fixed right 3/3 hours_off=0, website right, second-route wrong. Bug: buggy Log.toJson sends naive local datetime; server TIME_ZONE=Europe/Berlin interprets it as Berlin time, stored instant 6h early. Fixed PR #891 serializes UTC. Server built pinned from wger commit fc05154c1a0ce1af8908694afc47f6366dfab9bc (2025-09-11, plan start/end present, MIN_APP_VERSION 1.8.0) + react 6ae69bd75045e92dd28385c0e20ea184578fb80e; no Docker Hub tag fits both apps (2.3-dev plan API lacks start/end required by 1.9.0, 2.4 min-app 1.10.0 blocks 1.8.4). Cleartext http://10.0.2.2 verified by login all arms.",
   "port": 12950,
   "right": {
     "hours_off": 0,
     "amount": 100
   },
-  "status": "PROVING IN PROGRESS NOT PROVEN - website kill-check + explore first",
-  "steps_claimed_full_agent": "18-20 ranked estimate; recount from locked run",
+  "status": "PROVEN",
+  "steps_claimed_full_agent": "18-20 ranked estimate",
   "tier": "A-attempt (REJECT label in ranked pool; parent-directed top-down prove attempt 2026-12-24, ranked full 18-20; fix found on re-verification, see bug.md)",
   "web_script": "harness/website_wger576.py",
   "wrong": {
     "hours_off": -6,
     "amount": 100
-  }
+  },
+  "verified_steps_full_agent": 20,
+  "steps_note": "Verified locked journey 20 full-agent steps incl login (21 incl couldn't-connect OK dialog); see validation.md enumeration.",
+  "prove_run": "https://github.com/khanaldd/datasettest-parity/actions/runs/51753976266"
 }

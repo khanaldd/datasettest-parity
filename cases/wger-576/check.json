@@ -1,1 +1,17 @@
-{"auth":"made-up test account only, credentials from harness env defaults, none stored here","device_tz":"America/New_York","endpoint":"GET /api/v2/nutritiondiary/?limit=200","field":"datetime (normalized to UTC instant) + amount","goal_local":"2025-06-15 16:00 America/New_York","right":{"amount":100,"datetime_utc":"2025-06-15T20:00:00Z"},"server_tz":"Europe/Berlin","wrong":{"amount":100,"datetime_utc":"2025-06-15T14:00:00Z"}}
+{
+  "auth": "made-up test account only, credentials from harness env defaults, none stored here",
+  "device_tz": "America/New_York",
+  "server_tz": "Europe/Berlin",
+  "endpoint": "GET /api/v2/nutritiondiary/?limit=200",
+  "field": "datetime normalized to hours_off vs goal local date/time from form defaults + amount",
+  "goal_local": "today at current America/New_York time shown in log form (date/time defaults, read from UI)",
+  "right": {
+    "hours_off": 0,
+    "amount": 100
+  },
+  "wrong": {
+    "hours_off": -6,
+    "amount": 100
+  },
+  "server": "wger built pinned fc05154c1a0ce1af8908694afc47f6366dfab9bc + react 6ae69bd75045e92dd28385c0e20ea184578fb80e, TIME_ZONE=Europe/Berlin, port 12950"
+}

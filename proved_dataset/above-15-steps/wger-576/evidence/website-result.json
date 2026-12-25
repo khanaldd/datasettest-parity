@@ -1,0 +1,12 @@
+{
+  "tag": "website",
+  "before": {
+    "hours_off": null,
+    "amount": null,
+    "log_count": 0
+  },
+  "after": {
+    "hours_off": 0,
+    "amount": 100
+  }
+}

@@ -1,0 +1,1 @@
+APK BEFORE — wger-576: wger 1.8.4 app-release.apk 104140715B https://github.com/wger-project/flutter/releases/download/1.8.4/app-release.apk official GitHub release, universal, x86_64/signer verify in workflow download step. Last stable before fix PR #891 merge 8a1b615 (2025-08-28); compare 1.8.4...fix ahead 5 behind 0.

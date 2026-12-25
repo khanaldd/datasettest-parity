@@ -2,17 +2,17 @@
 
 Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/ (9 cases).
 
-Total: **53 cases — 50 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
+Total: **54 cases — 51 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
 All: buggy wrong 3/3, fixed right 3/3, website right, second route checked.
 
 Step = one agent action in the app, login included (type username + type password + tap Login = 3, plus server entry/navigation/selector/confirm/scroll). Bands below use full-agent floor counts (CONTINUE-7 audit, 2026-12-25); exactly 15 goes in 15-or-below-steps.
 
 ## Folders
-- `above-15-steps/` — 35 cases (34 PROVEN + 1 ROUTE-DEPENDENT)
+- `above-15-steps/` — 36 cases (35 PROVEN + 1 ROUTE-DEPENDENT)
 - `15-or-below-steps/` — 18 cases (16 PROVEN + 2 ROUTE-DEPENDENT)
-- `10-or-above-steps/` — 49 cases with full-agent steps >=10 (APKs + config)
+- `10-or-above-steps/` — 50 cases with full-agent steps >=10 (APKs + config)
 
-## above-15-steps (35)
+## above-15-steps (36)
 
 | case | status | buggy wrong | fixed right | website right | full-agent steps | run |
 |---|---|---|---|---|---|---|
@@ -36,6 +36,7 @@ Step = one agent action in the app, login included (type username + type passwor
 | nextcloud-7925 | PROVEN | 3/3 | 3/3 | True | 21 | https://github.com/khanaldd/datasettest-parity/actions/runs/51467504485 |
 | nextcloud-talk-4248 | PROVEN | 3/3 | 3/3 | True | 21 | https://github.com/khanaldd/datasettest-parity/actions/runs/51527720669 |
 | nextcloud-16039 | PROVEN | 3/3 | 3/3 | True | 20 | https://github.com/khanaldd/datasettest-parity/actions/runs/51513366162 |
+| wger-576 | PROVEN | 3/3 | 3/3 | True | 20 floor (21 incl. OK dialog) | https://github.com/khanaldd/datasettest-parity/actions/runs/51753976266 |
 | nextcloud-deck-1720 | PROVEN | 3/3 | 3/3 | True | 20 | https://github.com/khanaldd/datasettest-parity/actions/runs/51478823057 |
 | etar-1904 | PROVEN | 3/3 | 3/3 | True | 19 floor (23 incl. month nav) | https://github.com/khanaldd/datasettest-parity/actions/runs/51715324106 |
 | kashcal-292 | PROVEN | 3/3 | 3/3 | True | 19 | https://github.com/khanaldd/datasettest-parity/actions/runs/51435904119 |

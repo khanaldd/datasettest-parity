@@ -1,0 +1,86 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "hours_off": null,
+      "amount": null,
+      "log_count": 0
+    },
+    "after": {
+      "hours_off": -6,
+      "amount": 100
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "hours_off": null,
+      "amount": null,
+      "log_count": 0
+    },
+    "after": {
+      "hours_off": -6,
+      "amount": 100
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "hours_off": null,
+      "amount": null,
+      "log_count": 0
+    },
+    "after": {
+      "hours_off": -6,
+      "amount": 100
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "hours_off": null,
+      "amount": null,
+      "log_count": 0
+    },
+    "after": {
+      "hours_off": 0,
+      "amount": 100
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "hours_off": null,
+      "amount": null,
+      "log_count": 0
+    },
+    "after": {
+      "hours_off": 0,
+      "amount": 100
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "hours_off": null,
+      "amount": null,
+      "log_count": 0
+    },
+    "after": {
+      "hours_off": 0,
+      "amount": 100
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "hours_off": null,
+      "amount": null,
+      "log_count": 0
+    },
+    "after": {
+      "hours_off": -6,
+      "amount": 100
+    }
+  }
+]

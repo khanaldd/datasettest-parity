@@ -1,0 +1,43 @@
+Title: incorrect timezone handling for ingredient logs, causes consumed items to show up for yesterday instead of today
+URL: https://github.com/wger-project/flutter/issues/576
+Published: 2024-05-08T14:01:14Z
+THE REPORT (word for word as fetched from issue page; <today>/<yesterday> placeholders as rendered)
+----------------------------------------------------------------
+## Steps to Reproduce
+
+be in a timezone that is not UTC. I am in UTC+2
+
+1. create a nutritional plan
+
+2. today, at some time, e.g. 4 PM, log an ingredient to the plan (using the mobile app)
+
+3. the POST request to https://wger.de/api/v2/nutritiondiary/ uses datetime: `<today>T00:00:00.000` , that same api call has a response including datetime: `<today>T00:00:00+02:00`
+
+4. in nutrition.dart, fetchAndSetLogs(),
+
+- the api returns json such as `{id: 13499, plan: 92895, meal: null, ingredient: 146034, weight_unit: null, datetime: <today>T00:00:00+02:00, amount: 100.00}`
+
+- the decoded datetime (after Log.fromJson(logData); ) is `<yesterday> 22:00:00.000Z`
+
+**Expected results:**
+
+i would expect accurate time to get logged, and my logged items to show up for the correct day
+
+**Actual results:**
+
+both time and timezone get altered, logged items are classified under the wrong day
+
+---
+REPORTER COMMENTS (Dieterbe, as fetched; web-oracle evidence)
+----------------------------------------------------------------
+i just checked how it works on web (wger.de)
+
+- nutrition entry has a datetime field (on flutter, you only chose a date, not time)
+
+- POST request has `<today>T15:47:01.701Z`
+
+- POST response has `<today>T17:47:01.701000+02:00` (different representation, but identical time)
+
+- nutritiondiary api call returns `<today>T17:47:01.701000+02:00`
+
+so this is all pretty correct.

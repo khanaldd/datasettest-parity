@@ -1,0 +1,112 @@
+{
+  "case": "wger-576",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "hours_off": null,
+        "amount": null,
+        "log_count": 0
+      },
+      "after": {
+        "hours_off": -6,
+        "amount": 100
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "hours_off": null,
+        "amount": null,
+        "log_count": 0
+      },
+      "after": {
+        "hours_off": -6,
+        "amount": 100
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "hours_off": null,
+        "amount": null,
+        "log_count": 0
+      },
+      "after": {
+        "hours_off": -6,
+        "amount": 100
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "hours_off": null,
+        "amount": null,
+        "log_count": 0
+      },
+      "after": {
+        "hours_off": 0,
+        "amount": 100
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "hours_off": null,
+        "amount": null,
+        "log_count": 0
+      },
+      "after": {
+        "hours_off": 0,
+        "amount": 100
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "hours_off": null,
+        "amount": null,
+        "log_count": 0
+      },
+      "after": {
+        "hours_off": 0,
+        "amount": 100
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "hours_off": null,
+        "amount": null,
+        "log_count": 0
+      },
+      "after": {
+        "hours_off": -6,
+        "amount": 100
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "hours_off": null,
+        "amount": null,
+        "log_count": 0
+      },
+      "after": {
+        "hours_off": 0,
+        "amount": 100
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "hours_off": -6,
+      "amount": 100
+    }
+  }
+}

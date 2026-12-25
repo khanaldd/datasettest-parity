@@ -1,0 +1,34 @@
+{
+  "app_script": "harness/prove_wger576.py",
+  "buggy_apk": {
+    "size_bytes": 104140715,
+    "url": "https://github.com/wger-project/flutter/releases/download/1.8.4/app-release.apk",
+    "version": "1.8.4 (last stable before fix PR #891 merge 8a1b615 2025-08-28; compare 1.8.4...fix ahead 5)"
+  },
+  "case": "wger-576",
+  "compose": "cases/wger-576/docker/compose.yml",
+  "fixed_apk": {
+    "size_bytes": 98083079,
+    "url": "https://github.com/wger-project/flutter/releases/download/1.9.0/app-release.apk",
+    "version": "1.9.0 (first stable containing PR #891, release notes list it; compare fix...1.9.0 ahead 98 behind 0)"
+  },
+  "goal": "Create nutritional plan Parity576, then log 100 g of ingredient Parity576 Oats to the nutrition diary for today at the current local time shown in the form (device timezone America/New_York).",
+  "health": "http://127.0.0.1:12950/",
+  "note": "PROVEN run 51753976266: buggy wrong 3/3 hours_off=-6, fixed right 3/3 hours_off=0, website right, second-route wrong. Bug: buggy Log.toJson sends naive local datetime; server TIME_ZONE=Europe/Berlin interprets it as Berlin time, stored instant 6h early. Fixed PR #891 serializes UTC. Server built pinned from wger commit fc05154c1a0ce1af8908694afc47f6366dfab9bc (2025-09-11, plan start/end present, MIN_APP_VERSION 1.8.0) + react 6ae69bd75045e92dd28385c0e20ea184578fb80e; no Docker Hub tag fits both apps (2.3-dev plan API lacks start/end required by 1.9.0, 2.4 min-app 1.10.0 blocks 1.8.4). Cleartext http://10.0.2.2 verified by login all arms.",
+  "port": 12950,
+  "right": {
+    "hours_off": 0,
+    "amount": 100
+  },
+  "status": "PROVEN",
+  "steps_claimed_full_agent": "18-20 ranked estimate",
+  "tier": "A-attempt (REJECT label in ranked pool; parent-directed top-down prove attempt 2026-12-24, ranked full 18-20; fix found on re-verification, see bug.md)",
+  "web_script": "harness/website_wger576.py",
+  "wrong": {
+    "hours_off": -6,
+    "amount": 100
+  },
+  "verified_steps_full_agent": 20,
+  "steps_note": "Verified locked journey 20 full-agent steps incl login (21 incl couldn't-connect OK dialog); see validation.md enumeration.",
+  "prove_run": "https://github.com/khanaldd/datasettest-parity/actions/runs/51753976266"
+}

@@ -1,0 +1,2 @@
+# Seed wger-576
+Made-up account only (harness env defaults). Seed via API each arm: register/login, delete existing Parity576 plans + diary entries, ensure ingredient "Parity576 Oats" exists (seeded via Django shell in web container; API POST /ingredient/ is 405 and fresh server has 0 ingredients). Device timezone pinned America/New_York by harness; goal = form date/time defaults (today, now NY). Server TIME_ZONE=Europe/Berlin pinned in compose. Loopback port 12950.

@@ -1,0 +1,1 @@
+APK AFTER — wger-576: wger 1.9.0 app-release.apk 98083079B https://github.com/wger-project/flutter/releases/download/1.9.0/app-release.apk official GitHub release, universal, x86_64/signer verify in workflow download step. First stable containing PR #891 (release notes list it); compare fix...1.9.0 ahead 98 behind 0.
