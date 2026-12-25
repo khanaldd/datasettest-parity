@@ -1,0 +1,12 @@
+Source: https://github.com/Piwigo/piwigo-flutter-app/issues/166
+Reporter: nugget210 (association NONE), 2023-08-08, issue still OPEN at screening
+Title: Photos uploaded from Piwigo NG aren't importing with metadata
+
+If I upload a photo from the web version all metadata is there but if I use the this Piwigo NG app it's all missing - has anyone else come across this?
+
+I've tested this from multiple phones and it's doing the same thing for me on both.
+
+--- Maintainer/reporter comments (fix evidence, not report) ---
+2023-08-11 maintainer: in the app settings you can enable or not the upload of metadatas. However, I think there is a bug with this and it seems that metadata are lost before the upload... cache that is created after the user picks
+2023-08-11 maintainer: This is fixed and will be applied next update 2.2.1.
+2023-08-28 reporter: 2.2.2 is out... This has definitely fixed the issue for me
