@@ -15,15 +15,22 @@ before = seed(); print("website before", str(before)[:800], flush=True)
 # Seed plan via API so web arm can log even if plan-create UI differs;
 # print result so explore shows whether endpoint shape is right.
 c = auth_client()
+plan_id = None
 for ep in ("/api/v2/nutritionplan/",):
     code, out = c.json("POST", ep, {"description": PLAN, "only_logging": True})
     print("seed plan", ep, code, str(out)[:400], flush=True)
+    if isinstance(out, dict):
+        plan_id = out.get("id")
 
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
     ctx = b.new_context(viewport={"width": 1280, "height": 900},
                         timezone_id="America/New_York")
     pg = ctx.new_page()
+    pg.on("console", lambda m: print("CONSOLE", m.type, m.text[:300], flush=True))
+    pg.on("requestfailed", lambda r: print("REQFAIL", r.url[:200], r.failure, flush=True))
+    pg.on("response", lambda r: print("RESP", r.status, r.url[:160], flush=True)
+          if r.status >= 400 else None)
     # Direct nutrition URL -> login redirect with next (51716742261:
     # landing page register form ate the generic login).
     pg.goto(BASE + "/en/user/login", wait_until="networkidle", timeout=90000)
@@ -34,7 +41,11 @@ with sync_playwright() as p:
                    "button[type=submit]"], "web-submit")
     pg.wait_for_timeout(4000); dump_dom(pg, "post-login")
     pg.goto(BASE + "/en/nutrition/overview/", wait_until="networkidle", timeout=90000)
-    pg.wait_for_timeout(3000)
+    pg.wait_for_timeout(8000)
+    if plan_id:
+        pg.goto(BASE + f"/en/nutrition/{plan_id}/view/",
+                wait_until="networkidle", timeout=90000)
+        pg.wait_for_timeout(8000); dump_dom(pg, "plan-view")
     dump_dom(pg, "after-login")
     # navigate to nutrition
     for sel in ["a:has-text('Nutrition')", "text=Nutrition",
