@@ -176,7 +176,7 @@ def on_log_page(r):
 
 def on_session_page(r):
     t = str(texts(r))
-    return any(k in t for k in ("Time start", "Start time", "time_start")) or \
+    return "Workout session" in t or any(k in t for k in ("Time start", "Start time", "time_start")) or \
         ("00:00" in t and "Save" in t) or "impression" in t.lower()
 
 def log_set(tag, reps, weight):
