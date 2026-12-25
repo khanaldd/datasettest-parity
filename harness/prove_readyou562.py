@@ -129,6 +129,13 @@ def do_task(tag, second=False):
             tap_any([], ["Confirm"], tag + "-name-confirm2")
             time.sleep(6); break
         time.sleep(4)
+    # Setup ends in account settings; back out to home feed list.
+    for _bi in range(4):
+        r = dump(tag + "-nav-home")
+        if [n for n in nodes(r) if (n.get("text") or "") in
+                ("Parity Feed", "All", "Unread")]:
+            break
+        back(); time.sleep(2)
     if not try_tap([], ["Feeds", "Groups", "Subscriptions"], tag + "-feeds"):
         dump(tag + "-home")
     time.sleep(2); dump(tag + "-feeds-open")
