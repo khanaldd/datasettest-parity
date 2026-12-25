@@ -1,0 +1,9 @@
+{
+  "endpoint": "GET BookOrbit API book progress (exact route TBD at prove time from app traffic/docs)",
+  "method": "GET",
+  "field": "progressPercent/audioAssetId",
+  "right": ">50% and asset = later track",
+  "wrong": "<= first-track share, asset = track 1",
+  "note": "NOT YET RUN \u2014 screening only",
+  "port": 9473
+}
