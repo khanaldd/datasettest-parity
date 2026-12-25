@@ -206,6 +206,12 @@ def do_task(tag, second=False):
     if exact_nodes(r, "An Error Occurred!"):
         # 1.9.0 plan-stats fetch vs server 2.3 (51722955275): plan POST
         # was 201; dismiss and continue to detail behind dialog.
+        if exact_nodes(r, "Technical details"):
+            tap_any([], ["Technical details"], tag + "-tech"); time.sleep(2)
+            r = dump(tag + "-tech-detail")
+            print("TECH DETAIL", texts(r), flush=True)
+            back(); time.sleep(2)
+            r = dump(tag + "-tech-back")
         tap_any([], ["OK"], tag + "-error-ok"); time.sleep(3)
         r = dump(tag + "-plan-detail-ok"); print("PLAN DETAIL OK", texts(r), flush=True)
     if not exact_nodes(r, "Log ingredient to nutrition diary"):
