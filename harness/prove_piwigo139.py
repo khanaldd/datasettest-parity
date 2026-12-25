@@ -189,7 +189,10 @@ def piwigo_setup(tag):
         tap_node(proto[0]); time.sleep(1.5); r=dump(tag+"-proto"); print("PROTO",texts(r),flush=True)
         hit=[n for n in nodes(r) if (n.get("text") or "") in ("http://","http") or (n.get("content-desc") or "") in ("http://","http")]
         if hit: tap_node(hit[0]); time.sleep(1.5)
-    vals=[APP_URL.replace("http://",""),USER,PASS]
+    # v1.2.1 has no protocol selector and prepends https:// to a bare
+    # host (51742604862 handshake WRONG_VERSION); type full http URL.
+    # v2.1.0 selector switched to http above, host only.
+    vals=[APP_URL.replace("http://","") if proto else APP_URL,USER,PASS]
     for idx,(val,nm) in enumerate(zip(vals,["server","user","pass"])):
         r=dump(tag+f"-fields{idx}")  # fresh coords: keyboard shifts form
         edits=[n for n in nodes(r) if "EditText" in n.get("class","")]

@@ -4,7 +4,7 @@ description/3 tags. Explore dumps DOM each step; verdict from ws.php readback
 via prove_piwigo139.get(). Made-up account only."""
 import os, sys, base64, tempfile
 sys.path.insert(0, os.path.dirname(__file__))
-from prove_piwigo139 import seed, get, PORT
+from prove_piwigo139 import seed, get, PORT, client, _all_images
 from common import USER, PASS
 from web_common import *  # noqa: F401,F403
 from playwright.sync_api import sync_playwright
@@ -45,7 +45,9 @@ with sync_playwright() as p:
     print("unit inputs", pg.evaluate("() => [...document.querySelectorAll('input,textarea,select')].map(e=>e.name+'|'+e.id+'|'+e.type+'|'+(e.value||'').slice(0,40)).join(',')"), flush=True)
     print("unit body", pg.inner_text("body")[:2000], flush=True)
     for sel, val, nm in (("input[name=name]", "Parity Piwigo 12915", "name"),
-                         ("textarea[name=description]", "Parity description", "desc")):
+                         ("input[name=title]", "Parity Piwigo 12915", "name-title"),
+                         ("textarea[name=description]", "Parity description", "desc"),
+                         ("textarea[name=comment]", "Parity description", "desc-comment")):
         try:
             pg.fill(sel, val, timeout=4000); print("filled", nm, sel, flush=True)
         except Exception as e:
