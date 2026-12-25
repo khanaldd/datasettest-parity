@@ -1,0 +1,5 @@
+ODK Collect v2022.3.0 (fixed)
+https://github.com/getodk/collect/releases/download/v2022.3.0/ODK-Collect-v2022.3.0.apk
+Size: 17005219 bytes
+sha256: 394708dadb1298b44aba25f45b7f4c1c8664e8f95e11725034f46b211fd98135
+Package: org.odk.collect.android versionCode 4477 (CI badging in evidence)

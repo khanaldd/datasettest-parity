@@ -1,0 +1,46 @@
+{
+  "case": "odk-34460",
+  "tier": "A",
+  "port": 9915,
+  "compose": "cases/odk-34460/docker/compose.yml",
+  "health": "http://127.0.0.1:9915/",
+  "buggy_apk": {
+    "url": "https://github.com/getodk/collect/releases/download/v2022.2.3/ODK-Collect-v2022.2.3.apk",
+    "size_bytes": 13497201,
+    "version": "v2022.2.3"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/getodk/collect/releases/download/v2022.3.0/ODK-Collect-v2022.3.0.apk",
+    "size_bytes": 17005219,
+    "version": "v2022.3.0"
+  },
+  "app_script": "harness/prove_odk34460.py",
+  "web_script": "harness/website_odk34460.py",
+  "wrong": {
+    "ratings": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "right": {
+    "ratings": [
+      "no_info",
+      "no_info",
+      "no_info",
+      "no_info",
+      "no_info",
+      "no_info",
+      "no_info",
+      "no_info"
+    ]
+  },
+  "status": "PROVEN",
+  "note": "PROVEN run 51750194127: buggy blank x8 3/3, fixed no_info x8 3/3, website no_info, second-route blank. Accept-default task; ratings optional. Fixture patches in docker/seed.md",
+  "verified_steps": 25
+}

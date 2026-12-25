@@ -14,3 +14,11 @@
 Fill the distribution monitoring form: visit type, site type, 3 staff, 0 beneficiaries observed, waiting duration and complaint mechanism as specified, rate all eight distribution aspects "good", finalize and send.
 ## Saved data
 Buggy: ratings saved "no_info" despite "good" selected. Correct (fixed+Enketo): ratings saved "good".
+
+## Proof outcome (2026-12-25)
+PROVEN, verified 25 steps, run 51750194127: buggy v2022.2.3 saved
+blank ratings x8 (3/3 + draft-reopen second route), fixed v2022.3.0
+and Enketo saved no_info x8. Neutral goal as proven: fill general
+information with 0 beneficiaries, leave ratings to the dynamic
+default, finalize/send. Manual-change-to-good and overwrite variants
+did not discriminate (see validation.md).

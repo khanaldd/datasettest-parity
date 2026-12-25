@@ -1,0 +1,27 @@
+{
+  "tag": "website",
+  "before": {
+    "ratings": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "after": {
+    "ratings": [
+      "no_info",
+      "no_info",
+      "no_info",
+      "no_info",
+      "no_info",
+      "no_info",
+      "no_info",
+      "no_info"
+    ]
+  }
+}

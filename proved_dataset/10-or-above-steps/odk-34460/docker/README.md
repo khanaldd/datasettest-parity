@@ -1,0 +1,1 @@
+Seed spec only (not run): getodk/central compose era 2022, pin digests at seed, 127.0.0.1:9915 only, passwords via env. Override to expose service:8383 directly for Collect http is the HOLD unlock to evidence. Seed project+form mirroring reported group1/group2 rating structure with simplified choices; app user + web user made-up only.

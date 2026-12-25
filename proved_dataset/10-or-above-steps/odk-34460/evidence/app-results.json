@@ -1,0 +1,392 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "ratings": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "after": {
+      "ratings": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "verified_steps": 25,
+    "step_list": [
+      "tap Manually enter project details/Configure manually",
+      "type server token URL",
+      "tap Add",
+      "tap Fill Blank Form",
+      "back",
+      "tap Get Blank Form",
+      "tap Get Selected/Get selected",
+      "tap OK",
+      "tap Fill Blank Form",
+      "tap Distribution Monitoring 34460",
+      "tap Monitoring for Visit type",
+      "tap Distribution point for Distribution site type",
+      "tap Staff present field",
+      "type Staff present=3",
+      "tap Beneficiaries observed field",
+      "type Beneficiaries observed=0",
+      "tap Under 30 minutes for Waiting duration",
+      "tap Yes for Complaint mechanism available",
+      "swipe next",
+      "swipe next",
+      "tap Save Form and Exit",
+      "tap Send Finalized Form",
+      "tap Distribution Monitoring 34460",
+      "tap Send Selected/Send selected",
+      "tap OK"
+    ]
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "ratings": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "after": {
+      "ratings": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "verified_steps": 25,
+    "step_list": [
+      "tap Manually enter project details/Configure manually",
+      "type server token URL",
+      "tap Add",
+      "tap Fill Blank Form",
+      "back",
+      "tap Get Blank Form",
+      "tap Get Selected/Get selected",
+      "tap OK",
+      "tap Fill Blank Form",
+      "tap Distribution Monitoring 34460",
+      "tap Monitoring for Visit type",
+      "tap Distribution point for Distribution site type",
+      "tap Staff present field",
+      "type Staff present=3",
+      "tap Beneficiaries observed field",
+      "type Beneficiaries observed=0",
+      "tap Under 30 minutes for Waiting duration",
+      "tap Yes for Complaint mechanism available",
+      "swipe next",
+      "swipe next",
+      "tap Save Form and Exit",
+      "tap Send Finalized Form",
+      "tap Distribution Monitoring 34460",
+      "tap Send Selected/Send selected",
+      "tap OK"
+    ]
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "ratings": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "after": {
+      "ratings": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "verified_steps": 25,
+    "step_list": [
+      "tap Manually enter project details/Configure manually",
+      "type server token URL",
+      "tap Add",
+      "tap Fill Blank Form",
+      "back",
+      "tap Get Blank Form",
+      "tap Get Selected/Get selected",
+      "tap OK",
+      "tap Fill Blank Form",
+      "tap Distribution Monitoring 34460",
+      "tap Monitoring for Visit type",
+      "tap Distribution point for Distribution site type",
+      "tap Staff present field",
+      "type Staff present=3",
+      "tap Beneficiaries observed field",
+      "type Beneficiaries observed=0",
+      "tap Under 30 minutes for Waiting duration",
+      "tap Yes for Complaint mechanism available",
+      "swipe next",
+      "swipe next",
+      "tap Save Form and Exit",
+      "tap Send Finalized Form",
+      "tap Distribution Monitoring 34460",
+      "tap Send Selected/Send selected",
+      "tap OK"
+    ]
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "ratings": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "after": {
+      "ratings": [
+        "no_info",
+        "no_info",
+        "no_info",
+        "no_info",
+        "no_info",
+        "no_info",
+        "no_info",
+        "no_info"
+      ]
+    },
+    "verified_steps": 25,
+    "step_list": [
+      "tap Manually enter project details/Configure manually",
+      "type server token URL",
+      "tap Add",
+      "tap Fill Blank Form",
+      "back",
+      "tap Get Blank Form",
+      "tap Get Selected/Get selected",
+      "tap OK",
+      "tap Fill Blank Form",
+      "tap Distribution Monitoring 34460",
+      "tap Monitoring for Visit type",
+      "tap Distribution point for Distribution site type",
+      "tap Staff present field",
+      "type Staff present=3",
+      "tap Beneficiaries observed field",
+      "type Beneficiaries observed=0",
+      "tap Under 30 minutes for Waiting duration",
+      "tap Yes for Complaint mechanism available",
+      "swipe next",
+      "swipe next",
+      "tap Save Form and Exit",
+      "tap Send Finalized Form",
+      "tap Distribution Monitoring 34460",
+      "tap Send Selected/Send selected",
+      "tap OK"
+    ]
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "ratings": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "after": {
+      "ratings": [
+        "no_info",
+        "no_info",
+        "no_info",
+        "no_info",
+        "no_info",
+        "no_info",
+        "no_info",
+        "no_info"
+      ]
+    },
+    "verified_steps": 25,
+    "step_list": [
+      "tap Manually enter project details/Configure manually",
+      "type server token URL",
+      "tap Add",
+      "tap Fill Blank Form",
+      "back",
+      "tap Get Blank Form",
+      "tap Get Selected/Get selected",
+      "tap OK",
+      "tap Fill Blank Form",
+      "tap Distribution Monitoring 34460",
+      "tap Monitoring for Visit type",
+      "tap Distribution point for Distribution site type",
+      "tap Staff present field",
+      "type Staff present=3",
+      "tap Beneficiaries observed field",
+      "type Beneficiaries observed=0",
+      "tap Under 30 minutes for Waiting duration",
+      "tap Yes for Complaint mechanism available",
+      "swipe next",
+      "swipe next",
+      "tap Save Form and Exit",
+      "tap Send Finalized Form",
+      "tap Distribution Monitoring 34460",
+      "tap Send Selected/Send selected",
+      "tap OK"
+    ]
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "ratings": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "after": {
+      "ratings": [
+        "no_info",
+        "no_info",
+        "no_info",
+        "no_info",
+        "no_info",
+        "no_info",
+        "no_info",
+        "no_info"
+      ]
+    },
+    "verified_steps": 25,
+    "step_list": [
+      "tap Manually enter project details/Configure manually",
+      "type server token URL",
+      "tap Add",
+      "tap Fill Blank Form",
+      "back",
+      "tap Get Blank Form",
+      "tap Get Selected/Get selected",
+      "tap OK",
+      "tap Fill Blank Form",
+      "tap Distribution Monitoring 34460",
+      "tap Monitoring for Visit type",
+      "tap Distribution point for Distribution site type",
+      "tap Staff present field",
+      "type Staff present=3",
+      "tap Beneficiaries observed field",
+      "type Beneficiaries observed=0",
+      "tap Under 30 minutes for Waiting duration",
+      "tap Yes for Complaint mechanism available",
+      "swipe next",
+      "swipe next",
+      "tap Save Form and Exit",
+      "tap Send Finalized Form",
+      "tap Distribution Monitoring 34460",
+      "tap Send Selected/Send selected",
+      "tap OK"
+    ]
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "ratings": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "after": {
+      "ratings": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "verified_steps": 30,
+    "step_list": [
+      "tap Manually enter project details/Configure manually",
+      "type server token URL",
+      "tap Add",
+      "tap Fill Blank Form",
+      "back",
+      "tap Get Blank Form",
+      "tap Get Selected/Get selected",
+      "tap OK",
+      "tap Fill Blank Form",
+      "tap Distribution Monitoring 34460",
+      "tap Monitoring for Visit type",
+      "tap Distribution point for Distribution site type",
+      "tap Staff present field",
+      "type Staff present=3",
+      "tap Beneficiaries observed field",
+      "type Beneficiaries observed=0",
+      "tap Under 30 minutes for Waiting duration",
+      "tap Yes for Complaint mechanism available",
+      "swipe next",
+      "swipe next",
+      "tap Mark form as finalized",
+      "tap Save Form and Exit",
+      "tap Edit Saved Form",
+      "tap Distribution Monitoring 34460",
+      "tap Go To End",
+      "tap Save Form and Exit",
+      "tap Send Finalized Form",
+      "tap Distribution Monitoring 34460",
+      "tap Send Selected/Send selected",
+      "tap OK"
+    ]
+  }
+]

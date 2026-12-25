@@ -1,0 +1,80 @@
+# odk-34460: ODK Central v1.5.4 (cloned at image build, pinned tag).
+# SSL_TYPE=upstream equivalent: plain http nginx on 127.0.0.1:9915,
+# DOMAIN=10.0.2.2 so Collect (emulator) reaches it. Disclosed fixture
+# patches: see seed.md. Made-up accounts only.
+services:
+  postgres:
+    image: "postgres:9.6"
+    volumes: ["/var/lib/postgresql/data"]
+    environment:
+      POSTGRES_USER: odk
+      POSTGRES_PASSWORD: odk
+      POSTGRES_DATABASE: odk
+    restart: "no"
+  mail:
+    image: "python:3.11-alpine"
+    command: ["python", "-m", "smtpd", "-n", "-c", "DebuggingServer", "0.0.0.0:25"]
+    restart: "no"
+  secrets:
+    image: "alpine:3.19"
+    volumes: ["secrets:/etc/secrets"]
+    command: ["sh", "-c", "for f in enketo-secret:64 enketo-less-secret:32 enketo-api-key:128; do n=$${f%%:*}; c=$${f##*:}; [ -f /etc/secrets/$$n ] || LC_ALL=C tr -dc '[:alnum:]' < /dev/urandom | head -c$$c > /etc/secrets/$$n; done; ls -l /etc/secrets"]
+    restart: "no"
+  pyxform:
+    image: "ghcr.io/getodk/pyxform-http:v1.10.1.1"
+    restart: "no"
+  enketo_redis_main:
+    image: "redis:5"
+    command: ["redis-server", "--port", "6379", "--save", ""]
+    restart: "no"
+  enketo_redis_cache:
+    image: "redis:5"
+    command: ["redis-server", "--port", "6380", "--save", ""]
+    restart: "no"
+  enketo:
+    build:
+      context: .
+      dockerfile: enketo.dockerfile
+    volumes: ["secrets:/etc/secrets"]
+    depends_on:
+      secrets: {condition: service_completed_successfully}
+      enketo_redis_main: {condition: service_started}
+      enketo_redis_cache: {condition: service_started}
+    extra_hosts: ["10.0.2.2:host-gateway"]
+    environment:
+      - DOMAIN=10.0.2.2
+      - SUPPORT_EMAIL=parity@example.invalid
+      - HTTPS_PORT=9915
+    restart: "no"
+  service:
+    build:
+      context: .
+      dockerfile: service.dockerfile
+    depends_on:
+      secrets: {condition: service_completed_successfully}
+      postgres: {condition: service_started}
+      mail: {condition: service_started}
+      pyxform: {condition: service_started}
+      enketo: {condition: service_started}
+    ports: ["127.0.0.1:9916:8383"]  # seed/readback API direct (harness only)
+    volumes:
+      - secrets:/etc/secrets
+      - /data/transfer:/data/transfer
+    environment:
+      - DOMAIN=10.0.2.2
+      - HTTPS_PORT=9915
+      - SYSADMIN_EMAIL=parity@example.invalid
+    command: ["./wait-for-it.sh", "postgres:5432", "--", "./start-odk.sh"]
+    restart: "no"
+  nginx:
+    image: "nginx:1.27-alpine"
+    depends_on: [service, enketo]
+    environment:
+      - SSL_TYPE=upstream
+      - DOMAIN=10.0.2.2
+      - HTTP_PORT=9915
+    ports: ["9915:80"]  # enketo reaches downloadUrl via host-gateway
+    volumes: ["./nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
+    restart: "no"
+volumes:
+  secrets: {}

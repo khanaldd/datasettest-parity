@@ -1,0 +1,1 @@
+AD5 self-audit: verbatim forum posts captured with word counts; fix PR+release pair+sizes from GitHub API; cleartext checked at both tags in manifest+network config; journey counted field-level from reported form survey sheet (optional fields excluded, swipes excluded) =15; HOLD not READY due Central http route; cap/dedupe checked vs merged pool (odk-7126 reject, dhis2 x3 holds).

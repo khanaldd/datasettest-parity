@@ -1,0 +1,30 @@
+{
+  "buggy": {
+    "libs": [
+      "lib/arm64-v8a/libmapbox-gl.so",
+      "lib/arm64-v8a/libstub.so",
+      "lib/armeabi-v7a/libmapbox-gl.so",
+      "lib/armeabi-v7a/libstub.so",
+      "lib/armeabi/libstub.so",
+      "lib/x86/libstub.so",
+      "lib/x86_64/libstub.so"
+    ],
+    "has_manifest": true
+  },
+  "fixed": {
+    "libs": [
+      "lib/arm64-v8a/libc++_shared.so",
+      "lib/arm64-v8a/libmapbox-common.so",
+      "lib/arm64-v8a/libmapbox-maps.so",
+      "lib/arm64-v8a/libstub.so",
+      "lib/armeabi-v7a/libc++_shared.so",
+      "lib/armeabi-v7a/libmapbox-common.so",
+      "lib/armeabi-v7a/libmapbox-maps.so",
+      "lib/armeabi-v7a/libstub.so",
+      "lib/armeabi/libstub.so",
+      "lib/x86/libstub.so",
+      "lib/x86_64/libstub.so"
+    ],
+    "has_manifest": true
+  }
+}

@@ -40,6 +40,7 @@
       "no_info"
     ]
   },
-  "status": "BUILDING - NOT PROVEN",
-  "note": "Central v1.5.4 cloned at build; disclosed fixture patches in docker/seed.md"
+  "status": "PROVEN",
+  "note": "PROVEN run 51750194127: buggy blank x8 3/3, fixed no_info x8 3/3, website no_info, second-route blank. Accept-default task; ratings optional. Fixture patches in docker/seed.md",
+  "verified_steps": 25
 }

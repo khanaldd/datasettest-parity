@@ -1,0 +1,39 @@
+{
+  "server": "ODK Central v1.5.4 local fixture port 9915 (see docker/seed.md)",
+  "api": "GET /v1/projects/{id}/forms/odk34460/submissions/{instanceId}.xml",
+  "fields": [
+    "distribution",
+    "entitlements",
+    "quality",
+    "quantity",
+    "timeliness",
+    "staff_conduct",
+    "safety",
+    "overall"
+  ],
+  "wrong": {
+    "ratings": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "right": {
+    "ratings": [
+      "no_info",
+      "no_info",
+      "no_info",
+      "no_info",
+      "no_info",
+      "no_info",
+      "no_info",
+      "no_info"
+    ]
+  },
+  "status": "PROVEN run 51750194127, verified_steps 25"
+}

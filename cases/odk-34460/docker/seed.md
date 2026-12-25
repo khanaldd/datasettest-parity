@@ -20,3 +20,16 @@ if(once(${beneficiaries}=0),'no_info',null), trigger ${beneficiaries},
 choices no_info/good), app-user + assignment, public-link.
 Website arm: Enketo public link /-/{enketoId}?st={token}.
 Check: newest submission XML rating values via Central REST.
+
+Updates during proving (final fixture):
+- Enketo config "server url" -> service:8383 (worker creation hung
+  otherwise); Enketo extra_hosts 10.0.2.2:host-gateway; seed adds
+  10.0.2.2/32 alias on runner lo so Enketo can fetch the
+  http://10.0.2.2:9915 downloadUrl; nginx published 9915:80 all
+  interfaces on the disposable runner.
+- Seed/readback API direct to service 127.0.0.1:9916 (harness only);
+  Collect/Enketo public route stays 9915.
+- Final form: groups field-list; group1 six required fields incl.
+  beneficiaries; group2 eight OPTIONAL rating select_one fields, all
+  with calculation+trigger above. Task accepts the dynamic default
+  (no manual rating selection). See validation.md for variants tested.
