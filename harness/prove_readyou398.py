@@ -173,11 +173,8 @@ def do_task(tag, second=False):
     time.sleep(2); dump(tag + "-feeds-open")
     tap_any([], ["Parity", "All"], tag + "-category"); time.sleep(3)
     dump(tag + "-category-open")
-    if not second:
-        try_tap([], ["Parity Feed", "Parity"], tag + "-feed"); time.sleep(3)
-        dump(tag + "-feed-open")
-        try_tap([], ["Unread"], tag + "-unread"); time.sleep(2)
-        dump(tag + "-unread-open")
+    # Category page shows Mark All as Read directly (51792150640);
+    # tapping feed row opens an article instead.
     dump(tag + "-before-save")
     if not try_tap([], ["Mark All as Read", "Mark all as read"],
                    tag + "-mark-all"):
