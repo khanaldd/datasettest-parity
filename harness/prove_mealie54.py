@@ -13,6 +13,15 @@ BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 EMAIL = "changeme@example.com"
 MEALIE_PASS = "MyPassword"  # disposable default admin (DEFAULT_EMAIL env ignored in v3.31.0 run 51734152435)
 RECIPE = "Parity Stew"
+_dump = dump
+def dump(tag):
+    r = _dump(tag)
+    for i in range(4):
+        if texts(r):
+            return r
+        print("empty dump retry", tag, i, flush=True)
+        time.sleep(4); r = _dump(f"{tag}-retry{i}")
+    return r
 _token = None
 
 def client():
