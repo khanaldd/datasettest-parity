@@ -1,0 +1,14 @@
+{
+  "endpoint": "GET /api/assets/{id} (verify v3.3 path at seed)",
+  "field": "exifInfo.latitude/longitude",
+  "right": "45.4642 / 9.1900",
+  "wrong": "latitude/longitude null (0/0)",
+  "note": "NOT YET RUN - screening only",
+  "auth": "made-up test account, credentials at prove time, none stored",
+  "verdict": "READY-B",
+  "tier": "B",
+  "honest_actions": 8,
+  "port": 12902,
+  "case": "immich-8670",
+  "status": "READY-B ready-to-prove NOT PROVEN - batch9 local prep"
+}

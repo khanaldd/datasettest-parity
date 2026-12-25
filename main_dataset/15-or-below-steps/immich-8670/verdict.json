@@ -1,0 +1,107 @@
+{
+  "case": "immich-8670",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "latitude": null,
+        "longitude": null
+      },
+      "after": {
+        "latitude": null,
+        "longitude": null
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "latitude": null,
+        "longitude": null
+      },
+      "after": {
+        "latitude": null,
+        "longitude": null
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "latitude": null,
+        "longitude": null
+      },
+      "after": {
+        "latitude": null,
+        "longitude": null
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "latitude": null,
+        "longitude": null
+      },
+      "after": {
+        "latitude": 45.4642,
+        "longitude": 9.19
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "latitude": null,
+        "longitude": null
+      },
+      "after": {
+        "latitude": 45.4642,
+        "longitude": 9.19
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "latitude": null,
+        "longitude": null
+      },
+      "after": {
+        "latitude": 45.4642,
+        "longitude": 9.19
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "latitude": null,
+        "longitude": null
+      },
+      "after": {
+        "latitude": null,
+        "longitude": null
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "latitude": null,
+        "longitude": null
+      },
+      "after": {
+        "latitude": 45.4642,
+        "longitude": 9.19
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "latitude": null,
+      "longitude": null
+    }
+  },
+  "verified_steps_incl_login": 12,
+  "full_run": "https://github.com/khanaldd/datasettest-parity/actions/runs/51751761814",
+  "note": "Buggy null/null 3/3 fixed 45.4642/9.19 3/3 website right second-route null. Steps incl login 12: server,Next,email,password,Login,thumbnail,swipe-info,Location,Add-location,lat,lon,Update."
+}
