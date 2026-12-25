@@ -135,9 +135,7 @@ def do_task(tag, second=False):
         txts = [(n.get("text") or "") for n in nodes(r)]
         if "Parity Feed" in txts or "Parity" in txts:
             break
-        if "Accounts" in txts and "Add accounts" in txts:
-            back(); time.sleep(2); back(); time.sleep(2); break
-        back(); time.sleep(2)
+        adb("shell", "input", "tap", "70", "210"); time.sleep(2)
     r = dump(tag + "-nav-check")
     if [n for n in nodes(r) if "nexuslauncher" in (n.get("resource-id") or "")]:
         adb("shell","monkey","-p","me.ash.reader","-c","android.intent.category.LAUNCHER","1"); time.sleep(6)
