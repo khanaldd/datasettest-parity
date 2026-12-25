@@ -224,8 +224,12 @@ def wger_setup(tag, use_api_token=False):
         if try_tap([], ["API Token benutzen", "Use API Token"],
                    tag + "-use-token"):
             step("tap Use API Token"); time.sleep(2)
-    for attempt in range(5):
+    for attempt in range(8):
         r = dump(tag + f"-form{attempt}"); print("WGER FORM", texts(r), flush=True)
+        if "Es ist ein Fehler aufgetreten" in str(texts(r)):
+            print("form error dialog, tapping OK", attempt, flush=True)
+            try_tap([], ["OK"], tag + f"-form-error-ok{attempt}")
+            time.sleep(3); continue
         edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
         vals = [(n.get("text") or "") for n in edits]
         print("wger edits", vals,
