@@ -32,8 +32,28 @@ with sync_playwright() as p:
         links = pg.evaluate("""() => [...document.querySelectorAll('a,button')]
             .map(a=>({t:a.textContent.trim().slice(0,60), href:a.getAttribute('href')}))""")
         print("ROUTINE LINKS", json.dumps(links)[:6000], flush=True)
+        pg.wait_for_timeout(5000); dump_dom(pg, "routine-rendered")
+        clickables = pg.evaluate("""() => [...document.querySelectorAll('button,a,[role=button]')]
+            .map(e=>({t:e.textContent.trim().slice(0,40), aria:e.getAttribute('aria-label')||'',
+                      title:e.title||'', href:e.getAttribute('href'),
+                      x:Math.round(e.getBoundingClientRect().x), y:Math.round(e.getBoundingClientRect().y)}))
+            .filter(e=>e.y>80 && e.y<700)""")
+        print("CLICKABLES", json.dumps(clickables)[:5000], flush=True)
+        # Day 1 header icon (add log/session) at right of the day bar
+        out = pg.evaluate("""() => {
+          const els=[...document.querySelectorAll('*')].filter(e=>e.textContent.trim()==='Day 1');
+          if(!els.length) return 'no-day';
+          let el=els[0];
+          for(let i=0;i<6 && el;i++){
+            const btns=[...el.querySelectorAll('button,a,[role=button]')];
+            if(btns.length){ btns[btns.length-1].click(); return 'clicked-'+btns.length+'-level'+i; }
+            el=el.parentElement;
+          }
+          return 'no-btn'; }""")
+        print("day icon click", out, flush=True)
+        pg.wait_for_timeout(3500); dump_dom(pg, "after-day-icon")
         # navigate toward day/session form
-        for n, lab in enumerate(["Day 1", "Add session", "Session", "Log",
+        for n, lab in enumerate(["Add session", "Session", "Log",
                                  "Add entry", "Today"]):
             if try_click(pg, [f"text={lab}", f"button:has-text('{lab}')",
                               f"a:has-text('{lab}')"], f"nav{n}-{lab}"):
