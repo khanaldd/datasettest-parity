@@ -57,27 +57,20 @@ with sync_playwright() as p:
                    "text=More Options", "button:has-text('More options')"],
               "more-options")
     pg.wait_for_timeout(1500); dump_dom(pg, "more-options-open")
-    try:
-        fill_by_label(pg, "^name$|name", NAME, "web-name")
-    except Exception as e:
-        print("name fill miss", e, flush=True)
-        fill_any(pg, ["input[placeholder*='Name' i]"], NAME, "web-name2")
-    # Tags: type Nature, pick existing suggestion
-    try:
-        fill_by_label(pg, "tag", TAG, "web-tag-type")
-    except Exception as e:
-        print("tag fill miss", e, flush=True)
-    pg.wait_for_timeout(1500); dump_dom(pg, "tag-typed")
-    try_click(pg, [f"[role=option]:has-text('{TAG}')",
-                   f"li:has-text('{TAG}')", f"button:has-text('{TAG}')",
-                   f"text={TAG}"], "tag-pick")
+    fill_any(pg, ["input[placeholder*='auto generated' i]"], NAME, "web-name")
+    # Tags react-select (second react-select input): type + pick existing
+    pg.evaluate("""() => { const els=[...document.querySelectorAll(
+      "input[id^='react-select']")]; if (els[1]) { els[1].focus();
+      els[1].click(); } }""")
+    pg.wait_for_timeout(800); dump_dom(pg, "tag-open")
+    pg.keyboard.type(TAG, delay=40)
+    pg.wait_for_timeout(1200); dump_dom(pg, "tag-typed")
+    if not try_click(pg, [f"[role=option]:has-text('{TAG}')",
+                          f"div:has-text('{TAG}') >> nth=-1"], "tag-pick"):
+        pg.keyboard.press("Enter")
     pg.wait_for_timeout(1000); dump_dom(pg, "tag-done")
-    try:
-        fill_by_label(pg, "description", DESC, "web-desc")
-    except Exception as e:
-        print("desc fill miss", e, flush=True)
-        fill_any(pg, ["textarea[placeholder*='Description' i]", "textarea"],
-                 DESC, "web-desc2")
+    fill_any(pg, ["textarea[placeholder*='Notes' i]", "textarea"], DESC,
+             "web-desc")
     dump_dom(pg, "before-save")
     click_any(pg, ["button:has-text('Create Link')",
                    "button:has-text('Save')", "button[type=submit]"], "web-save")
