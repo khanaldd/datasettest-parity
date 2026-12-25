@@ -39,7 +39,7 @@ _common.dismiss_dialogs = _dismiss_anr
 import nc_common as _nc
 from nc_common import (nc_client, ensure_user, enable_app, mkcalendar,
                        all_ics, delete_matching, ics_field, put_ics,
-                       companion_login)
+                       companion_login, dav, cal_path)
 
 PORT, PKG = 12708, "org.dmfs.tasks"
 APP_URL = f"http://10.0.2.2:{PORT}"
@@ -59,6 +59,15 @@ def seed():
     cu = nc_client(PORT)
     for name, disp in LISTS:
         mkcalendar(cu, USER, name, disp, components="VTODO")
+        # List color null -> ViewTaskFragment ColorFieldAdapter NPE on
+        # task open (51747687683, 51750917782; task COLOR seed did not
+        # fix). Same PROPPATCH as opentasks-923.
+        _body = (b'<?xml version="1.0"?><d:propertyupdate xmlns:d="DAV:" '
+                 b'xmlns:a="http://apple.com/ns/ical/"><d:set><d:prop>'
+                 b'<a:calendar-color>#FF0000FF</a:calendar-color>'
+                 b'</d:prop></d:set></d:propertyupdate>')
+        print("proppatch color", name,
+              dav(cu, "PROPPATCH", cal_path(USER, name), _body), flush=True)
     delete_matching(cu, USER, [n for n, _ in LISTS], TITLE)
     put_ics(cu, USER, "parity-list1", UID, ICS)
     return get()

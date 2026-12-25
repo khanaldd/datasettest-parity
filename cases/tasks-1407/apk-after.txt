@@ -1,3 +1,1 @@
-F-Droid archive: org.tasks 12.7.1 vc120701 26.1M, ABIs incl x86_64 (archive listing), first fixed (PR #1964)
-URL pattern: https://ftp.agdsn.de/fdroid/archive/org.tasks_120701.apk (verify mirror at download list)
-Cleartext: network_security_config cleartextTrafficPermitted=true at tag 12.7.1. Signer/SHA verify. NOT downloaded.
+F-Droid archive: org.tasks 13.0.1 vc130001 (assumed vc, verify badging), first fixed stable containing PR #1964 merge 8258c73a (compare ahead116 behind0). URL https://ftp.agdsn.de/fdroid/archive/org.tasks_130001.apk size UNKNOWN unpinned until download.
