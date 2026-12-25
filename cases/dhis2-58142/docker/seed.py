@@ -230,12 +230,19 @@ def assign_admin_ou():
     """Admin needs the OU in capture scope or app/web show no program.
     PUT full user (password omitted = preserved in DHIS2), JSON-Patch
     fallback; verified via /api/me + auth still working afterwards."""
-    code, me = req("GET", "/api/me?fields=id,username,organisationUnits[id]")
+    scopes = ("organisationUnits", "dataViewOrganisationUnits",
+              "teiSearchOrganisationUnits")
+    code, me = req("GET", "/api/me?fields=id,username,"
+                          + ",".join(f"{k}[id]" for k in scopes))
     if code != 200:
         raise RuntimeError(f"seed gate: /api/me code={code} (blank-DB "
                            "admin/district assumption wrong?)")
-    if any(o.get("id") == OU for o in me.get("organisationUnits") or []):
-        print("admin already assigned OU", flush=True)
+    print("admin OU scopes before",
+          {k: [o.get("id") for o in me.get(k) or []] for k in scopes},
+          flush=True)
+    if all(any(o.get("id") == OU for o in me.get(k) or [])
+           for k in scopes):
+        print("admin already assigned OU (all scopes)", flush=True)
         return
     uid = me["id"]
     code, user = req("GET", f"/api/users/{uid}?fields=:owner")
@@ -245,8 +252,10 @@ def assign_admin_ou():
             user[key] = [{"id": OU}]
         code, d = req("PUT", f"/api/users/{uid}", user)
         print("assign OU via PUT user code", code, flush=True)
-    code, me = req("GET", "/api/me?fields=id,organisationUnits[id]")
-    if not any(o.get("id") == OU for o in me.get("organisationUnits") or []):
+    code, me = req("GET", "/api/me?fields=id,"
+                          + ",".join(f"{k}[id]" for k in scopes))
+    if not all(any(o.get("id") == OU for o in me.get(k) or [])
+               for k in scopes):
         # JSON Patch fallback (metadata PATCH support in 2.40).
         patch = [{"op": "replace", "path": f"/{k}",
                   "value": [{"id": OU}]}
@@ -266,9 +275,15 @@ def assign_admin_ou():
                       flush=True)
         except Exception as e:
             print("assign OU PATCH failed", e, flush=True)
-        code, me = req("GET", "/api/me?fields=id,organisationUnits[id]")
-    if code != 200 or not any(o.get("id") == OU
-                              for o in me.get("organisationUnits") or []):
+        code, me = req("GET", "/api/me?fields=id,"
+                              + ",".join(f"{k}[id]" for k in scopes))
+    print("admin OU scopes after",
+          {k: [o.get("id") for o in me.get(k) or []]
+           for k in scopes} if isinstance(me, dict) else me,
+          flush=True)
+    if code != 200 or not all(
+            any(o.get("id") == OU for o in me.get(k) or [])
+            for k in scopes):
         raise RuntimeError(f"seed gate: admin OU assignment failed me={me}")
     code, _ = req("GET", "/api/system/info")
     if code != 200:
@@ -324,6 +339,50 @@ def reset(first_name):
     print("reset clean", first_name, flush=True)
 
 
+def server_counts(first_name=None):
+    """Unfiltered server counts (51767251377 diagnostic): TEIs in
+    program+OU with NO first-name filter, TEIs in OU alone (no
+    program), events in program, and admin OU scopes. Separates
+    'never uploaded' (all zero) from 'uploaded but filtered
+    readback missed it' (count >0, name mismatch). orgUnit stays
+    on TEI queries: without it 2.40 409s (see _teis)."""
+    def teis(query):
+        code, d = req("GET", "/api/tracker/trackedEntities?" + query
+                             + "&fields=trackedEntity,"
+                               "attributes[attribute,value]"
+                               "&paging=false")
+        rows = _instances(d, "trackedEntities")
+        names = [next((a.get("value") for a in t.get("attributes")
+                       or [] if a.get("attribute") == TEA_FIRST),
+                      None) for t in rows]
+        return code, len(rows), names
+    c1, n_prog, names_prog = teis(f"program={PROGRAM}&orgUnit={OU}")
+    c2, n_ou, names_ou = teis(f"orgUnit={OU}")
+    code, d = req("GET", f"/api/tracker/events?program={PROGRAM}"
+                         "&fields=event,status,orgUnit,"
+                         "attributeOptionCombo&paging=false")
+    events = _instances(d, "events")
+    scopes = ("organisationUnits", "dataViewOrganisationUnits",
+              "teiSearchOrganisationUnits")
+    code_me, me = req("GET", "/api/me?fields=id,username,"
+                             + ",".join(f"{k}[id]" for k in scopes))
+    counts = {
+        "tei_program_ou": n_prog, "tei_program_ou_names": names_prog,
+        "tei_ou_only": n_ou, "tei_ou_only_names": names_ou,
+        "events_program": len(events),
+        "event_statuses": [e.get("status") for e in events],
+        "event_org_units": [e.get("orgUnit") for e in events],
+        "first_name": first_name,
+        "first_name_on_server": bool(
+            first_name and first_name in names_prog),
+        "admin_scopes": {k: [o.get("id") for o in me.get(k) or []]
+                         for k in scopes}
+        if isinstance(me, dict) else None,
+        "codes": [c1, c2, code, code_me]}
+    print("SERVER COUNTS", counts, flush=True)
+    return counts
+
+
 def get_state(first_name):
     """Canonical verdict state + detail. Wrong manifestation is either
     no server event at all (sync rejected) or an event whose AOC is
@@ -363,12 +422,19 @@ def seed(first_name):
     import_metadata(metadata_payload(), "case-metadata")
     cocs = ensure_cocs()
     code, prog = req("GET", f"/api/programs/{PROGRAM}"
-                            "?fields=id,name,categoryCombo[id,name],"
+                            "?fields=id,name,accessLevel,"
+                            "categoryCombo[id,name],"
                             "organisationUnits[id],"
                             "programStages[id,name]")
     if (code != 200 or (prog.get("categoryCombo") or {}).get("id") != CC):
         raise RuntimeError(f"seed gate: program categoryCombo link "
                            f"wrong prog={str(prog)[:800]}")
+    if OU not in [o.get("id") for o in
+                  prog.get("organisationUnits") or []]:
+        raise RuntimeError(f"seed gate: program not linked to OU "
+                           f"{OU} prog={str(prog)[:800]}")
+    print("program access", prog.get("accessLevel"),
+          "orgUnits", prog.get("organisationUnits"), flush=True)
     print("program verified", prog, "cocs", [c.get("name") for c in cocs],
           flush=True)
     assign_admin_ou()
