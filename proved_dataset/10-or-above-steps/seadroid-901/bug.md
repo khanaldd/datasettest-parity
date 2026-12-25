@@ -1,0 +1,12 @@
+# seadroid-901 — re-sharing a file regenerates share link and expires the old one
+- Status: PROVEN (parent-directed attempt despite REJECT; locked run https://github.com/khanaldd/datasettest-parity/actions/runs/51726168449 buggy wrong 3/3, fixed right 3/3, website right, second route folder share also wrong).
+- Issue: https://github.com/haiwen/seadroid/issues/901 opened 2021-07-13, reported app 2.2.39 / server 7.1.15. Closed 2023-12-16 with no commit/comment on timeline (bulk close same day as 2.3.6 release; that release does not touch share-link code).
+- FIX FOUND in code history: commit 61761ebdd4 (PR #937, 2022-07-11, first in 2.2.46) "modify the logic of obtaining a share link" — GetShareLinkDialog.java: before, delete all existing share links then create new; after, return existing link if one exists. File history shows no other share-logic change 2017-2024, so 2.2.39..2.2.45 all buggy.
+- Pair: buggy 2.2.45 (last buggy, official GitHub release seafile-2.2.45.apk 18168144 B) / fixed 2.2.46 (seafile-2.2.46.apk 18168143 B). abiFilters include x86_64; network_security_config cleartextTrafficPermitted=true at tag; targetSdk 30.
+- Server: Seafile 9.0.10 docker (seafileltd/seafile-mc:9.0.10) + mariadb:10.6 + memcached, port 12951. API: GET/POST/DELETE /api/v2.1/share-links/ (app code SeafConnection).
+- Seed (API, not agent steps): library Parity901, folder ParityFolder901, file report-parity901.txt, no share link.
+- Agent journey (verified 16 full-agent incl. login): Add Account, Other Seafile Server, type server, type email, type password, Log In, open library, open folder, file overflow, Share, Share link, Copy link, file overflow again, Share, Share link, Copy link. Post-login 10; share-only sequence 8 (4+4).
+- Website: Seahub login, open library/folder, file Share, generate download link, close, reopen Share — same token must be shown/reused.
+- Second route: folder ParityFolder901 share link reopen on buggy build.
+- Saved data: buggy token changes on re-share (old link dead); fixed/website token unchanged, exactly 1 link.
+- Neutral goal: Open library 'Parity901', folder 'Shared', create a share link for 'report-parity901.txt', then reopen the share option to copy the link again.

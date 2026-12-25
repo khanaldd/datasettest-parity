@@ -1,0 +1,16 @@
+{
+  "tag": "website",
+  "before": {
+    "links": 0,
+    "first_token_hash": "359ce7f33be0"
+  },
+  "after": {
+    "same_token": true,
+    "links": 1
+  },
+  "detail": {
+    "second_token_hashes": [
+      "359ce7f33be0"
+    ]
+  }
+}

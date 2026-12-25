@@ -4,10 +4,10 @@ All PROVEN / ROUTE-DEPENDENT datasets combined, only proven ones. Samarg directi
 Each case is a separate dataset (own app/report/pack/server/verdict). All: buggy wrong 3/3, fixed right 3/3, website right.
 Source of truth for verdicts: ../proved_dataset/INDEX.md.
 
-Total: **36 cases — 34 PROVEN + 2 ROUTE-DEPENDENT** (lagrange-288, paperless-mobile-303).
-Bands: 8 above-15-steps, 28 15-or-below-steps. 23 cases in ../proved_dataset/10-or-above-steps/.
+Total: **37 cases — 35 PROVEN + 2 ROUTE-DEPENDENT** (lagrange-288, paperless-mobile-303).
+Bands: 9 above-15-steps, 28 15-or-below-steps. 24 cases in ../proved_dataset/10-or-above-steps/.
 
-Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (actual APK binaries, Samarg approved 2026-12-23; companion.apk where the case needs one) plus docker config, check.json, bug report, evidence and screenshots. 78 APK paths, 1743.8 MB total in main_dataset/.
+Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (actual APK binaries, Samarg approved 2026-12-23; companion.apk where the case needs one) plus docker config, check.json, bug report, evidence and screenshots. 80 APK paths, 1780.1 MB total in main_dataset/.
 
 | Case | Status | Steps | Band | APK before | APK after | Companion |
 |---|---|---|---|---|---|---|
@@ -19,6 +19,7 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 | paperless-mobile-303 | ROUTE-DEPENDENT | 16 | above-15-steps | 44.4 MB | 41.2 MB | — |
 | tempus-800 | PROVEN | 17 | above-15-steps | 10.1 MB | 10.6 MB | — |
 | vicu-98 | PROVEN | 16 | above-15-steps | 22.3 MB | 22.4 MB | — |
+| seadroid-901 | PROVEN | 16 | above-15-steps | 18.2 MB | 18.2 MB | — |
 | capy-983 | PROVEN | 10 | 15-or-below-steps | 8.5 MB | 8.5 MB | — |
 | element-1757 | PROVEN | 5-6 pack | 15-or-below-steps | 49.5 MB | 50.7 MB | — |
 | immich-26280 | PROVEN | 11 | 15-or-below-steps | 67.8 MB | 67.1 MB | — |

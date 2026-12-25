@@ -2,15 +2,15 @@
 
 Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/ (8 cases).
 
-Total: **36 cases — 34 PROVEN + 2 ROUTE-DEPENDENT** (lagrange-288, paperless-mobile-303).
+Total: **37 cases — 35 PROVEN + 2 ROUTE-DEPENDENT** (lagrange-288, paperless-mobile-303).
 All: buggy wrong 3/3, fixed right 3/3, website right, second route checked.
 
 ## Folders
-- `above-15-steps/` — 8 cases (7 PROVEN + 1 ROUTE-DEPENDENT)
+- `above-15-steps/` — 9 cases (8 PROVEN + 1 ROUTE-DEPENDENT)
 - `15-or-below-steps/` — 28 cases (27 PROVEN + 1 ROUTE-DEPENDENT; exactly 15 goes here)
-- `10-or-above-steps/` — 23 cases with verified steps >=10 (APKs + config)
+- `10-or-above-steps/` — 24 cases with verified steps >=10 (APKs + config)
 
-## above-15-steps (8)
+## above-15-steps (9)
 
 | case | status | buggy wrong | fixed right | website right | verified steps | run |
 |---|---|---|---|---|---|---|
@@ -22,6 +22,8 @@ All: buggy wrong 3/3, fixed right 3/3, website right, second route checked.
 | paperless-mobile-303 | ROUTE-DEPENDENT | 3/3 | 3/3 | True | 16 | https://github.com/khanaldd/datasettest-parity/actions/runs/51481971492 |
 | tempus-800 | PROVEN | 3/3 | 3/3 | True | 17 | https://github.com/khanaldd/datasettest-parity/actions/runs/51446502158 |
 | vicu-98 | PROVEN | 3/3 | 3/3 | True | 16 | https://github.com/khanaldd/datasettest-parity/actions/runs/51456807332 |
+
+| seadroid-901 | PROVEN | 3/3 | 3/3 | True | 16 | https://github.com/khanaldd/datasettest-parity/actions/runs/51726168449 |
 
 ## 15-or-below-steps (28)
 

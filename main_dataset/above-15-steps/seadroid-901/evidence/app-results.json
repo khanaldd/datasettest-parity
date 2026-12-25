@@ -1,0 +1,114 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "links": 0,
+      "first_token_hash": "a7ca825eee07"
+    },
+    "after": {
+      "same_token": false,
+      "links": 1
+    },
+    "detail": {
+      "second_token_hashes": [
+        "be41f9e71ca3"
+      ]
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "links": 0,
+      "first_token_hash": "48788a0be77e"
+    },
+    "after": {
+      "same_token": false,
+      "links": 1
+    },
+    "detail": {
+      "second_token_hashes": [
+        "eeb34157d7b1"
+      ]
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "links": 0,
+      "first_token_hash": "14658d50118e"
+    },
+    "after": {
+      "same_token": false,
+      "links": 1
+    },
+    "detail": {
+      "second_token_hashes": [
+        "9e9f688a711f"
+      ]
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "links": 0,
+      "first_token_hash": "48441caa4653"
+    },
+    "after": {
+      "same_token": true,
+      "links": 1
+    },
+    "detail": {
+      "second_token_hashes": [
+        "48441caa4653"
+      ]
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "links": 0,
+      "first_token_hash": "cb8bc92029ab"
+    },
+    "after": {
+      "same_token": true,
+      "links": 1
+    },
+    "detail": {
+      "second_token_hashes": [
+        "cb8bc92029ab"
+      ]
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "links": 0,
+      "first_token_hash": "a41ad2d774ae"
+    },
+    "after": {
+      "same_token": true,
+      "links": 1
+    },
+    "detail": {
+      "second_token_hashes": [
+        "a41ad2d774ae"
+      ]
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "links": 0,
+      "first_token_hash": "8a3370f39235"
+    },
+    "after": {
+      "same_token": false,
+      "links": 1
+    },
+    "detail": {
+      "second_token_hashes": [
+        "4fc699809d6b"
+      ]
+    }
+  }
+]
