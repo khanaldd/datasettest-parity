@@ -70,23 +70,27 @@ with sync_playwright() as p:
             "() => [...document.querySelectorAll('input,select')].map(e=>e.name+'/'+e.id+'/'+e.type+'='+e.value)"),
             flush=True)
         dump_dom(pg, "before-save")
-        # Fill weight/reps if present, leave RiR empty, save.
-        print("fill wr", pg.evaluate("""() => {
-          const set=(el,v)=>{ el.focus(); document.execCommand('selectAll',false,null);
-            document.execCommand('insertText',false,v);
-            el.dispatchEvent(new Event('input',{bubbles:true}));
-            el.dispatchEvent(new Event('change',{bubbles:true})); return el.value; };
-          const out={};
-          for (const e of document.querySelectorAll('input')) {
-            const k=(e.name+' '+e.id+' '+(e.getAttribute('aria-label')||'')).toLowerCase();
-            if (k.includes('weight')) out.weight=set(e,'40');
-            if (k.includes('reps')||k.includes('repetition')) out.reps=set(e,'8');
-            if (k.includes('rir')) out.rir=e.value;
-          } return out; }"""), flush=True)
-        pg.wait_for_timeout(1000)
-        try_click(pg, ["button:has-text('Save')", "button[type=submit]",
-                       "text=Save"], "save")
-        pg.wait_for_timeout(4000); dump_dom(pg, "after-save")
-        print("after save body", pg.inner_text("body")[:1500], flush=True)
+        # 51742989862: Add training log form rendered (Repetitions/
+        # Weight/RiR MUI fields) but input query returned []. Fill
+        # by label, leave RiR empty, SUBMIT.
+        pg.wait_for_timeout(2000)
+        for lab, val in [("Repetitions", "8"), ("Weight", "40")]:
+            try:
+                pg.get_by_label(lab, exact=False).first.fill(val, timeout=5000)
+                print("filled", lab, val, flush=True)
+            except Exception as e:
+                print("label fill miss", lab, str(e)[:200], flush=True)
+                # coordinate fallback from screenshot (1280x900)
+                x = 200 if lab == "Repetitions" else 440
+                pg.mouse.click(x, 740); pg.keyboard.type(val)
+        pg.wait_for_timeout(1000); dump_dom(pg, "before-save2")
+        try:
+            pg.get_by_role("button", name="SUBMIT").last.click(timeout=5000)
+            print("submitted via role", flush=True)
+        except Exception as e:
+            print("submit miss", str(e)[:200], flush=True)
+            try_click(pg, ["button:has-text('SUBMIT')", "text=SUBMIT"], "save")
+        pg.wait_for_timeout(5000); dump_dom(pg, "after-save")
+        print("after save url", pg.url, pg.inner_text("body")[:1200], flush=True)
     b.close()
 after = get(); write_result(before, after)
