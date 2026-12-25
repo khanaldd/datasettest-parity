@@ -157,16 +157,20 @@ def do_task(tag, second=False):
     # 51758622616 fixed arms: UI split 3 items but server raw None.
     # Trigger sync: pull-refresh home, reopen, back, refresh again.
     for i in range(3):
-        adb("shell","input","swipe","540","700","540","1600","600"); time.sleep(4)
-        dump(tag + f"-refresh{i}")
+        if not try_tap([], ["Refresh"], tag + f"-refresh{i}"):
+            adb("shell","input","tap","1006","212")
+        time.sleep(5); dump(tag + f"-refreshed{i}")
     try_tap([], [TITLE], tag + "-reopen"); time.sleep(3); dump(tag + "-reopened")
     adb("shell","input","keyevent","KEYCODE_BACK"); time.sleep(3)
-    adb("shell","input","swipe","540","700","540","1600","600"); time.sleep(5)
+    if not try_tap([], ["Refresh"], tag + "-refresh-final"):
+        adb("shell","input","tap","1006","212")
+    time.sleep(6)
     dump(tag + "-home-final")
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, "org.hyperstarit.keepitapp")
+    adb("shell","pm","clear",pkg); time.sleep(2)
     launch(pkg, tag)
     dismiss_anr(tag); login_keepit(tag); time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
