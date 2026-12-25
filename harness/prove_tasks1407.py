@@ -144,6 +144,20 @@ def do_task(tag, second=False):
     r = dump(tag + "-after-copy"); print("AFTER COPY", texts(r), flush=True)
     parents = exact_nodes(r, "Parity parent")
     print("tasks1407 parents", len(parents), flush=True)
+    # 51741409497 fixed also absent when move immediately after copy;
+    # sync copy first so RemoteParent is set/uploaded, then move.
+    adb("shell", "input", "swipe", "540", "600", "540", "1600", "500")
+    for i in range(15):
+        time.sleep(4)
+        c = nc_client(PORT)
+        rows = [(ics_field(t, "SUMMARY"), ics_field(t, "RELATED-TO"))
+                for cal, href, t in all_ics(c, USER, ["parity1407list1"])]
+        print("tasks1407 copy-sync poll", i, rows, flush=True)
+        if len([r for r in rows if (r[0] or "").startswith("Parity sub")]) >= 4:
+            break
+    r = dump(tag + "-after-copy-sync")
+    parents = exact_nodes(r, "Parity parent")
+    print("tasks1407 parents after sync", len(parents), flush=True)
     x, y = center(parents[-1])  # the copy, not the original
     adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "900"); time.sleep(2)
     r = dump(tag + "-move-menu"); print("MOVE MENU", texts(r), flush=True)
