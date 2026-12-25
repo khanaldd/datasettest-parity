@@ -33,6 +33,21 @@ def get():
     files=[]
     import urllib.parse as _up
     return {"title": (cand[0]["title"].removesuffix(".md") if cand else None)}
+def set_title_via_menu(tag):
+    # Title is set via overflow menu in 3.0.x editor (single editContent field)
+    if not try_tap([], ["More options"], tag+"-overflow"):
+        print("overflow miss", flush=True); return False
+    time.sleep(2); r=dump(tag+"-overflow-open"); print("OVERFLOW", texts(r), flush=True)
+    if not try_tap([], ["Edit title","Rename","Change title","Title"], tag+"-menu-title"):
+        print("menu title miss", texts(r), flush=True); back(); return False
+    time.sleep(2); r=dump(tag+"-title-form"); print("TITLE FORM", texts(r), flush=True)
+    try: set_field(["title","editTitle"], ["Title"], TITLE, tag+"-title")
+    except Exception as e:
+        print("title set miss",e,flush=True); clear_field(); type_text(TITLE, tag+"-title-type")
+    try_tap([], ["OK","Save","Done"], tag+"-title-ok"); time.sleep(2)
+    r=dump(tag+"-title-done"); print("TITLE DONE", texts(r), flush=True)
+    return True
+
 def do_task(tag, second=False):
     for _i in range(6):
         r = dump(tag+"-pre-task")
@@ -50,18 +65,7 @@ def do_task(tag, second=False):
         type_text(BODY, tag+"-body")
         hide_kb(); time.sleep(1)
         r=dump(tag+"-editor2")
-        # title edit affordance: title field / overflow / edit title label
-        if not try_tap(["title","edit_title"], ["Edit title","Rename","Title"], tag+"-title-open"):
-            edits2=[n for n in nodes(r) if "EditText" in n.get("class","")]
-            edits2.sort(key=lambda n:center(n)[1])
-            if edits2: tap_node(edits2[0]); time.sleep(1)
-        r=dump(tag+"-title-form"); print("TITLE FORM", texts(r), flush=True)
-        try:
-            set_field(["title"], ["Title"], TITLE, tag+"-title")
-        except Exception as e:
-            print("title set_field miss, clear+type", e, flush=True)
-            clear_field(); type_text(TITLE, tag+"-title-type")
-        try_tap([], ["OK","Save","Done"], tag+"-title-ok"); time.sleep(1)
+        set_title_via_menu(tag+"-second")
     else:
         # Route 1 (reporter steps 1-4,7): manually set title, then type body, exit/save.
         # Title may be a field at top or via overflow>Edit title.
@@ -70,12 +74,7 @@ def do_task(tag, second=False):
             tap_node(edits[0]); time.sleep(1); clear_field(); type_text(TITLE, tag+"-title")
             done=True
         if not done:
-            if try_tap(["title","edit_title"], ["Edit title","Rename","Title"], tag+"-title-open"):
-                r=dump(tag+"-title-form"); print("TITLE FORM", texts(r), flush=True)
-                try: set_field(["title"], ["Title"], TITLE, tag+"-title")
-                except Exception as e:
-                    print("title set miss",e,flush=True); clear_field(); type_text(TITLE, tag+"-title-type")
-                try_tap([], ["OK","Save","Done"], tag+"-title-ok"); time.sleep(1)
+            set_title_via_menu(tag)
         r=dump(tag+"-editor-body"); print("EDITOR BODY", texts(r), flush=True)
         edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
         edits.sort(key=lambda n:center(n)[1])
