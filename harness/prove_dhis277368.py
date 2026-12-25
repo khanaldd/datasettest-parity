@@ -78,7 +78,30 @@ def _de(uid, name, vtype, **kw):
             "aggregationType": "NONE", **kw}
 
 
-def metadata_payload(cat_combo):
+def metadata_stages(cat_combo):
+    """Staged bundles, imported in order (see seed_metadata).
+
+    Field-by-field vs sibling dhis2-58142 seed.py, whose single
+    bundle imported 200 on DHIS2 2.40.3 (CI 51717299130), this case
+    (2.42.4) differed in ways that leave PTEA.attribute transient:
+      * atomicMode=NONE (sibling: ALL) - partial/non-atomic import
+        flushes the program before its referenced TEA is persisted;
+      * the same TEA embedded twice (TETA in trackedEntityTypes AND
+        PTEA in programs; sibling: PTEA only, TET has no TETAs);
+      * bare TEA {id,name,shortName,valueType} (sibling also sends
+        aggregationType/unique/orgunitScope/displayInListNoProgram/
+        confidential), bare program (sibling: accessLevel + tracker
+        defaults), bare stage, TET without shortName/allowAuditLog;
+      * programRuleVariables/Rules/Actions cross-referencing the
+        not-yet-imported program/DEs/options in the same bundle.
+    The JSON key is NOT the bug: sibling PTEA
+    {"id":..., "trackedEntityAttribute":{"id":...}} imported fine;
+    "attribute" in the 409 is the Hibernate property name. Adding
+    the PTEA id alone (CI 51717200187) therefore changed nothing.
+    Fix: sibling-shaped fields + staged atomicMode=ALL imports so
+    every reference resolves against the DB, not the bundle.
+    Sharing/publicAccess omitted (2.42 sharing model; admin is
+    superuser, app/web log in as admin)."""
     des = [_de(DE_X, "Parity77368 X trigger", "BOOLEAN"),
            _de(DE_Y, "Parity77368 Y choice", "TEXT",
                optionSet={"id": OS_})]
@@ -104,59 +127,87 @@ def metadata_payload(cat_combo):
     actions += [act(12, "Par77368R02", "HIDEOPTION", DE_Y,
                     option={"id": OPT["GAMMA"]})]
     program = {"id": PRG, "name": "Parity77368", "shortName": "Parity77368",
-               "programType": "WITH_REGISTRATION",
+               "programType": "WITH_REGISTRATION", "accessLevel": "OPEN",
                "trackedEntityType": {"id": TET},
                "organisationUnits": [{"id": OU}],
-               # Embedded PTEA/TETA objects need their own fixed UID:
-               # without it the metadata bundle import does not preheat/
-               # resolve the trackedEntityAttribute reference, leaving it
-               # transient -> 409 PropertyValueException
-               # ProgramTrackedEntityAttribute.attribute (CI 51715963780),
-               # whole import rolls back, program 404s at the seed gate.
                "programTrackedEntityAttributes": [
                    {"id": "Par77368PA1",
                     "trackedEntityAttribute": {"id": TEA},
                     "searchable": True, "displayInList": True,
-                    "mandatory": False, "sortOrder": 1}]}
+                    "mandatory": False, "sortOrder": 1}],
+               "programStages": [{"id": STG}],
+               "displayIncidentDate": False,
+               "selectEnrollmentDatesInFuture": True,
+               "selectIncidentDatesInFuture": True,
+               "onlyEnrollOnce": False,
+               "useFirstStageDuringRegistration": False,
+               "minAttributesRequiredToSearch": 0,
+               "maxTeiCountToReturn": 50,
+               "enrollmentDateLabel": "Enrollment date"}
     if cat_combo:
         program["categoryCombo"] = {"id": cat_combo}
-    return {
-        "organisationUnits": [{"id": OU, "name": "ParityOrg77368",
-                               "shortName": "ParityOrg77368",
-                               "openingDate": "2020-01-01"}],
-        "optionSets": [{"id": OS_, "name": "Parity77368 options",
-                        "valueType": "TEXT"}],
-        "options": [{"id": OPT[k], "name": k.title(), "code": k,
-                     "sortOrder": i + 1, "optionSet": {"id": OS_}}
-                    for i, k in enumerate(["ALPHA", "BETA", "GAMMA"])],
-        "dataElements": des,
-        "trackedEntityAttributes": [
-            {"id": TEA, "name": "ParityName77368",
-             "shortName": "ParityName77368", "valueType": "TEXT"}],
-        "trackedEntityTypes": [
-            {"id": TET, "name": "ParityPerson77368",
-             "trackedEntityTypeAttributes": [
-                 {"id": "Par77368TT1",
-                  "trackedEntityAttribute": {"id": TEA},
-                  "searchable": True, "displayInList": True,
-                  "mandatory": False, "sortOrder": 1}]}],
-        "programs": [program],
-        "programStages": [{"id": STG, "name": "ParityStage77368",
-                           "program": {"id": PRG}, "repeatable": True,
-                           "programStageDataElements": stage_des}],
-        "programRuleVariables": [
-            {"id": "Par77368RV1", "name": "X77368",
-             "program": {"id": PRG},
-             "sourceType": "DATAELEMENT_CURRENT_EVENT",
-             "dataElement": {"id": DE_X}, "useCodeForOptionSet": False}],
-        "programRules": [
-            {"id": "Par77368R01", "name": "Parity77368 X yes",
-             "program": {"id": PRG}, "condition": "#{X77368}",
-             "priority": 1},
-            {"id": "Par77368R02", "name": "Parity77368 X no",
-             "program": {"id": PRG}, "condition": "!#{X77368}",
-             "priority": 2}],
-        "programRuleActions": actions}
+    return [
+        # 1: leaf objects only; nothing references anything else
+        #    except options->optionSet and DE_Y->optionSet (same
+        #    bundle, sibling-proven shape for DEs).
+        ("leaf", {
+            "organisationUnits": [{"id": OU, "name": "ParityOrg77368",
+                                   "shortName": "ParityOrg77368",
+                                   "openingDate": "2020-01-01"}],
+            "optionSets": [{"id": OS_, "name": "Parity77368 options",
+                            "valueType": "TEXT"}],
+            "options": [{"id": OPT[k], "name": k.title(), "code": k,
+                         "sortOrder": i + 1, "optionSet": {"id": OS_}}
+                        for i, k in enumerate(["ALPHA", "BETA", "GAMMA"])],
+            "dataElements": des,
+            "trackedEntityAttributes": [
+                {"id": TEA, "name": "ParityName77368",
+                 "shortName": "ParityName77368", "valueType": "TEXT",
+                 "aggregationType": "NONE", "unique": False,
+                 "orgunitScope": False, "displayInListNoProgram": True,
+                 "confidential": False}]}),
+        # 2: TET+TETA; TEA already in DB from stage 1.
+        ("tet", {
+            "trackedEntityTypes": [
+                {"id": TET, "name": "ParityPerson77368",
+                 "shortName": "ParityPerson77368",
+                 "allowAuditLog": False,
+                 "trackedEntityTypeAttributes": [
+                     {"id": "Par77368TT1",
+                      "trackedEntityAttribute": {"id": TEA},
+                      "searchable": True, "displayInList": True,
+                      "mandatory": False, "sortOrder": 1}]}]}),
+        # 3: program+PTEA and stage+PSDEs together (sibling shape:
+        #    program embeds programStages ref, stage is top-level
+        #    with program ref); TEA/TET/OU/DEs already in DB.
+        ("program", {
+            "programs": [program],
+            "programStages": [{"id": STG, "name": "ParityStage77368",
+                               "program": {"id": PRG}, "sortOrder": 1,
+                               "repeatable": True,
+                               "autoGenerateEvent": False,
+                               "openAfterEnrollment": False,
+                               "validationStrategy":
+                                   "ON_UPDATE_AND_INSERT",
+                               "programStageDataElements": stage_des}]}),
+        # 4: rule variables + rules; program/DE already in DB.
+        ("rules", {
+            "programRuleVariables": [
+                {"id": "Par77368RV1", "name": "X77368",
+                 "program": {"id": PRG},
+                 "sourceType": "DATAELEMENT_CURRENT_EVENT",
+                 "dataElement": {"id": DE_X},
+                 "useCodeForOptionSet": False}],
+            "programRules": [
+                {"id": "Par77368R01", "name": "Parity77368 X yes",
+                 "program": {"id": PRG}, "condition": "#{X77368}",
+                 "priority": 1},
+                {"id": "Par77368R02", "name": "Parity77368 X no",
+                 "program": {"id": PRG}, "condition": "!#{X77368}",
+                 "priority": 2}]}),
+        # 5: actions; rules/DEs/option already in DB.
+        ("actions", {"programRuleActions": actions}),
+    ]
 
 
 def seed_metadata(c):
@@ -165,11 +216,23 @@ def seed_metadata(c):
     print("categoryCombos", code, combos, flush=True)
     default = next((x["id"] for x in combos
                     if x.get("name") == "default"), None)
-    code, d = c.json(
-        "POST",
-        "/api/metadata?importStrategy=CREATE_AND_UPDATE&atomicMode=NONE",
-        metadata_payload(default))
-    print("metadata import", code, str(d)[:3000], flush=True)
+    # Staged atomic imports (sibling dhis2-58142 used atomicMode=ALL;
+    # the old single atomicMode=NONE bundle 409d on transient
+    # PTEA.attribute in CI 51715963780 and 51717200187). Fail closed
+    # per stage so the log names the exact bundle that breaks.
+    for stage_name, payload in metadata_stages(default):
+        code, d = c.json(
+            "POST",
+            "/api/metadata?importStrategy=CREATE_AND_UPDATE"
+            "&atomicMode=ALL",
+            payload)
+        print("metadata import", stage_name, code, str(d)[:3000],
+              flush=True)
+        status = d.get("status") if isinstance(d, dict) else None
+        if code not in (200, 201) or status not in ("OK", None):
+            raise RuntimeError(
+                f"seed gate: metadata stage {stage_name} failed "
+                f"code={code} body={str(d)[:1500]}")
     # Gate on what the app actually needs, not the import summary shape.
     for path, want in [
             (f"/api/programs/{PRG}?fields=id,name,organisationUnits[id]",
