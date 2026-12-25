@@ -80,6 +80,13 @@ def seed():
                              {"slot": sid, "exercise": ex, "order": 1,
                               "type": "normal", "comment": ""})
         print("slot-entry", i, code, entry, flush=True)
+        for ep, val in [("sets-config", 2), ("repetitions-config", 8),
+                        ("weight-config", 40)]:
+            code, cfg = c.json("POST", f"/api/v2/{ep}/",
+                               {"slot_entry": entry.get("id"), "iteration": 1,
+                                "value": val, "operation": "r",
+                                "step": "abs", "repeat": False})
+            print(ep, i, code, cfg, flush=True)
     # today's session, null times (the reported state)
     code, out = c.json("POST", "/api/v2/workoutsession/",
                        {"routine": rid, "day": did, "date": TODAY,
@@ -187,6 +194,24 @@ def log_set(tag, reps, weight):
     tap_any(["save", "done"], ["Save", "Done", "Add"], tag + "-save")
     time.sleep(3); dump(tag + "-after-save")
 
+def walk_to_session(tag, log_sets=True):
+    """Advance gym-mode pages: log each set on log pages until the
+    Workout session page. Returns sets logged."""
+    logged = 0
+    for pg in range(30):
+        r = dump(f"{tag}-walk{pg}")
+        print("WGER WALK", pg, texts(r), flush=True)
+        if on_session_page(r):
+            return logged
+        if on_log_page(r) and log_sets:
+            logged += 1
+            log_set(f"{tag}-set{logged}", "8", "40" if logged % 2 else "42.5")
+            continue
+        r = next_page(f"{tag}-walk-next{pg}")
+        if on_session_page(r):
+            return logged
+    raise RuntimeError("session page not reached")
+
 def do_task(tag, second=False):
     r = dump(tag + "-dashboard"); print("WGER DASH", texts(r), flush=True)
     if exact_nodes(r, "Go to detail page"):
@@ -201,56 +226,17 @@ def do_task(tag, second=False):
     if exact_nodes(r, "Start"):
         tap_any([], ["Start"], tag + "-start"); time.sleep(3)
         r = dump(tag + "-gym-open"); print("WGER GYM", texts(r), flush=True)
-    for i in (1, 2):
-        for pg in range(4):
-            r = dump(f"{tag}-ex{i}-page{pg}")
-            print("WGER EX PAGE", texts(r), flush=True)
-            if on_log_page(r):
-                break
-            r = next_page(f"{tag}-ex{i}-next{pg}")
-            if on_log_page(r):
-                break
-        # log two sets for this exercise
-        log_set(f"{tag}-ex{i}-set1", "8", "40")
-        r = dump(f"{tag}-ex{i}-after-set1")
-        print("WGER AFTER SET1", texts(r), flush=True)
-        # after saving a set gym mode shows a Pause page; advance to
-        # the next log page (set 2 of same exercise)
-        for pg in range(4):
-            if on_log_page(r):
-                break
-            r = next_page(f"{tag}-ex{i}-pause-next{pg}")
-        log_set(f"{tag}-ex{i}-set2", "8", "42.5")
-        if i == 1:
-            for pg in range(5):
-                r = next_page(f"{tag}-advance{pg}")
-                if on_log_page(r) or on_session_page(r):
-                    break
-    # advance to session page
-    for pg in range(6):
-        r = dump(f"{tag}-session-probe{pg}")
-        print("WGER SESSION PROBE", texts(r), flush=True)
-        if on_session_page(r):
-            break
-        r = next_page(f"{tag}-session-next{pg}")
-        if on_session_page(r):
-            break
+    logged = walk_to_session(tag, log_sets=True)
+    print("sets logged", logged, flush=True)
     if second:
         # second route: leave gym mode and return, then save session
-        adb("shell", "input", "keyevent", "4"); time.sleep(3)
+        adb("shell", "input", "tap", "70", "200"); time.sleep(3)
         r = dump(tag + "-second-left"); print("SECOND LEFT", texts(r), flush=True)
-        # re-enter: routine/day/start as available
-        for lab in [ROUTINE, "Day 1", "Start", "Go to detail page"]:
-            if try_tap([], [lab], tag + f"-second-{lab}"):
-                time.sleep(3)
-        for pg in range(10):
-            r = dump(f"{tag}-second-probe{pg}")
-            print("SECOND PROBE", texts(r), flush=True)
-            if on_session_page(r):
-                break
-            r = next_page(f"{tag}-second-next{pg}")
-            if on_session_page(r):
-                break
+        for lab in ["Go to detail page", ROUTINE, "Day 1", "Start"]:
+            r = dump(tag + "-second-probe")
+            if exact_nodes(r, lab):
+                tap_any([], [lab], tag + f"-second-{lab}"); time.sleep(3)
+        walk_to_session(tag + "-second", log_sets=False)
     dump(tag + "-before-save")
     tap_any(["save", "done"], ["Save", "Done"], tag + "-session-save")
     time.sleep(4); dump(tag + "-after-save")
