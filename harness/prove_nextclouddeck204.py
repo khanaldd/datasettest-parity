@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """nextcloud-deck-204: moving a card to another stack resets duedate
-time 09:30 -> 00:00 (buggy 0.0.12; fixed 0.0.15 keeps 09:30).
+time 09:30 -> 12:00 UTC server (0:00 local in report) (buggy 0.0.12; fixed 0.0.15 keeps 09:30).
 
 Journey (locked): Files companion SSO login, Deck choose-account,
 create card in Stack A via FAB, type title, set due date (picker day
@@ -9,7 +9,7 @@ drag the card to the right screen edge (CrossTabDragAndDrop switches
 to Stack B tab) and drop. Second route: create in Stack B, drag to
 the left edge into Stack A. Seed (harness only): board + Stack A/B.
 Website arm seeds the card via API and drags it in Deck web UI.
-Emulator TZ pinned UTC so 00:00 vs 09:30 is deterministic.
+Emulator TZ pinned UTC so 12:00 vs 09:30 is deterministic.
 Made-up accounts only; no secrets printed."""
 import os, sys, time, re
 sys.path.insert(0, os.path.dirname(__file__))
@@ -94,7 +94,7 @@ def _set_time_picker(tag):
     if len(edits) >= 2:
         # 09:30 not 14:30: explore 51736978048 showed buggy edit-save
         # maps 14:30 -> 02:30 UTC and move -> 12:00 (12h HOUR bug), so
-        # a morning time keeps right=09:30 / wrong=00:00 unambiguous.
+        # a morning time keeps right=09:30, wrong=12:00 unambiguous.
         for node, val in [(edits[0], "09"), (edits[1], "30")]:
             tap_node(node); time.sleep(0.8)
             adb("shell", "input", "keyevent", "KEYCODE_CTRL_A")
@@ -170,10 +170,21 @@ def arm(apk, tag, second=False):
     launch(pkg, tag)
     if not companion_login(tag, PORT):
         raise RuntimeError("companion gate: Nextcloud Files companion missing")
-    adb("shell", "am", "force-stop", pkg); time.sleep(1)
-    launch(pkg, tag + "-deck")
-    deck_choose_account(tag, PORT)
-    time.sleep(5); dump(tag + "-ready")
+    # Full 51740767061 buggy-2: SSO landed back in Files main UI and
+    # deck_choose_account mistook it for past-sign-in. Verify the
+    # Deck board is actually showing; relaunch + re-choose if not.
+    for attempt in range(3):
+        adb("shell", "am", "force-stop", pkg); time.sleep(1)
+        launch(pkg, tag + "-deck")
+        deck_choose_account(tag, PORT)
+        time.sleep(5); r = dump(tag + "-ready")
+        t = " ".join((x[0] or "") for x in texts(r))
+        print(tag, "ready check", attempt, t[:200], flush=True)
+        if BOARD in t or "STACK A" in t:
+            break
+        print(tag, "not on Deck board, retrying launch", flush=True)
+    else:
+        raise RuntimeError("deck board never showed after SSO retries")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}

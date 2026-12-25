@@ -18,7 +18,7 @@
   "app_script": "harness/prove_nextclouddeck204.py",
   "web_script": "harness/website_nextclouddeck204.py",
   "wrong": {
-    "duedate_time": "00:00",
+    "duedate_time": "12:00",
     "stack": "Stack B"
   },
   "right": {
@@ -26,7 +26,7 @@
     "stack": "Stack B"
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "FLAG: exact archive asset URLs unresolved (url null); Files SSO companion (era 3.9.2/3.10.1) via COMPANION_APK; Deck 0.6.4 tarball + TZ=UTC gates.",
+  "note": "Buggy move resets due time: server readback 12:00 UTC (reporter saw 0:00 local); pre-move 09:30 verified in full 51740767061 buggy-1. Files SSO companion 3.10.1.",
   "companion_apk": {
     "name": "Nextcloud Files",
     "url": "https://github.com/nextcloud/android/releases/download/stable-3.10.1/nextcloud-30100190.apk",
