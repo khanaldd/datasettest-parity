@@ -174,6 +174,13 @@ def koh72_setup(tag):
                 adb("shell", "input", "tap", "1000", "215")
             time.sleep(8); dump(tag + "-koh72-saved")
             back(); time.sleep(3); return
+        eds0 = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        if eds0 and exact_nodes(r, "Name"):
+            try: set_field(["name"], ["Name"], "Parity", tag + "-koh72-name")
+            except Exception as e: print("koh72 name miss", e, flush=True)
+            hide_kb()
+            if try_tap([], ["Add", "Save", "Connect"], tag + "-koh72-add"):
+                time.sleep(4); continue
         acted = False
         for lab in ("Add server", "Komga", "Next", "Continue", "Done", "Skip"):
             if exact_nodes(r, lab):
