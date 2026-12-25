@@ -93,6 +93,8 @@ def do_task(tag, second=False):
     tap_any([], ["Sign in"], tag + "-sign-in")
     time.sleep(8); r = dump(tag + "-after-signin")
     print("AFTER SIGNIN", texts(r), flush=True)
+    if try_tap([], ["Skip"], tag + "-skip-onboard"):
+        time.sleep(4)
     time.sleep(5); r = dump(tag + "-ready2")
     print("AVO READY", texts(r), flush=True)
     # open seeded recipe (sync may need pull/wait)
@@ -103,9 +105,15 @@ def do_task(tag, second=False):
     else:
         raise RuntimeError(f"avocook gate: seeded recipe not listed "
                            f"ui={texts(dump(tag + '-list-miss'))}")
-    time.sleep(3); dump(tag + "-recipe")
-    tap_any(["edit"], ["Edit"], tag + "-edit")
-    time.sleep(3); dump(tag + "-editor")
+    time.sleep(3); r = dump(tag + "-recipe")
+    print("RECIPE UI", texts(r), flush=True)
+    if not try_tap(["edit"], ["Edit"], tag + "-edit"):
+        try_tap([], ["More"], tag + "-more")
+        time.sleep(2); r = dump(tag + "-more-menu")
+        print("MORE MENU", texts(r), flush=True)
+        tap_any([], ["Edit recipe", "Edit"], tag + "-edit2")
+    time.sleep(3); r = dump(tag + "-editor")
+    print("EDITOR UI", texts(r), flush=True)
     # add second ingredient
     if try_tap([], ["Add ingredient", "Add Ingredient", "+ Ingredient"],
                tag + "-add-ing"):
