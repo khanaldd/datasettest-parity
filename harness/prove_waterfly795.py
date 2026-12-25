@@ -437,6 +437,53 @@ def _settings_default_entry(tag):
         print("SETTINGS ENTRY ERR", repr(e), flush=True)
         return False
 
+def _budget_tap_only(tag):
+    """CONTINUE-8C faithful #795: maintainer 2026-06-05 said after
+    switching source the budget autocomplete's initial list does not
+    pop up; typing a letter is the workaround. So tap the budget
+    field and select from the initial list only, never type."""
+    hide_kb(); time.sleep(1)
+    r = dump(tag + "-budget-tap-probe"); edits = _edits(r)
+    print("BUDGET TAP-ONLY edits", [n.get("text") for n in edits], flush=True)
+    if len(edits) < 7:
+        print("BUDGET TAP-ONLY field absent edits", len(edits), flush=True)
+        return False
+    if (edits[5].get("text") or "") == "Parity Monthly Food":
+        return True
+    tap_node(edits[5]); time.sleep(2); hide_kb(); time.sleep(1)
+    r = dump(tag + "-budget-tap-dropdown")
+    print("BUDGET TAP-ONLY DROPDOWN",
+          [n.get("content-desc") for n in nodes(r)
+           if (n.get("content-desc") or "").startswith("Parity")], flush=True)
+    if _tap_suggest(r, 5, "Parity Monthly Food") and \
+            _verify(tag + "-budget-tap", 5, "Parity Monthly Food"):
+        print("BUDGET TAP-ONLY SELECTED True", flush=True)
+        return True
+    print("BUDGET TAP-ONLY SELECTED False (initial list absent)", flush=True)
+    return False
+
+def _switch_source_tap_only(tag):
+    """Switch source by tapping the field and the other account, with
+    no clearing/typing first (reporter route). Fall back to _auto
+    only if the other account is not in the initial list, and say so."""
+    hide_kb(); time.sleep(1)
+    r = dump(tag + "-switch-tap-probe"); edits = _edits(r)
+    print("SWITCH TAP-ONLY edits", [n.get("text") for n in edits], flush=True)
+    if len(edits) > 2:
+        tap_node(edits[2]); time.sleep(2); hide_kb(); time.sleep(1)
+        r = dump(tag + "-switch-tap-dropdown")
+        print("SWITCH TAP-ONLY DROPDOWN",
+              [n.get("content-desc") for n in nodes(r)
+               if (n.get("content-desc") or "").startswith("Parity")],
+              flush=True)
+        if _tap_suggest(r, 2, "Parity Cash Wallet") and \
+                _verify(tag + "-switch-tap", 2, "Parity Cash Wallet"):
+            print("SWITCH TAP-ONLY True", flush=True)
+            return True
+    print("SWITCH TAP-ONLY False, fallback _auto clear+type", flush=True)
+    return _auto(tag + "-source-switch", 2, "Source",
+                 "Parity Cash Wallet", "Parity C")
+
 def do_task(tag, second=False):
     """Issue #795: budget works with default source; switching source
     to another asset empties/removes budget. Main route fills form incl.
@@ -445,13 +492,26 @@ def do_task(tag, second=False):
     category2 + switch-source2 + budget2 + save1 = 16 (tap field + tap
     option per autocomplete; typing fallback is harness recovery, not
     counted as extra task steps)."""
-    # Dashboard Add Transaction (issue route). No default-account
-    # setting exists in 1.2.1 Settings (explore 51612842048); source
-    # starts empty, budget field absent (6 edits) until an asset
-    # source is selected (7 edits).
-    tap_any(["fab", "add"], ["Add Transaction", "Add transaction",
-                             "New transaction", "Add", "+"],
-            tag + "-add")
+    # CONTINUE-8C: reporter form loads with the default source
+    # pre-configured/prefilled and budget working; switching source
+    # breaks the budget initial list. Locked run 51618346031 entered
+    # from Dashboard with source empty, manually selected default,
+    # never opened budget pre-switch, cleared text to switch, and
+    # budget initial list appeared (right 3/3). Stack the faithful
+    # conditions: account-entry prefilled source if navigation allows
+    # (fallback Dashboard), open budget pre-switch without selecting,
+    # tap-only switch, tap-only budget (no typing workaround).
+    entered = False
+    if not second:
+        try:
+            entered = _account_entry(tag)
+        except Exception as e:
+            print("ACCOUNT ENTRY ERR", repr(e), flush=True)
+        print("ENTRY account-prefilled", entered, flush=True)
+    if not entered:
+        tap_any(["fab", "add"], ["Add Transaction", "Add transaction",
+                                 "New transaction", "Add", "+"],
+                tag + "-add")
     for i in range(12):
         time.sleep(2); r = _light(tag + f"-formwait{i}")
         if _anr_wait(r, tag):
@@ -489,16 +549,22 @@ def do_task(tag, second=False):
         _auto(tag + "-cat", 4, "Category", "Parity Food", "Parity F")
         r = dump(tag + "-pre-switch2")
         print("PRE-SWITCH2 edits", [n.get("text") for n in _edits(r)], flush=True)
-        _auto(tag + "-source-switch", 2, "Source", "Parity Cash Wallet", "Parity C")
+        # Reporter step 2: budget dropdown shows all budgets on the
+        # default source. Open it, observe, do not select.
+        edits = _edits(r)
+        if len(edits) >= 7:
+            tap_node(edits[5]); time.sleep(2); hide_kb(); time.sleep(1)
+            r = dump(tag + "-budget-pre-switch")
+            print("BUDGET PRE-SWITCH DROPDOWN",
+                  [n.get("content-desc") for n in nodes(r)
+                   if (n.get("content-desc") or "").startswith("Parity")],
+                  flush=True)
+        _switch_source_tap_only(tag)
         hide_kb(); time.sleep(1)
         r = dump(tag + "-post-switch")
         print("POST-SWITCH edits", [n.get("text") for n in _edits(r)], flush=True)
     if not budget_done:
-        hide_kb(); time.sleep(1)
-        r = dump(tag + "-budget-probe")
-        print("BUDGET PROBE edits", [n.get("text") for n in _edits(r)], flush=True)
-        ok = _auto(tag + "-budget", 5, "Budget", "Parity Monthly Food",
-                   "Parity M", timeout=30)
+        ok = _budget_tap_only(tag)
         print("BUDGET SELECTED", ok, flush=True)
     hide_kb(); time.sleep(1)
     r = dump(tag + "-before-save")
