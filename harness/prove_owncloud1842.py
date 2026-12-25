@@ -61,7 +61,7 @@ def _shares(c):
     data = ((d.get("ocs") or {}).get("data")) if isinstance(d, dict) else None
     print("shares", code, [{k: v for k, v in x.items() if k != "share_with"} if isinstance(x, dict) else x for x in (data or [])], flush=True)
     return data if isinstance(data, list) else []
-def seed():
+def seed(second=False):
     c = client(); user = _creds[0]
     for sh in _shares(c):
         if isinstance(sh, dict) and sh.get("id"):
@@ -75,6 +75,14 @@ def seed():
         code, txt = c.req("PUT", f"/remote.php/webdav/{FN}",
                           b"parity share 1842\n", {"Content-Type": "text/plain"})
         print("webdav put alt", code, str(txt)[:200], flush=True)
+    if second:
+        # Second route: public link already exists (seeded via API,
+        # no password); app adds password protection to existing
+        # share (update-share encode path).
+        code, txt = c.req("POST",
+            "/ocs/v1.php/apps/files_sharing/api/v1/shares?format=json",
+            {"path": "/" + FN, "shareType": 3}, form=True)
+        print("seed existing link share", code, str(txt)[:300], flush=True)
     return get()
 def _auth_ok(token, pw):
     # Public-link auth routes for ownCloud 9.1 (explore 51344048743:
@@ -166,7 +174,7 @@ def do_task(tag, second=False):
             ["Save", "Done", "Confirm", "Add", "OK"], tag + "-save")
     time.sleep(4); dump(tag + "-after-save")
 def arm(apk, tag, second=False):
-    before = seed(); print(tag, "before", before, flush=True)
+    before = seed(second=second); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
     setup_server_login(tag, APP_URL, user=_creds[0], password=_creds[1])
