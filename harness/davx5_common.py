@@ -67,13 +67,28 @@ def setup_davx5(tag, app_url, collections=(), apk_path=None):
     def label_y(lab, default):
         hit = exact_nodes(r, lab)
         return center(hit[0])[1] if hit else default
-    fields = [(app_url, label_y("Base URL", 480) + 60, "server"),
-              (USER, label_y("User name", 970), "user"),
-              (PASS, label_y("Password", 1080) + 60, "pass")]
+    # davx5-3159 explore 51734015899: DAVx5 4.5.22 form moved down
+    # (Base URL edit y856-1024, User y1024-1192, Password below);
+    # label-offset coords typed PASS into User field. Prefer the
+    # EditText bounds themselves, sorted top-to-bottom.
+    edits = sorted(_edits(r), key=lambda n: center(n)[1])
+    print("DAVX5 EDITS", [(n.get("text"), n.get("bounds")) for n in edits],
+          flush=True)
+    if len(edits) >= 3:
+        fields = [(app_url, center(edits[0])[1], "server"),
+                  (USER, center(edits[1])[1], "user"),
+                  (PASS, center(edits[2])[1], "pass")]
+    else:
+        fields = [(app_url, label_y("Base URL", 480) + 60, "server"),
+                  (USER, label_y("User name", 970), "user"),
+                  (PASS, label_y("Password", 1080) + 60, "pass")]
     for val, y, name in fields:
         adb("shell", "input", "tap", "540", str(y)); time.sleep(1)
         clear_field(); type_value(val); time.sleep(0.5)
         dump(tag + f"-davx5-{name}-typed")
+        # keyboard shifts/scrolls the form; restore layout before
+        # tapping the next field at its pre-keyboard coordinates
+        hide_kb(); time.sleep(1)
     hide_kb()
     r = dump(tag + "-davx5-filled-check")
     print("DAVX5 FILLED CHECK", texts(r), flush=True)
