@@ -21,7 +21,16 @@ with sync_playwright() as p:
     if MODE != "explore":
         print("BODY", pg.evaluate(
             "() => document.body.innerText.slice(0,2500)"), flush=True)
-        click_any(pg, [f"text={DST}"], "dst")
+        clicked = pg.evaluate("""(t) => { const e = [...document
+          .querySelectorAll('a,div,span,li')]
+          .filter(x => (x.innerText||'').trim() === t &&
+            x.getBoundingClientRect().width > 0)
+          .sort((a,b) => a.innerText.length - b.innerText.length)[0];
+          if (e) { e.click(); return e.tagName + ':' + e.className; }
+          return null; }""", DST)
+        print("dst evaluate click", clicked, flush=True)
+        if not clicked:
+            raise RuntimeError("website gate: parity-dst list not clickable")
         pg.wait_for_timeout(3000); dump_dom(pg, "dst")
         # add-task input in list view
         filled = False
