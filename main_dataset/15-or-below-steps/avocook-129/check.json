@@ -1,0 +1,9 @@
+{
+  "endpoint": "GET /index.php/apps/cookbook/api/v1/recipes/{id} (verify exact API)",
+  "field": "recipe instructions + ingredients",
+  "right": "both step lines + second ingredient",
+  "wrong": "step truncated at newline, second ingredient missing",
+  "status": "NOT YET RUN",
+  "verdict": "HOLD",
+  "port": 9433
+}

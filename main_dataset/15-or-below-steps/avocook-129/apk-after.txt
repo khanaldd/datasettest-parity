@@ -1,0 +1,1 @@
+avocook-129 fixed_apk: 5.0.1 https://github.com/Logarex/AvoCook/releases/download/v5.0.1/AvoCook.apk size_bytes=134792572 (official source, verified in workflow download)

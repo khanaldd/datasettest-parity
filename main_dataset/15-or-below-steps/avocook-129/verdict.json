@@ -1,0 +1,104 @@
+{
+  "case": "avocook-129",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "second_ingredient": false,
+        "second_line": false
+      },
+      "after": {
+        "second_ingredient": false,
+        "second_line": false
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "second_ingredient": false,
+        "second_line": false
+      },
+      "after": {
+        "second_ingredient": false,
+        "second_line": false
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "second_ingredient": false,
+        "second_line": false
+      },
+      "after": {
+        "second_ingredient": false,
+        "second_line": false
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "second_ingredient": false,
+        "second_line": false
+      },
+      "after": {
+        "second_ingredient": true,
+        "second_line": true
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "second_ingredient": false,
+        "second_line": false
+      },
+      "after": {
+        "second_ingredient": true,
+        "second_line": true
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "second_ingredient": false,
+        "second_line": false
+      },
+      "after": {
+        "second_ingredient": true,
+        "second_line": true
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "second_ingredient": false,
+        "second_line": false
+      },
+      "after": {
+        "second_ingredient": false,
+        "second_line": false
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "second_ingredient": false,
+        "second_line": false
+      },
+      "after": {
+        "second_ingredient": true,
+        "second_line": true
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "second_ingredient": false,
+      "second_line": false
+    }
+  }
+}

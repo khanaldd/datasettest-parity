@@ -1,0 +1,49 @@
+Title: [Bug] Insertion of newlines breaks editing flow
+Link: https://github.com/Logarex/AvoCook/issues/129
+Opened: 2026-11-08T18:18:26Z
+
+THE REPORT
+----------------------------------------------------------------
+First, let me start be quickly saying how delighted I am to have found avoCook. I used to use Nook on Android and when I reinstalled on a new phone I was sad to find out that Nook had been archived. Your app is an awesome replacement, arguably even an upgrade to my user experience. Thank you!
+
+## What happened?
+
+When editing the steps of a recipe, inserting a newline into a step leads to a weird behavior. After a few seconds the recipe sort of reloads and the step is separated at the newline. Everything after the newline either moves to a new step or is lost completely. I don't really understand why this can have two different variations. Potentially it has something to do with whether some steps come before or after the one I am editing?
+
+That on its own was unexpected to me, I guess it is due to the internal layout of recipe files.
+
+What really makes this a bug though is that everything that has been changed in the mean time (e.g., other steps or ingredients) is lost when this happens.
+
+## Steps to reproduce
+
+1. Create a new recipe with 1 example ingredient and 1 step.
+2. Save it.
+3. Edit the recipe. Add a second ingredient. Start editing the step, insert a new line and type a bit. Potentially, move the cursor before the newline and type some more.
+4. Observe a reload of the recipe. The currently edited step is now truncated at the newline. The second ingredient is no longer present.
+
+## Expected behaviour
+
+Newlines shouldn't break stuff. I don't know if they are supported by the format but if not, they should be stripped away (or adding a newline should immediately insert a new step).
+
+## App version
+
+5.0.0
+
+## Platform
+
+- [ ] iOS
+- [ x ] Android
+
+OS version: Android 17
+Device: Pixel 10a
+
+## Nextcloud sync enabled?
+
+- [ x ] Yes (server version: would need to check in case this is important. Pretty recent, updated last week.)
+- [ ] No — local mode only
+
+## Screenshots / recordings (if helpful)
+
+None created.
+
+----------------------------------------------------------------

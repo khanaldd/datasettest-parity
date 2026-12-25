@@ -1,0 +1,9 @@
+{
+  "endpoint": "CalDAV GET/REPORT VTODO/VEVENT in Nextcloud collection (verify exact path at seed)",
+  "field": "Count/content of VTODOs in source+target collections",
+  "right": "Exactly one VTODO in target collection with entered fields; no blank VTODO in source collection.",
+  "wrong": "Buggy: extra blank entry/VTODO left in source collection after collection change (server sync unverified).",
+  "status": "NOT YET RUN",
+  "verdict": "HOLD",
+  "port": 9422
+}

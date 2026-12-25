@@ -1,0 +1,29 @@
+{
+  "case": "avocook-129",
+  "tier": "B-attempt (CONTINUE-3C parent-directed despite REJECT timing/shape; steps incl login)",
+  "port": 13031,
+  "compose": "cases/avocook-129/docker/compose.yml",
+  "health": "http://127.0.0.1:13031/status.php",
+  "buggy_apk": {
+    "url": "https://github.com/Logarex/AvoCook/releases/download/v5.0.0/AvoCook.apk",
+    "size_bytes": 134457479,
+    "version": "5.0.0"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/Logarex/AvoCook/releases/download/v5.0.1/AvoCook.apk",
+    "size_bytes": 134792572,
+    "version": "5.0.1"
+  },
+  "app_script": "harness/prove_avocook129.py",
+  "web_script": "harness/website_avocook129.py",
+  "wrong": {
+    "second_ingredient": false,
+    "second_line": false
+  },
+  "right": {
+    "second_ingredient": true,
+    "second_line": true
+  },
+  "status": "ATTEMPT NOT PROVEN - website kill-check first, then explore",
+  "note": "NC31.0.4+Cookbook app enable; seed recipe 1 ingredient/1 step via Cookbook API; edit add ingredient + newline second line. Fix linkage: maintainer promised next version, 5.0.1 notes sync conflict/lost edits. Cleartext/x86_64 unverified - explore reveals."
+}

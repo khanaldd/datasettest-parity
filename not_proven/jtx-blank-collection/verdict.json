@@ -1,0 +1,44 @@
+{
+  "case": "jtx-blank-collection",
+  "status": "NOT_PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-explore-local-dst",
+      "before": {
+        "blank_entries": 0,
+        "titled_in_dst": 0
+      },
+      "after": {
+        "blank_entries": 0,
+        "titled_in_dst": 1
+      }
+    },
+    {
+      "tag": "buggy-explore-src-dst",
+      "before": {
+        "blank_entries": 0,
+        "titled_in_dst": 0
+      },
+      "after": {
+        "blank_entries": 0,
+        "titled_in_dst": 1
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "blank_entries": 0,
+        "titled_in_dst": 0
+      },
+      "after": {
+        "blank_entries": 0,
+        "titled_in_dst": 1
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "0/2 explore",
+    "fixed_right": "not run (buggy right)",
+    "website_right": true
+  }
+}

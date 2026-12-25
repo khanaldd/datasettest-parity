@@ -1,0 +1,1 @@
+jtx-blank-collection buggy_apk: 2.17.03 https://github.com/TechbeeAT/jtxBoard/releases/download/v2.17.03/jtxBoard-v2.17.03.apk size_bytes=8724249 (official source, verified in workflow download)
