@@ -1,0 +1,30 @@
+{
+  "case": "tasks-719",
+  "tier": "B",
+  "port": 12607,
+  "compose": "cases/tasks-719/docker/compose.yml",
+  "health": "http://127.0.0.1:12607/status.php",
+  "buggy_apk": {
+    "url": "https://ftp.lysator.liu.se/pub/fdroid/archive/org.tasks_534.apk",
+    "size_bytes": 6189763,
+    "version": "6.0.6 vc534"
+  },
+  "fixed_apk": {
+    "url": "https://ftp.lysator.liu.se/pub/fdroid/archive/org.tasks_547.apk",
+    "size_bytes": 6281019,
+    "version": "6.3.1 vc547"
+  },
+  "app_script": "harness/prove_tasks719.py",
+  "web_script": "harness/website_tasks719.py",
+  "wrong": {
+    "percent_complete": "0",
+    "status": "COMPLETED"
+  },
+  "right": {
+    "percent_complete": "100",
+    "status": "COMPLETED"
+  },
+  "status": "NOT_PROVEN",
+  "note": "NOT_PROVEN harness/cleartext gate: website right 51733938543 (PERCENT-COMPLETE 100 COMPLETED); app full 51734843859 and explore 51736950743 buggy setup Error adding account snackbar, no app request reached Nextcloud, targetSdk28 cleartext blocked for http://10.0.2.2 CalDAV (root and /remote.php/dav/ URLs). No https waiver, so no app verdict; not counted proven. Buggy APK badging versionName 6.1 vc534 vs pack 6.0.6.",
+  "verified_steps": "8-10"
+}

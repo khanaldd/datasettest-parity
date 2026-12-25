@@ -24,6 +24,7 @@
     "percent_complete": "100",
     "status": "COMPLETED"
   },
-  "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "Cleartext exact-tag gate; if http refused REJECT."
+  "status": "NOT_PROVEN",
+  "note": "NOT_PROVEN harness/cleartext gate: website right 51733938543 (PERCENT-COMPLETE 100 COMPLETED); app full 51734843859 and explore 51736950743 buggy setup Error adding account snackbar, no app request reached Nextcloud, targetSdk28 cleartext blocked for http://10.0.2.2 CalDAV (root and /remote.php/dav/ URLs). No https waiver, so no app verdict; not counted proven. Buggy APK badging versionName 6.1 vc534 vs pack 6.0.6.",
+  "verified_steps": "8-10"
 }

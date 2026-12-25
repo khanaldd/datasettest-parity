@@ -1,0 +1,5 @@
+package: name='org.tasks' versionCode='547' versionName='6.4' platformBuildVersionCode='547' compileSdkVersion='28' compileSdkVersionCodename='9'
+sdkVersion:'16'
+targetSdkVersion:'28'
+uses-permission: name='android.permission.VIBRATE'
+uses-permission: name='android.permission.WRITE_CALENDAR'

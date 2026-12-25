@@ -1,0 +1,21 @@
+Title: PERCENT-COMPLETE not set to 100 when completing task
+Link: https://github.com/tasks/tasks/issues/719
+Opened: 2018-06-09
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+Hey!
+First of all: I really love this app, especially the widget looks very nice compared to Open Tasks! Thank you very much for your effort !
+
+I have a little problem with Version 6.0.6 / F-Droid: I sync my tasks via Nextcloud and I manipulate them with other clients like KOrganizer. When I close a task in the Nextcloud web interface, Open Task or KOrganizer, the element `PERCENT-COMPLETE:` in the ICS-file is set to `100` which indicates KOrganizer (and the other clients) that the task is closed. But unfortunately Tasks only sets `STATUS:` to `COMPLETED` and my tasks won't show up as closed on desktop.
+
+Furthermore it leads to strange behaviour in the Web UI because the green progress bar in the WebUI stays at 0% while the task is closed. Screenshot attached.
+
+1. row: closed via Tasks
+2. row: closed via WebUI
+![grafik](https://user-images.githubusercontent.com/13663130/41192648-49862f04-6c01-11e8-916e-35d034e41da2.png)
+
+Would be nice if this would be fixed.
+
+Thank you!
+----------------------------------------------------------------
