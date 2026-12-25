@@ -23,16 +23,21 @@ def client(auth=True):
             f"{USER}@example.com:{PASS}".encode()).decode()
     return c
 
-PNGS = {  # 1x1 colored PNGs so screenshots show which page/book
- "red": "89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082",
- "green": "89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c6360f8cfc0000003010100c9fe92ef0000000049454e44ae426082",
- "blue": "89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c6360f8c0c0000003010100c9fe92ef0000000049454e44ae426082",
- "yellow": "89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8f8c0000003010100c9fe92ef0000000049454e44ae426082",
- "magenta": "89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8c0f8c0000003010100c9fe92ef0000000049454e44ae426082"}
+def _png(rgb):
+    import zlib, struct
+    def chunk(typ, data):
+        c = struct.pack(">I", len(data)) + typ + data
+        return c + struct.pack(">I", zlib.crc32(typ + data) & 0xffffffff)
+    ihdr = struct.pack(">IIBBBBB", 8, 8, 8, 2, 0, 0, 0)
+    raw = b"".join(b"\x00" + bytes(rgb) * 8 for _ in range(8))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr)
+            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+COLORS = {"red": (255,0,0), "green": (0,200,0), "blue": (0,0,255),
+          "yellow": (255,255,0), "magenta": (255,0,255)}
 def make_cbz(path, pages, colors=("red","green","blue","yellow","magenta")):
     with zipfile.ZipFile(path, "w") as z:
         for i in range(1, pages + 1):
-            z.writestr(f"{i:03d}.png", bytes.fromhex(PNGS[colors[(i-1)%len(colors)]]))
+            z.writestr(f"{i:03d}.png", _png(COLORS[colors[(i-1)%len(colors)]]))
 
 def seed():
     c = client(auth=False)
