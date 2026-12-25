@@ -45,7 +45,13 @@ with sync_playwright() as p:
         print("row actions", opened, flush=True)
         # Show hidden files via Files settings, then row is visible.
         # Close details sidebar first (51752389826 settings covered).
-        pg.mouse.click(1255, 72); pg.wait_for_timeout(1200)
+        print("sidebar close js", pg.evaluate("""() => {
+          const sb=document.querySelector('.app-sidebar,#app-sidebar,.sidebar');
+          const btns=[...(sb||document).querySelectorAll('button,a')];
+          const el=btns.find(e=>/close/i.test((e.getAttribute('aria-label')||'')+' '+e.className));
+          if(el){ el.click(); return el.className+' '+(el.getAttribute('aria-label')||''); }
+          return 'no-close:'+btns.map(e=>e.className).slice(0,10).join('|'); }"""), flush=True)
+        pg.wait_for_timeout(1200)
         dump_dom(pg, "sidebar-closed")
         try_click(pg, ["text=Settings"], "files-settings")
         pg.wait_for_timeout(1500); dump_dom(pg, "files-settings")
