@@ -12,7 +12,7 @@ from web_common import *  # noqa: F401,F403
 from nc_cal_b2 import close_wizard, editor_dump, click_button, pick_calendar
 from playwright.sync_api import sync_playwright
 
-before = seed(); print("website before", before, flush=True)
+before = seed(web=True); print("website before", before, flush=True)
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
     pg = b.new_page(viewport={"width": 1280, "height": 900})
