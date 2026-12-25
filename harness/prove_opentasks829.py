@@ -53,6 +53,7 @@ ICS = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Parity//EN\r\n"
        # columns present (dated task); undated seed moved clean
        # 51753274203/51755226933. Seed start+due.
        "DTSTART:20260102T100000Z\r\nDUE:20260102T110000Z\r\n"
+       "RRULE:FREQ=DAILY;COUNT=5\r\n"
        "END:VTODO\r\nEND:VCALENDAR\r\n")
 
 def seed():
