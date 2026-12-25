@@ -107,8 +107,15 @@ def metadata_payload(cat_combo):
                "programType": "WITH_REGISTRATION",
                "trackedEntityType": {"id": TET},
                "organisationUnits": [{"id": OU}],
+               # Embedded PTEA/TETA objects need their own fixed UID:
+               # without it the metadata bundle import does not preheat/
+               # resolve the trackedEntityAttribute reference, leaving it
+               # transient -> 409 PropertyValueException
+               # ProgramTrackedEntityAttribute.attribute (CI 51715963780),
+               # whole import rolls back, program 404s at the seed gate.
                "programTrackedEntityAttributes": [
-                   {"trackedEntityAttribute": {"id": TEA},
+                   {"id": "Par77368PA1",
+                    "trackedEntityAttribute": {"id": TEA},
                     "searchable": True, "displayInList": True,
                     "mandatory": False, "sortOrder": 1}]}
     if cat_combo:
@@ -129,9 +136,10 @@ def metadata_payload(cat_combo):
         "trackedEntityTypes": [
             {"id": TET, "name": "ParityPerson77368",
              "trackedEntityTypeAttributes": [
-                 {"trackedEntityAttribute": {"id": TEA},
+                 {"id": "Par77368TT1",
+                  "trackedEntityAttribute": {"id": TEA},
                   "searchable": True, "displayInList": True,
-                  "mandatory": False}]}],
+                  "mandatory": False, "sortOrder": 1}]}],
         "programs": [program],
         "programStages": [{"id": STG, "name": "ParityStage77368",
                            "program": {"id": PRG}, "repeatable": True,
