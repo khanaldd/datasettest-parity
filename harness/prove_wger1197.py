@@ -25,26 +25,37 @@ def client():
     return c
 
 def token():
+    """Seed user via manage.py shell (server 2.6 removed /api/v2/register
+    + /login; app 1.11 logs in with the DRF API token, fixed/website with
+    username+password). Token captured, never printed."""
     global _token
     if _token:
         return _token
-    c = client()
-    code, out = c.json("POST", "/api/v2/register/",
-                       {"username": USER, "password": PASS,
-                        "email": f"{USER}@example.com"})
-    print("register", code, flush=True)
-    code, out = c.json("POST", "/api/v2/token",
-                       {"username": USER, "password": PASS})
-    print("token", code, "keys", list(out) if isinstance(out, dict) else type(out),
-          flush=True)
-    if isinstance(out, dict):
-        _token = out.get("access") or out.get("token")
+    client()  # wait healthy
+    code = (
+        "from django.contrib.auth import get_user_model;"
+        "from rest_framework.authtoken.models import Token;"
+        f"u,_=get_user_model().objects.get_or_create(username='{USER}',"
+        f"defaults={{'email':'{USER}@example.com'}});"
+        f"u.set_password('{PASS}');u.is_active=True;u.save();"
+        "t,_=Token.objects.get_or_create(user=u);"
+        "print('PARITY_TOKEN='+t.key)"
+    )
+    r = subprocess.run(
+        ["docker", "compose", "-f", "cases/wger-1197/docker/compose.yml",
+         "exec", "-T", "web", "./manage.py", "shell", "-c", code],
+        capture_output=True, text=True, timeout=300)
+    print("seed user shell", r.returncode,
+          (r.stderr or "")[-500:], flush=True)
+    for line in r.stdout.splitlines():
+        if line.startswith("PARITY_TOKEN="):
+            _token = line.split("=", 1)[1].strip()
     if not _token:
-        raise RuntimeError("SEED GATE: wger API token not obtained")
+        raise RuntimeError("SEED GATE: API token not obtained via shell")
     return _token
 
 def auth_client():
-    c = client(); c.headers["Authorization"] = f"Bearer {token()}"
+    c = client(); c.headers["Authorization"] = f"Token {token()}"
     return c
 
 def powersync_setup():
@@ -120,13 +131,19 @@ CUSTOM = ["Verwende Benutzerdefinierten Server", "Use custom server",
           "Self-hosted", "Selbst gehostet"]
 LOGIN = ["Anmelden", "Log in", "Login"]
 
-def wger_setup(tag):
+def wger_setup(tag, use_api_token=False):
     r = dump(tag + "-setup0"); print("WGER SETUP UI", texts(r), flush=True)
     r = dismiss_dialogs(r, tag)
     for lab in CUSTOM:
         if exact_nodes(r, lab):
             step(f"tap {lab}")
             tap_any([], [lab], tag + "-custom"); time.sleep(2); break
+    if use_api_token:
+        r = dump(tag + "-token-toggle-probe")
+        print("WGER TOKEN TOGGLE UI", texts(r), flush=True)
+        if try_tap([], ["API Token benutzen", "Use API Token"],
+                   tag + "-use-token"):
+            step("tap Use API Token"); time.sleep(2)
     for attempt in range(5):
         r = dump(tag + f"-form{attempt}"); print("WGER FORM", texts(r), flush=True)
         edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
@@ -140,6 +157,14 @@ def wger_setup(tag):
             tap_node(edits[server_i]); time.sleep(0.8); clear_field()
             type_value(APP_URL); hide_kb(); continue
         others = [i for i in range(len(edits)) if i != server_i]
+        if use_api_token:
+            if any(v == token() for v in vals):
+                break
+            if others:
+                step("type API token")
+                tap_node(edits[others[0]]); time.sleep(0.8); clear_field()
+                type_value(token()); hide_kb(); continue
+            swipe("up", tag + "-token-scroll"); continue
         done_user = any(v == USER for v in vals)
         done_pass = any(v and set(v) <= {"\u2022", "*"} for v in vals)
         if server_i is None and attempt == 0:
@@ -319,7 +344,7 @@ def arm(apk, tag, second=False):
     pkg = install_discover(apk, tag, "de.wger.flutter")
     set_locale_de(tag)
     launch(pkg, tag)
-    wger_setup(tag); time.sleep(4); dump(tag + "-ready")
+    wger_setup(tag, use_api_token=not tag.startswith("fixed") and "explore-fixed" not in tag); time.sleep(4); dump(tag + "-ready")
     do_task(tag, second=second)
     after = get_wait(1500 if second else 160)
     print(tag, "after", after, "steps", len(_steps), _steps, flush=True)

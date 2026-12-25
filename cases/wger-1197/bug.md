@@ -17,12 +17,14 @@
   95,788,213 B (first stable after 1.11.0, 2026-06-16; compare
   814c1cb9...2.0.0 ahead 400 behind 0 = fix contained). Official GitHub
   releases; x86_64/signer checked in workflow download step.
-- Server: wger/server:2.6.0 digest-pinned (index sha256:e7f58e15...)
+- Server: wger/server:2.6.0-alpha2 digest-pinned (index sha256:71b650c6..., reporter exact)
   + PowerSync journeyapps/powersync-service:1.23.3 (app 2.0 offline sync)
   + postgres:15.14-alpine + redis:7.4-alpine + nginx:1.27-alpine,
   adapted from official wger-project/docker @ cbf30f5d2081 (2026-06-17).
-  Reporter used server 2.6.0a2 with buggy app; 2.6.0 stable is the
-  fixed-app-era pin. One-time setup-powersync-storage run by harness seed.
+  2.6.0 stable cannot serve buggy 1.11 (MIN_APP_VERSION=2.0.0, /api/v2/login
+  removed 2026-05-16) and server 2.5 cannot serve fixed 2.0 (MIN_SERVER=2.6,
+  allauth+PowerSync), so alpha2 is the only single-server pin for both arms;
+  buggy logs in via the app API-token route, fixed/website via password. One-time setup-powersync-storage run by harness seed.
 - Cleartext http://10.0.2.2:12960: no cleartextTrafficPermitted in
   network_security_config at either tag, but http ^1.6.0 dart:io stack at
   both tags (wger-990/1084 precedent: login+sync over http worked).
