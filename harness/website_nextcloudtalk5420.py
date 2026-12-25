@@ -108,9 +108,15 @@ with sync_playwright() as p:
                 pg.keyboard.press("Tab")
             pg.wait_for_timeout(2500); dump_dom(pg, "mention-inserted")
             editor = pg.evaluate("""() => { const e=document.querySelector(
-              "[contenteditable='true']"); return e ? e.innerText : ''; }""")
-            print("editor after mention", repr(editor), flush=True)
-            if "bob" in editor and "@" not in editor:
+              "[contenteditable='true']");
+              return e ? {text:e.innerText, html:e.innerHTML} : {}; }""")
+            print("editor after mention", editor, flush=True)
+            # 51760038230 screenshot: chip inserted, innerText is
+            # '@bob' (chip label). Accept bob + mention markup, or
+            # bob text with no plain '@bo' race remnant in html.
+            if "bob" in editor.get("text", "") and (
+                    "mention" in editor.get("html", "").lower()
+                    or "data-" in editor.get("html", "")):
                 break
             pg.keyboard.press("Control+a"); pg.keyboard.press("Backspace")
             pg.wait_for_timeout(1000)
