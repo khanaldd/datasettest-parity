@@ -73,7 +73,7 @@ services:
       - SSL_TYPE=upstream
       - DOMAIN=10.0.2.2
       - HTTP_PORT=9915
-    ports: ["127.0.0.1:9915:80"]
+    ports: ["9915:80"]  # enketo reaches downloadUrl via host-gateway
     volumes: ["./nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
     restart: "no"
 volumes:
