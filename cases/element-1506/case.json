@@ -25,6 +25,7 @@
   "right": {
     "body": "paritybot: parity hello"
   },
-  "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "Markdown ON both arms (seeded setting, setup not counted)."
+  "status": "PROVEN",
+  "note": "PROVEN run 51770557788: buggy wrong 3/3 (markdown-link body), fixed right 3/3, website right, second-route wrong. Verified 22 agent actions incl login+markdown-on setup. Buggy v1.0.9 fixed v1.0.10.",
+  "verified_steps": 22
 }

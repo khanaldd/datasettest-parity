@@ -1,0 +1,9 @@
+{
+  "tag": "website",
+  "before": {
+    "body": null
+  },
+  "after": {
+    "body": "paritybot: parity hello"
+  }
+}

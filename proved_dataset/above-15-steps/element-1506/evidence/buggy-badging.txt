@@ -1,0 +1,5 @@
+package: name='im.vector.app' versionCode='40100090' versionName='1.0.9' platformBuildVersionName='10' platformBuildVersionCode='29' compileSdkVersion='29' compileSdkVersionCodename='10'
+sdkVersion:'21'
+targetSdkVersion:'29'
+uses-permission: name='android.permission.WAKE_LOCK'
+uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'

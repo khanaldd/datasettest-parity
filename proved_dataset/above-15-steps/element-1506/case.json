@@ -1,0 +1,31 @@
+{
+  "case": "element-1506",
+  "tier": "B",
+  "port": 12811,
+  "extra_ports": [
+    12812
+  ],
+  "compose": "cases/element-1506/docker/compose.yml",
+  "health": "http://127.0.0.1:12811/",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/im.vector.app_40100090.apk",
+    "size_bytes": 49520329,
+    "version": "1.0.9"
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/im.vector.app_40100100.apk",
+    "size_bytes": 49877919,
+    "version": "1.0.10"
+  },
+  "app_script": "harness/prove_element1506.py",
+  "web_script": "harness/website_element1506.py",
+  "wrong": {
+    "body": "[paritybot](https://matrix.to/#/@paritybot:parity.local): parity hello"
+  },
+  "right": {
+    "body": "paritybot: parity hello"
+  },
+  "status": "PROVEN",
+  "note": "PROVEN run 51770557788: buggy wrong 3/3 (markdown-link body), fixed right 3/3, website right, second-route wrong. Verified 22 agent actions incl login+markdown-on setup. Buggy v1.0.9 fixed v1.0.10.",
+  "verified_steps": 22
+}

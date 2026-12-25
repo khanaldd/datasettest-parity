@@ -2,20 +2,21 @@
 
 Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/ (18 cases).
 
-Total: **63 cases — 60 PROVEN + 3 ROUTE-DEPENDENT** (folder truth 2026-12-25: 42 above-15 + 21 15-or-below; some rows pending backfill) (lagrange-288, lissen-337, paperless-mobile-303).
+Total: **64 cases — 63 PROVEN + 1 ROUTE-DEPENDENT** (folder truth 2026-12-25: 42 above-15 + 21 15-or-below; some rows pending backfill) (lagrange-288, lissen-337, paperless-mobile-303).
 All: buggy wrong 3/3, fixed right 3/3, website right, second route checked.
 
 Step = one agent action in the app, login included (type username + type password + tap Login = 3, plus server entry/navigation/selector/confirm/scroll). Bands below use full-agent floor counts (CONTINUE-7 audit, 2026-12-25); exactly 15 goes in 15-or-below-steps.
 
 ## Folders
-- `above-15-steps/` — 42 cases (41 PROVEN + 1 ROUTE-DEPENDENT)
-- `15-or-below-steps/` — 21 cases (19 PROVEN + 2 ROUTE-DEPENDENT)
-- `10-or-above-steps/` — 59 cases with full-agent steps >=10 (APKs + config)
+- `above-15-steps/` — 43 cases (43 PROVEN + 0 ROUTE-DEPENDENT)
+- `15-or-below-steps/` — 21 cases (21 PROVEN + 0 ROUTE-DEPENDENT)
+- `10-or-above-steps/` — 60 cases with full-agent steps >=10 (APKs + config)
 
-## above-15-steps (40)
+## above-15-steps (43)
 
 | case | status | buggy wrong | fixed right | website right | full-agent steps | run |
 |---|---|---|---|---|---|---|
+| element-1506 | PROVEN | 3/3 | 3/3 | True | 22 | https://github.com/khanaldd/datasettest-parity/actions/runs/51770557788 |
 | k9-954 | PROVEN | 3/3 | 3/3 | True | 31 | https://github.com/khanaldd/datasettest-parity/actions/runs/51741091874 |
 | wger-790 | PROVEN | 3/3 | 3/3 | True | 27 | https://github.com/khanaldd/datasettest-parity/actions/runs/51735681587 |
 | linkwarden-1621 | PROVEN | 3/3 | 3/3 | True | 27 | https://github.com/khanaldd/datasettest-parity/actions/runs/51724324443 |

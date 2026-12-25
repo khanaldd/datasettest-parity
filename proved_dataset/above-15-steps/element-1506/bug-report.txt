@@ -1,0 +1,65 @@
+Source: https://github.com/element-hq/element-android/issues/1506
+Title: Badly formatted mentions in body
+Reporter: f0x52
+Created: 2020-06-19T13:29:56Z
+
+--- verbatim body ---
+RiotX transforms mentions to `\"Displayname\" (https://matrix.to/#/@mxid)` in the `body` key, which makes for some very messy IRC bridging, as opposed to Riot Web's `body` key that just uses `Displayname`
+
+--- verbatim comment f0x52 2020-06-19T15:18:01Z ---
+This is an issue with the markdown conversion, disabling that in settings puts plain `Displayname` in the `body`
+
+--- verbatim comment progserega 2020-07-21T03:18:48Z ---
+This is bad for bots. Today I try fix bug, when bot was not answer to me (when I call it from element-android). And I got this:
+
+event source from Riot web :
+```
+"body": "bot_name: help",
+"formatted_body": "<a href=\"https://matrix.to/#/@bot_name:server.com\">bot_name</a>: help"
+```
+
+event source from Element-android:
+```
+"body": "\"bot_name\" (https://matrix.to/#/@bot_name:server.com): help",
+"formatted_body": "<a href=\"https://matrix.to/#/@bot_name:server.com\">bot_name</a>: help"
+```
+Situation, when bot must add ugly hacks to workaround clients specific - is bad!
+
+--- verbatim comment ilmari 2020-09-10T14:16:10Z ---
+@bmarty I'm still seeing this in 1.0.6:
+
+```json
+{
+  "type": "m.room.message",
+  "sender": "@ilmari:ilmari.org",
+  "content": {
+    "msgtype": "m.text",
+    "body": "[ilmari](https://matrix.to/#/@_ircnet_ilmari:irc.snt.utwente.nl): yo",
+    "format": "org.matrix.custom.html",
+    "formatted_body": "<a href=\"https://matrix.to/#/@_ircnet_ilmari:irc.snt.utwente.nl\">ilmari</a>: yo"
+  },
+  "origin_server_ts": 1599747099796,
+  "unsigned": {
+    "age": 96
+  },
+  "event_id": "$8n1q-Imu7vdtSN6NWhZTERnqQa2PlqUUV66PH_5U2VQ",
+  "room_id": "!fcJxhrfpmnNjJqlvnb:irc.snt.utwente.nl"
+}
+```
+![Screenshot from 2020-09-10 15-14-10](https://user-images.githubusercontent.com/72175/92743484-7c953600-f378-11ea-8955-9467f1b48e97.png)
+![Screenshot_20200910-151250](https://user-images.githubusercontent.com/72175/92743488-7d2dcc80-f378-11ea-8ff1-8c5969064fe7.png)
+
+
+--- verbatim comment emorrp1 2020-09-24T12:05:56Z ---
+@bmarty F-Droid today updated to 1.0.7, but I'm sorry to say with `/markdown on` (and a full stop and start) I still have the same  mention formatting issue as @ilmari updated above. Please re-open this issue.
+
+--- verbatim comment emorrp1 2020-09-25T23:21:49Z ---
+@bmarty yes, these are new messages written after upgrading and it sounds like this is reproducible from Play Store too, so there's something included in @turt2live's "current develop build" that is missing from the final tagged release.
+
+`"body": "[pixel](https://matrix.to/#/@pixel8383:matrix.org): mention test"` -- [source](https://matrix.to/#/!jrrfdpcKPllUsyVuBf:matrix.org/$160094886616gDZsJ:freedombox.emorrp1.name?via=synapse.sds-ip.de&via=matrix.org&via=freedombox.emorrp1.name)
+
+--- verbatim comment emorrp1 2020-09-30T07:53:54Z ---
+@bmarty this is still an issue in 1.0.8
+
+--- verbatim comment emorrp1 2020-11-13T14:09:28Z ---
+Happy to confirm for posterity that v1.0.10 now renders correctly, so IRC users can enable /markdown again. Thanks @onurays !

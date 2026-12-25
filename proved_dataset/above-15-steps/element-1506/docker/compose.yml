@@ -1,0 +1,26 @@
+# TeamA fix: synapse exited(2) - no homeserver.yaml was ever generated.
+# Init service generates config + enables open registration (made-up
+# accounts only, disposable server), main synapse waits for it.
+services:
+  synapse-init:
+    image: matrixdotorg/synapse:v1.21.2
+    environment: ["SYNAPSE_SERVER_NAME=parity.local", "SYNAPSE_REPORT_STATS=no", "TZ=Etc/UTC"]
+    volumes: ["synapse-data:/data"]
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["if [ ! -f /data/homeserver.yaml ]; then /start.py generate; fi; sed -i '/^#enable_registration/d; /^enable_registration/d' /data/homeserver.yaml; echo >> /data/homeserver.yaml; echo 'enable_registration: true' >> /data/homeserver.yaml; echo 'enable_registration_without_verification: true' >> /data/homeserver.yaml; grep -n registration /data/homeserver.yaml"]
+    restart: "no"
+  synapse:
+    image: matrixdotorg/synapse:v1.21.2
+    ports: ["127.0.0.1:12811:8008"]
+    environment: ["SYNAPSE_SERVER_NAME=parity.local", "SYNAPSE_REPORT_STATS=no", "TZ=Etc/UTC"]
+    volumes: ["synapse-data:/data"]
+    depends_on:
+      synapse-init:
+        condition: service_completed_successfully
+    restart: "no"
+  element-web:
+    image: vectorim/element-web:v1.7.13
+    ports: ["127.0.0.1:12812:80"]
+    volumes: ["./element-web/config.json:/app/config.json:ro"]
+    restart: "no"
+volumes: {synapse-data: {}}

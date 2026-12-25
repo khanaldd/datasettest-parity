@@ -1,0 +1,65 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "body": null
+    },
+    "after": {
+      "body": "[paritybot](https://matrix.to/#/@paritybot:parity.local): parity hello"
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "body": null
+    },
+    "after": {
+      "body": "[paritybot](https://matrix.to/#/@paritybot:parity.local): parity hello"
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "body": null
+    },
+    "after": {
+      "body": "[paritybot](https://matrix.to/#/@paritybot:parity.local): parity hello"
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "body": null
+    },
+    "after": {
+      "body": "paritybot: parity hello"
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "body": null
+    },
+    "after": {
+      "body": "paritybot: parity hello"
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "body": null
+    },
+    "after": {
+      "body": "paritybot: parity hello"
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "body": null
+    },
+    "after": {
+      "body": "[paritybot](https://matrix.to/#/@paritybot:parity.local): parity hello"
+    }
+  }
+]
