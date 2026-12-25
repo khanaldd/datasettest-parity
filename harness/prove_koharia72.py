@@ -218,13 +218,21 @@ def setup_account(tag):
 
 def do_task(tag, second=False):
     if second:
-        # Alt route: long-press series in library, menu mark unread
-        # (51784939844 chapter tap=reader; 51791275935 series
-        # overflow menu = Refresh/Share/Notes only).
-        long_press_text("Parity Series", tag + "-longpress-series")
-        time.sleep(1.5); dump(tag + "-series-longpress-menu")
-        tap_any([], ["Mark as unread", "Mark unread", "Mark series as unread"],
-                tag + "-unread")
+        # Alt route: reader toolbar menu mark unread
+        # (51791275935 series overflow=Refresh/Share/Notes;
+        #  51793111180 library long-press=no menu).
+        tap_any([], ["Parity Series"], tag + "-series")
+        time.sleep(2); dump(tag + "-series-page")
+        tap_any([], ["Parity Book 1", "Parity Book"], tag + "-chapter")
+        time.sleep(3); dump(tag + "-reader")
+        try_tap([], ["Got it"], tag + "-got-it")
+        time.sleep(1.5)
+        adb("shell", "input", "tap", "540", "1200"); time.sleep(1.5)
+        dump(tag + "-reader-toolbar")
+        if not try_tap([], ["Mark as unread", "Mark unread"], tag + "-unread-direct"):
+            tap_any([], ["More options"], tag + "-overflow")
+            time.sleep(1.5); dump(tag + "-reader-menu")
+            tap_any([], ["Mark as unread", "Mark unread"], tag + "-unread")
     else:
         tap_any([], ["Parity Series", "Parity Library", "Library"], tag + "-series")
         time.sleep(2); dump(tag + "-series-page")
