@@ -1,0 +1,10 @@
+{
+ "endpoint": "wger API workout log list",
+ "field": "weight_unit (weight=100)",
+ "right": "lb",
+ "wrong": "kg",
+ "status": "NOT YET RUN",
+ "verdict": "HOLD-B",
+ "port": 10920,
+ "open_gates": ["fix commit/first-fixed ancestry", "website lb-unit oracle", "blocked-option vs wrong-saved ruling", "exact-tag cleartext + APK pair"]
+}

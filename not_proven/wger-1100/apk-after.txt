@@ -1,0 +1,2 @@
+1.10.2 https://github.com/wger-project/flutter/releases/download/1.10.2/app-release.apk size 100874332
+Downloaded in-runner only; sha256/signer in evidence.

@@ -1,0 +1,138 @@
+{
+  "case": "nextcloud-deck-644",
+  "mode": "full",
+  "status": "ROUTE-DEPENDENT",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "labels": {
+          "Parity": 0,
+          "Urgent": 0
+        }
+      },
+      "after": {
+        "labels": {
+          "Parity": 2,
+          "Urgent": 2
+        }
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "labels": {
+          "Parity": 0,
+          "Urgent": 0
+        }
+      },
+      "after": {
+        "labels": {
+          "Parity": 2,
+          "Urgent": 2
+        }
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "labels": {
+          "Parity": 0,
+          "Urgent": 0
+        }
+      },
+      "after": {
+        "labels": {
+          "Parity": 2,
+          "Urgent": 2
+        }
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "labels": {
+          "Parity": 0,
+          "Urgent": 0
+        }
+      },
+      "after": {
+        "labels": {
+          "Parity": 1,
+          "Urgent": 1
+        }
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "labels": {
+          "Parity": 0,
+          "Urgent": 0
+        }
+      },
+      "after": {
+        "labels": {
+          "Parity": 1,
+          "Urgent": 1
+        }
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "labels": {
+          "Parity": 0,
+          "Urgent": 0
+        }
+      },
+      "after": {
+        "labels": {
+          "Parity": 1,
+          "Urgent": 1
+        }
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "labels": {
+          "Parity": 1,
+          "Urgent": 1
+        }
+      },
+      "after": {
+        "labels": {
+          "Parity": 1,
+          "Urgent": 1
+        }
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "labels": {
+          "Parity": 0,
+          "Urgent": 0
+        }
+      },
+      "after": {
+        "labels": {
+          "Parity": 1,
+          "Urgent": 1
+        }
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "labels": {
+        "Parity": 1,
+        "Urgent": 1
+      }
+    }
+  }
+}

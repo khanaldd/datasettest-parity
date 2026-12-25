@@ -1,0 +1,40 @@
+{
+  "case": "nextcloud-deck-644",
+  "tier": "A-attempt (CONTINUE-3F parent-directed despite REJECT cap/duplicate label; technical proof only)",
+  "port": 13101,
+  "compose": "cases/nextcloud-deck-644/docker/compose.yml",
+  "health": "http://127.0.0.1:13101/status.php",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/it.niedermann.nextcloud.deck_1009003.apk",
+    "size_bytes": 6737859,
+    "version": "1.9.3 (reported, vc1009003)"
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/it.niedermann.nextcloud.deck_1009007.apk",
+    "size_bytes": 6723915,
+    "version": "1.9.7 (maintainer: Fix shipped with 1.9.7; reporter confirmed)"
+  },
+  "companion_apk": {
+    "name": "Nextcloud Files SSO 3.12.1 (reported)",
+    "url": "https://f-droid.org/archive/com.nextcloud.client_30120190.apk",
+    "size_bytes": 16957362,
+    "version": "3.12.1",
+    "env": "COMPANION_APK"
+  },
+  "app_script": "harness/prove_nextclouddeck644.py",
+  "web_script": "harness/website_nextclouddeck644.py",
+  "wrong": {
+    "labels": {
+      "Parity": 2,
+      "Urgent": 2
+    }
+  },
+  "right": {
+    "labels": {
+      "Parity": 1,
+      "Urgent": 1
+    }
+  },
+  "status": "HARNESS-BUILT NOT PROVEN - website kill-check first, then explore, then full",
+  "note": "NC18.0.7 + Deck server 1.0.5 tarball (nextcloud/deck v1.0.5 deck.tar.gz) installed at seed. Root cause SSO empty-response retry of label assignment. Card app-created, labels Parity+Urgent, save, reopen edit description, save again. Steps incl SSO login est 20+; verified from locked run. Second route: web-created card then app save (report: no duplication) - if right, route-dependent label applies honestly."
+}
