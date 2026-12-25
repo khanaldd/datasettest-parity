@@ -32,7 +32,28 @@ with sync_playwright() as p:
         try_click(pg, ["a:has-text('Ernährung')", "a:has-text('Nutrition')",
                        "text=Ernährung", "text=Nutrition"], "nutrition")
         pg.wait_for_timeout(3000); dump_dom(pg, "nutrition")
-        # Add plan
+        # Add plan: React overview FAB / speed-dial (unlabeled buttons)
+        inv = pg.evaluate("""() => [...document.querySelectorAll('button,a')]
+          .map((e,i)=>{const r=e.getBoundingClientRect();return {i,
+            t:(e.textContent||'').trim().slice(0,60),
+            aria:e.getAttribute('aria-label')||'', title:e.title||'',
+            cls:(e.className||'').toString().slice(0,80),
+            x:Math.round(r.x),y:Math.round(r.y),
+            w:Math.round(r.width),h:Math.round(r.height)}})
+          .filter(b=>b.w>0&&b.h>0)""")
+        print("BUTTON INVENTORY", inv, flush=True)
+        fab = pg.evaluate("""() => {
+          const els=[...document.querySelectorAll('button')].filter(e=>{
+            const r=e.getBoundingClientRect();
+            return r.width>=40&&r.height>=40&&r.x>900&&r.y>500;});
+          if(!els.length) return null;
+          els.sort((a,b)=>b.getBoundingClientRect().y-a.getBoundingClientRect().y);
+          const e=els[0], r=e.getBoundingClientRect();
+          e.click(); return {aria:e.getAttribute('aria-label'),
+            cls:(e.className||'').toString().slice(0,80),
+            x:Math.round(r.x),y:Math.round(r.y)};}""")
+        print("FAB click", fab, flush=True)
+        pg.wait_for_timeout(2500); dump_dom(pg, "fab-open")
         try_click(pg, ["a:has-text('Neuer Ernährungsplan')",
                        "button:has-text('Neuer Ernährungsplan')",
                        "a:has-text('New nutritional plan')",

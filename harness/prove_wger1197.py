@@ -148,6 +148,26 @@ def wger_setup(tag, use_api_token=False):
         tap_any([], ["ADVANCED"], tag + "-advanced"); time.sleep(2)
         r = dump(tag + "-advanced-open")
         print("WGER ADVANCED UI", texts(r), flush=True)
+        sh = [n for n in nodes(r)
+              if (n.get("content-desc") or "").startswith("Self-hosted")]
+        if sh:
+            step("tap Self-hosted"); tap_node(sh[0]); time.sleep(2)
+            r = dump(tag + "-selfhosted")
+            print("WGER SELFHOSTED UI", texts(r), flush=True)
+            es = edits_of(r)
+            print("selfhosted edits", [(n.get("text"), n.get("content-desc"))
+                                       for n in es], flush=True)
+            srv = next((n for n in es if "wger.de" in (n.get("text") or "")
+                        or (n.get("text") or "").startswith("http")), None)
+            if srv is not None and (srv.get("text") or "") != APP_URL:
+                step("type server URL")
+                tap_node(srv); time.sleep(0.8); clear_field()
+                type_value(APP_URL); hide_kb(); time.sleep(1)
+            r = dump(tag + "-selfhosted-filled")
+            print("WGER SELFHOSTED FILLED", texts(r), flush=True)
+            if try_tap([], ["Schließen", "Close", "Fertig", "Done"],
+                       tag + "-close-advanced"):
+                step("tap Close (advanced)"); time.sleep(2)
     for lab in CUSTOM:
         if exact_nodes(r, lab):
             step(f"tap {lab}")
