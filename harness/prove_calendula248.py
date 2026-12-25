@@ -129,11 +129,11 @@ def set_tz_utc():
     adb("shell", "service", "call", "alarm", "3", "s16", "UTC")
     adb("shell", "settings", "put", "system", "time_12_24", "24")
 
-SCOPE_THIS = ["This occurrence only", "Only this occurrence",
+SCOPE_THIS = ["Only this event", "This occurrence only", "Only this occurrence",
               "This event only", "Selected occurrence only",
               "Delete this occurrence", "This occurrence",
               "Just this one", "Single occurrence"]
-SCOPE_ALL = ["All occurrences", "Entire series", "Whole series",
+SCOPE_ALL = ["All events in the series", "All occurrences", "Entire series", "Whole series",
              "All events in the series", "This and all future occurrences",
              "All future occurrences", "Update all occurrences",
              "The whole series", "Series"]
@@ -145,7 +145,10 @@ def tap_scope(labels, tag):
         for lab in labels:
             if exact_nodes(r, lab):
                 try_tap([], [lab], tag + "-scope-tap"); time.sleep(2)
-                dump(tag + "-scope-after")
+                r2 = dump(tag + "-scope-after")
+                # radio + confirm pattern (Delete recurring event dialog)
+                if exact_nodes(r2, "Delete") and "recurring" in " ".join((x[0] or "") for x in texts(r2)):
+                    try_tap([], ["Delete"], tag + "-scope-delete-confirm"); time.sleep(2)
                 return lab
         # radio + confirm pattern: partial text match
         for lab in labels:
@@ -297,6 +300,9 @@ def edit_series_time(tag, nth=0):
     for old, new, name in [("10:00", "11:00", "start"),
                            ("11:00", "12:00", "end")]:
         r = dump(f"{tag}-{name}-probe")
+        if name == "end" and exact_nodes(r, "12:00") and exact_nodes(r, "11:00"):
+            print("end already 12:00 after start edit, skip", flush=True)
+            continue
         flat = texts(r)
         print(f"TIME PROBE {name}", flat, flush=True)
         if try_tap([], [old], f"{tag}-{name}-tap"):
