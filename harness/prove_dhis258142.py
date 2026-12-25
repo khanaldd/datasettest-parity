@@ -11,14 +11,23 @@ screening-verified; re-verify signer/hash at download -- APK sizes
 are identical, hashes MUST differ or the pair is void).
 
 Journey (full actions incl. login, Samarg 2026-12-24 counting):
-type server URL, username, password, tap Log in, tap program,
-search first name, tap search, tap register, select org unit,
-accept, accept enrollment date, type last name, age, village
-(first name may carry from search), select Implementing partner ->
+type server URL, username, password, tap Log in (+ analytics No),
+then the attribute form is ALREADY open (CI 51738127346: program
+spinner_text on top, First/Last/Age/Village label+input_editText
+AutoComplete pairs below; tapping the program name only opens the
+All Parity Person / Parity Tracker spinner dropdown and there is
+no register action on that dropdown). Fill the 4 attributes
+directly by label->paired input, scroll the form for the org-unit
+selector (pick Parity Org Unit), Implementing partner ->
 Parity Partner A (registration and/or event form, wherever the app
-presents it; recorded), save enrollment, add event, accept date,
-fill 4 data elements, Complete, sync. ~20 actions; verified count
-comes from the locked run's recorded steps, never this estimate.
+presents it; recorded), enrollment date if interposed, then the
+enroll/register/save action (exact labels Enroll/Register/Save and
+enroll/...). If the open form proves to be search (exact Search
+action, no enroll action), search, tap register on the results,
+refill any non-carried attributes, then org/partner/enroll as
+above. Then add event, accept date, fill 4 data elements,
+Complete, sync. Verified count comes from the locked run's
+recorded steps, never an estimate here.
 Second route: same, but AOC selected AFTER filling data elements
 (order swap; bug is 'not stored after event completion').
 Explore-first: every screen dumped; a missing selector/field is a
@@ -333,25 +342,36 @@ def select_partner(tag, where):
             seed_mod.PARTNER_A not in flat:
         return False
     if exact_nodes(r, seed_mod.CATEGORY_NAME):
-        tap_any([], [seed_mod.CATEGORY_NAME], tag + f"-aoc-open-{where}")
+        # Label tap may not open the selector; tap the clickable
+        # field/spinner below the label when one exists.
+        lab_node = exact_nodes(r, seed_mod.CATEGORY_NAME)[0]
+        lx, ly = center(lab_node)
+        below = [n for n in nodes(r)
+                 if n.get("clickable") == "true"
+                 and 0 <= center(n)[1] - ly < 300
+                 and not (n.get("resource-id") or "").endswith(
+                     "/spinner_text")]
+        if below and lab_node.get("clickable") != "true":
+            tap_node(min(below, key=lambda n: center(n)[1] - ly))
+        else:
+            tap_node(lab_node)
         step(f"open Implementing partner selector ({where})")
         time.sleep(2)
         r = dump(tag + f"-aoc-options-{where}")
         print("AOC OPTIONS", texts(r), flush=True)
-    if exact_nodes(r, seed_mod.PARTNER_A) or \
-            find(r, substr=seed_mod.PARTNER_A):
-        tap_any([], [seed_mod.PARTNER_A], tag + f"-aoc-pick-{where}")
+    _lab, _node = _exact_action(r, (seed_mod.PARTNER_A,))
+    if _node is not None:
+        tap_node(_node)
         step(f"select Parity Partner A ({where})")
         time.sleep(1.5)
         dump(tag + f"-aoc-picked-{where}")
         # Option lists sometimes need Done/OK to commit the choice.
         r = dump(tag + f"-aoc-commit-probe-{where}")
-        for lab in ("Done", "OK", "Accept"):
-            if exact_nodes(r, lab) and \
-                    seed_mod.PARTNER_B in ui_text(r):
-                tap_any([], [lab], tag + f"-aoc-commit-{where}")
+        if seed_mod.PARTNER_B in ui_text(r):
+            lab, node = _exact_action(r, ("Done", "OK", "Accept"))
+            if node is not None:
+                tap_node(node)
                 step(f"commit partner selection ({where})")
-                break
         return True
     print("AOC selector present but Partner A option absent", where,
           flush=True)
@@ -360,135 +380,365 @@ def select_partner(tag, where):
 
 def accept_if_present(tag, labels, step_name):
     r = dump(tag + "-accept-probe")
-    for lab in labels:
-        if exact_nodes(r, lab):
-            tap_any([], [lab], tag + "-accept")
-            step(step_name)
-            time.sleep(2)
-            return True
+    lab, node = _exact_action(r, tuple(labels))
+    if node is not None:
+        tap_node(node)
+        step(step_name)
+        time.sleep(2)
+        return True
     return False
+
+
+ENROLL_LABELS = ("Enroll", "ENROLL", "Register", "REGISTER",
+                 "Save and enroll", "Save enrollment", "Enroll now",
+                 "Register now", "Create and enroll", "Save", "Create",
+                 "Done")
+REGISTER_LABELS = ("Register", "REGISTER", "Add new", "Create new",
+                   "New registration", "Enroll new", "Register new",
+                   "Add", "+")
+ORG_LABELS = ("Organisation unit", "Organization unit", "Org unit",
+              "Select organisation unit", "Select organization unit",
+              "Select org unit", "Organisation", "Organization")
+
+
+def _exact_action(r, labels):
+    """Exact text/desc action node, never the program spinner, a form
+    label, or an input. Clickable nodes first. Returns (label, node).
+    (tap_any's substring phase would match '+'/'Add' inside unrelated
+    text, and its exact phase happily taps spinner_text -- the
+    51738127346 failure: tapping 'Parity Tracker 58142' opened the
+    All Parity Person / Parity Tracker spinner dropdown.)"""
+    for lab in labels:
+        cand = [n for n in exact_nodes(r, lab)
+                if not (n.get("resource-id") or "").endswith(
+                    ("/spinner_text", "/label", "/input_editText"))]
+        if cand:
+            cand.sort(key=lambda n: n.get("clickable") != "true")
+            return lab, cand[0]
+    return None, None
+
+
+def _attr_input(r, label):
+    """Input under an exact form label. CI 51738127346: attributes are
+    label + AutoCompleteTextView rid input_editText ('Enter text' /
+    'Enter number' hints), so common.set_field (EditText-class only)
+    sees no field at all. Pair by geometry: nearest input at/below
+    the label."""
+    labs = exact_nodes(r, label)
+    if not labs:
+        return None
+    lx, ly = center(labs[0])
+    inputs = [n for n in nodes(r)
+              if (n.get("resource-id") or "").endswith("/input_editText")
+              or "EditText" in n.get("class", "")
+              or "AutoComplete" in n.get("class", "")]
+    below = [n for n in inputs if center(n)[1] >= ly - 10]
+    if not below:
+        return None
+    return min(below, key=lambda n: (center(n)[1] - ly,
+                                     abs(center(n)[0] - lx)))
+
+
+def _fill_attr(label, value, tag, step_name):
+    """Fill one label+input_editText attribute directly (registration
+    form is already open after login; see do_task). Tap the paired
+    input, prove focus, clear without Ctrl+A (AutoComplete splice
+    class, as login), type slowly, verify the paired input's text.
+    Already-correct values (search carry-over) are not re-typed and
+    not counted as a step. Scrolls down if the label is off-screen."""
+    for attempt in range(6):
+        r = dump(tag + f"-probe{attempt}")
+        r = dismiss_dialogs(r, tag)
+        node = _attr_input(r, label)
+        if node is None:
+            print("ATTR not on screen, scroll", label, texts(r),
+                  flush=True)
+            adb("shell", "input", "swipe", "540", "1700", "540",
+                "800", "300")
+            time.sleep(1.2)
+            continue
+        cur = (node.get("text") or "").strip()
+        if cur == str(value):
+            print("ATTR already", label, repr(cur), flush=True)
+            return False
+        tap_node(node)
+        time.sleep(1)
+        r = dump(tag + f"-focused{attempt}")
+        node = _attr_input(r, label)
+        if node is None or node.get("focused") != "true":
+            print("ATTR not focused", label, texts(r), flush=True)
+            _ensure_kb_hidden()
+            continue
+        cur = (node.get("text") or "").strip()
+        hint = cur if cur in ("Enter text", "Enter number") else ""
+        if cur and not hint:
+            _clear_focused(cur, str(value), hint, node, tag, attempt)
+        _type_slow(str(value))
+        r = dump(tag + f"-check{attempt}")
+        node = _attr_input(r, label)
+        got = (node.get("text") or "").strip() if node else None
+        print("ATTR CHECK", label, "want", repr(str(value)),
+              "got", repr(got), flush=True)
+        _ensure_kb_hidden()
+        if got == str(value):
+            step(step_name)
+            return True
+    raise RuntimeError(f"attr gate: could not fill {label!r}="
+                       f"{value!r} ui={texts(dump(tag + '-timeout'))}")
+
+
+def _fill_attributes(tag, first_name):
+    _fill_attr("First name", first_name, tag + "-first",
+               "type first name")
+    _fill_attr("Last name", seed_mod.LAST_NAME, tag + "-last",
+               "type last name")
+    _fill_attr("Age years", seed_mod.AGE, tag + "-age", "type age")
+    _fill_attr("Village", seed_mod.VILLAGE, tag + "-village",
+               "type village")
+
+
+def _select_org_unit(r, tag):
+    """Org-unit selector if present on this screen: a labelled field /
+    placeholder, or the OU name itself as a tappable field value.
+    Opens it, picks Parity Org Unit, confirms. True if handled."""
+    lab, node = _exact_action(r, ORG_LABELS)
+    if node is None:
+        # Placeholder/value under an org label the exact list missed,
+        # or OU already shown as the field value: only act if an
+        # org-ish label is anywhere on screen (never tap a bare OU
+        # mention in e.g. a header).
+        flat = ui_text(r).lower()
+        if not any(k in flat for k in ("organisation unit",
+                                       "organization unit",
+                                       "org unit")):
+            return False
+        lab, node = _exact_action(
+            r, (seed_mod.OU_NAME, "Select", "Select one"))
+        if node is None:
+            return False
+    print("ORG UNIT selector via", lab, node.get("bounds"),
+          flush=True)
+    # If the label itself is not clickable, tap the field below it.
+    if node.get("clickable") != "true":
+        lx, ly = center(node)
+        below = [n for n in nodes(r)
+                 if n.get("clickable") == "true"
+                 and 0 <= center(n)[1] - ly < 260
+                 and not (n.get("resource-id") or "").endswith(
+                     "/spinner_text")]
+        if below:
+            node = min(below, key=lambda n: center(n)[1] - ly)
+    tap_node(node)
+    step("open org unit selector")
+    time.sleep(2)
+    r = dump(tag + "-ou-options")
+    print("ORG UNIT OPTIONS", texts(r), flush=True)
+    lab, node = _exact_action(r, (seed_mod.OU_NAME,))
+    if node is None:
+        # Selector may already hold the OU and the tap just focused
+        # it; if OU is on screen at all, treat as selected, else gate.
+        if exact_nodes(r, seed_mod.OU_NAME):
+            print("ORG UNIT already selected", flush=True)
+            return True
+        raise RuntimeError(f"org unit gate: {seed_mod.OU_NAME!r} not "
+                           f"in selector ui={texts(r)}")
+    tap_node(node)
+    step("select org unit")
+    time.sleep(1.5)
+    accept_if_present(tag + "-ou", ["Done", "Accept", "Select", "OK",
+                                    "Next"], "confirm org unit")
+    return True
+
+
+def _open_form(tag):
+    """Get to the attribute form without ever tapping spinner_text.
+    CI 51738127346: after login+analytics-No the form is ALREADY open
+    (program spinner on top, First/Last/Age/Village label+input
+    pairs below) -- tapping the program name there only opens the
+    All Parity Person / Parity Tracker dropdown. Fallbacks for other
+    landings: register action on a TEI list, or a non-spinner program
+    card on a home list."""
+    for i in range(20):
+        r = dump(tag + f"-open{i}")
+        r = dismiss_dialogs(r, tag)
+        print("OPEN UI", i, texts(r), flush=True)
+        if exact_nodes(r, "First name") and \
+                exact_nodes(r, "Last name"):
+            print("FORM ALREADY OPEN (attributes on screen)",
+                  flush=True)
+            return r
+        cards = [n for n in exact_nodes(r, seed_mod.PROGRAM_NAME)
+                 if not (n.get("resource-id") or "").endswith(
+                     "/spinner_text")]
+        if cards:
+            tap_node(cards[0])
+            step("tap program")
+            time.sleep(3)
+            continue
+        lab, node = _exact_action(r, REGISTER_LABELS)
+        if node is not None:
+            tap_node(node)
+            step("tap register")
+            time.sleep(3)
+            continue
+        time.sleep(3)
+    raise RuntimeError(f"open gate: attribute form never appeared "
+                       f"ui={texts(dump(tag + '-open-timeout'))}")
 
 
 def do_task(tag, first_name, second=False):
     selected_at = []
-    tap_any([], [seed_mod.PROGRAM_NAME], tag + "-program")
-    step("tap program")
-    time.sleep(3)
-    r = dump(tag + "-tei-list")
-    print("TEI LIST UI", texts(r), flush=True)
-    r = dismiss_dialogs(r, tag)
-    # Search-first registration (app requires searching before adding).
-    try:
-        set_field(["search"], ["Search", "First name"], first_name,
-                  tag + "-search-name")
-        step("type search first name")
-        hide_kb()
-        if not try_tap(["search"], ["Search"], tag + "-search-go"):
-            adb("shell", "input", "keyevent", "KEYCODE_ENTER")
-            time.sleep(2)
-        step("tap search")
-    except Exception as e:
-        print("search-first miss (register directly)", e, flush=True)
-    time.sleep(3)
-    r = dump(tag + "-search-results")
-    print("SEARCH RESULTS UI", texts(r), flush=True)
-    if not try_tap(["fab", "add", "register"],
-                   ["Register", "New", "Add", "Create new", "+"],
-                   tag + "-register"):
-        raise RuntimeError(f"no register action ui={texts(r)}")
-    step("tap register")
-    time.sleep(3)
-    # Org-unit selector, then enrollment-date accept (order may swap).
-    for i in range(3):
-        r = dump(tag + f"-reg-pre{i}")
-        print("REG PRE UI", i, texts(r), flush=True)
-        if exact_nodes(r, seed_mod.OU_NAME):
-            tap_any([], [seed_mod.OU_NAME], tag + "-ou")
-            step("select org unit")
-            time.sleep(1.5)
-            accept_if_present(tag + "-ou", ["Done", "Accept", "Next", "OK"],
-                              "confirm org unit")
+    _open_form(tag)
+    # Registration/search attribute form is open: fill directly. No
+    # program-spinner tap, no search-name field hunt (51738127346).
+    _fill_attributes(tag, first_name)
+    searched = False
+    org_done = False
+    partner_probes = 0
+    prev_sig = None
+    for i in range(14):
+        r = dump(tag + f"-reg-scan{i}")
+        r = dismiss_dialogs(r, tag)
+        print("REG SCAN UI", i, texts(r), flush=True)
+        if not org_done and _select_org_unit(r, tag + "-reg"):
+            org_done = True
+            prev_sig = None
             continue
-        if exact_nodes(r, "Last name"):
-            break
+        if "registration" not in selected_at and partner_probes < 2 \
+                and (seed_mod.CATEGORY_NAME in ui_text(r)
+                     or seed_mod.PARTNER_A in ui_text(r)):
+            partner_probes += 1
+            if select_partner(tag, "registration"):
+                selected_at.append("registration")
+                prev_sig = None
+                continue
+        # Enrollment-date picker/dialog, if it interposes.
         if accept_if_present(tag + f"-date{i}",
-                             ["Accept", "Done", "OK", "Next"],
+                             ["Accept", "OK"],
                              "accept enrollment date"):
+            prev_sig = None
             continue
-        break
-    wait_for(["Last name"], tag + "-reg-form", timeout=60)
-    # Attributes (first name may have carried over from search).
-    r = dump(tag + "-reg-form2")
-    vals = [(n.get("text") or "") for n in nodes(r)
-            if "EditText" in n.get("class", "")]
-    if first_name not in vals:
-        set_field([], ["First name"], first_name, tag + "-first")
-        step("type first name")
-    set_field([], ["Last name"], seed_mod.LAST_NAME, tag + "-last")
-    step("type last name")
-    set_field([], ["Age years", "Age"], seed_mod.AGE, tag + "-age")
-    step("type age")
-    hide_kb()
-    try:
-        scroll_to("Village", tag + "-village-scroll")
-    except Exception as e:
-        print("village scroll miss", e, flush=True)
-    set_field([], ["Village"], seed_mod.VILLAGE, tag + "-village")
-    step("type village")
-    hide_kb()
-    if select_partner(tag, "registration"):
-        selected_at.append("registration")
-    dump(tag + "-before-enroll-save")
-    if not try_tap(["save", "enroll"],
-                   ["Save", "Enroll", "Save and enroll", "Done"],
-                   tag + "-enroll-save"):
-        # Disk-icon save is often desc-only.
-        tap_any([], ["Save"], tag + "-enroll-save2")
-    step("save enrollment")
-    time.sleep(4)
+        sig = tuple(texts(r))
+        form_end = (sig == prev_sig)  # scroll stopped moving
+        prev_sig = sig
+        lab, node = _exact_action(r, ENROLL_LABELS)
+        # 'Done'/'Create' alone are weak: only as exact actions when
+        # no stronger label exists (list order already ensures that).
+        # A pinned Enroll/Save must not fire before the org/partner
+        # controls below the attributes have been scanned: defer
+        # until partner is selected or the form stops scrolling
+        # (partner may legitimately live only in the event form).
+        if node is not None and (selected_at or form_end or i >= 12):
+            dump(tag + "-before-enroll-save")
+            tap_node(node)
+            step(f"tap {lab} (enroll/register)")
+            time.sleep(4)
+            break
+        if node is not None:
+            print("ENROLL deferred until org/partner scan ends",
+                  lab, flush=True)
+        lab, node = _exact_action(r, ("Search", "SEARCH"))
+        if node is not None and not searched and \
+                (form_end or i >= 12):
+            # This was the search form, not registration: search,
+            # then register from the results and refill (carry-over
+            # values are skipped, not re-counted).
+            searched = True
+            tap_node(node)
+            step("tap search")
+            time.sleep(4)
+            for j in range(8):
+                r = dump(tag + f"-search-results{j}")
+                r = dismiss_dialogs(r, tag)
+                print("SEARCH RESULTS UI", j, texts(r), flush=True)
+                lab, node = _exact_action(r, REGISTER_LABELS)
+                if node is not None:
+                    tap_node(node)
+                    step("tap register")
+                    time.sleep(3)
+                    break
+                adb("shell", "input", "swipe", "540", "1700",
+                    "540", "800", "300")
+                time.sleep(1.2)
+            else:
+                raise RuntimeError(
+                    f"no register action after search "
+                    f"ui={texts(dump(tag + '-search-timeout'))}")
+            _open_form(tag + "-post-search")
+            _fill_attributes(tag + "-post-search", first_name)
+            prev_sig = None
+            partner_probes = 0
+            continue
+        # Nothing actionable yet: org/partner/date/enroll controls
+        # are below the attributes in the scrolling form.
+        adb("shell", "input", "swipe", "540", "1800", "540", "700",
+            "300")
+        time.sleep(1.2)
+    else:
+        raise RuntimeError(
+            f"enroll gate: no enroll/register/save action found "
+            f"ui={texts(dump(tag + '-enroll-timeout'))}")
+    # A date/org dialog may still interpose after the enroll tap.
+    for i in range(3):
+        r = dump(tag + f"-post-enroll{i}")
+        print("POST ENROLL UI", i, texts(r), flush=True)
+        if exact_nodes(r, seed_mod.STAGE_NAME) or \
+                _exact_action(r, ("Add event", "New event",
+                                  "Add new event"))[1] is not None:
+            break
+        if _select_org_unit(r, tag + "-post-enroll"):
+            continue
+        if accept_if_present(tag + f"-post-enroll-date{i}",
+                             ["Accept", "Done", "OK", "Enroll",
+                              "Register", "Save"],
+                             "confirm enrollment"):
+            time.sleep(2)
+            continue
+        time.sleep(2)
     wait_for([seed_mod.STAGE_NAME, "Add event", "New event"],
              tag + "-dashboard", timeout=90)
     # Add the stage event.
     r = dump(tag + "-dashboard2")
     print("DASHBOARD UI", texts(r), flush=True)
-    if not try_tap([], ["Add event", "New event", "Add", "+"],
-                   tag + "-add-event"):
-        tap_any([], [seed_mod.STAGE_NAME], tag + "-stage")
+    lab, node = _exact_action(
+        r, ("Add event", "New event", "Add new event", "Add", "+"))
+    if node is None:
+        lab, node = _exact_action(r, (seed_mod.STAGE_NAME,))
+        if node is None:
+            raise RuntimeError(f"dashboard gate: no stage/add-event "
+                               f"ui={texts(r)}")
+        tap_node(node)
         step("tap stage")
         time.sleep(2)
-        try_tap([], ["Add event", "New event", "Add", "+"],
-                tag + "-add-event2")
+        r = dump(tag + "-stage-open")
+        print("STAGE UI", texts(r), flush=True)
+        lab, node = _exact_action(
+            r, ("Add event", "New event", "Add new event", "Add",
+                "+"))
+        if node is None:
+            raise RuntimeError(f"stage gate: no add-event action "
+                               f"ui={texts(r)}")
+    tap_node(node)
     step("add event")
     time.sleep(3)
-    for i in range(3):
+    for i in range(4):
         r = dump(tag + f"-event-pre{i}")
         print("EVENT PRE UI", i, texts(r), flush=True)
         if exact_nodes(r, "Visit reason"):
             break
-        if exact_nodes(r, seed_mod.OU_NAME) and \
-                not exact_nodes(r, "Visit reason"):
-            tap_any([], [seed_mod.OU_NAME], tag + "-event-ou")
-            step("select event org unit")
-            accept_if_present(tag + "-event-ou",
-                              ["Done", "Accept", "Next", "OK"],
-                              "confirm event org unit")
+        if _select_org_unit(r, tag + "-event"):
             continue
         if accept_if_present(tag + f"-event-date{i}",
                              ["Accept", "Done", "OK", "Next"],
                              "accept event date"):
             continue
-        break
+        time.sleep(2)
     wait_for(["Visit reason"], tag + "-event-form", timeout=60)
     if not second and select_partner(tag, "event"):
         selected_at.append("event")
     for label, value in seed_mod.DE_VALUES.items():
-        try:
-            scroll_to(label, tag + "-de-scroll")
-        except Exception as e:
-            print("de scroll miss", label, e, flush=True)
-        set_field([], [label], value, tag + "-de-" + label.split()[0])
-        step(f"type {label}")
-        hide_kb()
+        _fill_attr(label, value,
+                   tag + "-de-" + label.split()[0], f"type {label}")
     if second and select_partner(tag, "event-second-route"):
         selected_at.append("event-second-route")
     if not selected_at:
@@ -499,12 +749,35 @@ def do_task(tag, first_name, second=False):
     dump(tag + "-before-save")
     # Complete the event (bug: AOC dropped on completion).
     r = dump(tag + "-complete-probe")
-    if not try_tap([], ["Complete"], tag + "-complete"):
-        # Overflow menu may hold Complete.
-        try_tap([], ["More options"], tag + "-overflow")
-        time.sleep(1.5)
-        dump(tag + "-overflow-menu")
-        tap_any([], ["Complete", "Complete event"], tag + "-complete2")
+    print("COMPLETE PROBE UI", texts(r), flush=True)
+    lab, node = _exact_action(
+        r, ("Complete", "Complete event", "COMPLETE"))
+    if node is None:
+        # Overflow menu may hold Complete; scroll the form end first.
+        for i in range(4):
+            adb("shell", "input", "swipe", "540", "1800", "540",
+                "700", "300")
+            time.sleep(1.2)
+            r = dump(tag + f"-complete-scroll{i}")
+            print("COMPLETE SCROLL UI", i, texts(r), flush=True)
+            lab, node = _exact_action(
+                r, ("Complete", "Complete event", "COMPLETE"))
+            if node is not None:
+                break
+    if node is None:
+        lab, node = _exact_action(r, ("More options",))
+        if node is not None:
+            tap_node(node)
+            step("open overflow menu")
+            time.sleep(1.5)
+            r = dump(tag + "-overflow-menu")
+            print("OVERFLOW UI", texts(r), flush=True)
+            lab, node = _exact_action(
+                r, ("Complete", "Complete event", "COMPLETE"))
+    if node is None:
+        raise RuntimeError(f"complete gate: no Complete action "
+                           f"ui={texts(r)}")
+    tap_node(node)
     step("tap Complete")
     time.sleep(2)
     accept_if_present(tag + "-complete-confirm",
