@@ -23,5 +23,5 @@
     "invoice_currency_kind": "USD"
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "React web (not Flutter-web) equivalence, dart:io cleartext sign-in, company EUR + vendor/category seed, currency ids; token via login API in memory only."
+  "note": "Server 5.10.4 (663-proven React root) instead of reported 5.7.6: 5.7.6 docker root serves Flutter-web sharing buggy code (website run 51733819991), React white-screen reported on 5.7.x; app APKs unchanged 5.0.123/125, company EUR seeded, convert delete+retype USD route."
 }
