@@ -30,14 +30,14 @@ with sync_playwright() as p:
                    "button[type=submit]", "input[type=submit]"], "web-submit")
     pg.wait_for_timeout(4000); dump_dom(pg, "web-after-login")
     if MODE != "explore":
-        try_click(pg, ["text=Upload", "a:has-text('Upload')",
-                       "[aria-label*='Upload' i]"], "step0-upload-nav")
+        try_click(pg, ["text=Upload Files", "text=Upload documents",
+                       "a:has-text('Upload')"], "step0-upload-nav")
         pg.wait_for_timeout(2500); dump_dom(pg, "step0-upload")
         files = pg.locator("input[type=file]")
         print("file inputs", files.count(), flush=True)
         if files.count() == 0:
-            try_click(pg, ["text=Select files", "text=Browse",
-                           "button:has-text('Upload')"], "step1-browse")
+            try_click(pg, ["text=Select…", "text=Select files",
+                           "text=Browse"], "step1-browse")
             pg.wait_for_timeout(1500); dump_dom(pg, "step1-browse")
             files = pg.locator("input[type=file]")
             print("file inputs after browse", files.count(), flush=True)

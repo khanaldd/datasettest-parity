@@ -33,7 +33,7 @@ with sync_playwright() as p:
         if not clicked:
             pg.keyboard.press("Tab")
         pg.wait_for_timeout(1500); dump_dom(pg, "step3-picked")
-        pg.keyboard.type(": parity hello", delay=60)
+        pg.keyboard.type("parity hello", delay=60)  # mention inserts "paritybot: " (51736203078)
         pg.wait_for_timeout(1000); dump_dom(pg, "before-save")
         pg.keyboard.press('Enter')
         pg.wait_for_timeout(4000); dump_dom(pg, "after-save")

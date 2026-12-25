@@ -27,10 +27,12 @@ with sync_playwright() as p:
         click_any(pg, ["text=Parity Movie"], "step0-item")
         pg.wait_for_timeout(4000); dump_dom(pg, "step0-item")
         # detail page: mark played button (check icon) or ... menu
-        clicked = try_click(pg, ["[title='Mark played']",
-                                 "[aria-label='Mark played']",
-                                 "button:has-text('Mark played')"],
-                            "step1-mark")
+        clicked = None
+        try:
+            pg.locator("button[title='Mark played']:visible").last.click(timeout=5000)
+            clicked = "visible-mark"; print("clicked step1-mark visible", flush=True)
+        except Exception as e:
+            print("mark visible miss", str(e)[:200], flush=True)
         if not clicked:
             try_click(pg, ["[title='More']", ".btnMoreCommands",
                            "button:has-text('More')"], "step1-more")
