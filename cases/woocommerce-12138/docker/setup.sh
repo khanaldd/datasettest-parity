@@ -2,7 +2,7 @@
 # Seed: WP 6.8.1 + WooCommerce 9.9.5, tax-inclusive $16 product, 10% standard
 # rate (report omits rate; 10% is the seed choice, recorded in seed.md).
 # Made-up disposable account only.
-set -x
+echo SETUP_START
 cd /var/www/html
 if [ ! -f wp-cli.phar ]; then
   curl -sL -o wp-cli.phar https://github.com/wp-cli/wp-cli/releases/download/v2.12.0/wp-cli-2.12.0.phar
