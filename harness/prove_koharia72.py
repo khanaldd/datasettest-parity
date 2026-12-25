@@ -224,17 +224,34 @@ def do_task(tag, second=False):
         tap_any([], ["Parity Series"], tag + "-series")
         time.sleep(2); dump(tag + "-series-page")
         tap_any([], ["Parity Book 1", "Parity Book"], tag + "-chapter")
-        time.sleep(3); dump(tag + "-reader")
-        try_tap([], ["Got it"], tag + "-got-it")
-        time.sleep(1.5); dump(tag + "-reader-progress")
-        try_tap([], ["Keep current position"], tag + "-keep-position")
-        time.sleep(1.5)
-        adb("shell", "input", "tap", "540", "1200"); time.sleep(1.5)
-        dump(tag + "-reader-toolbar")
-        if not try_tap([], ["Mark as unread", "Mark unread"], tag + "-unread-direct"):
-            tap_any([], ["More options"], tag + "-overflow")
-            time.sleep(1.5); dump(tag + "-reader-menu")
-            tap_any([], ["Mark as unread", "Mark unread"], tag + "-unread")
+        # 51784939844/51795204594: immersive "Got it" and the
+        # "Server reading progress / Keep current position" dialog
+        # appear in either order and late; single-shot taps missed
+        # whichever came second. Loop until Mark as unread is tapped:
+        # dismiss dialogs, centre-tap to reveal reader toolbar, open
+        # its overflow, then tap Mark as unread in the menu.
+        menu_tried = False
+        for i in range(12):
+            time.sleep(2); r = dump(tag + f"-reader-loop{i}")
+            print("KOH72 READER", i, texts(r)[:14], flush=True)
+            if exact_nodes(r, "Mark as unread") or exact_nodes(r, "Mark unread"):
+                tap_any([], ["Mark as unread", "Mark unread"], tag + "-unread")
+                break
+            if exact_nodes(r, "Got it"):
+                try_tap([], ["Got it"], tag + "-got-it"); continue
+            if exact_nodes(r, "Keep current position"):
+                try_tap([], ["Keep current position"], tag + "-keep-position")
+                continue
+            if exact_nodes(r, "More options") and not menu_tried:
+                menu_tried = True
+                tap_any([], ["More options"], tag + "-overflow")
+                time.sleep(1.5); dump(tag + "-reader-menu"); continue
+            if menu_tried and exact_nodes(r, "More options"):
+                raise RuntimeError("reader menu has no Mark as unread: "
+                                   + str(texts(r)))
+            adb("shell", "input", "tap", "540", "1200")
+        else:
+            raise RuntimeError("reader second route never reached unread")
     else:
         tap_any([], ["Parity Series", "Parity Library", "Library"], tag + "-series")
         time.sleep(2); dump(tag + "-series-page")
