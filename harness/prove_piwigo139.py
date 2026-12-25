@@ -88,7 +88,7 @@ def seed():
     tags = ws(c, "pwg.tags.getList")
     tag_rows = (((tags.get("result") or {}).get("tags")) if isinstance(tags, dict) else None) or []
     have = {r.get("name") for r in tag_rows if isinstance(r, dict)}
-    for t in ("parity-tag-1", "parity-tag-2", "parity-tag-3"):
+    for t in ("parity-tag-1", "parity-tag-2", "parity-tag-3", "parity-tag-4-unused"):
         if t not in have:
             ws_post(c, "pwg.tags.add", name=t)
     # Empty album hidden in app (51313936451): seed dummy image in album
@@ -124,8 +124,8 @@ def _all_images(c):
     return out
 
 def api_upload_diag():
-    # Diagnostic only (not verdict): does server 13.3.0 apply name/tag_ids
-    # on pwg.images.uploadAsync as the app sends them?
+    # Diagnostic only (not verdict): server uploadAsync variants vs app.
+    # omit-level known all3 (51773039539). Test level=0 and app field order.
     import hashlib, zlib, struct
     c=client()
     cats=ws(c,"pwg.categories.getList")
@@ -133,31 +133,37 @@ def api_upload_diag():
     cid=next((r.get("id") for r in rows if isinstance(r,dict) and r.get("name")=="Parity Album"),1)
     tags=ws(c,"pwg.tags.getAdminList")
     trows=((((tags.get("result") or {}).get("tags")) if isinstance(tags,dict) else None) or [])
-    tids=[str(r.get("id")) for r in trows if isinstance(r,dict) and str(r.get("name","")).startswith("parity-tag-")] or ["1","2","3"]
+    tids=[str(r.get("id")) for r in trows if isinstance(r,dict) and str(r.get("name","")) in ("parity-tag-1","parity-tag-2","parity-tag-3")] or ["1","2","3"]
     print("API DIAG tids",tids,flush=True)
-    rgb=hashlib.md5(b"diag139").digest()[:3]
     def _chunk(t,d):
         cc=struct.pack(">I",len(d))+t+d; return cc+struct.pack(">I",zlib.crc32(t+d)&0xffffffff)
-    png=(b"\x89PNG\r\n\x1a\n"+_chunk(b"IHDR",struct.pack(">IIBBBBB",8,1,8,2,0,0,0))
-         +_chunk(b"IDAT",zlib.compress(b"\x00"+rgb*8))+_chunk(b"IEND",b""))
-    md5=hashlib.md5(png).hexdigest()
-    b="----paritydiag"
-    fields=[("chunks","1"),("chunk","0"),("chunk_sum",md5),("original_sum",md5),
-            ("username",USER),("password",PASS),("filename","diag139.png"),
-            ("category",str(cid)),("name","Diag Name 139"),("comment","diag comment"),
-            ("tag_ids",",".join(tids))]
-    body=b""
-    for k,v in fields:
-        body+=(f"--{b}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n").encode()
-    body+=(f"--{b}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"diag139.png\"\r\nContent-Type: image/png\r\n\r\n").encode()+png+(f"\r\n--{b}--\r\n").encode()
-    code,out=c.req("POST","/ws.php?format=json&method=pwg.images.uploadAsync",body,{"Content-Type":f"multipart/form-data; boundary={b}"})
-    print("API DIAG uploadAsync",code,str(out)[:800],flush=True)
-    ws_post(c,"pwg.images.emptyLounge")
-    print("API DIAG get",get(),flush=True)
-    for im in _all_images(c):
-        if im.get("name")!="Seed Dummy" and im.get("id"):
-            delete_image(c,im["id"])
-    ws_post(c,"pwg.images.emptyLounge")
+    for variant in ("level0","apporder-level0"):
+        rgb=hashlib.md5(("diag139-"+variant).encode()).digest()[:3]
+        png=(b"\x89PNG\r\n\x1a\n"+_chunk(b"IHDR",struct.pack(">IIBBBBB",8,1,8,2,0,0,0))
+             +_chunk(b"IDAT",zlib.compress(b"\x00"+rgb*8))+_chunk(b"IEND",b""))
+        md5=hashlib.md5(png).hexdigest()
+        b="----paritydiag"
+        fields=[("chunks","1"),("chunk","0"),("chunk_sum",md5),("original_sum",md5),
+                ("username",USER),("password",PASS),("filename","diag139.png"),
+                ("category",str(cid)),("name","Diag Name 139"),("comment","diag comment"),
+                ("tag_ids",",".join(tids)),("level","0")]
+        filepart=(f"--{b}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"diag139.png\"\r\nContent-Type: image/png\r\n\r\n").encode()+png+b"\r\n"
+        def fieldpart(k,v):
+            return (f"--{b}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n").encode()
+        if variant=="apporder-level0":
+            # app ChunkedUploader: chunks/chunk/chunk_sum/original_sum/file/...data
+            body=b"".join(fieldpart(k,v) for k,v in fields[:4])+filepart+b"".join(fieldpart(k,v) for k,v in fields[4:])
+        else:
+            body=b"".join(fieldpart(k,v) for k,v in fields)+filepart
+        body+=(f"--{b}--\r\n").encode()
+        code,out=c.req("POST","/ws.php?format=json&method=pwg.images.uploadAsync",body,{"Content-Type":f"multipart/form-data; boundary={b}"})
+        print("API DIAG",variant,code,str(out)[:500],flush=True)
+        ws_post(c,"pwg.images.emptyLounge")
+        print("API DIAG get",variant,get(),flush=True)
+        for im in _all_images(c):
+            if im.get("name")!="Seed Dummy" and im.get("id"):
+                delete_image(c,im["id"])
+        ws_post(c,"pwg.images.emptyLounge")
 
 def get():
     c = client(); ws_post(c,"pwg.images.emptyLounge")
@@ -403,7 +409,7 @@ def do_task(tag, second=False):
             else:
                 tap_node(_n); time.sleep(2)
             r=dump(tag+"-privacy-options"); print("PRIVACY OPTIONS",texts(r),flush=True)
-            ev=[n for n in nodes(r) if (n.get("text") or "").strip() in ("Everybody","Everyone") or (n.get("content-desc") or "").strip() in ("Everybody","Everyone")]
+            ev=[n for n in nodes(r) if ((n.get("text") or "").strip().split("\n")[0] in ("Everybody","Everyone")) or ((n.get("content-desc") or "").strip().split("\n")[0] in ("Everybody","Everyone"))]
             if ev:
                 tap_node(ev[0]); time.sleep(2)
                 print("privacy Everybody tapped",texts(dump(tag+"-privacy-set")),flush=True)
