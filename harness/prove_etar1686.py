@@ -67,9 +67,21 @@ def ensure_offline_calendar(tag):
     else:
         dump(tag + "-cals-miss")
     r = dump(tag + "-cal-probe"); print("CAL UI", texts(r), flush=True)
-    if exact_nodes(r, "Offline") or "offline" in " ".join(
-            (x[0] or "") for x in texts(r)).lower():
-        print("offline calendar may exist", flush=True)
+    if exact_nodes(r, "Parity Offline"):
+        print("offline calendar exists", flush=True)
+        return
+    if exact_nodes(r, "Add offline calendar"):
+        try_tap([], ["Add offline calendar"], tag + "-add-offline2")
+        time.sleep(2); r = dump(tag + "-offline-form2")
+        print("OFFLINE FORM", texts(r), flush=True)
+        try:
+            set_field(["name", "title"], ["Name", "Calendar name"],
+                      "Parity Offline", tag + "-cal-name2")
+        except Exception as e:
+            print("cal name miss", e, flush=True)
+        dump(tag + "-before-save-cal2")
+        try_tap([], ["Save", "OK", "Create", "Done"], tag + "-save-cal2")
+        time.sleep(3); dump(tag + "-after-save-cal2")
         return
     # add via FAB / menu
     if not try_tap(["fab", "add"], ["Add calendar", "New calendar", "+",
@@ -97,7 +109,11 @@ def ensure_offline_calendar(tag):
 def do_task(tag, second=False):
     ensure_offline_calendar(tag + "-setup")
     launch(PKG, tag + "-app2"); time.sleep(3); dump(tag + "-home2")
-    tap_any(["fab", "add"], ["New event", "Create", "+"], tag + "-new")
+    if not try_tap(["fab", "add", "create_event"],
+                   ["New event", "Create", "+"], tag + "-new"):
+        adb("shell", "input", "tap", "950", "2200"); time.sleep(2)
+        r = dump(tag + "-new-coord")
+        print("NEW COORD UI", texts(r), flush=True)
     time.sleep(2); dump(tag + "-editor")
     set_field(["title"], ["Title", "Event name"], TITLE, tag + "-title")
     hide_kb()
