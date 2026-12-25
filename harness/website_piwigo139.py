@@ -54,9 +54,9 @@ with sync_playwright() as p:
             print(nm, "fill miss", sel, str(e)[:140], flush=True)
     for tname in ("parity-tag-1", "parity-tag-2", "parity-tag-3"):
         done=False
-        for sel in ("#tags", "input[name=tags]", "input[name='tags[]']",
-                    ".token-input input", "input[placeholder*='tag' i]",
-                    "textarea[name=tags]"):
+        for sel in (".token-input-list input", "li.token-input-input-token input",
+                    "select[name^='tags-'] + div input", "#tags",
+                    "input[name=tags]", ".token-input input"):
             try:
                 pg.click(sel, timeout=3000); pg.keyboard.type(tname, delay=60)
                 pg.wait_for_timeout(1500); dump_dom(pg, "tag-typed-"+tname)
