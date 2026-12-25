@@ -150,7 +150,7 @@ def do_task(tag, second=False):
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
-    pkg = install_discover(apk, tag, "")
+    pkg = install_discover(apk, tag, "org.hyperstarit.keepitapp")
     launch(pkg, tag)
     dismiss_anr(tag); login_keepit(tag); time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
