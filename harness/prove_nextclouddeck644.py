@@ -83,9 +83,10 @@ def get():
     print("label counts",counts,"found",found,flush=True)
     return {"labels":counts}
 def create_card(tag):
-    tap_any([], [BOARD], tag+"-board"); time.sleep(3); r=dump(tag+"-board-open"); print("BOARD",texts(r),flush=True)
-    # add card in To do stack: FAB / add button
-    if not try_tap(["fab_add","add_card","fab"],["Add card","New card","+"],tag+"-add-card"):
+    r=dump(tag+"-board-open"); print("BOARD",texts(r),flush=True)
+    if not exact_nodes(r,BOARD):
+        tap_any([], [BOARD], tag+"-board"); time.sleep(3); r=dump(tag+"-board-open2"); print("BOARD2",texts(r),flush=True)
+    if not try_tap(["fab"],["Add new card","Add card"],tag+"-add-card"):
         # tap + icon top/bottom right area probe
         r=dump(tag+"-add-probe"); print("ADD PROBE",texts(r),flush=True)
         adb("shell","input","tap","980","2200"); time.sleep(2)
@@ -136,13 +137,27 @@ def do_task(tag,second=False):
     else:
         create_card(tag)
         reopen_edit_save(tag)
+def choose644(tag):
+    for step in range(10):
+        r=dump(f"{tag}-sso{step}"); print("SSO644",step,texts(r),flush=True)
+        if exact_nodes(r,BOARD) and find(r,rid="fab"): return True
+        if find(r,rid="add_button"):
+            tap_any(["add_button"],["CHOOSE ACCOUNT"],tag+"-choose"); time.sleep(3); continue
+        if exact_nodes(r,"OK") and any("@" in (n.get("text") or "") for n in nodes(r)):
+            for n in nodes(r):
+                if "@" in (n.get("text") or ""): tap_node(n); time.sleep(1); break
+            try_tap([],["OK"],tag+"-ok"); time.sleep(4); continue
+        if exact_nodes(r,"Allow"):
+            try_tap([],["Allow"],tag+"-allow"); time.sleep(4); continue
+        time.sleep(3)
+    raise RuntimeError("deck644 SSO gate")
 def arm(apk,tag,second=False):
     before=seed(second=second); print(tag,"before",before,flush=True)
     pkg=install_discover(apk,tag,PKG); launch(pkg,tag)
     if not companion_login(tag,PORT):
         raise RuntimeError("companion gate Files SSO missing")
     adb("shell","am","force-stop",pkg); time.sleep(1); launch(pkg,tag+"-deck")
-    deck_choose_account(tag,PORT); time.sleep(5); dump(tag+"-ready")
+    choose644(tag); time.sleep(5); dump(tag+"-ready")
     do_task(tag,second=second); time.sleep(5)
     after=get(); print(tag,"after",after,flush=True)
     return {"tag":tag,"before":before,"after":after}
