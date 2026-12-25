@@ -239,14 +239,27 @@ def arm(apk, tag, second=False):
     tap_labels(["Links"], tag + "-linkstab")
     steps.append("tap Links tab")
     time.sleep(2); ui(tag + "-links")
-    if not try_tap([], ["Add link", "New Link", "New link", "Add", "+"],
-                   tag + "-add"):
-        for (x, y) in [(950, 2050), (950, 1900), (540, 2050)]:
-            print("add: no label, tapping FAB coords", x, y, flush=True)
-            adb("shell", "input", "tap", str(x), str(y)); time.sleep(2)
-            r = ui(tag + "-addtry")
-            if [n for n in nodes(r) if "EditText" in n.get("class", "")]:
-                break
+    added = try_tap([], ["Add link", "New Link", "New link", "Add", "+"],
+                    tag + "-add")
+    if not added:
+        # No + on Dashboard/Links (51718329226/51720753384 screenshot):
+        # try Collections -> Reading Parity -> add there.
+        print("add: trying Collections route", flush=True)
+        tap_labels(["Collections"], tag + "-colltab")
+        steps.append("tap Collections tab")
+        time.sleep(2); ui(tag + "-collections")
+        if try_tap([], [COLL], tag + "-collopen"):
+            steps.append("tap Reading Parity collection")
+        time.sleep(2); ui(tag + "-colldetail")
+        added = try_tap([], ["Add link", "New Link", "New link", "Add", "+"],
+                        tag + "-add2")
+        if not added:
+            for (x, y) in [(950, 2050), (950, 1900), (540, 2050), (950, 300)]:
+                print("add: FAB coords", x, y, flush=True)
+                adb("shell", "input", "tap", str(x), str(y)); time.sleep(2)
+                r = ui(tag + "-addtry")
+                if [n for n in nodes(r) if "EditText" in n.get("class", "")]:
+                    added = True; break
     steps.append("tap +/add")
     ui(tag + "-addform")
     # 2-3. URL field + type
