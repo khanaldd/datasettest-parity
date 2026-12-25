@@ -71,7 +71,10 @@ def powersync_setup():
            "ALTER ROLE powersync_storage WITH LOGIN PASSWORD "
            "'parity-madeup-ps-pass'; "
            "CREATE SCHEMA IF NOT EXISTS powersync AUTHORIZATION "
-           "powersync_storage;")
+           "powersync_storage; "
+           "DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_publication WHERE "
+           "pubname='powersync') THEN CREATE PUBLICATION powersync "
+           "FOR ALL TABLES; END IF; END $$;")
     for cmd in (["docker", "compose", "-f", compose, "exec", "-T", "db",
                  "psql", "-U", "wger", "-d", "wger", "-c", sql],
                 ["docker", "compose", "-f", compose, "exec", "-T", "web",

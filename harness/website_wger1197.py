@@ -2,7 +2,7 @@
 """wger-1197 website arm (kill-check first): de-DE browser, create plan
 Parity1197 goals 2000/150/250/70, edit protein to 160, save.
 Expect right goals via API. Explore DOM dumps at every stage."""
-import os, sys
+import os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from prove_wger1197 import seed, get, get_wait, BASE, DESC
 from common import USER, PASS
@@ -62,43 +62,88 @@ with sync_playwright() as p:
                        "a:has-text('Add')", "button:has-text('Add')",
                        "a:has-text('Hinzufügen')"], "add-plan")
         pg.wait_for_timeout(3000); dump_dom(pg, "plan-form")
-        # Goal type Basic if a select offers it
+        def inventory(tag):
+            inv = pg.evaluate("""() => ({
+              inputs: [...document.querySelectorAll('input,textarea,select,[role=combobox]')]
+                .map(e=>({id:e.id,name:e.name,type:e.type||e.tagName,
+                  role:e.getAttribute('role')||'',
+                  label:(e.labels&&e.labels[0]?e.labels[0].textContent.trim():''),
+                  aria:e.getAttribute('aria-label')||'',
+                  val:(e.value||'').slice(0,40)})),
+              buttons: [...document.querySelectorAll('button')]
+                .map(e=>(e.textContent||'').trim().slice(0,50))
+                .filter(x=>x).slice(-30),
+              body: document.body.innerText.slice(-1600)})""")
+            print("INVENTORY", tag, inv, flush=True)
+            return inv
+        inventory("plan-form")
+        # Description (real fill so React state updates)
         try:
-            print("goal type select",
-                  select_by_option(pg, "Normal|Basic", "goal-type"), flush=True)
-            pg.wait_for_timeout(1500); dump_dom(pg, "plan-form-basic")
+            pg.fill("#description", DESC, timeout=5000)
+            print("filled description", flush=True)
         except Exception as e:
-            print("goal type select miss", e, flush=True)
-        for pat, val in [("description|beschreibung", DESC),
-                         ("goal_energy|energie", "2000"),
-                         ("goal_protein|eiweiß|protein", "150"),
-                         ("goal_carbohydrates|kohlenhydrat|carbohydrate", "250"),
-                         ("goal_fat|fett|fat", "70")]:
+            print("description fill miss", e, flush=True)
+        # Goal type MUI select -> Normal/Basic
+        try:
+            pg.click("[role=combobox]", timeout=5000)
+            pg.wait_for_timeout(1500); inventory("goal-type-open")
+            pg.click("li[role=option]:has-text('Normal'), "
+                     "li[role=option]:has-text('Basic')", timeout=5000)
+            pg.wait_for_timeout(1500); inventory("goal-basic")
+        except Exception as e:
+            print("goal type miss", e, flush=True); inventory("goal-type-miss")
+        for sel, val in [("#goalEnergy", "2000"), ("#goal_energy", "2000"),
+                         ("input[name=goalEnergy]", "2000")]:
             try:
-                fill_by_label(pg, pat, val, pat)
+                pg.fill(sel, val, timeout=2000); print("filled", sel, flush=True)
+                break
+            except Exception:
+                pass
+        # Fill remaining goal inputs by label text via Playwright labels
+        for pat, val in [(r"Energie|Energy", "2000"),
+                         (r"Eiwei|Protein", "150"),
+                         (r"Kohlenhydrat|Carbohydrate", "250"),
+                         (r"Fett|Fat", "70")]:
+            try:
+                pg.get_by_label(re.compile(pat), exact=False).first.fill(val, timeout=3000)
+                print("label filled", pat, val, flush=True)
             except Exception as e:
-                print("fill miss", pat, e, flush=True)
+                print("label fill miss", pat, str(e)[:200], flush=True)
+        inventory("before-create-save")
         dump_dom(pg, "before-create-save")
         try_click(pg, ["button:has-text('Speichern')", "button:has-text('Save')",
-                       "button[type=submit]", "input[type=submit]"],
-                  "create-save")
+                       "button[type=submit]"], "create-save")
         pg.wait_for_timeout(4000); dump_dom(pg, "after-create")
+        inventory("after-create")
         print("after create api", get(), flush=True)
-        # Open plan / edit
+        # Open plan detail
         try_click(pg, [f"a:has-text('{DESC}')", f"text={DESC}"], "open-plan")
         pg.wait_for_timeout(3000); dump_dom(pg, "plan-detail")
-        try_click(pg, ["a:has-text('Bearbeiten')", "button:has-text('Bearbeiten')",
-                       "a:has-text('Edit')", "button:has-text('Edit')"],
-                  "edit-plan")
+        inventory("plan-detail")
+        # Edit: button/menu Bearbeiten/Edit, else overflow icon buttons
+        if not try_click(pg, ["button:has-text('Bearbeiten')",
+                              "a:has-text('Bearbeiten')",
+                              "button:has-text('Edit')",
+                              "a:has-text('Edit')"], "edit-plan"):
+            inv = pg.evaluate("""() => [...document.querySelectorAll('button')]
+              .map((e,i)=>{const r=e.getBoundingClientRect();return {i,
+                aria:e.getAttribute('aria-label')||'',
+                t:(e.textContent||'').trim().slice(0,40),
+                x:Math.round(r.x),y:Math.round(r.y)}})
+              .filter(b=>b.aria||b.t)""")
+            print("EDIT BUTTON INVENTORY", inv, flush=True)
         pg.wait_for_timeout(3000); dump_dom(pg, "edit-form")
+        inventory("edit-form")
         try:
-            fill_by_label(pg, "goal_protein|eiweiß|protein", "160", "protein")
+            pg.get_by_label(re.compile(r"Eiwei|Protein"), exact=False).first.fill(
+                "160", timeout=3000)
+            print("protein filled 160", flush=True)
         except Exception as e:
-            print("protein fill miss", e, flush=True)
+            print("protein fill miss", str(e)[:200], flush=True)
+        inventory("before-edit-save")
         dump_dom(pg, "before-edit-save")
         try_click(pg, ["button:has-text('Speichern')", "button:has-text('Save')",
-                       "button[type=submit]", "input[type=submit]"],
-                  "edit-save")
+                       "button[type=submit]"], "edit-save")
         pg.wait_for_timeout(4000); dump_dom(pg, "after-edit-save")
     b.close()
 after = get_wait(160, timeout=30) if MODE != "explore" else get()
