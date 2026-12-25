@@ -25,7 +25,7 @@ with sync_playwright() as p:
         print("add card click",clicked,flush=True)
         pg.wait_for_timeout(2000); dump_dom(pg,"add-card-form")
         try:
-            pg.click("input[placeholder='Add a new card']",timeout=5000); pg.keyboard.type(CARD,delay=40)
+            pg.click("input[placeholder='Enter a card title']",timeout=5000); pg.keyboard.type(CARD,delay=40)
         except Exception as e:
             print("fill miss",e,flush=True)
             info0=pg.evaluate("""() => [...document.querySelectorAll('input')].map((e,i)=>({i,type:e.type,ph:e.placeholder||'',id:e.id}))""")
