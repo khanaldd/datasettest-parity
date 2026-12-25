@@ -203,6 +203,11 @@ def do_task(tag, second=False):
     dump(tag + "-plan-filled")
     tap_any([], ["Save"], tag + "-plan-save"); time.sleep(4)
     r = dump(tag + "-plan-detail"); print("PLAN DETAIL", texts(r), flush=True)
+    if exact_nodes(r, "An Error Occurred!"):
+        # 1.9.0 plan-stats fetch vs server 2.3 (51722955275): plan POST
+        # was 201; dismiss and continue to detail behind dialog.
+        tap_any([], ["OK"], tag + "-error-ok"); time.sleep(3)
+        r = dump(tag + "-plan-detail-ok"); print("PLAN DETAIL OK", texts(r), flush=True)
     if second:
         # alt route: back to plans list, open plan from list, then log
         back(); time.sleep(2)
