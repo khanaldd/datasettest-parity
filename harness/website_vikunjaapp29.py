@@ -16,9 +16,9 @@ before = seed(); print("website before", before, flush=True)
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
     pg = b.new_page(viewport={"width": 1280, "height": 900})
-    pg.goto(BASE + "/login", wait_until="networkidle", timeout=90000)
+    pg.goto(BASE + "/login", wait_until="domcontentloaded", timeout=90000)
     pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
-    pg.goto(BASE + "/", wait_until="networkidle", timeout=90000)
+    pg.goto(BASE + "/", wait_until="domcontentloaded", timeout=90000)
     pg.wait_for_timeout(3000); dump_dom(pg, "home")
     if MODE != "explore":
         try_click(pg, ["text=Parity Project"], "project")
