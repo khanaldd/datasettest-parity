@@ -27,12 +27,9 @@ with sync_playwright() as p:
                       cls:e.className,href:e.getAttribute('href')||''}))
             .filter(x=>/mark|read|day|older/i.test(x.t+' '+x.id+' '+x.cls))""")
         print("mark controls", links, flush=True)
-        # dropdown toggle next to Mark as read
-        pg.evaluate("""() => { const els=[...document.querySelectorAll('a,button')];
-            const m=els.find(e=>(e.textContent||'').trim()==='Mark as read');
-            if(m){ const t=m.parentElement.querySelector(
-                '.dropdown-toggle,[data-toggle],a,button')||m.nextElementSibling;
-              (t||m).click(); } }""")
+        # No dropdown toggle click: parent-first-button JS hit
+        # read_all itself and marked C read (51735820028). Menu
+        # item buttons are in DOM; JS-click Older than one day.
         pg.wait_for_timeout(2000); dump_dom(pg, "mark-menu")
         links = pg.evaluate("""() => [...document.querySelectorAll('a,button,li')]
             .map(e=>({t:(e.textContent||'').trim().slice(0,100),id:e.id,

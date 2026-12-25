@@ -26,10 +26,12 @@ with sync_playwright() as p:
                 .map(e=>({t:(e.textContent||'').trim().slice(0,60),id:e.id,cls:e.className}))""")
             print("all buttons", info, flush=True)
             print("js new-note click", pg.evaluate("""() => {
-                const els=[...document.querySelectorAll('button,a,[role=button],li,div')];
-                const m=els.find(e=>(e.textContent||'').trim()==='New note');
+                const m=document.getElementById('notes_new_note') ||
+                  [...document.querySelectorAll('button,a,[role=button]')]
+                    .find(e=>(e.textContent||'').trim()==='New note');
                 if(m){ m.click(); return m.tagName+' '+m.id+' '+m.className; }
                 return null; }"""), flush=True)
+            pg.wait_for_timeout(3000)
         pg.wait_for_timeout(2500); dump_dom(pg, "editor")
         # Notes web editor is a textarea/contenteditable, not a labelled
         # input (1104 full 51379859859: fill_by_label created empty
