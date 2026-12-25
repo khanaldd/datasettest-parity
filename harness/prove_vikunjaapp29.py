@@ -120,57 +120,84 @@ def vikunja_setup(tag):
             try_tap([], [lab], tag + "-post"); time.sleep(3)
     r = dump(tag + "-ready"); print("READY UI", texts(r), flush=True)
 
+def open_task_row(tag):
+    r = dump(tag + "-row-probe"); print("ROW PROBE", texts(r), flush=True)
+    rows = [n for n in nodes(r)
+            if (n.get("content-desc") or "").startswith(TITLE)
+            and "Button" in n.get("class", "")]
+    if not rows:
+        rows = [n for n in nodes(r) if TITLE in (n.get("content-desc") or "")
+                or TITLE in (n.get("text") or "")]
+    if not rows:
+        print("open_task_row: no row", flush=True); return False
+    # tap centre of row (avoid Done checkbox left / Favorite right)
+    x, y = center(rows[0])
+    print("open_task_row tap", x, y, rows[0].get("bounds"), flush=True)
+    adb("shell", "input", "tap", str(x), str(y)); time.sleep(3)
+    r = dump(tag + "-detail"); print("DETAIL", texts(r), flush=True)
+    return True
+
+def save_editor(tag):
+    # Save only; NEVER Done (Done is task-done checkbox in lists, explore4)
+    r = dump(tag + "-save-probe"); print("SAVE PROBE", texts(r), flush=True)
+    if exact_nodes(r, "Save"):
+        tap_any([], ["Save"], tag + "-save"); time.sleep(3); return True
+    print("save_editor: no Save node", flush=True)
+    return False
+
 def do_task(tag, second=False):
     r = dump(tag + "-home"); print("HOME", texts(r), flush=True)
     dismiss_dialogs(r, tag)
+    # Projects tab -> Parity Project (explore4: Overview has no project row)
+    if try_tap([], ["Projects"], tag + "-projects-tab"):
+        time.sleep(2)
+    r = dump(tag + "-projects"); print("PROJECTS", texts(r), flush=True)
     try_tap([], ["Parity Project"], tag + "-project"); time.sleep(2)
     r = dump(tag + "-project-open"); print("PROJECT", texts(r), flush=True)
-    if not try_tap(["fab", "add"], ["New task", "Add task", "Create task", "Add a task", "+"], tag + "-new"):
-        # bottom-right FAB approx
+    if not try_tap([], ["New task"], tag + "-new"):
         adb("shell", "input", "tap", "965", "2150"); time.sleep(2)
     r = dump(tag + "-task-form"); print("TASK FORM", texts(r), flush=True)
     edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
     if edits:
         tap_node(edits[0]); time.sleep(1)
     type_words(TITLE); time.sleep(1); dump(tag + "-title-typed")
-    # create/save first if description not in create form
-    if not any("description" in ((n.get("text") or "") + (n.get("content-desc") or "")).lower() for n in nodes(dump(tag + "-form2"))):
-        try_tap([], ["Create", "Save", "Add", "Done"], tag + "-create"); time.sleep(3)
-        r = dump(tag + "-created"); print("CREATED", texts(r), flush=True)
-        # reopen task
-        if exact_nodes(r, TITLE):
-            tap_any([], [TITLE], tag + "-reopen"); time.sleep(2)
-    dump(tag + "-detail")
+    hide_kb(); time.sleep(1)
+    tap_any([], ["Add"], tag + "-create"); time.sleep(3)
+    r = dump(tag + "-created"); print("CREATED", texts(r), flush=True)
+    open_task_row(tag + "-first")
     tap_desc_area(tag + "-first")
     r = dump(tag + "-editor"); print("EDITOR", texts(r), flush=True)
-    # list toggle: bullet list toolbar
-    try_tap([], ["Bullet list", "Unordered list", "List", "Bulleted list"], tag + "-list-toggle")
+    try_tap([], ["Bullet list", "Unordered list", "Bulleted list"], tag + "-list-toggle")
     time.sleep(1); dump(tag + "-list-on")
     type_words(ITEM); time.sleep(1); dump(tag + "-item-typed")
     hide_kb(); time.sleep(1)
     dump(tag + "-before-first-save")
-    try_tap([], ["Save", "Done", "Create"], tag + "-first-save"); time.sleep(3)
+    save_editor(tag + "-first")
     dump(tag + "-after-first-save")
-    mid = get(); print(tag, "mid after create", mid, flush=True)
+    # wait for sync to server
+    mid = get()
+    for i in range(6):
+        if mid["description_has_text"]:
+            break
+        time.sleep(3); mid = get()
+    print(tag, "mid after create", mid, flush=True)
     if not mid["description_has_text"]:
         print("GATE WARN description empty after create; route may have failed", flush=True)
-    # reopen task + description
+    # back to list if still in detail, then reopen
     r = dump(tag + "-reopen-probe"); print("REOPEN PROBE", texts(r), flush=True)
-    if exact_nodes(r, TITLE):
-        tap_any([], [TITLE], tag + "-reopen2"); time.sleep(2)
-    dump(tag + "-detail2")
+    if not any((n.get("content-desc") or "").startswith(TITLE) for n in nodes(r)):
+        adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(2)
+        dump(tag + "-back-to-list")
+    open_task_row(tag + "-second")
     tap_desc_area(tag + "-second")
     r = dump(tag + "-editor2"); print("EDITOR2", texts(r), flush=True)
     if second:
-        # second route: Ctrl+A select all then keyboard delete
         adb("shell", "input", "keycombination", "113", "29"); time.sleep(1)
         dump(tag + "-ctrl-a")
     else:
-        # long tap on item text -> Select All
-        if find(r, substr=ITEM):
-            long_press_text(ITEM, tag + "-longtap")
+        if find(r, substr=ITEM) or find(r, substr="list item"):
+            long_press_text("list item", tag + "-longtap")
         else:
-            # long press centre of editor area
             adb("shell", "input", "swipe", "400", "900", "400", "900", "900"); time.sleep(1.5)
             dump(tag + "-longtap-centre")
         r = dump(tag + "-select-menu"); print("SELECT MENU", texts(r), flush=True)
@@ -181,20 +208,24 @@ def do_task(tag, second=False):
     time.sleep(1); dump(tag + "-after-delete")
     hide_kb(); time.sleep(1)
     dump(tag + "-before-final-save")
-    try_tap([], ["Save", "Done"], tag + "-final-save"); time.sleep(3)
+    save_editor(tag + "-final")
     dump(tag + "-after-save")
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
-    # pin AOSP keyboard if present
     print("ime list", adb("shell", "ime", "list", "-s").stdout, flush=True)
-    pkg = install_discover(apk, tag, "")
+    pkg = install_discover(apk, tag, "io.vikunja.app")
     adb("shell", "setprop", "persist.sys.locale", "en-US")
     launch(pkg, tag)
     vikunja_setup(tag)
     do_task(tag, second=second)
     time.sleep(3)
-    after = get(); print(tag, "after", after, flush=True)
+    after = get()
+    for i in range(6):
+        # sync may lag; if still has text on fixed it would stay, so
+        # only wait a bounded time then report actual
+        time.sleep(2); after = get()
+    print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
 
 if __name__ == "__main__":
