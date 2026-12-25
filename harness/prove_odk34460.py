@@ -280,8 +280,15 @@ def seed():
                 print("public-link assignment", sysname, code,
                       str(d)[:200], flush=True)
                 break
+        # enketo fetches downloadUrl http://10.0.2.2:9915/... by IP
+        # literal; alias that IP on runner lo so gateway routing lands
+        # on nginx (published all-interfaces).
+        r = subprocess.run(["sudo", "ip", "addr", "add", "10.0.2.2/32",
+                            "dev", "lo"], capture_output=True, text=True)
+        print("ip alias 10.0.2.2 rc", r.returncode, r.stderr[:200],
+              flush=True)
         docker_exec_service("sh", "-c",
-            "getent hosts 10.0.2.2; wget -qO- -T 5 http://10.0.2.2:9915/; "
+            "wget -qO- -T 5 http://10.0.2.2:9915/; "
             "echo wget_rc=$?; wget -qO- -T 5 http://service:8383/v1/projects; "
             "echo svc_rc=$?", service="enketo")
         _state = {"project_id": pid, "enketo_id": enketo_id,
