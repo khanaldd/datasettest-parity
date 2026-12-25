@@ -96,16 +96,28 @@ def seed():
         _code,_out=c.req("POST","/ws.php?format=json",_body,{"Content-Type":f"multipart/form-data; boundary={_b}"}); print("seed dummy image",_code,str(_out)[:600],flush=True); ws_post(c,"pwg.images.emptyLounge")
     except Exception as e: print("seed dummy miss",e,flush=True)
     print("seed categories after dummy", ws(c, "pwg.categories.getList"), flush=True)
-    d = ws(c, "pwg.images.search", query="Parity")
-    imgs = (((d.get("result") or {}).get("images")) if isinstance(d, dict) else None) or []
-    for im in imgs:
-        if isinstance(im, dict) and im.get("id"):
+    for im in _all_images(c):
+        if im.get("name") != "Seed Dummy" and im.get("id"):
             ws_post(c, "pwg.images.delete", image_id=im["id"])
+    ws_post(c,"pwg.images.emptyLounge")
     return get()
+def _all_images(c):
+    cats=ws(c,"pwg.categories.getList")
+    rows=(((cats.get("result") or {}).get("categories")) if isinstance(cats,dict) else None) or []
+    out=[]
+    for r in rows:
+        if not isinstance(r,dict) or not r.get("id"): continue
+        d=ws(c,"pwg.categories.getImages",cat_id=r["id"],per_page=100)
+        imgs=(((d.get("result") or {}).get("images")) if isinstance(d,dict) else None) or []
+        for im in imgs:
+            if isinstance(im,dict) and im.get("id") not in [o.get("id") for o in out]: out.append(im)
+    if not out:
+        d=ws(c,"pwg.images.search",query="Parity")
+        out=(((d.get("result") or {}).get("images")) if isinstance(d,dict) else None) or []
+    return out
 def get():
     c = client(); ws_post(c,"pwg.images.emptyLounge")
-    d = ws(c, "pwg.images.search", query="Parity")
-    imgs = (((d.get("result") or {}).get("images")) if isinstance(d, dict) else None) or []
+    imgs = _all_images(c)
     out = []
     for im in imgs if isinstance(imgs, list) else []:
         if not isinstance(im, dict): continue
@@ -115,7 +127,7 @@ def get():
         out.append({"id": im.get("id"), "name": res.get("name"), "tags": tags})
     print("piwigo parity images", out, flush=True)
     # Uploaded image is the one named Parity Piwigo* (dummy is Seed Dummy)
-    ups = [o for o in out if "Parity Piwigo" in (o["name"] or "")]
+    ups = [o for o in out if o["name"] != "Seed Dummy"]
     if not ups: return {"tags": "none"}
     tags = ups[-1]["tags"]
     n = sum(1 for t in ("parity-tag-1","parity-tag-2","parity-tag-3") if t in tags)
@@ -136,7 +148,9 @@ def do_task(tag, second=False):
             break
         swipe("down", tag + f"-albums-refresh{_i}"); time.sleep(4)
     r=dump(tag+"-albums-final"); print("ALBUMS FINAL",texts(r),flush=True)
-    if any("Parity Album" in ((n.get("text") or "")+(n.get("content-desc") or "")) for n in nodes(r)):
+    if second:
+        print("SECOND ROUTE: upload from Albums screen without opening album",flush=True)
+    elif any("Parity Album" in ((n.get("text") or "")+(n.get("content-desc") or "")) for n in nodes(r)):
         tap_any([], ["Parity Album"], tag+"-album"); time.sleep(3); dump(tag+"-album-open")
     # Upload entry inside album (FAB, icon-only). Overflow on Albums
     # only offers Uploads Queue (51340184149) - never tap that.
@@ -154,6 +168,9 @@ def do_task(tag, second=False):
         r=dump(tag+"-pick-thumb"); print("PICK THUMB",texts(r),flush=True)
         try_tap([], ["Done","Select","Add","OK","Confirm"], tag+"-pick-confirm")
     time.sleep(3); r=dump(tag+"-upload-form"); print("UPLOAD FORM",texts(r),flush=True)
+    if second and try_tap([], ["Select album","Choose album","Album"], tag+"-album-select"):
+        time.sleep(2); dump(tag+"-album-picker")
+        try_tap([], ["Parity Album"], tag+"-album-pick"); time.sleep(2); dump(tag+"-form-album")
     set_field(["name","title"], ["Name", "Title"], "Parity Piwigo 12915", tag+"-name")
     pass
     try: set_field(["description"], ["Description"], "Parity description", tag+"-desc"); hide_kb()
@@ -195,14 +212,26 @@ def piwigo_setup(tag):
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:900], flush=True)
     pkg = install_discover(apk, tag, PKG)
-    try:
-        launch(pkg, tag)
-    except RuntimeError as e:
-        print("launch retry explicit", e, flush=True)
-        adb("shell","am","start","-n",pkg+"/.MainActivity"); time.sleep(6)
+    adb("logcat","-c")
+    print("resolve-activity", adb("shell","cmd","package","resolve-activity","--brief","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER",pkg).stdout, flush=True)
+    print("monkey-out", adb("shell","monkey","-p",pkg,"-c","android.intent.category.LAUNCHER","1").stdout[-500:], flush=True)
+    time.sleep(5); r=dump(tag+"-launch-direct"); print("LAUNCH DIRECT",texts(r),flush=True)
+    if any("Gmail" in (n.get("text") or "") for n in nodes(r)):
+        # manifest package is com.remi.piwigo_ng, applicationId com.piwigo.piwigo_ng
+        out=adb("shell","am","start","-W","-n",pkg+"/com.remi.piwigo_ng.MainActivity")
+        print("am start explicit",out.stdout,out.stderr,flush=True); time.sleep(6)
         r=dump(tag+"-launch-explicit"); print("LAUNCH EXPLICIT",texts(r),flush=True)
-        if not texts(r) or any("Gmail" in (n.get("text") or "") for n in nodes(r)):
-            raise
+    if any("Gmail" in (n.get("text") or "") for n in nodes(r)):
+        hit=[n for n in nodes(r) if "Piwigo" in ((n.get("text") or "")+(n.get("content-desc") or ""))]
+        if hit:
+            print("tapping launcher icon",hit[0].get("bounds"),flush=True); tap_node(hit[0]); time.sleep(6)
+            r=dump(tag+"-launch-icon"); print("LAUNCH ICON",texts(r),flush=True)
+    if any("Gmail" in (n.get("text") or "") for n in nodes(r)):
+        print("pidof",adb("shell","pidof",pkg).stdout,flush=True)
+        log=adb("logcat","-d","-t","800").stdout
+        tail=[ln for ln in log.splitlines() if any(k in ln for k in ("piwigo","Piwigo","FATAL","AndroidRuntime","flutter","Flutter","Exception","crash","CRASH"))][-60:]
+        print("LAUNCH FAIL logcat\n"+"\n".join(tail),flush=True)
+        raise RuntimeError("launch gate: piwigo beta never foregrounded; see LAUNCH FAIL logcat")
     r = dump(tag + "-post-launch")
     if any("keeps stopping" in (n.get("text") or "") for n in nodes(r)):
         log = adb("logcat", "-d", "-t", "500").stdout
