@@ -69,16 +69,23 @@ with sync_playwright() as p:
                     continue
                 val = locs.nth(idx).input_value()
                 print("pane input", idx, box, repr(val), flush=True)
-                if filled == 0:
-                    locs.nth(idx).click(); pg.keyboard.press("Control+A")
-                    pg.keyboard.type(date_val, delay=60)
-                    pg.keyboard.press("Tab"); pg.wait_for_timeout(800)
-                    filled = 1
-                elif filled == 1:
-                    locs.nth(idx).click(); pg.keyboard.press("Control+A")
-                    pg.keyboard.type(time_val, delay=60)
-                    pg.keyboard.press("Tab"); pg.wait_for_timeout(800)
-                    filled = 2
+                want = date_val if filled == 0 else time_val
+                # 51733505254: click+Control+A+type reverted (selection
+                # failed, append invalid). fill() sets value+input event.
+                locs.nth(idx).click(); pg.wait_for_timeout(600)
+                dump_dom(pg, tag + f"-popup{filled}")
+                try:
+                    locs.nth(idx).fill(want)
+                except Exception as e:
+                    print("fill miss", want, str(e)[:160], flush=True)
+                    locs.nth(idx).click(click_count=3)
+                    pg.keyboard.type(want, delay=60)
+                pg.wait_for_timeout(600)
+                print("after fill", tag, want, repr(locs.nth(idx).input_value()), flush=True)
+                pg.keyboard.press("Enter"); pg.wait_for_timeout(1200)
+                print("after enter", tag, want, repr(locs.nth(idx).input_value()), flush=True)
+                filled += 1
+                if filled == 2:
                     break
             pg.keyboard.press("Enter"); pg.wait_for_timeout(1500)
             # commit checkmark at right of date/time row, else click pane
