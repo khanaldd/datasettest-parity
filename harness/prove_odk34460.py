@@ -502,10 +502,17 @@ def fill_fields(tag):
 
 def finalize_and_send(tag, second=False):
     r = dump(tag + "-end"); print("END UI", texts(r), flush=True)
+    def set_finalized(want, name):
+        rr = dump(name + "-probe")
+        box = [n for n in nodes(rr)
+               if "mark_finished" in (n.get("resource-id") or "")]
+        print("FINALIZED CHECKED", box[0].get("checked") if box else None,
+              "want", want, flush=True)
+        if box and (box[0].get("checked") == "true") != want:
+            tap_step(["Mark form as finalized"], name)
     if second:
-        # alt route: save as draft, reopen, swipe to end, finalize, send
-        if exact_nodes(r, "Mark form as finalized"):
-            tap_step(["Mark form as finalized"], tag + "-unfinalize")
+        # alt route: save as draft, reopen, Go To End, finalize, send
+        set_finalized(False, tag + "-unfinalize")
         tap_step(["Save Form and Exit"], tag + "-save-draft")
         time.sleep(3)
         tap_step(["Edit Saved Form"], tag + "-edit-saved")
@@ -523,8 +530,7 @@ def finalize_and_send(tag, second=False):
             for i in range(2):
                 swipe_next(f"{tag}-reopen-next{i}")
         r = dump(tag + "-end2"); print("END2 UI", texts(r), flush=True)
-        if exact_nodes(r, "Mark form as finalized"):
-            tap_step(["Mark form as finalized"], tag + "-finalize")
+        set_finalized(True, tag + "-finalize")
     tap_step(["Save Form and Exit"], tag + "-save-exit")
     time.sleep(3)
     r = dump(tag + "-home2"); print("HOME2 UI", texts(r), flush=True)
