@@ -144,6 +144,14 @@ def seed():
 
 def setup_account(tag):
     koharia_setup(tag, APP_URL, EMAIL)
+    # 51736127210: after Save+back, Welcome onboarding returns;
+    # Get started enters library.
+    for i in range(4):
+        r = dump(tag + f"-koh-getstarted{i}")
+        print("KOHARIA GETSTARTED", i, texts(r)[:12], flush=True)
+        if try_tap([], ["Get started"], tag + "-get-started"):
+            time.sleep(5); continue
+        break
 
 def do_task(tag, second=False):
     tap_any([], ["Parity Series", "Parity Library", "Library"], tag + "-series")
