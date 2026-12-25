@@ -190,7 +190,8 @@ def do_task(tag, second=False):
         adb("shell", "input", "tap", "400", "600"); time.sleep(1)
     try_tap([], ["Bulleted list", "Bullet list", "Unordered list"], tag + "-list-toggle")
     time.sleep(1); dump(tag + "-list-on")
-    adb("shell", "input", "tap", "400", "600"); time.sleep(1)
+    # no second editor tap: explore6 tap moved cursor below bullet,
+    # text landed in paragraph after empty list item
     type_words(ITEM); time.sleep(1); dump(tag + "-item-typed")
     hide_kb(); time.sleep(1)
     dump(tag + "-before-first-save")
@@ -217,11 +218,11 @@ def do_task(tag, second=False):
         adb("shell", "input", "keycombination", "113", "29"); time.sleep(1)
         dump(tag + "-ctrl-a")
     else:
-        if find(r, substr=ITEM) or find(r, substr="list item"):
-            long_press_text("list item", tag + "-longtap")
-        else:
-            adb("shell", "input", "swipe", "400", "900", "400", "900", "900"); time.sleep(1.5)
-            dump(tag + "-longtap-centre")
+        # long tap on the list text near top of editor (explore6: 400,900
+        # was below text, no selection menu)
+        adb("shell", "input", "tap", "300", "420"); time.sleep(1)
+        adb("shell", "input", "swipe", "300", "420", "300", "420", "900"); time.sleep(1.5)
+        dump(tag + "-longtap-text")
         r = dump(tag + "-select-menu"); print("SELECT MENU", texts(r), flush=True)
         try_tap([], ["Select all", "Select All", "SELECT ALL"], tag + "-select-all")
         time.sleep(1); dump(tag + "-selected")
