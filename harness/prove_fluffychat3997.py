@@ -102,6 +102,11 @@ def setup_fluffy(tag):
                         tag + "-fl-server-next")
                 time.sleep(5)
             continue
+        if "Restore Crypto Identity" in flat:
+            # 51750728126 buggy-2: repeat login asks verify; Close skips
+            print("fl: restore crypto, tapping Close", flush=True)
+            try_tap([], ["Close"], tag + "-fl-restore-close")
+            time.sleep(4); continue
         acted = False
         for lab in ["Sign in", "Log in", "Login", "I already have an account",
                     "Continue", "Next", "Skip", "Not now", "Start"]:
