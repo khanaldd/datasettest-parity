@@ -2,6 +2,7 @@
 """readyou-398 website: mark all read, A/B/C read (LOCAL PREP ONLY, not run, NOT PROVEN)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
+import prove_readyou398 as _p
 from prove_readyou398 import seed, get, BASE
 from common import USER, PASS
 from web_common import *  # noqa: F401,F403
@@ -15,17 +16,19 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
     pg.wait_for_timeout(4000); dump_dom(pg, "home")
     if MODE != "explore":
-        try_click(pg, ["text=Parity"], "category")
-        pg.wait_for_timeout(3000); dump_dom(pg, "category")
-        try_click(pg, ["text=Parity Feed", "text=Parity"], "feed")
+        # Direct feed page (category clicks marked C read in
+        # 51734523113); Mark all as read -> Are you sure? -> yes.
+        pg.goto(BASE + f"/feed/{_p._feed}/entries",
+                wait_until="networkidle", timeout=90000)
         pg.wait_for_timeout(3000); dump_dom(pg, "feed")
-        try_click(pg, ["text=Unread"], "unread")
-        pg.wait_for_timeout(2000); dump_dom(pg, "unread")
         dump_dom(pg, "before-save")
-        click_any(pg, ["button:has-text('Mark all as read')",
-                       "a:has-text('Mark all as read')",
+        click_any(pg, ["a:has-text('Mark all as read')",
+                       "button:has-text('Mark all as read')",
                        "text=Mark all as read"], "mark-all")
-        pg.wait_for_timeout(5000); dump_dom(pg, "after-save")
+        pg.wait_for_timeout(2000); dump_dom(pg, "confirm")
+        try_click(pg, ["a:has-text('yes')", "button:has-text('yes')",
+                       "text=yes"], "confirm-yes")
+        pg.wait_for_timeout(4000); dump_dom(pg, "after-save")
         pg.reload(wait_until="networkidle"); pg.wait_for_timeout(3000)
         dump_dom(pg, "refreshed")
     b.close()

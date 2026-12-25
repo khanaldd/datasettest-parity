@@ -17,8 +17,19 @@ with sync_playwright() as p:
     try: login_generic(pg, USER, PASS, "web-login")
     except Exception as e: print("login miss (explore)", e, flush=True)
     if MODE != "explore":
-        try_click(pg, ["button:has-text('New note')", "#notes_new_note",
+        clicked_new = try_click(pg, ["button:has-text('New note')", "#notes_new_note",
                        "[aria-label*='New note' i]", "text=New note"], "new")
+        if not clicked_new:
+            # NC20 Notes welcome: New note not Playwright-visible
+            # (51734556607); JS-click any element labelled New note.
+            info = pg.evaluate("""() => [...document.querySelectorAll('button,a,[role=button]')]
+                .map(e=>({t:(e.textContent||'').trim().slice(0,60),id:e.id,cls:e.className}))""")
+            print("all buttons", info, flush=True)
+            print("js new-note click", pg.evaluate("""() => {
+                const els=[...document.querySelectorAll('button,a,[role=button],li,div')];
+                const m=els.find(e=>(e.textContent||'').trim()==='New note');
+                if(m){ m.click(); return m.tagName+' '+m.id+' '+m.className; }
+                return null; }"""), flush=True)
         pg.wait_for_timeout(2500); dump_dom(pg, "editor")
         # Notes web editor is a textarea/contenteditable, not a labelled
         # input (1104 full 51379859859: fill_by_label created empty

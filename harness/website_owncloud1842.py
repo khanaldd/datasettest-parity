@@ -24,16 +24,24 @@ with sync_playwright() as p:
                       cls:e.className,href:e.getAttribute('href')||''}))
             .filter(x=>/share/i.test(x.t+' '+x.cls+' '+x.id)).slice(0,30)""")
         print("share controls", info, flush=True)
-        clicked = try_click(pg, [
-            f"tr:has-text('{FN}') a.action-share",
-            f"tr:has-text('{FN}') [class*=share]",
-            "a.action-share", "[data-action='Share']",
-            "text=Share"], "share-open")
+        # Share action is hover-hidden (51734512357 Playwright click
+        # timeouts); JS-click it in the file row.
+        print("js share click", pg.evaluate("""(fn) => {
+            const rows=[...document.querySelectorAll('tr')];
+            const row=rows.find(r=>(r.textContent||'').includes(fn))||document;
+            const a=row.querySelector('a.action-share,[class*=action-share]');
+            if(a){ a.click(); return a.className; } return null; }""", FN),
+            flush=True)
         pg.wait_for_timeout(3000); dump_dom(pg, "share-panel")
         # Link share tab / enable link sharing checkbox
         try_click(pg, ["text=Link", "a:has-text('Link')",
                        "[data-tabid='shareTabView']"], "link-tab")
         pg.wait_for_timeout(2000); dump_dom(pg, "link-tab")
+        print("share panel inputs", pg.evaluate("""() =>
+            [...document.querySelectorAll('input')].map(e=>({id:e.id,
+              name:e.name,type:e.type,checked:!!e.checked,
+              label:(e.labels&&e.labels[0]?e.labels[0].textContent.trim():'')}))"""),
+            flush=True)
         check_by_label(pg, "link|share.*link|public", True, "link-enable")
         pg.wait_for_timeout(3000); dump_dom(pg, "link-enabled")
         check_by_label(pg, "password", True, "password-enable")
