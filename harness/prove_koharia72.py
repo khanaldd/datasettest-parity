@@ -230,40 +230,36 @@ def setup_account(tag):
 
 def do_task(tag, second=False):
     if second:
-        # Alt route: reader toolbar menu mark unread
-        # (51791275935 series overflow=Refresh/Share/Notes;
-        #  51793111180 library long-press=no menu).
-        tap_any([], ["Parity Series"], tag + "-series")
-        time.sleep(2); dump(tag + "-series-page")
-        tap_any([], ["Parity Book 1", "Parity Book"], tag + "-chapter")
-        # 51784939844/51795204594: immersive "Got it" and the
-        # "Server reading progress / Keep current position" dialog
-        # appear in either order and late; single-shot taps missed
-        # whichever came second. Loop until Mark as unread is tapped:
-        # dismiss dialogs, centre-tap to reveal reader toolbar, open
-        # its overflow, then tap Mark as unread in the menu.
-        menu_tried = False
-        for i in range(12):
-            time.sleep(2); r = dump(tag + f"-reader-loop{i}")
-            print("KOH72 READER", i, texts(r)[:14], flush=True)
+        # Alt route: History tab long-press mark unread.
+        # Dead ends checked: series overflow=Refresh/Share/Notes
+        # (51791275935), library long-press=no menu (51793111180),
+        # reader overflow=Open in WebView/browser/Share only, no
+        # Mark as unread (51813724366). If History has no entry or
+        # no unread action, fall back to the Select-all selection
+        # variant on the series page (logged as KOH72 SECOND ROUTE).
+        tap_any([], ["History"], tag + "-history")
+        time.sleep(3); r = dump(tag + "-history-page")
+        print("KOH72 HISTORY", texts(r)[:16], flush=True)
+        done = False
+        if exact_nodes(r, "Parity Series") or exact_nodes(r, "Parity Book 1"):
+            long_press_text("Parity", tag + "-history-longpress")
+            time.sleep(2); r = dump(tag + "-history-menu")
+            print("KOH72 HISTORY MENU", texts(r)[:16], flush=True)
             if exact_nodes(r, "Mark as unread") or exact_nodes(r, "Mark unread"):
+                print("KOH72 SECOND ROUTE history-longpress", flush=True)
                 tap_any([], ["Mark as unread", "Mark unread"], tag + "-unread")
-                break
-            if exact_nodes(r, "Got it"):
-                try_tap([], ["Got it"], tag + "-got-it"); continue
-            if exact_nodes(r, "Keep current position"):
-                try_tap([], ["Keep current position"], tag + "-keep-position")
-                continue
-            if exact_nodes(r, "More options") and not menu_tried:
-                menu_tried = True
-                tap_any([], ["More options"], tag + "-overflow")
-                time.sleep(1.5); dump(tag + "-reader-menu"); continue
-            if menu_tried and exact_nodes(r, "More options"):
-                raise RuntimeError("reader menu has no Mark as unread: "
-                                   + str(texts(r)))
-            adb("shell", "input", "tap", "540", "1200")
-        else:
-            raise RuntimeError("reader second route never reached unread")
+                done = True
+        if not done:
+            print("KOH72 SECOND ROUTE select-all-variant", flush=True)
+            tap_any([], ["Library"], tag + "-library")
+            time.sleep(3)
+            tap_any([], ["Parity Series"], tag + "-series")
+            time.sleep(2); dump(tag + "-series-page")
+            long_press_text("Parity Book", tag + "-longpress")
+            time.sleep(1.5); dump(tag + "-selection")
+            try_tap([], ["Select all"], tag + "-select-all")
+            time.sleep(1.5); dump(tag + "-selection-all")
+            tap_any([], ["Mark as unread", "Mark unread"], tag + "-unread")
     else:
         tap_any([], ["Parity Series", "Parity Library", "Library"], tag + "-series")
         time.sleep(2); dump(tag + "-series-page")
