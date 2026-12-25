@@ -28,33 +28,39 @@ with sync_playwright() as p:
     dump_dom(pg,"title-typed"); dump_dom(pg,"before-save")
     pg.keyboard.press("Enter"); print("pressed Enter to create card",flush=True)
     pg.wait_for_timeout(3000); dump_dom(pg,"after-create")
-    # open card
-    try_click(pg,[f"text={CARD}"],"open-card"); pg.wait_for_timeout(3000); dump_dom(pg,"card-detail")
-    # labels
-    try_click(pg,["text=Labels","[aria-label*='label' i]","text=Manage labels"],"labels")
-    pg.wait_for_timeout(2000); dump_dom(pg,"label-picker")
+    # after-create already opens card detail (51735320166)
+    dump_dom(pg,"card-detail")
     for lab in ["Parity","Urgent"]:
-        try_click(pg,[f"text={lab}"],f"pick-{lab}"); pg.wait_for_timeout(1500); dump_dom(pg,f"picked-{lab}")
-    pg.keyboard.press("Escape"); pg.wait_for_timeout(1000)
-    # description
-    try_click(pg,["text=Description",".card-description","[placeholder*='description' i]"],"desc")
-    pg.wait_for_timeout(1500); dump_dom(pg,"desc-edit")
-    try:
-        pg.keyboard.type("First line for parity check",delay=30)
-    except Exception as e: print("desc type miss",e,flush=True)
-    dump_dom(pg,"before-save2")
-    try_click(pg,["button:has-text('Save')","text=Save"],"save-desc")
-    pg.wait_for_timeout(3000); dump_dom(pg,"after-save")
+        try:
+            pg.click("input[placeholder*='Assign a tag']",timeout=5000)
+            pg.keyboard.type(lab,delay=50); pg.wait_for_timeout(1500); dump_dom(pg,f"tag-{lab}-typed")
+            # dropdown option exact text (last match = dropdown, not board nav)
+            loc=pg.locator(f"text='{lab}'"); print("tag options",lab,loc.count(),flush=True)
+            if loc.count(): loc.last.click()
+            pg.wait_for_timeout(2000); dump_dom(pg,f"picked-{lab}")
+        except Exception as e: print("tag miss",lab,str(e)[:300],flush=True)
+    def edit_desc(text,tag):
+        try_click(pg,["button:has-text('Edit description')","text=Edit description"],tag+"-edit")
+        pg.wait_for_timeout(2000); dump_dom(pg,tag+"-editor")
+        # textarea / contenteditable
+        tas=pg.locator("textarea"); print(tag,"textareas",tas.count(),flush=True)
+        done=False
+        for i in range(tas.count()):
+            try:
+                if tas.nth(i).is_visible():
+                    tas.nth(i).click(); pg.keyboard.press("Control+End")
+                    pg.keyboard.type(text,delay=30); done=True; break
+            except Exception as e: print(tag,"ta miss",i,str(e)[:150],flush=True)
+        if not done:
+            ce=pg.locator("[contenteditable='true']")
+            print(tag,"contenteditable",ce.count(),flush=True)
+            if ce.count(): ce.last.click(); pg.keyboard.type(text,delay=30)
+        dump_dom(pg,"before-save-"+tag)
+        try_click(pg,["button:has-text('Save')","text=Save"],tag+"-save")
+        pg.wait_for_timeout(3000); dump_dom(pg,tag+"-after-save")
+    edit_desc("First line for parity check","desc1")
     pg.keyboard.press("Escape"); pg.wait_for_timeout(2000); dump_dom(pg,"board-again")
-    # reopen + edit + save again (second save)
     try_click(pg,[f"text={CARD}"],"reopen"); pg.wait_for_timeout(3000); dump_dom(pg,"reopened")
-    try_click(pg,["text=First line for parity check","text=Description"],"desc2")
-    pg.wait_for_timeout(1500); dump_dom(pg,"desc2-edit")
-    try:
-        pg.keyboard.press("End"); pg.keyboard.type("\nUpdated after review",delay=30)
-    except Exception as e: print("desc2 type miss",e,flush=True)
-    dump_dom(pg,"before-save3")
-    try_click(pg,["button:has-text('Save')","text=Save"],"save2")
-    pg.wait_for_timeout(4000); dump_dom(pg,"after-save2")
+    edit_desc("\nUpdated after review","desc2")
     b.close()
 after=get(); write_result(before,after)
