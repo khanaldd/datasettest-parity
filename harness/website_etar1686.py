@@ -52,7 +52,20 @@ with sync_playwright() as p:
                        "button:has-text('This and all future')",
                        "button:has-text('Update')"], "scope")
         pg.wait_for_timeout(2000); editor_dump(pg, "before-save")
-        click_button(pg, ["Save", "Update"], "save")
+        btns = pg.evaluate("""() => [...document.querySelectorAll(
+          'button')].map(e => (e.innerText||e.getAttribute('aria-label')
+          ||'').trim()).filter(Boolean)""")
+        print("BUTTONS", btns, flush=True)
+        saved = pg.evaluate("""() => { const e = [...document
+          .querySelectorAll('button')]
+          .filter(x => ['Save','Update','Done'].includes(
+            (x.innerText||'').trim()))
+          .sort((a,b) => b.getBoundingClientRect().x -
+                         a.getBoundingClientRect().x)[0];
+          if (e) { e.click(); return e.innerText; } return null; }""")
+        print("save evaluate click", saved, flush=True)
+        if not saved:
+            click_button(pg, ["Save", "Update"], "save")
         pg.wait_for_timeout(6000); dump_dom(pg, "after-save")
     b.close()
 after = get_web(); write_result(before, after)
