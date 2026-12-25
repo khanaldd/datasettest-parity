@@ -204,31 +204,15 @@ def do_task(tag, second=False):
         dump(tag + "-quick-form")
         set_field(["title", "name"], ["Title", "Name", "Task"], TITLE, tag + "-title")
         hide_kb(); time.sleep(1)
-        tap_any(["button2"], ["SAVE AND CONTINUE"], tag + "-save-continue"); time.sleep(3)
-        # SAVE AND CONTINUE returned to lists in full 51755115499;
-        # open saved task -> Edit to reach editor (color fix applied).
-        for attempt in range(8):
-            r=dump(tag+f"-open{attempt}"); print("OPEN2",attempt,texts(r)[:10],flush=True)
-            flat=" ".join((n.get("text") or "") for n in nodes(r))
-            if any((n.get("resource-id") or "").endswith("editor_action_save")
-                   for n in nodes(r)) and TITLE in flat:
-                break
-            if "keeps stopping" in flat:
-                try_tap([],["Close app"],tag+f"-close{attempt}"); time.sleep(2)
-                launch(PKG,tag+f"-relaunch{attempt}"); time.sleep(3); continue
-            if "Add task" in flat:
-                hide_kb(); time.sleep(1)
-                tap_any(["button2"],["SAVE AND CONTINUE"],tag+f"-save-cont{attempt}")
-                time.sleep(3); continue
-            if try_tap(["edit_task"],["Edit task","Edit"],tag+f"-edit{attempt}"):
-                time.sleep(3); continue
-            if TITLE in flat:
-                try_tap([],[TITLE],tag+f"-tap-title{attempt}"); time.sleep(3); continue
-            if "Parity923" in flat:
-                try_tap([],["Parity923"],tag+f"-expand{attempt}"); time.sleep(2); continue
-            launch(PKG,tag+f"-relaunch{attempt}"); time.sleep(3)
-        else:
-            raise RuntimeError("gate: second-route editor not opened")
+        # SAVE AND CONTINUE saves + reopens Add dialog, button2 tap
+        # looped in 51769183962. Pencil (android:id/edit) in quick-add
+        # dialog opens full editor for this task instead.
+        tap_any(["edit"], [], tag + "-quick-edit"); time.sleep(3)
+        r=dump(tag + "-quick-editor")
+        print("QUICK EDITOR", texts(r)[:12], flush=True)
+        if not any((n.get("resource-id") or "").endswith("editor_action_save")
+                   for n in nodes(r)):
+            raise RuntimeError(f"gate: quick-edit editor not opened ui={texts(r)[:12]}")
     else:
         tap_any(["floating_action_button"], [], tag + "-new"); time.sleep(2)
         dump(tag + "-form")
