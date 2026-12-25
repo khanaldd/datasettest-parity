@@ -26,7 +26,7 @@ SEED_ICS = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"
             "PRODID:-//parity//calendula248//EN\r\nBEGIN:VEVENT\r\n"
             "UID:parity-weekly-248@parity\r\n"
             "DTSTAMP:20261225T000000Z\r\n"
-            "DTSTART:20270104T100000Z\r\nDTEND:20270104T110000Z\r\n"
+            "DTSTART;TZID=Etc/UTC:20270104T100000\r\nDTEND;TZID=Etc/UTC:20270104T110000\r\n"
             "RRULE:FREQ=WEEKLY;COUNT=6\r\n"
             f"SUMMARY:{TITLE}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")
 
