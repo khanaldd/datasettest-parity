@@ -66,7 +66,11 @@ def do_task(tag, second=False):
     try_tap([], ["Parity seed body."[:0] or "Body"], tag+"-body-tap")
     type_text("\nParity seed body.", tag+"-body")
     dump(tag+"-before-save")
-    back(); time.sleep(4); dump(tag+"-after-save")  # save on back: bug step
+    back(); time.sleep(3)
+    r = dump(tag+"-after-back1")
+    if exact_nodes(r, "Edit"):  # fixed build: back only hid keyboard
+        back(); time.sleep(3)
+    dump(tag+"-after-save")  # save on back: bug step
     swipe("down", tag+"-refresh"); time.sleep(4); dump(tag+"-synced")
 
 def arm(apk, tag, second=False):
