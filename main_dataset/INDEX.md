@@ -4,8 +4,8 @@ All PROVEN / ROUTE-DEPENDENT datasets combined. Samarg direction 2026-12-23.
 Each case is a separate dataset (own app/report/pack/server/verdict). All: buggy wrong 3/3, fixed right 3/3, website right.
 Source of truth for verdicts: ../proved_dataset/INDEX.md.
 
-Total: **48 cases — 45 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
-Bands by full-agent steps (login included): 34 above-15-steps, 14 15-or-below-steps. 45 cases in ../proved_dataset/10-or-above-steps/.
+Total: **49 cases — 46 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
+Bands by full-agent steps (login included): 34 above-15-steps, 15 15-or-below-steps. 46 cases in ../proved_dataset/10-or-above-steps/.
 
 Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (actual APK binaries, Samarg approved 2026-12-23; companion.apk where the case needs one) plus docker config, check.json, bug report, evidence and screenshots. 93 logical APKs (89 .apk files + linkwarden-1621/1617 before/after as 64 MiB parts), ~2778 MB total in main_dataset/.
 
@@ -53,6 +53,7 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 | element-1757 | PROVEN | 11 | 15-or-below-steps | 49.5 MB | 50.7 MB | — |
 | kitshn-352 | PROVEN | 11 | 15-or-below-steps | 7.6 MB | 7.6 MB | — |
 | moememos-399 | PROVEN | 11 | 15-or-below-steps | 4.0 MB | 4.1 MB | — |
+| owncloud-1842 | PROVEN | 11 | 15-or-below-steps | 3.8 MB | 4.1 MB | — |
 | tremotesf-292 | PROVEN | 10 | 15-or-below-steps | 3.6 MB | 3.4 MB | — |
 | tremotesf-53 | PROVEN | 10 | 15-or-below-steps | 11.9 MB | 33.3 MB | — |
 | squeezer-694 | PROVEN | 8 | 15-or-below-steps | 4.0 MB | 3.9 MB | — |
