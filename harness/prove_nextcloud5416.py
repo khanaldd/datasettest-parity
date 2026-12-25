@@ -12,6 +12,10 @@ BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 
 def seed():
     c = nc_client(PORT, "parityadmin"); ensure_user(c, USER); cu = nc_client(PORT)
+    try:
+        print("enable text", enable_app(c, "text"), flush=True)
+    except Exception as e:
+        print("enable text miss", e, flush=True)
     code, txt = dav(cu, "PROPFIND", f"/remote.php/dav/files/{USER}/", b"<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:getetag/></d:prop></d:propfind>", depth=1)
     for h in hrefs(txt):
         if "gr" in h.lower() and (h.endswith(".md") or h.endswith(".txt") or "%3F" in h):
@@ -94,7 +98,8 @@ def do_task(tag, second=False):
     r = dump(tag+"-template-fresh"); print("TEMPLATE FRESH", texts(r), flush=True)
     thumbs = find(r, rid="thumbnail")
     if thumbs:
-        tap_node(thumbs[0]); time.sleep(2)
+        tap_node(thumbs[0]); time.sleep(5)
+        rr = dump(tag+"-template-tap-wait"); print("TEMPLATE TAP WAIT", texts(rr), flush=True)
         r = dump(tag+"-template-tapped"); print("TEMPLATE TAPPED", texts(r), flush=True)
         if exact_nodes(r, "Select template"):
             adb("shell","input","tap","304","1250"); time.sleep(2)
@@ -171,6 +176,21 @@ def nc5416_setup(tag):
             try_tap([], ["Log in","Login"], tag+"-login-entry"); time.sleep(5); continue
         if exact_nodes(r, "Accept & continue"):
             try_tap([], ["Accept & continue"], tag+"-chrome"); time.sleep(4); continue
+        if find(r, rid="hostUrlInput") or exact_nodes(r, "Server address"):
+            # 51790066251: back on server form, loop broke to What's-new
+            print("NC server form again, refill", flush=True)
+            set_field(["server","url","host","address"],
+                      ["Server address","Server URL","Server","URL","Host","Address"],
+                      APP_URL, tag+"-server2")
+            time.sleep(1.5)
+            tapped=False
+            rr=dump(tag+"-nc-server2-filled")
+            for n in nodes(rr):
+                if (n.get("content-desc") or "") == "Test server connection":
+                    tap_node(n); tapped=True; break
+            if not tapped:
+                try_tap([], ["Test server connection","Next","Continue","Log in"], tag+"-test-conn2")
+            time.sleep(6); continue
         if not texts(r):
             time.sleep(5); continue
         break
