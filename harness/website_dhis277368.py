@@ -32,6 +32,10 @@ main frame). Fixes:
     sleeps + blind substring clicks burning 4-6s timeouts each;
   * enrollment-dashboard deep link + exact "New <stage> event"
     button as the second route if event-new does not render.
+CI 51721961255: form reached (body "X trigger Yes/No, Y choice *")
+but click_exact(["No"]) gated out -- Yes/No are radio labels.
+select_x_no() clicks the No label/radio anchored to X trigger and
+gates on No checked + Y visible/mandatory before proceeding.
 Form fills use the sibling-proven mark-then-real-fill pattern
 (Capture React inputs have no id/name/label association; setting
 .value via JS does not update React state)."""
@@ -106,6 +110,10 @@ def dump_app(pg, tag):
               inputs: [...document.querySelectorAll(
                   'input,textarea,select')]
                 .map(e => ({id: e.id, type: e.type || e.tagName,
+                            name: e.name || '',
+                            checked: e.type === 'radio'
+                              || e.type === 'checkbox'
+                              ? !!e.checked : undefined,
                             ph: e.placeholder || '',
                             value: (e.value || '').slice(0, 40)}))
                 .slice(0, 40),
@@ -160,6 +168,171 @@ def click_exact(fr, labels, tag, timeout=4000):
                       str(e).splitlines()[0][:200], flush=True)
     print("click_exact miss", tag, labels, flush=True)
     return None
+
+
+def x_no_state(fr):
+    """Mark + probe the X Yes/No radios and Y's mandatory marker.
+
+    CI 51721961255: the event form DID render ("X trigger Yes/No,
+    Y choice *") but click_exact(["No"]) found no exact control --
+    Yes/No are <label>s wrapping radio inputs, not buttons/links,
+    and the bare text node is not reliably clickable. So anchor on
+    the X-trigger label, take the smallest ancestor that contains
+    Yes/No radios (association via input.labels / wrapping label /
+    label[for] / aria-label / boolean value), and mark the No
+    input + its label for a real Playwright click. Re-marked on
+    every call: React re-renders can drop the attributes.
+    Y mandatory = "Y choice *" marker (as rendered in that CI
+    body) or required/aria-required on the Y input."""
+    return fr.evaluate("""(deY) => {
+      document.querySelectorAll(
+          '[data-parity-x-no],[data-parity-x-no-label],'
+          + '[data-parity-x-yes]')
+        .forEach(e => { e.removeAttribute('data-parity-x-no');
+                        e.removeAttribute('data-parity-x-no-label');
+                        e.removeAttribute('data-parity-x-yes'); });
+      const norm = s => (s || '').replace(/\\s+/g, ' ').trim();
+      const labelOf = inp => (inp.labels && inp.labels[0])
+        || inp.closest('label')
+        || (inp.id && document.querySelector(
+              'label[for="' + CSS.escape(inp.id) + '"]')) || null;
+      const kindOf = inp => {
+        const lab = labelOf(inp);
+        const t = norm(lab ? lab.textContent : '')
+          || norm(inp.getAttribute('aria-label'));
+        if (t === 'No' || /^(false|no)$/i.test(inp.value || '')
+            && t !== 'Yes') return 'no';
+        if (t === 'Yes' || /^(true|yes)$/i.test(inp.value || '')
+            && t !== 'No') return 'yes';
+        return null;
+      };
+      const radiosIn = box => [...box.querySelectorAll(
+        'input[type=radio]')].filter(r => kindOf(r));
+      let pair = null;
+      const xCands = [...document.querySelectorAll(
+          'label,div,span,p,td,th')]
+        .filter(e => norm(e.textContent)
+          .startsWith('Parity77368 X trigger'))
+        .sort((a, b) => a.querySelectorAll('*').length
+                        - b.querySelectorAll('*').length);
+      for (const cand of xCands) {
+        let box = cand;
+        for (let i = 0; i < 8 && box && !pair;
+             i++, box = box.parentElement) {
+          const rs = radiosIn(box);
+          const no = rs.find(r => kindOf(r) === 'no');
+          if (no) pair = {no, yes: rs.find(r => kindOf(r) === 'yes')
+                                  || null, anchored: true};
+        }
+        if (pair) break;
+      }
+      if (!pair) {  // fallback only if globally unambiguous
+        const nos = radiosIn(document)
+          .filter(r => kindOf(r) === 'no');
+        if (nos.length === 1) pair = {no: nos[0], yes: null,
+                                      anchored: false};
+      }
+      // Y mandatory marker: label text "Parity77368 Y choice *"
+      // (search the label + 2 ancestors, not the whole form, so
+      // another field's * cannot fake it), or required attrs.
+      const yInput = document.getElementById(deY);
+      const yCands = [...document.querySelectorAll(
+          'label,div,span,p,td,th')]
+        .filter(e => norm(e.textContent)
+          .startsWith('Parity77368 Y choice'))
+        .sort((a, b) => a.querySelectorAll('*').length
+                        - b.querySelectorAll('*').length);
+      let yMandatory = !!(yInput && (yInput.required
+        || yInput.getAttribute('aria-required') === 'true'));
+      let yText = '';
+      if (yCands.length) {
+        let box = yCands[0];
+        for (let i = 0; i < 3 && box; i++, box = box.parentElement) {
+          if (/Parity77368 Y choice\\s*\\*/.test(norm(box.textContent))) {
+            yMandatory = true;
+            yText = norm(box.textContent).slice(0, 120);
+            break;
+          }
+        }
+        if (!yText) yText = norm(yCands[0].textContent).slice(0, 120);
+      }
+      const yVisible = !!((yCands.length
+          && yCands[0].getClientRects().length)
+        || (yInput && yInput.getClientRects().length));
+      if (!pair) return {found: false, yMandatory, yVisible, yText,
+                         radios: radiosIn(document).length};
+      pair.no.setAttribute('data-parity-x-no', '1');
+      const noLabel = labelOf(pair.no);
+      if (noLabel) noLabel.setAttribute('data-parity-x-no-label', '1');
+      if (pair.yes) pair.yes.setAttribute('data-parity-x-yes', '1');
+      return {found: true, anchored: pair.anchored,
+              noChecked: !!pair.no.checked,
+              yesChecked: pair.yes ? !!pair.yes.checked : null,
+              noId: pair.no.id || '', noName: pair.no.name || '',
+              noValue: pair.no.value || '',
+              noLabel: noLabel ? norm(noLabel.textContent) : '',
+              yMandatory, yVisible, yText};
+    }""", DE_Y)
+
+
+def select_x_no(pg, fr):
+    """Answer X=No by clicking its radio LABEL (real click, so
+    React state updates), then gate on: No radio actually checked
+    (Yes unchecked) AND Y still visible + mandatory ("Y choice *",
+    the !X SETMANDATORYFIELD rule). Never proceed on a click that
+    merely did not throw."""
+    state = x_no_state(fr)
+    print("x-no probe", state, flush=True)
+    if not state.get("found"):
+        dump_app(pg, "x-miss")
+        raise RuntimeError("web gate: no X Yes/No radio pair found "
+                           f"near X trigger: {state}")
+    if not state.get("noChecked"):
+        clicked = False
+        # 1) label click (the visible control), 2) radio check
+        # (force: Capture radios are often visually hidden),
+        # 3) DOM label.click() as last resort. Verified after each.
+        for desc, sel, act in (
+                ("label", "[data-parity-x-no-label='1']", "click"),
+                ("radio", "[data-parity-x-no='1']", "check"),
+                ("label-dom", "[data-parity-x-no-label='1']", "dom")):
+            x_no_state(fr)  # re-mark; a prior attempt may re-render
+            loc = fr.locator(sel)
+            try:
+                if loc.count() == 0:
+                    continue
+                loc.first.scroll_into_view_if_needed(timeout=3000)
+                if act == "click":
+                    loc.first.click(timeout=4000)
+                elif act == "check":
+                    loc.first.check(timeout=4000, force=True)
+                else:
+                    loc.first.evaluate("e => e.click()")
+                clicked = True
+                print("x-no clicked via", desc, flush=True)
+            except Exception as e:
+                print("x-no click fail", desc,
+                      str(e).splitlines()[0][:200], flush=True)
+                continue
+            pg.wait_for_timeout(1000)
+            if x_no_state(fr).get("noChecked"):
+                break
+        if not clicked:
+            dump_app(pg, "x-miss")
+            raise RuntimeError("web gate: X No label/radio not "
+                               "clickable")
+    # Rules re-evaluate async: poll for checked + Y mandatory.
+    for _ in range(15):
+        state = x_no_state(fr)
+        if state.get("noChecked") and state.get("yesChecked") is not True \
+                and state.get("yMandatory") and state.get("yVisible"):
+            print("x-no verified (No checked, Y mandatory):", state,
+                  flush=True)
+            return state
+        pg.wait_for_timeout(1000)
+    dump_app(pg, "x-unverified")
+    raise RuntimeError("web gate: X=No not verified (need No radio "
+                       f"checked + Y visible/mandatory): {state}")
 
 
 def fill_field(fr, label, val, tag):
@@ -346,10 +519,11 @@ with sync_playwright() as p:
             "per-frame DOM dumps + console log")
     if MODE != "explore":
         fill_date_if_empty(fr, "event-date")
-        # X = No: exact control only ("No" substring hits other UI).
-        if not click_exact(fr, ["No"], "x-no"):
-            dump_app(pg, "x-miss")
-            raise RuntimeError("web gate: no exact No control for X")
+        # X = No: Yes/No are radio labels, not buttons (CI
+        # 51721961255: form reached, "no exact No control").
+        # Click the No label/radio anchored to X trigger, gate on
+        # No checked + Y mandatory ("Y choice *").
+        select_x_no(pg, fr)
         pg.wait_for_timeout(2000)
         dump_app(pg, "x-answered")
         for _k, lab, val in FILL:
