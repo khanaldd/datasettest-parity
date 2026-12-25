@@ -137,7 +137,7 @@ def get():
             "url": (match.get("url") or "").rstrip("/"),
             "tags": tags}
 
-def seed():
+def seed(create_link=False):
     ensure_token()
     # reset: delete parity link(s), then the Nature tag
     for lnk in list_links():
@@ -158,6 +158,13 @@ def seed():
         colls = _items(out)
     code, out = req("GET", "/api/v1/tags")
     tag_names = [t.get("name") for t in _items(out) if isinstance(t, dict)]
+    if create_link:
+        # Existing-link edit route (report branch 1): no add-link UI in
+        # 1.2.1 Dashboard/Links/Collection screens (51720753384,
+        # 51722225295). Seed the saved URL unorganised/untagged; the
+        # agent organises it in EditLinkSheet, where the fix lives.
+        code, out = req("POST", "/api/v1/links", {"url": URL})
+        print("seed link create", code, flush=True)
     before = {"collection_present": any(
                   isinstance(c, dict) and c.get("name") == COLL for c in colls),
               "nature_tag_present": TAG in tag_names,
@@ -227,7 +234,7 @@ def login(tag):
 
 
 def arm(apk, tag, second=False):
-    before = seed()
+    before = seed(create_link=True)
     install(PKG, apk)
     launch(PKG, tag)
     ui(tag + "-login0")
@@ -235,66 +242,36 @@ def arm(apk, tag, second=False):
     time.sleep(4)
     ui(tag + "-home")
     steps = []
-    # 1. Links tab (Dashboard has no +; explore 51718329226), then +
+    # Links tab -> existing seeded link -> Edit (EditLinkSheet).
     tap_labels(["Links"], tag + "-linkstab")
     steps.append("tap Links tab")
-    time.sleep(2); ui(tag + "-links")
-    added = try_tap([], ["Add link", "New Link", "New link", "Add", "+"],
-                    tag + "-add")
-    if not added:
-        # No + on Dashboard/Links (51718329226/51720753384 screenshot):
-        # try Collections -> Reading Parity -> add there.
-        print("add: trying Collections route", flush=True)
-        tap_labels(["Collections"], tag + "-colltab")
-        steps.append("tap Collections tab")
-        time.sleep(2); ui(tag + "-collections")
-        if try_tap([], [COLL], tag + "-collopen"):
-            steps.append("tap Reading Parity collection")
-        time.sleep(2); ui(tag + "-colldetail")
-        added = try_tap([], ["Add link", "New Link", "New link", "Add", "+"],
-                        tag + "-add2")
-        if not added:
-            for (x, y) in [(950, 2050), (950, 1900), (540, 2050), (950, 300)]:
-                print("add: FAB coords", x, y, flush=True)
-                adb("shell", "input", "tap", str(x), str(y)); time.sleep(2)
-                r = ui(tag + "-addtry")
-                if [n for n in nodes(r) if "EditText" in n.get("class", "")]:
-                    added = True; break
-    steps.append("tap +/add")
-    ui(tag + "-addform")
-    # 2-3. URL field + type
-    try:
-        set_field([], ["URL", "Link", "Enter a URL", "Paste a link"], URL,
-                  tag + "-url")
-    except Exception as e:
-        print("url field fallback", e, flush=True)
-        r = ui(tag + "-urlfb")
-        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
-        if not edits:
-            raise
-        tap_node(edits[0]); clear_field(); type_value(URL)
-    steps += ["tap URL field", "type URL"]
-    ui(tag + "-urltyped")
-    # 4. Save to Linkwarden
-    tap_labels(["Save to Linkwarden", "Save Link", "Save", "Add Link", "Add"],
-               tag + "-savelink")
-    steps.append("tap Save to Linkwarden")
-    time.sleep(5)
-    ui(tag + "-afteradd")
-    # 5. Open edit sheet. Primary: tap the link, then Edit.
-    #    Second route: long-press / overflow on the link first.
+    time.sleep(3)
+    r = ui(tag + "-links")
+    print("CLICKABLE", [(n.get("text"), n.get("content-desc"),
+          n.get("resource-id"), n.get("bounds")) for n in nodes(r)
+          if n.get("clickable") == "true"], flush=True)
     opened = False
     if second:
         try:
             long_press_text("example.com", tag + "-lp")
+            steps.append("long-press link")
             if try_tap([], ["Edit", "Edit link"], tag + "-lpedit"):
+                steps.append("tap Edit (long-press menu)")
                 opened = True
         except Exception as e:
             print("second-route long-press miss", e, flush=True)
     if not opened:
-        # tap link card (name may be fetched title; url text present)
+        # overflow/more icon on the card first (tap card may open
+        # the original URL in a browser: linksRouteTo=ORIGINAL)
+        if try_tap([], ["More options", "More", "Options"], tag + "-overflow"):
+            steps.append("tap link overflow")
+            ui(tag + "-menu")
+            if try_tap([], ["Edit", "Edit link"], tag + "-menuedit"):
+                steps.append("tap Edit")
+                opened = True
+    if not opened:
         r = ui(tag + "-list")
-        hit = find(r, substr="example.com") or find(r, substr=NAME)
+        hit = find(r, substr="example.com") or find(r, substr="Example")
         if hit:
             tap_node(hit[0]); time.sleep(3)
             steps.append("tap link card")
@@ -302,14 +279,6 @@ def arm(apk, tag, second=False):
         if try_tap([], ["Edit", "Edit link"], tag + "-edit"):
             steps.append("tap Edit")
             opened = True
-        else:
-            # overflow menu then Edit
-            if try_tap([], ["More options", "More", "⋮", "…"], tag + "-overflow"):
-                steps.append("tap overflow")
-                ui(tag + "-menu")
-                if try_tap([], ["Edit", "Edit link"], tag + "-menuedit"):
-                    steps.append("tap Edit (menu)")
-                    opened = True
     time.sleep(2)
     ui(tag + "-editsheet")
     if not opened:
