@@ -65,9 +65,24 @@ def _try_typed(tag, r):
         if vals:
             tap_node(vals[0]); time.sleep(1); r = dump(tag + "-typed0"); edits = _edits(r)
     if not edits: return False
-    _type_into(edits[0], "72", tag + "-typed")
-    # NumberPicker parses typed text only on focus loss/Enter;
-    # without this SET sent the old picker value 50 (51744898532).
+    # Long-press select-all does not clear NumberPicker input
+    # (51747138645: field stayed 50, SET sent 50 C). Ctrl+A + type,
+    # Enter commits typed text into picker value before SET.
+    tap_node(edits[0]); time.sleep(1)
+    adb("shell", "input", "keycombination", "113", "29"); time.sleep(0.5)
+    adb("shell", "input", "text", "72"); time.sleep(0.5)
+    r = dump(tag + "-typed")
+    vals = [(n.get("text") or "") for n in _edits(r)]
+    print("picker field after type", vals, flush=True)
+    if "72" not in vals:
+        adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
+        for _ in range(4):
+            adb("shell", "input", "keyevent", "KEYCODE_DEL")
+        adb("shell", "input", "text", "72"); time.sleep(0.5)
+        r = dump(tag + "-typed2")
+        vals = [(n.get("text") or "") for n in _edits(r)]
+        print("picker field after del-type", vals, flush=True)
+        if "72" not in vals: return False
     adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(1)
     dump(tag + "-typed-committed"); return True
 
