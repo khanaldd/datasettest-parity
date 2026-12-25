@@ -226,30 +226,77 @@ def create_event(tag, title, disp):
 def open_event_a(tag, second=False):
     ensure_app(tag)
     if second:
-        # SECOND ROUTE: simple event list view -> tap Event A.
-        try:
+        # SECOND ROUTE: open Event A from a calendar view (not
+        # search). Simple event list showed only Event B (explore-
+        # second 51725712137: same-slot A absent from list), so try
+        # list, then Daily, then Weekly, then Monthly day cell.
+        def try_view(label, slug):
             if not try_tap(["change_view"], ["Change view"],
-                           tag + "-change-view"):
-                adb("shell", "input", "tap", "780", "150")
+                           tag + f"-cv-{slug}"):
+                adb("shell", "input", "tap", "910", "200")
                 time.sleep(2)
-            r = dump(tag + "-view-menu")
-            print("VIEW MENU", tag, texts(r), flush=True)
-            tap_any([], ["Simple event list", "Event list", "List"],
-                    tag + "-list-view")
+            r = dump(tag + f"-view-menu-{slug}")
+            print("VIEW MENU", tag, slug, texts(r), flush=True)
+            tap_any([], [label], tag + f"-view-{slug}")
             time.sleep(3)
-            r = dump(tag + "-list")
-            print("LIST", tag, texts(r), flush=True)
-            hit = [n for n in exact_nodes(r, "Event A")]
-            if not hit:
-                raise RuntimeError(f"Event A not in list ui={texts(r)}")
-            tap_node(hit[0]); time.sleep(3)
-            r = dump(tag + "-opened-list")
-            print("OPENED LIST", tag, texts(r), flush=True)
-            return r
+            for i in range(3):
+                r = dump(tag + f"-{slug}{i}")
+                print("VIEW", tag, slug, i, texts(r), flush=True)
+                hit = [n for n in exact_nodes(r, "Event A")
+                       if center(n)[1] > 300]
+                if hit:
+                    tap_node(hit[0]); time.sleep(3)
+                    r = dump(tag + f"-opened-{slug}")
+                    print("OPENED", tag, slug, texts(r), flush=True)
+                    return r
+                if i == 0:
+                    swipe("up", tag + f"-{slug}-scroll")
+                elif i == 1:
+                    swipe("down", tag + f"-{slug}-scrollback")
+            return None
+        for label, slug in [("Simple event list", "list"),
+                            ("Daily view", "daily"),
+                            ("Weekly view", "weekly")]:
+            try:
+                r = try_view(label, slug)
+            except Exception as e:
+                print("SECOND-ROUTE", slug, "failed:", e, flush=True)
+                r = None
+            if r is not None:
+                print("SECOND-ROUTE opened via", slug, flush=True)
+                return r
+            ensure_app(tag + f"-after-{slug}")
+        # Monthly: tap today's date cell, then Event A in day list.
+        try:
+            r = try_view("Monthly view", "monthly")
+            if r is not None:
+                print("SECOND-ROUTE opened via monthly", flush=True)
+                return r
+            import datetime
+            day = str(datetime.datetime.now(
+                datetime.timezone.utc).day)
+            r = dump(tag + "-monthly-cells")
+            cells = [n for n in exact_nodes(r, day)
+                     if center(n)[1] > 300]
+            print("MONTHLY day cells", day,
+                  [(n.get("bounds")) for n in cells], flush=True)
+            for c in cells:
+                tap_node(c); time.sleep(3)
+                r = dump(tag + "-monthly-day")
+                print("MONTHLY DAY", texts(r), flush=True)
+                hit = [n for n in exact_nodes(r, "Event A")
+                       if center(n)[1] > 300]
+                if hit:
+                    tap_node(hit[0]); time.sleep(3)
+                    r = dump(tag + "-opened-monthly-day")
+                    print("OPENED monthly-day", texts(r), flush=True)
+                    return r
+                back(); time.sleep(2)
         except Exception as e:
-            print("SECOND-ROUTE list open failed, fallback search:",
-                  e, flush=True)
-            ensure_app(tag + "-fallback")
+            print("SECOND-ROUTE monthly failed:", e, flush=True)
+        print("SECOND-ROUTE all views failed, fallback search "
+              "(monthly view first)", flush=True)
+        ensure_app(tag + "-fallback")
     # PRIMARY: search -> Event A -> tap result.
     if not try_tap(["search"], ["Search"], tag + "-search-open"):
         adb("shell", "input", "tap", "560", "150"); time.sleep(2)
