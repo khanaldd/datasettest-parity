@@ -138,10 +138,11 @@ def do_task(tag,second=False):
         tap_any([],["Parity Album"],tag+"-album"); time.sleep(3); dump(tag+"-album-open")
     # overflow menu dump (admin upload entry may live there)
     r=dump(tag+"-pre-upload"); print("PRE UPLOAD",texts(r),flush=True)
-    if not try_tap(["add","fab","upload"],["Upload","Add photo","Add photos","+"],tag+"-upload-entry"):
-        adb("shell","input","tap","1010","200"); time.sleep(2)
-        r=dump(tag+"-overflow"); print("OVERFLOW",texts(r),flush=True)
-        tap_any([],["Upload","Add photos","Add photo","Upload photos"],tag+"-overflow-pick")
+    if not try_tap(["add","fab","upload"],["Add photo","Add photos","Upload photos"],tag+"-upload-entry"):
+        # FAB icon bottom-right inside album; overflow only has
+        # Uploads Queue (51340184149) - never tap that.
+        adb("shell","input","tap","950","2150"); time.sleep(2)
+        r=dump(tag+"-fab-probe"); print("FAB PROBE",texts(r),flush=True)
     time.sleep(2); r=dump(tag+"-upload-menu"); print("UPLOAD MENU",texts(r),flush=True)
     # permission dialogs for gallery
     r=_common.dismiss_dialogs(r,tag)
