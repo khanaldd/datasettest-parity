@@ -1,0 +1,6 @@
+{"endpoint": "GET /api/v2/workoutsession/ (seeded routine, today)",
+ "field": "time_start/time_end",
+ "right": "actual start/end times (non-null, not 00:00)",
+ "wrong": "00:00/00:00",
+ "seed": "today session time_start=null time_end=null",
+ "status": "NOT YET RUN", "port": 12940}

@@ -1,0 +1,16 @@
+{
+  "case": "wger-790",
+  "tier": "A-attempt (parent-directed 2026-12-24 despite cap/shape/label; oracle re-verified: web SessionForm has Start/End TimePickers)",
+  "port": 12940,
+  "compose": "cases/wger-790/docker/compose.yml",
+  "health": "http://127.0.0.1:12940/",
+  "buggy_apk": {"url": "https://github.com/wger-project/flutter/releases/download/1.8.1/app-release.apk", "size_bytes": 47066020, "version": "1.8.1"},
+  "fixed_apk": {"url": "https://github.com/wger-project/flutter/releases/download/1.8.2/app-release.apk", "size_bytes": 46896449, "version": "1.8.2"},
+  "app_script": "harness/prove_wger790.py",
+  "web_script": "harness/website_wger790.py",
+  "wrong": {"session_times": "00:00/00:00"},
+  "right": {"session_times": "actual"},
+  "status": "ATTEMPT IN PROGRESS NOT PROVEN",
+  "steps_claimed_full_agent": 26,
+  "steps_note": "Ranked 25-27 full incl login. Verified count from locked run pending; do not quote as verified."
+}
