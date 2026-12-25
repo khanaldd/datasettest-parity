@@ -85,7 +85,7 @@ def seed():
             if r.get("name") == LIB:
                 print("delete old lib", r.get("id"), req("DELETE", f"/api2/repos/{r['id']}/")[0], flush=True)
     st, b = req("POST", "/api2/repos/", {"name": LIB}, form=True)
-    print("create lib", st, str(b)[:300], flush=True)
+    print("create lib", st, (b.get("repo_name") if isinstance(b,dict) else str(b)[:120]), flush=True)
     repo_id = b.get("repo_id") or b.get("id") if isinstance(b, dict) else None
     if not repo_id:
         st, repos = req("GET", "/api2/repos/")

@@ -66,6 +66,13 @@ def main():
             except Exception as e: print("fill fail", sel, str(e)[:120], flush=True)
         click_text(pg, ["Log In", "Log in", "Login"])
         pg.wait_for_timeout(4000); pg.screenshot(path=f"{EVID}/web-home.png")
+        # first-login Welcome dialog blocks library clicks (run 51716098258)
+        for sel in [".modal button.close", "button.close", ".modal [aria-label='Close']",
+                    "[class*='modal'] [class*='close']"]:
+            try: pg.click(sel, timeout=3000); print("welcome dismissed", sel, flush=True); break
+            except Exception as e: print("welcome dismiss fail", sel, str(e)[:100], flush=True)
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(1500)
+        pg.screenshot(path=f"{EVID}/web-home2.png")
         print("home controls", json.dumps(controls(pg))[:6000], flush=True)
         click_text(pg, [LIB])
         pg.wait_for_timeout(3000); pg.screenshot(path=f"{EVID}/web-lib.png")
