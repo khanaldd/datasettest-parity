@@ -339,5 +339,13 @@ def _davx5_setup(tag, app_url, user=None, password=None, extra_fields=()):
 _nc.setup_server_login = _davx5_setup
 
 if __name__ == "__main__":
-    run_main(arm)
+    if os.environ.get("MODE") == "explore-second":
+        import json as _json
+        _res=[arm(os.environ["BUGGY_APK"], "second-route", second=True)]
+        _json.dump(_res, open(os.path.join(
+            os.environ.get("EVIDENCE_DIR","evidence"),
+            "app-results.json"),"w"), indent=2)
+        print(_json.dumps(_res, indent=2))
+    else:
+        run_main(arm)
 
