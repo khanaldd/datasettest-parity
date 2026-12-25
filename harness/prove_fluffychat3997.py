@@ -42,6 +42,11 @@ def do_task(tag, second=False):
         try_tap([], ["Reply in thread", "Thread"], tag + "-thread2")
     time.sleep(2); dump(tag + "-thread-open")
     long_press_text(BODY, tag + "-reply-lp")
+    r = dump(tag + "-reply-lp-menu")
+    if exact_nodes(r, "One of your devices is not verified"):
+        # 51752846666: banner covers bottom Forward button; X dismiss
+        adb("shell", "input", "tap", "970", "2230"); time.sleep(2)
+        dump(tag + "-unverified-dismissed")
     tap_any([], ["Forward"], tag + "-forward"); time.sleep(2); dump(tag + "-fwd-dialog")
     dump(tag + "-before-save")
     tap_any([], [_state["room_name"]], tag + "-fwd-room"); time.sleep(2)
