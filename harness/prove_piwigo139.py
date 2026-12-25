@@ -212,6 +212,8 @@ def piwigo_setup(tag):
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:900], flush=True)
     pkg = install_discover(apk, tag, PKG)
+    for perm in ("android.permission.POST_NOTIFICATIONS","android.permission.READ_MEDIA_IMAGES","android.permission.READ_EXTERNAL_STORAGE","android.permission.CAMERA"):
+        print("grant",perm,adb("shell","pm","grant",pkg,perm).stdout,adb("shell","pm","grant",pkg,perm).stderr,flush=True)
     adb("logcat","-c")
     print("resolve-activity", adb("shell","cmd","package","resolve-activity","--brief","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER",pkg).stdout, flush=True)
     print("monkey-out", adb("shell","monkey","-p",pkg,"-c","android.intent.category.LAUNCHER","1").stdout[-500:], flush=True)
@@ -234,10 +236,16 @@ def arm(apk, tag, second=False):
         raise RuntimeError("launch gate: piwigo beta never foregrounded; see LAUNCH FAIL logcat")
     r = dump(tag + "-post-launch")
     if any("keeps stopping" in (n.get("text") or "") for n in nodes(r)):
-        log = adb("logcat", "-d", "-t", "500").stdout
-        tail = [ln for ln in log.splitlines() if "piwigo" in ln.lower()
-                or "FATAL" in ln or "AndroidRuntime" in ln][-40:]
-        print("CRASH logcat", "\n".join(tail), flush=True)
+        log = adb("logcat", "-d", "-t", "4000").stdout.splitlines()
+        blocks=[]
+        for i,ln in enumerate(log):
+            if "FATAL EXCEPTION" in ln or "AndroidRuntime: Process: com.piwigo" in ln:
+                blocks.append("\n".join(log[i:i+35]))
+        print("CRASH logcat blocks", len(blocks), flush=True)
+        print("\n---\n".join(blocks[-2:])[:6000], flush=True)
+        if not blocks:
+            tail=[ln for ln in log if "piwigo" in ln.lower()][-40:]
+            print("CRASH logcat tail", "\n".join(tail), flush=True)
         raise RuntimeError("piwigo-139 buggy APK crashes on launch (keeps stopping); see CRASH logcat")
     piwigo_setup(tag)
     time.sleep(5); dump(tag + "-ready")

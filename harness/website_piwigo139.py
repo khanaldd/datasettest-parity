@@ -25,36 +25,8 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3000); dump_dom(pg, "after-login")
     pg.goto(WEB + "admin.php?page=photos_add", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); dump_dom(pg, "photos-add")
-    # Album selector (selectize/tokenize or plain select): pick Parity Album
-    print("album select", select_by_option(pg, "Parity Album", "album"), flush=True)
-    pg.wait_for_timeout(1000); dump_dom(pg, "album-picked")
-    # Tags: token input usually #tags / input[name=tags]; type each + Enter/comma
-    for t in ("parity-tag-1", "parity-tag-2", "parity-tag-3"):
-        done = False
-        for sel in ("#tags", "input[name=tags]", ".token-input input",
-                    "input[placeholder*='tag' i]"):
-            try:
-                pg.click(sel, timeout=3000); pg.keyboard.type(t, delay=60)
-                pg.wait_for_timeout(1200); dump_dom(pg, "tag-typed-" + t)
-                # click autocomplete suggestion if present, else Enter
-                sug = pg.query_selector(f"text={t}")
-                if sug:
-                    try: sug.click(timeout=3000)
-                    except Exception: pg.keyboard.press("Enter")
-                else:
-                    pg.keyboard.press("Enter")
-                pg.wait_for_timeout(800); done = True; break
-            except Exception as e:
-                print("tag fill miss", sel, str(e)[:140], flush=True)
-        print("tag", t, "done", done, flush=True)
-    dump_dom(pg, "tags-filled")
-    # Name/description if present on this form
-    for pat, val, nm in (("name|title", "Parity Piwigo 12915", "name"),
-                         ("description", "Parity description", "desc")):
-        try: fill_by_label(pg, pat, val, nm)
-        except Exception as e: print(nm, "miss", e, flush=True)
-    dump_dom(pg, "before-save")
-    # File input (plupload hidden input)
+    # Upload form has only album+files (51736872528); tags/name are set
+    # afterwards via "Manage this set of 1 photos" (batch manager).
     inputs = pg.query_selector_all("input[type=file]")
     print("file inputs", len(inputs), flush=True)
     if inputs:
@@ -63,9 +35,39 @@ with sync_playwright() as p:
     try_click(pg, ["text=Start Upload", "text=Start upload", "#startUpload",
                    "button:has-text('Upload')", "input[value*='Upload']"], "start-upload")
     pg.wait_for_timeout(8000); dump_dom(pg, "after-save")
-    # Some flows then show properties form for uploaded photo(s): fill+save
-    body = pg.inner_text("body")
-    if "parity-tag-1" not in body or "Properties" in body:
-        dump_dom(pg, "properties-check")
+    try_click(pg, ["text=Manage this set of 1 photos", "a:has-text('Manage this set')"], "manage-set")
+    pg.wait_for_timeout(4000); dump_dom(pg, "manage")
+    # Unit mode gives per-photo name/tags/description form
+    try_click(pg, ["text=Unit mode", "a:has-text('Unit mode')"], "unit-mode")
+    pg.wait_for_timeout(3000); dump_dom(pg, "unit")
+    for sel, val, nm in (("input[name=name]", "Parity Piwigo 12915", "name"),
+                         ("textarea[name=description]", "Parity description", "desc")):
+        try:
+            pg.fill(sel, val, timeout=4000); print("filled", nm, sel, flush=True)
+        except Exception as e:
+            print(nm, "fill miss", sel, str(e)[:140], flush=True)
+    for tname in ("parity-tag-1", "parity-tag-2", "parity-tag-3"):
+        done=False
+        for sel in ("#tags", "input[name=tags]", "input[name='tags[]']",
+                    ".token-input input", "input[placeholder*='tag' i]",
+                    "textarea[name=tags]"):
+            try:
+                pg.click(sel, timeout=3000); pg.keyboard.type(tname, delay=60)
+                pg.wait_for_timeout(1500); dump_dom(pg, "tag-typed-"+tname)
+                sug = pg.query_selector(f"li:has-text('{tname}')")
+                if sug:
+                    try: sug.click(timeout=3000)
+                    except Exception: pg.keyboard.press("Enter")
+                else:
+                    pg.keyboard.press("Enter")
+                pg.wait_for_timeout(800); done=True; break
+            except Exception as e:
+                print("tag fill miss", sel, str(e)[:120], flush=True)
+        print("tag", tname, "done", done, flush=True)
+    dump_dom(pg, "before-save")
+    try_click(pg, ["input[name=submit]", "input[type=submit][value*='Save']",
+                   "button:has-text('Save')", "input[value='Submit']",
+                   "text=Apply action"], "save-properties")
+    pg.wait_for_timeout(5000); dump_dom(pg, "after-properties-save")
     b.close()
 after = get(); write_result(before, after)
