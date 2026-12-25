@@ -232,6 +232,9 @@ def koh100_setup(tag):
                 adb("shell","input","tap","1000","215")
             time.sleep(8); dump(tag+"-koh100-saved")
             continue
+        if exact_nodes(r, "Welcome!") and exact_nodes(r, "Next"):
+            # 51741506601: tap_node on Next text centre did not advance
+            adb("shell","input","tap","540","2253"); time.sleep(3); continue
         acted = False
         for lab in ("Add Komga server","Add server","Komga","Get started",
                     "Next","Continue","Done","Skip"):
