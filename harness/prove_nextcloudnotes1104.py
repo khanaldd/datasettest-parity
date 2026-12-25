@@ -66,10 +66,11 @@ def do_task(tag, second=False):
     try_tap([], ["Parity seed body."[:0] or "Body"], tag+"-body-tap")
     type_text("\nParity seed body.", tag+"-body")
     dump(tag+"-before-save")
-    back(); time.sleep(3)
-    r = dump(tag+"-after-back1")
-    if exact_nodes(r, "Edit"):  # fixed build: back only hid keyboard
+    for _bi in range(3):  # fixed: back hides kb, header New note/Edit
         back(); time.sleep(3)
+        r = dump(tag+f"-after-back{_bi}")
+        if not (exact_nodes(r, "Edit") or exact_nodes(r, "New note")):
+            break
     dump(tag+"-after-save")  # save on back: bug step
     swipe("down", tag+"-refresh"); time.sleep(4); dump(tag+"-synced")
 
