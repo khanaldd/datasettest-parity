@@ -4,10 +4,10 @@ All PROVEN / ROUTE-DEPENDENT datasets combined. Samarg direction 2026-12-23.
 Each case is a separate dataset (own app/report/pack/server/verdict). All: buggy wrong 3/3, fixed right 3/3, website right.
 Source of truth for verdicts: ../proved_dataset/INDEX.md.
 
-Total: **43 cases — 40 PROVEN + 2 ROUTE-DEPENDENT** (lagrange-288, paperless-mobile-303).
-Bands by full-agent steps (login included): 28 above-15-steps, 13 15-or-below-steps. 38 cases in ../proved_dataset/10-or-above-steps/.
+Total: **44 cases — 41 PROVEN + 2 ROUTE-DEPENDENT** (lagrange-288, paperless-mobile-303).
+Bands by full-agent steps (login included): 29 above-15-steps, 13 15-or-below-steps. 39 cases in ../proved_dataset/10-or-above-steps/.
 
-Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (actual APK binaries, Samarg approved 2026-12-23; companion.apk where the case needs one) plus docker config, check.json, bug report, evidence and screenshots. 88 logical APKs (84 .apk files + linkwarden-1621/1617 before/after as 64 MiB parts), ~2507 MB total in main_dataset/.
+Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (actual APK binaries, Samarg approved 2026-12-23; companion.apk where the case needs one) plus docker config, check.json, bug report, evidence and screenshots. 89 logical APKs (85 .apk files + linkwarden-1621/1617 before/after as 64 MiB parts), ~2577 MB total in main_dataset/.
 
 | Case | Status | Full-agent steps | Band | APK before | APK after | Companion |
 |---|---|---|---|---|---|---|
@@ -22,6 +22,7 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 | paperless-mobile-303 | ROUTE-DEPENDENT | 22 | above-15-steps | 44.4 MB | 41.2 MB | — |
 | tempus-800 | PROVEN | 22 | above-15-steps | 10.1 MB | 10.6 MB | — |
 | nextcloud-deck-1887 | PROVEN | 22 | above-15-steps | 19.9 MB | 20.0 MB | 39.5 MB |
+| waterfly-779 | PROVEN | 22 | above-15-steps | 34.8 MB | 35.3 MB | — |
 | grocy-731 | PROVEN | 21 | above-15-steps | 18.2 MB | 18.4 MB | — |
 | nextcloud-7925 | PROVEN | 21 | above-15-steps | 18.1 MB | 18.2 MB | — |
 | nextcloud-talk-4248 | PROVEN | 21 | above-15-steps | 94.5 MB | 94.9 MB | — |

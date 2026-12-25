@@ -18,6 +18,7 @@ Total: **39 cases — 38 PROVEN + 1 ROUTE-DEPENDENT** (lagrange-288).
 | paperless-mobile-303 | ROUTE-DEPENDENT | 22 |
 | tempus-800 | PROVEN | 22 |
 | nextcloud-deck-1887 | PROVEN | 22 |
+| waterfly-779 | PROVEN | 22 |
 | grocy-731 | PROVEN | 21 |
 | nextcloud-7925 | PROVEN | 21 |
 | nextcloud-talk-4248 | PROVEN | 21 |
@@ -45,4 +46,3 @@ Total: **39 cases — 38 PROVEN + 1 ROUTE-DEPENDENT** (lagrange-288).
 | moememos-399 | PROVEN | 11 |
 | tremotesf-292 | PROVEN | 10 |
 | tremotesf-53 | PROVEN | 10 |
-| simplecalendar-571 | PROVEN | 36 |

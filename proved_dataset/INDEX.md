@@ -2,14 +2,14 @@
 
 Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/ (9 cases).
 
-Total: **43 cases — 40 PROVEN + 2 ROUTE-DEPENDENT** (lagrange-288, paperless-mobile-303).
+Total: **42 cases — 40 PROVEN + 2 ROUTE-DEPENDENT** (lagrange-288, paperless-mobile-303).
 All: buggy wrong 3/3, fixed right 3/3, website right, second route checked.
 
 Step = one agent action in the app, login included (type username + type password + tap Login = 3, plus server entry/navigation/selector/confirm/scroll). Bands below use full-agent floor counts (CONTINUE-7 audit, 2026-12-25); exactly 15 goes in 15-or-below-steps.
 
 ## Folders
 - `above-15-steps/` — 29 cases (28 PROVEN + 1 ROUTE-DEPENDENT)
-- `15-or-below-steps/` — 14 cases (12 PROVEN + 1 ROUTE-DEPENDENT)
+- `15-or-below-steps/` — 13 cases (12 PROVEN + 1 ROUTE-DEPENDENT)
 - `10-or-above-steps/` — 39 cases with full-agent steps >=10 (APKs + config)
 
 ## above-15-steps (29)
@@ -27,6 +27,7 @@ Step = one agent action in the app, login included (type username + type passwor
 | paperless-mobile-303 | ROUTE-DEPENDENT | 3/3 | 3/3 | True | 22 | https://github.com/khanaldd/datasettest-parity/actions/runs/51481971492 |
 | tempus-800 | PROVEN | 3/3 | 3/3 | True | 22 | https://github.com/khanaldd/datasettest-parity/actions/runs/51446502158 |
 | nextcloud-deck-1887 | PROVEN | 3/3 | 3/3 | True | 22 | https://github.com/khanaldd/datasettest-parity/actions/runs/51463238580 |
+| waterfly-779 | PROVEN | 3/3 | 3/3 | True | 22 | https://github.com/khanaldd/datasettest-parity/actions/runs/51733728152 |
 | grocy-731 | PROVEN | 3/3 | 3/3 | True | 21 | https://github.com/khanaldd/datasettest-parity/actions/runs/51471783259 |
 | nextcloud-7925 | PROVEN | 3/3 | 3/3 | True | 21 | https://github.com/khanaldd/datasettest-parity/actions/runs/51467504485 |
 | nextcloud-talk-4248 | PROVEN | 3/3 | 3/3 | True | 21 | https://github.com/khanaldd/datasettest-parity/actions/runs/51527720669 |
@@ -44,9 +45,8 @@ Step = one agent action in the app, login included (type username + type passwor
 | immich-26280 | PROVEN | 3/3 | 3/3 | True | 16 | https://github.com/khanaldd/datasettest-parity/actions/runs/51511923505 |
 | pinkt-335 | PROVEN | 3/3 | 3/3 | True | 16 | https://github.com/khanaldd/datasettest-parity/actions/runs/51341277842 |
 | tempus-969 | PROVEN | 3/3 | 3/3 | True | 16 | https://github.com/khanaldd/datasettest-parity/actions/runs/51368606682 |
-| simplecalendar-571 | PROVEN | 3/3 | 3/3 | True | 36 | https://github.com/khanaldd/datasettest-parity/actions/runs/51730293759 |
 
-## 15-or-below-steps (14)
+## 15-or-below-steps (13)
 
 | case | status | buggy wrong | fixed right | website right | full-agent steps | run |
 |---|---|---|---|---|---|---|

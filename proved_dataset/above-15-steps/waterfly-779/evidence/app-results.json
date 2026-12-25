@@ -1,0 +1,65 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "date": null
+    },
+    "after": {
+      "date": "UTC wall time (2h early summer)"
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "date": null
+    },
+    "after": {
+      "date": "UTC wall time (2h early summer)"
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "date": null
+    },
+    "after": {
+      "date": "UTC wall time (2h early summer)"
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "date": null
+    },
+    "after": {
+      "date": "Europe/Oslo local +02:00"
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "date": null
+    },
+    "after": {
+      "date": "Europe/Oslo local +02:00"
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "date": null
+    },
+    "after": {
+      "date": "Europe/Oslo local +02:00"
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "date": null
+    },
+    "after": {
+      "date": "UTC wall time (2h early summer)"
+    }
+  }
+]

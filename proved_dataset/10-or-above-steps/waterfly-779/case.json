@@ -1,0 +1,28 @@
+{
+  "case": "waterfly-779",
+  "tier": "B",
+  "port": 12913,
+  "extra_ports": [],
+  "compose": "cases/waterfly-779/docker/compose.yml",
+  "health": "http://127.0.0.1:12913/",
+  "buggy_apk": {
+    "url": "https://github.com/dreautall/waterfly-iii/releases/download/v1.2.0-beta.4/app-x86_64-release.apk",
+    "size_bytes": 36498558,
+    "version": "1.2.0-beta.4+607"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/dreautall/waterfly-iii/releases/download/v1.2.0/app-x86_64-release.apk",
+    "size_bytes": 37058690,
+    "version": "1.2.0"
+  },
+  "app_script": "harness/prove_waterfly779.py",
+  "web_script": "harness/website_waterfly779.py",
+  "wrong": {
+    "date": "UTC wall time (2h early summer)"
+  },
+  "right": {
+    "date": "Europe/Oslo local +02:00"
+  },
+  "status": "PROVEN",
+  "note": "PROVEN https://github.com/khanaldd/datasettest-parity/actions/runs/51733728152 buggy 3/3 wrong (delta~-66min), fixed 3/3 right, website right, second-route wrong. Device+browser TZ Europe/Oslo. Full-agent steps 22 (see validation.md)."
+}

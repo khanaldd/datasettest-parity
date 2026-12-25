@@ -1,0 +1,8 @@
+App: Waterfly III
+Package: com.dreautall.waterflyiii
+Version name: 1.2.0-beta.4
+Version code: 6001
+APK URL: https://github.com/dreautall/waterfly-iii/releases/download/v1.2.0-beta.4/app-x86_64-release.apk
+Size: 36498558
+SHA-256: 1e01c6f3ffc931fbb913d6e1f87ff2de4e02bcb9d077272ee6db67fdbc06e1cf
+x86_64 evidence: app-x86_64-release.apk asset, size+sha verified in prove run 51733728152
