@@ -20,22 +20,34 @@ def ng_pick(pg, label, option, tag):
       const sel = g ? g.querySelector('ng-select') : null;
       if (!sel) return null;
       sel.scrollIntoView({block:'center'});
-      const ctrl = sel.querySelector('.ng-select-container') || sel;
-      ctrl.click();
+      sel.setAttribute('data-parity-ng', label);
       return {label, text: sel.textContent.trim().slice(0,120)};
     }""", [label])
-    print("ng_pick open", tag, out, flush=True)
-    pg.wait_for_timeout(1800); dump_dom(pg, tag + "-open")
+    print("ng_pick tag", tag, out, flush=True)
     # 51715813567: typing a filter turned type/status into 'Add item"X"'
-    # (addTag) and the real option vanished. Never type; click from list.
-    dump_dom(pg, tag + "-options")
+    # (addTag). 51716543248: JS .click() never opened the panel (opts []).
+    # Real Playwright click on the container, then click the option.
+    pg.click(f'ng-select[data-parity-ng="{label}"] .ng-select-container',
+             timeout=8000)
+    try:
+        pg.wait_for_selector(".ng-option", timeout=8000)
+    except Exception as e:
+        print("ng options wait miss", tag, e, flush=True)
+    pg.wait_for_timeout(800); dump_dom(pg, tag + "-options")
     clicked = pg.evaluate("""([option]) => {
       const opts = [...document.querySelectorAll('.ng-option')];
-      const o = opts.find(e => e.textContent.trim() === option)
-             || opts.find(e => e.textContent.trim().startsWith(option));
-      if (!o) return {opts: opts.map(e => e.textContent.trim()).slice(0,20)};
-      o.click(); return {clicked: o.textContent.trim()};
+      return {opts: opts.map(e => e.textContent.trim()).slice(0,20)};
     }""", [option])
+    print("ng_pick opts", tag, clicked, flush=True)
+    import re as _re
+    opt = pg.locator(".ng-option").filter(
+        has_text=_re.compile("^" + _re.escape(option) + "$")).first
+    if opt.count():
+        opt.click(timeout=8000)
+        clicked = {"clicked": option}
+    else:
+        # close panel so the next field is reachable
+        pg.keyboard.press("Escape")
     print("ng_pick choose", tag, clicked, flush=True)
     pg.wait_for_timeout(1000); dump_dom(pg, tag + "-picked")
     return clicked
