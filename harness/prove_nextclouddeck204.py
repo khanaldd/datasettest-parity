@@ -126,6 +126,14 @@ def do_task(tag, second=False):
     dump(tag + "-card-form")
     set_field(["title"], ["Title"], CARD, tag + "-card-title")
     hide_kb(); time.sleep(1)
+    # Due-on-create was separately broken in this era (#274/#354):
+    # explore 51734715743 set 14:30 on create, server duedate stayed
+    # null. Create title-only, save, reopen, then set due in edit.
+    dump(tag + "-before-save-create")
+    tap_any(["action_card_save"], ["Save"], tag + "-save-create"); time.sleep(5)
+    r = dump(tag + "-after-create"); print("AFTER CREATE", texts(r), flush=True)
+    tap_any([], [CARD], tag + "-open-card"); time.sleep(3)
+    r = dump(tag + "-card-edit"); print("CARD EDIT", texts(r), flush=True)
     tap_any(["dueDateDate"], ["Due date"], tag + "-due-date"); time.sleep(2)
     r = dump(tag + "-date-picker"); print("DATE PICKER", texts(r), flush=True)
     try_tap([], ["15"], tag + "-pick-day"); time.sleep(1)
