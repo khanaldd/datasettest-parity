@@ -21,6 +21,10 @@ with sync_playwright() as p:
                                      m.text[:500], flush=True))
     pg.on("pageerror", lambda e: print("PAGE ERROR", str(e)[:500],
                                        flush=True))
+    pg.on("requestfailed", lambda r: print("REQ FAILED", r.method, r.url,
+                                            r.failure, flush=True))
+    pg.on("response", lambda r: print("RESP", r.status, r.url, flush=True)
+          if r.status >= 400 else None)
     pg.goto(BASE + "/de/nutrition/overview/",
             wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); dump_dom(pg, "landing")
