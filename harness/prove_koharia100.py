@@ -179,7 +179,7 @@ def do_task(tag, second=False):
         time.sleep(3)
     dump(tag+"-reader-longstrip")
     dump(tag+"-before-save")
-    for i in range(14):
+    for i in range(18):  # 51747685420 fixed page2 at 14 swipes, need page4
         swipe("up", f"{tag}-scroll{i}"); time.sleep(2)
         r=dump(f"{tag}-scrolled{i}")
         print("SCROLL", i, texts(r)[:14], flush=True)
