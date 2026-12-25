@@ -46,9 +46,9 @@ def open_list(tag):
         r = dump(tag+f"-lists{i}"); print("LISTS", texts(r), flush=True)
         if any("Parity975" in ((n.get("text") or "")+(n.get("content-desc") or "")) for n in nodes(r)): break
         swipe("down", tag+f"-lists-refresh{i}"); time.sleep(4)
-    if not try_tap([], ["Parity975"], tag+"-open-list"):
+    r=dump(tag+"-list-open")
+    if not any("Parity975" in ((n.get("text") or "")+(n.get("content-desc") or "")) for n in nodes(r)):
         raise RuntimeError("gate: Parity975 list not in OpenTasks")
-    time.sleep(2); dump(tag+"-list-open")
 def do_task(tag, second=False):
     open_list(tag)
     if second:
@@ -83,7 +83,7 @@ def do_task(tag, second=False):
             if "CalDAV" in flat or "Synchronization" in flat:
                 launch(PKG, tag+f"-relaunch{attempt}"); time.sleep(3); continue
             if "Parity975" in flat and attempt==0:
-                tap_xy(990,340,tag+"-search-icon"); time.sleep(2)
+                adb("shell","input","tap","990","340"); dump(tag+"-search-icon"); time.sleep(2)
                 r2=dump(tag+"-search-form"); print("SEARCH FORM",texts(r2),flush=True)
                 eds=edit_fields(r2)
                 if eds:
