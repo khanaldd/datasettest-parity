@@ -14,8 +14,10 @@ def _edits(r):
     return [n for n in nodes(r) if "EditText" in n.get("class", "")]
 
 
-def setup_davx5(tag, app_url, collections=()):
-    apk = os.environ.get("COMPANION_APK", "")
+def setup_davx5(tag, app_url, collections=(), apk_path=None):
+    # apk_path: davx5-3159 where DAVx5 itself is buggy/fixed arm and the
+    # companion APK is the editor; default keeps companion=DAVx5 cases.
+    apk = apk_path or os.environ.get("COMPANION_APK", "")
     if apk and not os.path.exists(apk):
         apk = ""
     if not apk:
