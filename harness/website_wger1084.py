@@ -63,8 +63,15 @@ with sync_playwright() as p:
         "() => [...document.querySelectorAll('input')].map(e=>({name:e.name,value:e.value}))"),
         flush=True)
     dump_dom(pg, "filled")
-    try_click(pg, ["button:text-is('Save')", "button:text-is('Submit')",
-                   "button[type=submit]", "input[type=submit]"], "save-log")
+    # Two Submit buttons (session form top, logs form bottom):
+    # click the LAST one (51724964958 first Submit posted session only)
+    subs = pg.locator("button:text-is('Submit')")
+    print("submit buttons", subs.count(), flush=True)
+    if subs.count():
+        subs.last.scroll_into_view_if_needed(); subs.last.click()
+        print("clicked last Submit", flush=True)
+    else:
+        try_click(pg, ["button:text-is('Save')", "button[type=submit]"], "save-log")
     pg.wait_for_timeout(9000); dump_dom(pg, "after-save"); links(pg, "after-save")
     print("BODY after-save", pg.evaluate("() => document.body.innerText")[:1500], flush=True)
     b.close()
