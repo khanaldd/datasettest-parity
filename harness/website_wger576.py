@@ -24,21 +24,13 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={"width": 1280, "height": 900},
                         timezone_id="America/New_York")
     pg = ctx.new_page()
-    pg.goto(BASE + "/", wait_until="networkidle", timeout=90000)
-    pg.wait_for_timeout(3000); dump_dom(pg, "landing")
-    # login: wger web may need /user/login or similar; try generic first
-    try:
-        login_generic(pg, USER, PASS, "web-login")
-    except Exception as e:
-        print("login generic miss", e, flush=True)
-        for path in ("/user/login/", "/login/", "/en/user/login/"):
-            try:
-                pg.goto(BASE + path, wait_until="networkidle", timeout=30000)
-                pg.wait_for_timeout(2000); dump_dom(pg, "login-alt")
-                login_generic(pg, USER, PASS, "web-login-alt")
-                break
-            except Exception as e2:
-                print("login alt miss", path, e2, flush=True)
+    # Direct nutrition URL -> login redirect with next (51716742261:
+    # landing page register form ate the generic login).
+    pg.goto(BASE + "/en/nutrition/overview/", wait_until="networkidle", timeout=90000)
+    pg.wait_for_timeout(2500); dump_dom(pg, "login-page")
+    pg.fill("#id_username", USER); pg.fill("#id_password", PASS)
+    pg.click("#submit-id-submit")
+    pg.wait_for_timeout(4000)
     dump_dom(pg, "after-login")
     # navigate to nutrition
     for sel in ["a:has-text('Nutrition')", "text=Nutrition",
