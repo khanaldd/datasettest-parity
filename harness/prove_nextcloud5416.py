@@ -21,8 +21,10 @@ def get():
     cu = nc_client(PORT)
     code, txt = dav(cu, "PROPFIND", f"/remote.php/dav/files/{USER}/", b"<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:displayname/></d:prop></d:propfind>", depth=1)
     names = re.findall(r"<d:displayname>([^<]*)</d:displayname>", txt)
-    print("files", code, names, hrefs(txt), flush=True)
-    cand = [n for n in names if n.lower().startswith("gr") and n.lower().endswith((".md", ".txt"))]
+    import urllib.parse
+    href_names = [urllib.parse.unquote(h.rstrip("/").split("/")[-1]) for h in hrefs(txt)]
+    print("files", code, names, href_names, flush=True)
+    cand = [n for n in (names + href_names) if n.lower().startswith("gr") and n.lower().endswith((".md", ".txt"))]
     return {"filename": cand[0].lower() if cand else None}
 def do_task(tag, second=False):
     tap_any(["fab","add"], ["New", "Add", "+"], tag+"-fab"); time.sleep(2); dump(tag+"-create-menu")
@@ -36,17 +38,47 @@ def do_task(tag, second=False):
     hits = find(r, rid="filename")
     if hits:
         tap_node(hits[0]); time.sleep(1.5); clear_field()
-        for chunk in ["Gr", "ü", "ß", "e.md"]:
-            type_value(chunk); time.sleep(1)
-            rr = dump(tag+"-chunk"); print("CHUNK", chunk, texts(rr), flush=True)
+        # 51322593631: adb input text dropped ü (ß worked) -> Grße.md.
+        # Try clipboard paste for the full name first, verify field,
+        # fall back to chunk typing and print exactly what landed.
+        pasted = False
+        try:
+            rr = adb("shell", "cmd", "clipboard", "set", "-t", "text/plain", "Grüße.md")
+            print("clipboard set", rr.stdout, rr.stderr, flush=True)
+            adb("shell", "input", "keyevent", "KEYCODE_PASTE"); time.sleep(1.5)
+            rr = dump(tag+"-pasted"); print("PASTED", texts(rr), flush=True)
+            pasted = any((n.get("text") or "") == "Grüße.md" for n in nodes(rr))
+        except Exception as e:
+            print("clipboard paste miss", e, flush=True)
+        if not pasted:
+            clear_field()
+            for chunk in ["Gr", "ü", "ß", "e.md"]:
+                type_value(chunk); time.sleep(1)
+                rr = dump(tag+"-chunk"); print("CHUNK", chunk, texts(rr), flush=True)
     else:
         set_field(["filename"], ["Filename"], "Grüße.md", tag+"-name")
     r = dump(tag+"-name-typed2"); print("NAME TYPED", texts(r), flush=True)
     dump(tag+"-name-typed")
-    try_tap([], ["Empty file"], tag+"-type"); time.sleep(1.5); dump(tag+"-type-picked")
     dump(tag+"-before-save")
-    if not try_tap([], ["Create", "Save", "Done", "OK"], tag+"-create"):
-        adb("shell","input","keyevent","KEYCODE_ENTER")
+    # 51322593631: tapping "Empty file" text + Enter created nothing.
+    # Template row click is the create action: tap thumbnail/row centre.
+    r = dump(tag+"-template-probe"); print("TEMPLATE UI", texts(r), flush=True)
+    thumbs = find(r, rid="thumbnail")
+    if thumbs:
+        tap_node(thumbs[0])
+    else:
+        try_tap([], ["Empty file"], tag+"-type")
+    time.sleep(3); r = dump(tag+"-type-picked"); print("AFTER TEMPLATE TAP", texts(r), flush=True)
+    if exact_nodes(r, "Select template"):
+        # Still in dialog: hide keyboard, look for a Create/OK button,
+        # else tap the row area above the filename field.
+        hide_kb(); time.sleep(1.5)
+        r = dump(tag+"-template-probe2"); print("TEMPLATE UI2", texts(r), flush=True)
+        if not try_tap([], ["Create", "Save", "Done", "OK"], tag+"-create"):
+            adb("shell", "input", "tap", "540", "770"); time.sleep(2)
+            r = dump(tag+"-template-rowtap"); print("AFTER ROW TAP", texts(r), flush=True)
+        if exact_nodes(r, "Select template"):
+            adb("shell","input","keyevent","KEYCODE_ENTER")
     time.sleep(5); dump(tag+"-after-save")
     try_tap([], ["OK", "Close"], tag+"-dismiss-error"); time.sleep(2); dump(tag+"-list")
 
