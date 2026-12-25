@@ -37,7 +37,7 @@ def do_task(tag, second=False):
     for _i in range(6):
         r = dump(tag+"-pre-task")
         if exact_nodes(r, "Allow"):
-            adb("shell","input","tap","922","1340"); time.sleep(4); continue
+            try_tap(["btnAllow"], ["Allow"], tag+"-allow"); time.sleep(4); continue
         break
     dump(tag+"-list")
     tap_any(["fab","new","create"], ["New note", "Create note", "+"], tag+"-new"); time.sleep(2); r=dump(tag+"-editor")
@@ -109,7 +109,7 @@ def arm(apk, tag, second=False):
         if exact_nodes(r, "CHOOSE ACCOUNT") or exact_nodes(r, "Choose account"):
             try_tap([], ["CHOOSE ACCOUNT", "Choose account"], tag+"-choose"); time.sleep(3); continue
         if exact_nodes(r, "Allow"):
-            adb("shell","input","tap","922","1340"); time.sleep(4); continue
+            try_tap(["btnAllow"], ["Allow"], tag+"-allow"); time.sleep(4); continue
         if exact_nodes(r, "OK") and any("@" in (n.get("text") or "") for n in nodes(r)):
             for n in nodes(r):
                 if "@" in (n.get("text") or ""):
