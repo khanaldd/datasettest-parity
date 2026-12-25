@@ -224,8 +224,11 @@ def do_task(tag, second=False):
         adb("shell", "input", "swipe", "300", "420", "300", "420", "900"); time.sleep(1.5)
         dump(tag + "-longtap-text")
         r = dump(tag + "-select-menu"); print("SELECT MENU", texts(r), flush=True)
-        try_tap([], ["Select all", "Select All", "SELECT ALL"], tag + "-select-all")
-        time.sleep(1); dump(tag + "-selected")
+        if not try_tap([], ["Select all", "Select All", "SELECT ALL"], tag + "-select-all"):
+            # explore7 screenshot: Select all bubble ~160,315, not in UI dump
+            print("select-all bubble tap 160,315", flush=True)
+            adb("shell", "input", "tap", "160", "315"); time.sleep(1)
+        dump(tag + "-selected")
     dump(tag + "-before-save")
     keyboard_delete(tag)
     time.sleep(1); dump(tag + "-after-delete")
