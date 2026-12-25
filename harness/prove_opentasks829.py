@@ -49,6 +49,10 @@ LISTS = [("parity-list1", "List 1"), ("parity-list2", "List 2")]
 ICS = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Parity//EN\r\n"
        "BEGIN:VTODO\r\nUID:parity829\r\nDTSTAMP:20260101T000000Z\r\n"
        "SUMMARY:Parity task\r\nSTATUS:NEEDS-ACTION\r\nCOLOR:#3F51B5\r\n"
+       # Fix 620f24e: deleted-copy creation fails only when instance
+       # columns present (dated task); undated seed moved clean
+       # 51753274203/51755226933. Seed start+due.
+       "DTSTART:20260102T100000Z\r\nDUE:20260102T110000Z\r\n"
        "END:VTODO\r\nEND:VCALENDAR\r\n")
 
 def seed():
