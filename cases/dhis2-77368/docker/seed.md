@@ -10,7 +10,11 @@ website arm. Fixed UIDs throughout (`Par77368*`, 11 chars) so the
 check needs no ID discovery:
 
 - Org unit ParityOrg77368; admin assigned capture/data-view/TEI-search
-  org unit via `PUT /api/users/{id}` (else Android syncs no program).
+  org unit BEFORE the TEI seed, verified via `/api/me` all three lists
+  (PUT full user, JSON-Patch fallback, cookie session dropped for a
+  fresh principal; sibling dhis2-58142 pattern). CI 51720082279:
+  unverified PUT 200 yet TEI 409 E1000 no-write-access / verify 403
+  E1006; else also Android syncs no program.
 - Option set Alpha/Beta/Gamma; DEs X (BOOLEAN), Y (TEXT+option set),
   P/Q/R/S + T/U/V/W/A1/A2 (TEXT), all `compulsory=false` in the stage
   (mandatory must come from the rule, not the stage flag).

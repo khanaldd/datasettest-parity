@@ -14,7 +14,7 @@ from prove_connectyou104 import (seed, get, PORT, FIRST, LAST, FN,
                                  PHONE, EMAIL, ORG, NOTE)
 from common import USER, PASS
 from web_common import *  # noqa: F401,F403
-from nc_cal_b2 import close_wizard, editor_dump, click_button, close_toasts
+from nc_cal_b2 import editor_dump, click_button, close_toasts
 from playwright.sync_api import sync_playwright
 
 BASE = f"http://127.0.0.1:{PORT}"
@@ -100,6 +100,184 @@ NEW_CONTACT_SELS = ["button:has-text('New contact')",
                     "text='New contact'"]
 
 
+def _wizard_modal_state(pg):
+    """Visible first-run-wizard controls, by exact aria-label.
+
+    51719696117: Contacts loaded and the exact 'New contact' button
+    existed, but every click_any selector timed out. The DOM dumps
+    show why: the firstrunwizard modal was up over Contacts with
+    buttons aria-label 'Previous' / 'Close modal' / 'Next'.
+    nc_cal_b2.close_wizard missed it -- it only looks for
+    aria-label='Close' and the slide text 'A collaboration
+    platform|Introducing the new', neither of which this NC 26
+    wizard exposes -- so it printed 'wizard present 0 False' and
+    returned with the modal still intercepting clicks."""
+    return pg.evaluate("""() => {
+      const vis = e => { const r = e.getBoundingClientRect();
+        const s = getComputedStyle(e);
+        return r.width > 0 && r.height > 0 &&
+          s.display !== 'none' && s.visibility !== 'hidden'; };
+      const btns = [...document.querySelectorAll('button')]
+        .map((b, i) => { const r = b.getBoundingClientRect();
+          return {i, aria: b.getAttribute('aria-label') || '',
+            t: (b.textContent || '').trim().slice(0, 40),
+            x: r.x + r.width / 2, y: r.y + r.height / 2,
+            w: r.width, h: r.height, vis: vis(b),
+            cls: (b.className || '').toString().slice(0, 80)}; })
+        .filter(b => b.vis);
+      const closeModal = btns.filter(b => b.aria === 'Close modal');
+      const close = btns.filter(b => b.aria === 'Close');
+      const next = btns.filter(b => b.aria === 'Next');
+      const prev = btns.filter(b => b.aria === 'Previous');
+      // A lone aria 'Close' may be a toast (close_toasts' job);
+      // it is the wizard only alongside Next/Previous. A visible
+      // 'Close modal' before New contact is a blocking modal
+      // either way.
+      const present = closeModal.length > 0 ||
+        (close.length > 0 && (next.length > 0 || prev.length > 0));
+      return {present, closeModal, close, next, prev};
+    }""")
+
+
+def dismiss_wizard_modal(pg, tag="wizard-modal", wait_s=6):
+    """Close the first-run wizard/modal and verify it is gone.
+
+    Polls briefly first (the wizard renders delayed), then tries,
+    in order: real mouse click on the visible Close-modal button,
+    Playwright force-click on that exact button, Escape, JS
+    el.click(), and finally removing the modal overlay ancestor
+    (same last resort as nc_cal_b2.close_wizard). Raises a named
+    gate instead of letting click_any burn 7x5s timeouts against
+    an intercepting overlay."""
+    state = _wizard_modal_state(pg)
+    deadline = time.time() + wait_s
+    while not state["present"] and time.time() < deadline:
+        pg.wait_for_timeout(500)
+        state = _wizard_modal_state(pg)
+    if not state["present"]:
+        print(tag, "no wizard/modal present", flush=True)
+        return True
+    for attempt in range(4):
+        state = _wizard_modal_state(pg)
+        print(tag, "attempt", attempt, state, flush=True)
+        if not state["present"]:
+            print(tag, "dismissed", flush=True)
+            return True
+        # Wizard is appended last in the DOM (51719696117 dumps);
+        # its close control is the last visible candidate.
+        target = (state["closeModal"] or state["close"])[-1]
+        try:
+            pg.mouse.click(target["x"], target["y"])
+            print(tag, "mouse-clicked close", target, flush=True)
+        except Exception as e:
+            print(tag, "mouse click fail", str(e)[:160], flush=True)
+        pg.wait_for_timeout(1200)
+        if not _wizard_modal_state(pg)["present"]:
+            print(tag, "dismissed via mouse click", flush=True)
+            return True
+        try:
+            # target['i'] indexes all <button>s, as does nth().
+            pg.locator("button").nth(target["i"]).click(
+                force=True, timeout=3000)
+            print(tag, "force-clicked close", target, flush=True)
+        except Exception as e:
+            print(tag, "force click fail", str(e)[:160], flush=True)
+        pg.wait_for_timeout(1200)
+        if not _wizard_modal_state(pg)["present"]:
+            print(tag, "dismissed via force click", flush=True)
+            return True
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(1000)
+        if not _wizard_modal_state(pg)["present"]:
+            print(tag, "dismissed via Escape", flush=True)
+            return True
+        removed = pg.evaluate("""() => {
+          const vis = e => { const r = e.getBoundingClientRect();
+            return r.width > 0 && r.height > 0; };
+          const btns = [...document.querySelectorAll('button')]
+            .filter(vis);
+          const hasNext = btns.some(
+            b => b.getAttribute('aria-label') === 'Next');
+          const closes = btns.filter(b => {
+            const a = b.getAttribute('aria-label') || '';
+            return a === 'Close modal' || (a === 'Close' && hasNext);
+          });
+          if (!closes.length) return 'no-close-button';
+          const btn = closes[closes.length - 1];
+          btn.click();
+          if (!vis(btn)) return 'js-click';
+          let n = btn, top = null;
+          for (let d = 0; d < 15 && n; d++, n = n.parentElement) {
+            if (/modal/i.test((n.className || '').toString()) ||
+                n.getAttribute('role') === 'dialog') top = n;
+          }
+          if (top) { top.remove(); return 'overlay-removed'; }
+          return 'js-click-only';
+        }""")
+        print(tag, "JS fallback", removed, flush=True)
+        pg.wait_for_timeout(1000)
+    state = _wizard_modal_state(pg)
+    if not state["present"]:
+        print(tag, "dismissed", flush=True)
+        return True
+    dump_dom(pg, tag + "-stuck")
+    raise RuntimeError(
+        f"website gate: wizard/modal still present before "
+        f"New contact after close attempts: {state}")
+
+
+def click_new_contact(pg):
+    """Dismiss wizard/modal, then click the exact New-contact
+    button (role + exact name, never a substring selector that
+    can resolve to the inner span). Fallbacks, re-dismissing
+    between tries in case the wizard rendered late: exact click
+    again, exact force-click, JS click on the exact-text button.
+    Raises a named gate with a DOM dump if all fail."""
+    dismiss_wizard_modal(pg)
+    close_toasts(pg)
+    btn = pg.get_by_role("button", name="New contact", exact=True)
+    for how in ("click", "click-after-redismiss", "force"):
+        if how == "click-after-redismiss":
+            dismiss_wizard_modal(pg, tag="wizard-modal-retry",
+                                 wait_s=2)
+            close_toasts(pg)
+        try:
+            if how == "force":
+                btn.first.click(force=True, timeout=5000)
+            else:
+                btn.first.click(timeout=5000)
+            print("clicked new-contact exact button via", how,
+                  flush=True)
+            pg.wait_for_timeout(1200)
+            return how
+        except Exception as e:
+            print("new-contact", how, "fail", str(e)[:300],
+                  flush=True)
+    info = pg.evaluate("""() => {
+      const btns = [...document.querySelectorAll('button')]
+        .filter(b => (b.textContent || '').trim() === 'New contact')
+        .map(b => { const r = b.getBoundingClientRect();
+          return {b, x: r.x, y: r.y, w: r.width, h: r.height,
+            cls: (b.className || '').toString().slice(0, 80)}; })
+        .filter(c => c.w > 0 && c.h > 0);
+      if (!btns.length) return null;
+      const c = btns[btns.length - 1];
+      c.b.scrollIntoView({block: 'center'});
+      c.b.click();
+      return {x: c.x, y: c.y, w: c.w, h: c.h, cls: c.cls,
+              count: btns.length};
+    }""")
+    print("new-contact JS exact-button click", info, flush=True)
+    if info:
+        pg.wait_for_timeout(1200)
+        return "js-click"
+    dump_dom(pg, "new-contact-stuck")
+    raise RuntimeError(
+        "website gate: exact 'New contact' button not clickable "
+        "after wizard/modal dismissal, exact click, force click "
+        "and JS click (see DOM dump)")
+
+
 def open_contacts(pg):
     """Load /apps/contacts/ and wait for the New-contact control.
 
@@ -159,10 +337,13 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
     open_contacts(pg)
     dump_dom(pg, "contacts")
-    close_wizard(pg)
+    # 51719696117: close_wizard missed the Close-modal/Next
+    # wizard and click_any timed out on every selector against
+    # the intercepting modal. click_new_contact dismisses the
+    # wizard/modal first (verified gone), then exact-button
+    # click with force/JS fallbacks.
+    click_new_contact(pg)
     dump_dom(pg, "contacts2")
-    close_toasts(pg)
-    click_any(pg, NEW_CONTACT_SELS, "new-contact")
     pg.wait_for_timeout(3000); editor_dump(pg, "contact-form")
     inputs_info(pg, "contact-form")
     if MODE != "explore":

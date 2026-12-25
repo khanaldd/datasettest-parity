@@ -229,6 +229,86 @@ def metadata_stages(cat_combo):
     ]
 
 
+OU_KEYS = ("organisationUnits", "dataViewOrganisationUnits",
+           "teiSearchOrganisationUnits")
+
+
+def _me_ou_state(c):
+    fields = ",".join(f"{k}[id]" for k in OU_KEYS)
+    code, me = c.json("GET", f"/api/me?fields=id,username,{fields}")
+    print("me OU state", code, me, flush=True)
+    ok = code == 200 and isinstance(me, dict) and all(
+        any(o.get("id") == OU for o in me.get(k) or [])
+        for k in OU_KEYS)
+    return code, me, ok
+
+
+def assign_admin_ou(c):
+    """Assign capture/data-view/TEI-search OU to admin, verified,
+    BEFORE the TEI seed (sibling dhis2-58142 seed.py pattern).
+
+    CI 51720082279: all metadata stages 200 and the old fire-and-
+    forget PUT /api/users/{id} also 200 (updated=1), yet the TEI
+    import 409d E1000 'has no write access to OrganisationUnit' and
+    TEI verify 403d E1006 'needs search or data capture org units'
+    -- the assignment was never read back, so a PUT that did not
+    take (or a session principal cached before it, this Client
+    keeps cookies; sibling re-auths per request) went unnoticed.
+    Fix: PUT full user, read back ALL THREE lists via /api/me,
+    JSON-Patch fallback if any is missing, read back again, then
+    drop the cookie session so the tracker calls re-authenticate
+    with a principal that carries the OUs, and verify once more.
+    Fail closed before TEI seed on any miss."""
+    code, me, ok = _me_ou_state(c)
+    if code != 200 or not isinstance(me, dict) or not me.get("id"):
+        raise RuntimeError(f"seed gate: /api/me code={code} me={me} "
+                           "(blank-DB admin/district assumption wrong?)")
+    uid = me["id"]
+    if ok:
+        print("admin already assigned OU (all three scopes)",
+              flush=True)
+    else:
+        code, user = c.json("GET", f"/api/users/{uid}?fields=:owner")
+        if code == 200 and isinstance(user, dict):
+            for k in OU_KEYS:
+                user[k] = [{"id": OU}]
+            code, d = c.json("PUT", f"/api/users/{uid}", user)
+            print("assign OU via PUT user", code, str(d)[:800],
+                  flush=True)
+        code, me, ok = _me_ou_state(c)
+        if not ok:
+            patch = [{"op": "replace", "path": f"/{k}",
+                      "value": [{"id": OU}]} for k in OU_KEYS]
+            code, d = c.json(
+                "PATCH", f"/api/users/{uid}", patch,
+                headers={"Content-Type":
+                         "application/json-patch+json"})
+            print("assign OU via PATCH user", code, str(d)[:800],
+                  flush=True)
+            code, me, ok = _me_ou_state(c)
+        if not ok:
+            raise RuntimeError(
+                "seed gate: admin OU assignment not verified in all "
+                f"of {OU_KEYS} me={me}")
+    # Fresh principal: clear the cookie session so Basic auth reloads
+    # capture/search OUs before tracker write/read (stale-session
+    # principal is the other half of the 409/403 above).
+    if getattr(c, "jar", None) is not None:
+        c.jar.clear()
+    code, _info = c.json("GET", "/api/system/info")
+    if code != 200:
+        raise RuntimeError("seed gate: auth broken after OU "
+                           f"assignment code={code} (password not "
+                           "preserved?)")
+    code, me, ok = _me_ou_state(c)
+    if not ok:
+        raise RuntimeError(
+            "seed gate: admin OU assignment lost after fresh auth "
+            f"me={me}")
+    print("admin OU assignment verified (capture/dataView/"
+          "teiSearch, fresh auth)", flush=True)
+
+
 def seed_metadata(c):
     code, d = c.json("GET", "/api/categoryCombos?fields=id,name&paging=false")
     combos = d.get("categoryCombos", []) if isinstance(d, dict) else []
@@ -267,20 +347,10 @@ def seed_metadata(c):
         if code != 200 or want not in str(d):
             raise RuntimeError(f"seed gate failed {path} code={code} "
                                f"want {want} in response (see log)")
-    # Admin must capture/search in the seeded org unit or the Android
-    # app syncs an empty program list.
-    code, me = c.json("GET", "/api/me?fields=id,username")
-    uid = me.get("id") if isinstance(me, dict) else None
-    print("me", code, me, flush=True)
-    if uid:
-        code, user = c.json("GET", f"/api/users/{uid}?fields=:owner")
-        if isinstance(user, dict):
-            for k in ("organisationUnits", "dataViewOrganisationUnits",
-                      "teiSearchOrganisationUnits"):
-                user[k] = [{"id": OU}]
-            code, d = c.json("PUT", f"/api/users/{uid}", user)
-            print("assign org unit to admin", code, str(d)[:800],
-                  flush=True)
+    # Admin must capture/search in the seeded org unit or the TEI
+    # seed 409s / verify 403s and the Android app syncs an empty
+    # program list. Verified assignment BEFORE TEI seed (above).
+    assign_admin_ou(c)
     today = datetime.date.today().isoformat()
     code, d = c.json("POST", "/api/tracker?async=false"
                      "&importStrategy=CREATE_AND_UPDATE",
