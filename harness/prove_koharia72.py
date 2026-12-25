@@ -217,16 +217,17 @@ def setup_account(tag):
         break
 
 def do_task(tag, second=False):
-    tap_any([], ["Parity Series", "Parity Library", "Library"], tag + "-series")
-    time.sleep(2); dump(tag + "-series-page")
     if second:
-        # Alt route: series-page overflow menu mark unread
-        # (51784939844: tapping chapter opens immersive reader).
-        tap_any([], ["More options"], tag + "-overflow")
-        time.sleep(1.5); dump(tag + "-series-menu")
+        # Alt route: long-press series in library, menu mark unread
+        # (51784939844 chapter tap=reader; 51791275935 series
+        # overflow menu = Refresh/Share/Notes only).
+        long_press_text("Parity Series", tag + "-longpress-series")
+        time.sleep(1.5); dump(tag + "-series-longpress-menu")
         tap_any([], ["Mark as unread", "Mark unread", "Mark series as unread"],
                 tag + "-unread")
     else:
+        tap_any([], ["Parity Series", "Parity Library", "Library"], tag + "-series")
+        time.sleep(2); dump(tag + "-series-page")
         long_press_text("Parity Book", tag + "-longpress")
         tap_any([], ["Mark as unread", "Mark unread"], tag + "-unread")
     time.sleep(1.5); dump(tag + "-after-unread")
