@@ -88,9 +88,17 @@ def do_task(tag, second=False):
     # Currency field row (Euro), NOT Converted Amount below it.
     adb("shell", "input", "tap", "400", "1080"); time.sleep(2)
     dump(tag + "-currency-open")
-    clear_field(); time.sleep(1)
-    type_value("US Dollar"); time.sleep(2)
-    dump(tag + "-currency-typed")
+    for attempt in range(4):
+        clear_field(); time.sleep(1)
+        type_value("US Dollar"); time.sleep(2)
+        r = dump(tag + f"-currency-typed{attempt}")
+        vals = [(n.get("text") or "") for n in nodes(r)
+                if "EditText" in n.get("class", "")]
+        print("FILTER VALS", attempt, vals, flush=True)
+        if "US Dollar" in vals:
+            break
+    else:
+        raise RuntimeError(f"currency filter never typed vals={vals}")
     adb("shell", "input", "tap", "540", "360")  # US Dollar option row
     time.sleep(2); r = dump(tag + "-pick-usd")
     print("PICK USD", texts(r), flush=True)
