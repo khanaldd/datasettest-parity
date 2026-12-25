@@ -286,9 +286,95 @@ def fill_label(pg, label, value, tag):
         return False
 
 
+def _date_readback(pg, loc):
+    """Blur, then read the date input back. A controlled Capture
+    input whose React state never took the typed value reverts
+    to '' on blur -- that revert, not the DOM value right after
+    fill(), is the commit test (CI 51720725075: fill+Tab logged
+    'date filled', calendar still open in de-filled DOM, header
+    'Report date -', Complete then failed with the sole error
+    'Report date * A value is required' while partner + all 4
+    DEs validated clean; no event was saved)."""
+    try:
+        pg.evaluate("document.activeElement && "
+                    "document.activeElement.blur()")
+    except Exception:
+        pass
+    pg.wait_for_timeout(600)
+    try:
+        return loc.input_value(timeout=2000)
+    except Exception:
+        return None
+
+
+def _commit_date(pg, loc, today, tag):
+    """Try, in order, fill+Enter, sequential typing+Enter, and
+    the calendar's Today button; accept only a value that
+    survives blur. Returns True iff committed."""
+    attempts = []
+
+    def attempt(name, fn):
+        try:
+            fn()
+        except Exception as e:
+            print("date attempt fail", tag, name,
+                  str(e).splitlines()[0][:200], flush=True)
+            attempts.append((name, None))
+            return False
+        got = _date_readback(pg, loc)
+        print("date attempt", tag, name, "readback", repr(got),
+              flush=True)
+        attempts.append((name, got))
+        return got == today
+
+    def by_fill():
+        loc.scroll_into_view_if_needed(timeout=3000)
+        loc.fill(today, timeout=4000)
+        loc.press("Enter", timeout=2000)
+        loc.press("Tab", timeout=2000)
+
+    def by_type():
+        loc.scroll_into_view_if_needed(timeout=3000)
+        loc.click(timeout=3000)
+        loc.press("Control+a", timeout=2000)
+        loc.press_sequentially(today, delay=40, timeout=6000)
+        loc.press("Enter", timeout=2000)
+        loc.press("Tab", timeout=2000)
+
+    def by_today():
+        loc.scroll_into_view_if_needed(timeout=3000)
+        loc.click(timeout=3000)
+        pg.wait_for_timeout(800)
+        cands = pg.get_by_text("Today", exact=True)
+        clicked = False
+        for i in range(cands.count() - 1, -1, -1):
+            try:
+                cands.nth(i).click(timeout=2000)
+                clicked = True
+                break
+            except Exception:
+                continue
+        if not clicked:
+            raise RuntimeError("no clickable Today in calendar")
+        loc.press("Tab", timeout=2000)
+
+    for name, fn in (("fill", by_fill), ("type", by_type),
+                     ("today", by_today)):
+        if attempt(name, fn):
+            print("date committed", tag, name, today, flush=True)
+            return True
+    print("date NOT committed", tag, "attempts", attempts,
+          flush=True)
+    return False
+
+
 def fill_date_if_empty(pg, labels, tag):
     """Enrollment/event date fields: leave a prefilled date alone,
-    fill today only if the field is present and empty."""
+    fill today only if the field is present and empty. A present
+    value is blur-verified first: DOM value alone proved nothing
+    in CI 51720725075. Returns False only when a present date
+    field could not be committed -- callers must not Complete
+    past that (Complete just re-fails validation, unsaved)."""
     today = datetime.date.today().isoformat()
     for label in labels:
         marked = pg.evaluate("""(label) => {
@@ -298,7 +384,9 @@ def fill_date_if_empty(pg, labels, tag):
             .replace(/\\s*[*:]$/, '');
           const cands = [...document.querySelectorAll(
               'label,div,span,p,td,th')]
-            .filter(e => norm(e.textContent) === label);
+            .filter(e => norm(e.textContent) === label)
+            .sort((a, b) => a.querySelectorAll('*').length
+                            - b.querySelectorAll('*').length);
           for (const lab of cands) {
             let box = lab;
             for (let i = 0; i < 7 && box; i++, box = box.parentElement) {
@@ -306,10 +394,15 @@ def fill_date_if_empty(pg, labels, tag):
                 .filter(e => e.offsetParent !== null
                   && !['hidden','checkbox','radio','file','submit',
                        'button'].includes(e.type));
-              if (inps.length) {
-                inps[0].setAttribute('data-parity-fill', '1');
-                return {label, type: inps[0].type,
-                        value: inps[0].value || ''};
+              const after = inps.filter(e =>
+                lab.compareDocumentPosition(e)
+                & Node.DOCUMENT_POSITION_FOLLOWING);
+              const el = after[0] || inps[0];
+              if (el) {
+                el.setAttribute('data-parity-fill', '1');
+                return {label, type: el.type, id: el.id || '',
+                        placeholder: el.placeholder || '',
+                        value: el.value || ''};
               }
             }
           }
@@ -318,20 +411,15 @@ def fill_date_if_empty(pg, labels, tag):
         print("date probe", tag, label, marked, flush=True)
         if not marked:
             continue
+        loc = pg.locator("[data-parity-fill='1']")
         if marked.get("value"):
-            return True
-        try:
-            loc = pg.locator("[data-parity-fill='1']")
-            loc.scroll_into_view_if_needed(timeout=3000)
-            loc.fill(today, timeout=4000)
-            loc.press("Tab", timeout=2000)
-            pg.wait_for_timeout(600)
-            print("date filled", tag, label, today, flush=True)
-            return True
-        except Exception as e:
-            print("date fill fail", tag, label,
-                  str(e).splitlines()[0][:300], flush=True)
-            return False
+            got = _date_readback(pg, loc)
+            print("date prefilled readback", tag, label,
+                  repr(got), flush=True)
+            if got:
+                return True
+            # DOM value reverted on blur: state was empty.
+        return _commit_date(pg, loc, today, tag)
     # Label wording differs by app/version ("Report date" in
     # Capture, "Event date" in Tracker Capture, stage-configured
     # labels elsewhere); a visible yyyy-mm-dd placeholder input
@@ -345,23 +433,16 @@ def fill_date_if_empty(pg, labels, tag):
       if (!el) return null;
       el.setAttribute('data-parity-fill', '1');
       return {label: 'placeholder:yyyy-mm-dd', type: el.type,
+              id: el.id || '', placeholder: el.placeholder || '',
               value: el.value || ''};
     }""")
     print("date probe", tag, "placeholder", marked, flush=True)
-    if marked and not marked.get("value"):
-        try:
-            loc = pg.locator("[data-parity-fill='1']")
-            loc.fill(today, timeout=4000)
-            loc.press("Tab", timeout=2000)
-            pg.wait_for_timeout(600)
-            print("date filled", tag, "placeholder", today,
-                  flush=True)
-        except Exception as e:
-            print("date fill fail", tag, "placeholder",
-                  str(e).splitlines()[0][:300], flush=True)
-            return False
-    return bool(marked)
-
+    if not marked:
+        return False
+    loc = pg.locator("[data-parity-fill='1']")
+    if marked.get("value") and _date_readback(pg, loc):
+        return True
+    return _commit_date(pg, loc, today, tag)
 
 # Exact menu item "New" opens in bundled 2.40 Capture (CI
 # 51717299130 DOM); "New..." beside it is not the program route.
@@ -831,6 +912,20 @@ def complete_event(pg, tag):
                    tag + "-confirm")
         pg.wait_for_timeout(4000)
         dump_dom(pg, tag + "-after-confirm")
+    body = (full_body(pg) or "").lower()
+    if "a value is required" in body:
+        # Complete was clicked but validation rejected the form
+        # and nothing saved (CI 51720725075: Report date). That
+        # is not a successful complete; say so, with the field
+        # context, instead of letting readback report a bare
+        # absent event.
+        lines = [ln.strip() for ln in (full_body(pg) or "")
+                 .splitlines() if ln.strip()]
+        ctx = [lines[max(0, i - 1):i + 1] for i, ln in
+               enumerate(lines)
+               if "a value is required" in ln.lower()]
+        print("complete validation failed", tag, ctx, flush=True)
+        return False
     return True
 
 
@@ -967,16 +1062,25 @@ def tracker_capture_event(pg, tei_id, enrollment_id):
         print("tracker-capture fallback: partner selector",
               partner_state, "there too", flush=True)
         return False
-    fill_date_if_empty(pg, ["Report date", "Event date", "Date"],
-                       "tc-event-date2")
+    if not fill_date_if_empty(pg, ["Report date", "Event date",
+                                   "Date"], "tc-event-date2"):
+        print("tracker-capture fallback: report date not "
+              "committed (see date attempt readbacks)", flush=True)
+        return False
     missed = fill_event_des(pg, "tc-de-")
     if missed:
         print("tracker-capture fallback: DE not fillable", missed,
               flush=True)
         return False
+    if not fill_date_if_empty(pg, ["Report date", "Event date",
+                                   "Date"], "tc-event-date-verify"):
+        print("tracker-capture fallback: report date did not "
+              "stay committed through DE fills", flush=True)
+        return False
     pg.wait_for_timeout(2000)
     if not complete_event(pg, "tc-event-complete"):
-        print("tracker-capture fallback: no complete/save action",
+        print("tracker-capture fallback: complete/save missing or "
+              "validation-rejected (see complete validation log)",
               flush=True)
         return False
     return True
@@ -1153,17 +1257,34 @@ with sync_playwright() as p:
                      "pick Partner A / complete the event "
                      "(see tc-* DOM dumps)")
         else:
-            fill_date_if_empty(pg, ["Report date", "Event date",
-                                    "Date"], "event-date")
+            if not fill_date_if_empty(
+                    pg, ["Report date", "Event date", "Date"],
+                    "event-date"):
+                dump_dom(pg, "event-date-uncommitted")
+                kill("Report date present on event form but no "
+                     "fill/type/Today attempt survived blur "
+                     "(see date attempt readbacks); not "
+                     "Completing past a known validation failure")
             missed = fill_event_des(pg, "de-")
             if missed:
                 kill("event data element field not fillable on "
                      f"truly-reached event form: {missed} "
                      "(see event-form probe / de-miss DOM)")
+            # Re-verify after DE fills: CI 51720725075's date
+            # looked filled pre-DE yet Complete validated it
+            # empty (sole 'A value is required', event unsaved).
+            if not fill_date_if_empty(
+                    pg, ["Report date", "Event date", "Date"],
+                    "event-date-verify"):
+                dump_dom(pg, "event-date-uncommitted")
+                kill("Report date did not stay committed through "
+                     "DE fills (see date attempt readbacks); not "
+                     "Completing past a known validation failure")
             dump_dom(pg, "before-save")
             if not complete_event(pg, "event-complete"):
-                kill("no event complete/save action in web Capture "
-                     "event form")
+                kill("event complete/save missing or validation-"
+                     "rejected in web Capture event form (see "
+                     "complete validation log)")
             pg.wait_for_timeout(3000)
             dump_dom(pg, "after-save")
     b.close()

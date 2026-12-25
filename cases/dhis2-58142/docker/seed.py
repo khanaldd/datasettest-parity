@@ -277,6 +277,19 @@ def assign_admin_ou():
     print("admin OU assignment verified", flush=True)
 
 
+def _instances(d, key):
+    # Tracker API in 2.40 returns {"instances": [...]}, not
+    # {"trackedEntities"/"events": [...]} (CI 51720725075 log:
+    # trackedEntities GET returned the website TEI under
+    # "instances" while get_state reported tei_present=False).
+    # Reading only the legacy key made _teis/get_state always
+    # empty: reset() silently no-opped and every readback --
+    # including a correctly saved event -- verdicts as absent.
+    if not isinstance(d, dict):
+        return []
+    return d.get("instances") or d.get(key) or []
+
+
 def _teis(first_name=None):
     # orgUnit is mandatory on this endpoint in 2.40: without it the
     # call 409s ("At least one organisation unit must be specified",
@@ -286,7 +299,7 @@ def _teis(first_name=None):
                          f"&orgUnit={OU}"
                          "&fields=trackedEntity,attributes[attribute,value],"
                          "enrollments[enrollment]&paging=false")
-    teis = d.get("trackedEntities", []) if isinstance(d, dict) else []
+    teis = _instances(d, "trackedEntities")
     if first_name is None:
         return teis
     return [t for t in teis if any(
@@ -323,7 +336,7 @@ def get_state(first_name):
                          "attributeCategoryOptions,status,orgUnit,"
                          "enrollment,trackedEntity,"
                          "dataValues[dataElement,value]&paging=false")
-    events = [e for e in (d.get("events", []) if isinstance(d, dict) else [])
+    events = [e for e in _instances(d, "events")
               if e.get("enrollment") in enrollments
               or e.get("trackedEntity") in {t["trackedEntity"] for t in teis}]
     detail = {"tei_present": bool(teis), "event_present": bool(events),
