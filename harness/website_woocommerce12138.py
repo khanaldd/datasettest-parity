@@ -41,6 +41,22 @@ with sync_playwright() as p:
     try_click(pg, ["#btn-ok", ".wc-backbone-modal button.button-primary", "button:has-text('Add')"], "confirm-add")
     pg.wait_for_timeout(3000); dump_dom(pg, "item-added")
     dump_dom(pg, "qty2")
+
+    # Billing address US:CA so tax applies (admin guest has no location)
+    pg.evaluate("""() => { const a=[...document.querySelectorAll('a.edit_address')]; if(a[0]) a[0].click(); }""")
+    pg.wait_for_timeout(1500); dump_dom(pg, "billing-edit")
+    pg.evaluate("""() => {
+      const set=(id,v)=>{const e=document.getElementById(id); if(e){e.value=v;
+        e.dispatchEvent(new Event('change',{bubbles:true}));}};
+      set('_billing_first_name','Parity'); set('_billing_last_name','Customer');
+      set('_billing_address_1','1 Parity Way'); set('_billing_city','Parity City');
+      set('_billing_postcode','90001'); set('_billing_country','US');
+      const st=document.getElementById('_billing_state');
+      if(st){ if(st.tagName=='SELECT'){st.value='CA';} else {st.value='CA';}
+        st.dispatchEvent(new Event('change',{bubbles:true})); }
+    }""")
+    pg.wait_for_timeout(1000); dump_dom(pg, "billing-filled")
+
     try_click(pg, ["button.calculate-action", "text=Recalculate"], "recalculate")
     pg.wait_for_timeout(3000); dump_dom(pg, "before-save")
     # Create order
