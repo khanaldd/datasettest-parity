@@ -137,20 +137,20 @@ def api_upload_diag():
     print("API DIAG tids",tids,flush=True)
     def _chunk(t,d):
         cc=struct.pack(">I",len(d))+t+d; return cc+struct.pack(">I",zlib.crc32(t+d)&0xffffffff)
-    for variant in ("level0","apporder-level0"):
+    for variant in ("appvalues-octet",):
         rgb=hashlib.md5(("diag139-"+variant).encode()).digest()[:3]
         png=(b"\x89PNG\r\n\x1a\n"+_chunk(b"IHDR",struct.pack(">IIBBBBB",8,1,8,2,0,0,0))
              +_chunk(b"IDAT",zlib.compress(b"\x00"+rgb*8))+_chunk(b"IEND",b""))
         md5=hashlib.md5(png).hexdigest()
         b="----paritydiag"
         fields=[("chunks","1"),("chunk","0"),("chunk_sum",md5),("original_sum",md5),
-                ("username",USER),("password",PASS),("filename","diag139.png"),
-                ("category",str(cid)),("name","Diag Name 139"),("comment","diag comment"),
+                ("username",USER),("password",PASS),("filename","parity-piwigo.png"),
+                ("category",str(cid)),("name","ParityPiwigo 12915"),("comment","Paritydescription"),
                 ("tag_ids",",".join(tids)),("level","0")]
-        filepart=(f"--{b}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"diag139.png\"\r\nContent-Type: image/png\r\n\r\n").encode()+png+b"\r\n"
+        filepart=(f"--{b}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"parity-piwigo.png\"\r\nContent-Type: application/octet-stream\r\n\r\n").encode()+png+b"\r\n"
         def fieldpart(k,v):
             return (f"--{b}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n").encode()
-        if variant=="apporder-level0":
+        if True:
             # app ChunkedUploader: chunks/chunk/chunk_sum/original_sum/file/...data
             body=b"".join(fieldpart(k,v) for k,v in fields[:4])+filepart+b"".join(fieldpart(k,v) for k,v in fields[4:])
         else:
@@ -461,7 +461,7 @@ def do_task(tag, second=False):
 
     try:
         _log=adb("logcat","-d","-t","12000").stdout.splitlines()
-        _hits=[ln for ln in _log if any(k in ln.lower() for k in ("flutter","piwigo","dioerror","upload"))]
+        _hits=[ln for ln in _log if "I/flutter" in ln or "E/flutter" in ln]
         print("LOGCAT upload hits",len(_hits),flush=True)
         print("\n".join(_hits[-60:])[:6000],flush=True)
     except Exception as e:
