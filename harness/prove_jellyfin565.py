@@ -78,13 +78,24 @@ def play_stop(tag, seek_label):
     time.sleep(3)
     # MPV OSD: tap centre shows controls; seekbar along bottom.
     # 51737604274 seek label never existed, position stayed 0.
-    adb("shell", "input", "tap", "1200", "540"); time.sleep(0.5)
+    # CONT2B1: swipe-drag never seeked (51746981676 frame counter
+    # 15->28s, resume 0; Jellyfin min-resume ~300s so 0 saved).
+    # Tap OSD up, quick screencap (uiautomator dump too slow, OSD
+    # fades), then tap seekbar AT target x on each plausible row;
+    # same-x taps are idempotent if one row hits.
+    import subprocess as _sp
+    def shot(nm):
+        with open(f"{os.environ.get('EVIDENCE_DIR','evidence')}/{nm}.png","wb") as f:
+            f.write(_sp.run(["adb","exec-out","screencap","-p"],capture_output=True).stdout)
+    adb("shell", "input", "tap", "1200", "540"); time.sleep(0.8)
+    shot(tag + "-osd")
     sx = int(150 + 2100 * frac)
-    # drag seekbar thumb to target (OSD fades before dump in 51746981676)
-    adb("shell", "input", "swipe", "200", "960", str(sx), "960", "600")
-    time.sleep(2)
+    for sy in (900, 950, 1000, 1030):
+        adb("shell", "input", "tap", "1200", "540"); time.sleep(0.6)
+        adb("shell", "input", "tap", str(sx), str(sy)); time.sleep(1.2)
+        shot(f"{tag}-seek-{sy}")
+        print("JF SEEK tap", sx, sy, frac, flush=True)
     dump(tag + "-seeked")
-    print("JF SEEK tap", sx, frac, flush=True)
     # resume if seek paused, play a few seconds, then back/stop
     adb("shell", "input", "tap", "1200", "540"); time.sleep(6)
     dump(tag + "-before-save")

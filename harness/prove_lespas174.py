@@ -11,7 +11,10 @@ from teamB_common import lespas_setup
 PORT, PKG = 12907, "site.leos.apps.lespas"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 
-ALBUM, FN = "ParityAlbum174", "IMG_2024-06-08-12-10-00.jpg"
+# CONT2B1: fix aPattern has no leading .* and matches() anchors at
+# filename start, so IMG_ prefix never matched (full 51741379949:
+# fixed also ~now). Fixture name must START with the date.
+ALBUM, FN = "ParityAlbum174", "2024-06-08-12-10-00.jpg"
 def seed():
     c = nc_client(PORT, "parityadmin"); ensure_user(c, USER); cu = nc_client(PORT)
     # LesPas remote albums live under /lespas/<album>/ (lespas-105).
@@ -20,7 +23,8 @@ def seed():
     print("mkcol album", dav(cu, "MKCOL", f"/remote.php/dav/files/{USER}/lespas/{ALBUM}/")[0], flush=True)
     print("delete root album", cu.req("DELETE", f"/remote.php/dav/files/{USER}/{ALBUM}/")[0], flush=True)
     print("mkcol root album (web parity)", dav(cu, "MKCOL", f"/remote.php/dav/files/{USER}/{ALBUM}/")[0], flush=True)
-    print("delete prior", cu.req("DELETE", f"/remote.php/dav/files/{USER}/{ALBUM}/{FN}")[0], flush=True)
+    for _d in (f"/remote.php/dav/files/{USER}/{ALBUM}/{FN}", f"/remote.php/dav/files/{USER}/lespas/{FN}", f"/remote.php/dav/files/{USER}/{FN}", f"/remote.php/dav/files/{USER}/{ALBUM}/IMG_2024-06-08-12-10-00.jpg", f"/remote.php/dav/files/{USER}/lespas/IMG_2024-06-08-12-10-00.jpg"):
+        print("delete prior", _d, cu.req("DELETE", _d)[0], flush=True)
     print("SEED GATE: LesPas remote root/album mapping + EXIF-absent fixture; web mtime preservation confirm", flush=True)
     return get()
 def get():
@@ -50,6 +54,7 @@ def do_task(tag, second=False):
     import base64, tempfile
     jpg = base64.b64decode("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==")
     tmp = os.path.join(tempfile.gettempdir(), FN); open(tmp, "wb").write(jpg)
+    adb("shell","rm","-f","/sdcard/Pictures/IMG_2024-06-08-12-10-00.jpg")
     print("push fixture", adb("push", tmp, f"/sdcard/Pictures/{FN}").stdout, flush=True)
     # report picture had old timestamp on phone; set device mtime old
     print("touch fixture", adb("shell", "touch", "-t", "202406081210.00",

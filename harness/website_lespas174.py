@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""lespas-174 website: Nextcloud Files upload IMG_2024-06-08-12-10-00.jpg
+"""lespas-174 website: Nextcloud Files upload 2024-06-08-12-10-00.jpg
 (mtime 2024-06-08 12:10 UTC) into ParityAlbum174. Expect getlastmodified
 2024-06-08T12:10 (browser lastModified preserved)."""
 import os, sys, base64, tempfile, datetime
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     dump_dom(pg, "album")
     print("BODY album", pg.inner_text("body")[:1500].replace(chr(10), " | "), flush=True)
     if MODE != "explore":
-        fx = os.path.join(tempfile.gettempdir(), "IMG_2024-06-08-12-10-00.jpg")
+        fx = os.path.join(tempfile.gettempdir(), "2024-06-08-12-10-00.jpg")
         open(fx, "wb").write(base64.b64decode("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q=="))
         ts = datetime.datetime(2024, 6, 8, 12, 10, tzinfo=datetime.timezone.utc).timestamp()
         os.utime(fx, (ts, ts))
