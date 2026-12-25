@@ -27,7 +27,13 @@ def get():
     cand = [n for n in (names + href_names) if n.lower().startswith("gr") and n.lower().endswith((".md", ".txt"))]
     return {"filename": cand[0].lower() if cand else None}
 def do_task(tag, second=False):
-    tap_any(["fab","add"], ["New", "Add", "+"], tag+"-fab"); time.sleep(2); dump(tag+"-create-menu")
+    tap_any(["fab","add"], ["New", "Add", "+"], tag+"-fab"); time.sleep(2)
+    r = dump(tag+"-create-menu")
+    # 51755012937: FAB triggered media permission, dismiss closed
+    # menu. Re-tap FAB if create menu absent.
+    if not exact_nodes(r, "text document"):
+        tap_any(["fab","add"], ["New", "Add", "+"], tag+"-fab2"); time.sleep(2)
+        dump(tag+"-create-menu2")
     # 51297435342 menu: Upload files/content/camera, Create new folder,
     # "text document" (creator_name). Tap that exact row.
     tap_any([], ["text document", "New file", "Create file", "New text file"], tag+"-new-file"); time.sleep(2); dump(tag+"-name-form")
