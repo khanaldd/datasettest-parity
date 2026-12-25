@@ -35,7 +35,6 @@ WORKDIR /root
 RUN git clone --filter=blob:none https://github.com/wger-project/wger.git src \
     && cd src \
     && git checkout fc05154c1a0ce1af8908694afc47f6366dfab9bc \
-    && rm -rf .git \
     && mkdir -p /root/src/wger/core/static
 WORKDIR /root/src
 RUN --mount=type=tmpfs,target=/root/.cargo \
@@ -53,7 +52,8 @@ RUN yarn install \
     && yarn config set --home enableTelemetry 0 \
     && yarn config set nodeLinker node-modules \
     && yarn install \
-    && WGER_STATIC_FOLDER="/root/src/wger/core/static/react" yarn build
+    && WGER_STATIC_FOLDER="/root/src/wger/core/static/react" yarn build \
+    && rm -rf /root/src/node_modules
 
 FROM wger/base@sha256:789d2001dd7a7d4533b3ac6e7e7299b39b9531b364ac9a954e5811529db99b5c AS final
 LABEL org.opencontainers.image.authors="wger team <hello@wger.de>"
