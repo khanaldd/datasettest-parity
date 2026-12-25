@@ -149,7 +149,9 @@ with sync_playwright() as p:
         inventory("plan-detail")
         # Edit twice: protein 150->160 save, then 160->170 save
         for round_no, val in [(1, "160"), (2, "170")]:
+            pg.reload(wait_until="networkidle", timeout=90000)
             pg.wait_for_timeout(5000)
+            print("detail reloaded", round_no, pg.url, flush=True)
             try:
                 box = pg.locator(
                     "button[aria-label='settings']").first.bounding_box()
