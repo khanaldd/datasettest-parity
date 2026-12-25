@@ -60,7 +60,7 @@ def _edit_text(r):
     print("EDITTEXTS", vals, flush=True)
     return vals
 
-def _mention_and_send(tag):
+def _mention_and_send(tag, second=False):
     # Tap message input, type @ (real keyevent path via adb text).
     r = dump(tag + "-room-open"); print("ROOM UI", texts(r), flush=True)
     edits = [n for n in nodes(r) if "messageInput" in (n.get("resource-id") or "")]
@@ -70,15 +70,16 @@ def _mention_and_send(tag):
     type_value("@"); time.sleep(3)
     r = dump(tag + "-mention-suggest"); print("SUGGEST UI", texts(r), flush=True)
     _edit_text(r)
-    # Suggestion popup (bob, parity) is visible in screenshot but absent
-    # from uiautomator hierarchy (51355392908). Rows sit above the input:
-    # parity directly above, bob one row (~207px) higher.
+    # Suggestion popup visible in screenshot but absent from uiautomator
+    # hierarchy. Group: bob/parity/group rows (51717088863 screenshot);
+    # 1-to-1: bob/parity. Bob is top row, ~207px/row above input.
     edits = [n for n in nodes(r) if "messageInput" in (n.get("resource-id") or "")]
     top = 1370
     if edits:
         m = re.match(r"\[(\d+),(\d+)\]", edits[-1].get("bounds") or "")
         if m: top = int(m.group(2))
-    x, y = 400, top - 311
+    rows = 2 if second else 3
+    x, y = 400, top - 105 - (rows - 1) * 207
     print("tap mention suggestion bob at", x, y, "input_top", top, flush=True)
     adb("shell", "input", "tap", str(x), str(y)); time.sleep(2)
     r = dump(tag + "-mention-inserted"); print("INSERTED UI", texts(r), flush=True)
@@ -105,7 +106,7 @@ def do_task(tag, second=False):
         # Second sensible route: 1-to-1 conversation with bob.
         tap_any([], ["bob"], tag + "-direct-bob"); time.sleep(3)
         dump(tag + "-direct-room")
-        _mention_and_send(tag)
+        _mention_and_send(tag, second=True)
         return
     tap_any([], ["Create a new conversation"], tag + "-create-new")
     time.sleep(2)
