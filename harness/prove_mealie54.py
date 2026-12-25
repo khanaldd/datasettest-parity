@@ -316,9 +316,8 @@ def arm(apk, tag, second=False):
     login_mealie(tag)
     time.sleep(8); r = dump(tag + "-ready")
     if not texts(r):
-        print("empty after onboarding, relaunch", flush=True)
-        launch(pkg, tag + "-relaunch"); time.sleep(8)
-        dump(tag + "-ready2")
+        print("empty after onboarding, wait", flush=True)
+        time.sleep(25); dump(tag + "-ready2")
     do_task(tag, second=second); time.sleep(3)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
