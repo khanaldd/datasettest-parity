@@ -7,7 +7,7 @@
 # One-time: ./manage.py setup-powersync-storage (harness seed runs it).
 services:
   web:
-    image: wger/server:2.6
+    image: wger/server:2.6.0-alpha2@sha256:71b650c6386f14f506d597e5b2a0d1db75a02cfe25a4fa46e70be3dbbdf2670f
     env_file: [./prod.env]
     volumes: [static:/home/wger/static, media:/home/wger/media]
     depends_on:
@@ -64,7 +64,7 @@ services:
       start_period: 30s
     restart: "no"
   celery_worker:
-    image: wger/server:2.6
+    image: wger/server:2.6.0-alpha2@sha256:71b650c6386f14f506d597e5b2a0d1db75a02cfe25a4fa46e70be3dbbdf2670f
     command: /start-worker
     env_file: [./prod.env]
     volumes: [media:/home/wger/media]

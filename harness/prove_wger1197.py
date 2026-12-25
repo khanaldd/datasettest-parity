@@ -9,10 +9,18 @@ sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from api import Client, wait_health
 
+# TWO era-pinned servers (upstream breaking change, evidence in bug.md):
+# buggy 1.11 + reporter server 2.6.0-alpha2 :12960 (2.6 stable blocks it
+# via min-app-version, explore 51725031875); fixed 2.0 + website on
+# server 2.6 stable :12961 (alpha2 lacks allauth app login, 404 in
+# explore-fixed 51723678148). Same task/check fields on both.
 PORT = 12960
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+COMPOSE = "cases/wger-1197/docker/compose.yml"
+PROJECT = []
+_fixed_up = False
 DESC = "Parity1197"
-_token = None
+_tokens = {}
 _ps_done = False
 _steps = []
 
@@ -28,9 +36,8 @@ def token():
     """Seed user via manage.py shell (server 2.6 removed /api/v2/register
     + /login; app 1.11 logs in with the DRF API token, fixed/website with
     username+password). Token captured, never printed."""
-    global _token
-    if _token:
-        return _token
+    if BASE in _tokens:
+        return _tokens[BASE]
     client()  # wait healthy
     code = (
         "from django.contrib.auth import get_user_model;"
@@ -42,17 +49,17 @@ def token():
         "print('PARITY_TOKEN='+t.key)"
     )
     r = subprocess.run(
-        ["docker", "compose", "-f", "cases/wger-1197/docker/compose.yml",
+        ["docker", "compose", *PROJECT, "-f", COMPOSE,
          "exec", "-T", "web", "./manage.py", "shell", "-c", code],
         capture_output=True, text=True, timeout=300)
     print("seed user shell", r.returncode,
           (r.stderr or "")[-500:], flush=True)
     for line in r.stdout.splitlines():
         if line.startswith("PARITY_TOKEN="):
-            _token = line.split("=", 1)[1].strip()
-    if not _token:
+            _tokens[BASE] = line.split("=", 1)[1].strip()
+    if BASE not in _tokens:
         raise RuntimeError("SEED GATE: API token not obtained via shell")
-    return _token
+    return _tokens[BASE]
 
 def auth_client():
     c = client(); c.headers["Authorization"] = f"Token {token()}"
@@ -64,7 +71,7 @@ def powersync_setup():
         return
     _ps_done = True
     client()  # wait for web healthy (migrations) before manage.py exec
-    compose = "cases/wger-1197/docker/compose.yml"
+    compose = COMPOSE
     sql = ("DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE "
            "rolname='powersync_storage') THEN CREATE ROLE powersync_storage "
            "LOGIN PASSWORD 'parity-madeup-ps-pass'; END IF; END $$; "
@@ -75,11 +82,11 @@ def powersync_setup():
            "DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_publication WHERE "
            "pubname='powersync') THEN CREATE PUBLICATION powersync "
            "FOR ALL TABLES; END IF; END $$;")
-    for cmd in (["docker", "compose", "-f", compose, "exec", "-T", "db",
+    for cmd in (["docker", "compose", *PROJECT, "-f", compose, "exec", "-T", "db",
                  "psql", "-U", "wger", "-d", "wger", "-c", sql],
-                ["docker", "compose", "-f", compose, "exec", "-T", "web",
+                ["docker", "compose", *PROJECT, "-f", compose, "exec", "-T", "web",
                  "./manage.py", "setup-powersync-storage"],
-                ["docker", "compose", "-f", compose, "restart", "powersync"]):
+                ["docker", "compose", *PROJECT, "-f", compose, "restart", "powersync"]):
         try:
             r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
             print("PS SETUP", cmd[-1], r.returncode,
@@ -94,8 +101,24 @@ def plans(c=None):
     res = out.get("results", []) if isinstance(out, dict) else []
     return [p for p in res if p.get("description") == DESC]
 
-def seed():
-    powersync_setup()
+def seed(fixed=False):
+    global BASE, APP_URL, COMPOSE, PROJECT, _fixed_up
+    if fixed:
+        BASE, APP_URL = "http://127.0.0.1:12961", "http://10.0.2.2:12961"
+        COMPOSE = "cases/wger-1197/docker/compose-fixed.yml"
+        PROJECT = ["-p", "wger1197fixed"]
+        if not _fixed_up:
+            _fixed_up = True
+            r = subprocess.run(["docker", "compose", *PROJECT, "-f", COMPOSE,
+                                "up", "-d"], capture_output=True, text=True,
+                               timeout=900)
+            print("fixed stack up", r.returncode,
+                  (r.stdout + r.stderr)[-2000:], flush=True)
+        powersync_setup()
+    else:
+        BASE, APP_URL = "http://127.0.0.1:12960", "http://10.0.2.2:12960"
+        COMPOSE = "cases/wger-1197/docker/compose.yml"
+        PROJECT = []
     c = auth_client()
     for p in plans(c):
         print("delete plan", p["id"],
@@ -400,7 +423,8 @@ def do_task(tag, second=False):
 
 def arm(apk, tag, second=False):
     global _steps; _steps = []
-    before = seed(); print(tag, "before", before, flush=True)
+    before = seed(fixed="fixed" in tag)
+    print(tag, "before", before, "base", BASE, flush=True)
     pkg = install_discover(apk, tag, "de.wger.flutter")
     set_locale_de(tag)
     launch(pkg, tag)

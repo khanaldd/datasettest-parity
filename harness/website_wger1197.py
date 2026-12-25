@@ -4,12 +4,14 @@ Parity1197 goals 2000/150/250/70, edit protein to 160, save.
 Expect right goals via API. Explore DOM dumps at every stage."""
 import os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
-from prove_wger1197 import seed, get, get_wait, BASE, DESC
+import prove_wger1197 as P
+from prove_wger1197 import seed, get, get_wait, DESC
 from common import USER, PASS
 from web_common import *  # noqa: F401,F403
 from playwright.sync_api import sync_playwright
 
-before = seed(); print("website before", before, flush=True)
+before = seed(fixed=True); BASE = P.BASE
+print("website before", before, BASE, flush=True)
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
     ctx = b.new_context(viewport={"width": 1280, "height": 900},
