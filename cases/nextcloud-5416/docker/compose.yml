@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: nextcloud
       POSTGRES_PASSWORD: "${PARITY_PASS:-parity-madeup-pass-123}"
   app:
-    image: nextcloud:18.0.4-apache
+    image: nextcloud:18.0.0-apache # CONT2F-RETRY: reporter server 18.0; 18.0.4 rejects buggy gr??e create 403 no file (51794712893), fixed 200 right
     ports: ['127.0.0.1:12905:80']
     environment:
       POSTGRES_HOST: db
