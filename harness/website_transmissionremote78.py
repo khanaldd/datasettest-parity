@@ -77,9 +77,25 @@ with sync_playwright() as p:
       if(!el) return null; const r=el.getBoundingClientRect();
       return [r.x+r.width/2, r.y+r.height/2, el.tagName, el.className]; }""", SEED_TRACKER)
     print("seed tracker row", row, flush=True)
+    print("trackers list html", pg.evaluate(
+        "() => document.getElementById('inspector_trackers_list').innerHTML.slice(0,3000)"), flush=True)
     if row:
-        pg.mouse.click(row[0], row[1], button="right")
+        # 51734781924: right-click at group centre (1100,182, on the
+        # Seeders stats) opened no menu. Right-click the announce
+        # line itself, then dispatch contextmenu on it as fallback.
+        pg.mouse.click(880, 170, button="right")
         pg.wait_for_timeout(1200); dump_dom(pg, "3g-row-context")
+        if "Add tracker" not in pg.inner_text("body"):
+            print("contextmenu dispatch announce", pg.evaluate("""() => {
+              const els=[...document.querySelectorAll('#inspector_trackers_list *')];
+              const el=els.find(e=>e.textContent.includes('seed.example.invalid') && e.children.length===0)
+                || els.find(e=>e.textContent.includes('seed.example.invalid'));
+              if(!el) return null;
+              for (const type of ['mousedown','contextmenu','mouseup']) {
+                el.dispatchEvent(new MouseEvent(type,{bubbles:true,cancelable:true,button:2,clientX:880,clientY:170}));
+              }
+              return el.tagName+' '+el.className; }"""), flush=True)
+            pg.wait_for_timeout(1200); dump_dom(pg, "3h-announce-context")
         print("context body", pg.inner_text("body")[:1500], flush=True)
     pre_clicked = click_any(pg, ["text=Add tracker", "text=Add Tracker"],
                             ["Add tracker"], "row-context-add") if row else False
