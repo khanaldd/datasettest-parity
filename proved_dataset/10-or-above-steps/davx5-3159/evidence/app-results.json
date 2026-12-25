@@ -1,0 +1,79 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "DTSTART_wall": null,
+      "DTEND_wall": null
+    },
+    "after": {
+      "DTSTART_wall": "2027-01-19T19:00",
+      "DTEND_wall": "2027-01-19T20:00"
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "DTSTART_wall": null,
+      "DTEND_wall": null
+    },
+    "after": {
+      "DTSTART_wall": "2027-01-19T19:00",
+      "DTEND_wall": "2027-01-19T20:00"
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "DTSTART_wall": null,
+      "DTEND_wall": null
+    },
+    "after": {
+      "DTSTART_wall": "2027-01-19T19:00",
+      "DTEND_wall": "2027-01-19T20:00"
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "DTSTART_wall": null,
+      "DTEND_wall": null
+    },
+    "after": {
+      "DTSTART_wall": "2027-01-19T18:00",
+      "DTEND_wall": "2027-01-19T19:00"
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "DTSTART_wall": null,
+      "DTEND_wall": null
+    },
+    "after": {
+      "DTSTART_wall": "2027-01-19T18:00",
+      "DTEND_wall": "2027-01-19T19:00"
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "DTSTART_wall": null,
+      "DTEND_wall": null
+    },
+    "after": {
+      "DTSTART_wall": "2027-01-19T18:00",
+      "DTEND_wall": "2027-01-19T19:00"
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "DTSTART_wall": null,
+      "DTEND_wall": null
+    },
+    "after": {
+      "DTSTART_wall": "2027-01-19T19:00",
+      "DTEND_wall": "2027-01-20T08:00"
+    }
+  }
+]

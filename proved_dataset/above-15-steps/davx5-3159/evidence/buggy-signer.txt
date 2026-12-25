@@ -1,0 +1,4 @@
+V2 Signer: certificate DN: CN=Richard Hirner, O=bitfire web engineering, L=Bad Vöslau, C=AT
+V2 Signer: certificate SHA-256 digest: b39e7b77ec853483646b21b4a3e3ca540ba094ef8daa18e87e0be1fa4638d321
+V2 Signer: certificate SHA-1 digest: d0575013f771458e7ca9f6df5087939acd790cc3
+V2 Signer: certificate MD5 digest: b5279421ff3ee06e5aebbeaef69af797

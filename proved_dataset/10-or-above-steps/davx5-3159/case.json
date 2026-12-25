@@ -1,0 +1,37 @@
+{
+  "app_script": "harness/prove_davx53159.py",
+  "buggy_apk": {
+    "size_bytes": 17946162,
+    "url": "https://github.com/bitfireAT/davx5-ose/releases/download/v4.5.22-ose/davx5-405220004-4.5.22-ose-release.apk",
+    "version": "4.5.22-ose"
+  },
+  "case": "davx5-3159",
+  "companion_apk": {
+    "env": "COMPANION_APK",
+    "name": "Etar editor (reporter verified Etar/Fossify same result)",
+    "size_bytes": 7694329,
+    "url": "https://f-droid.org/archive/ws.xsoh.etar_50.apk",
+    "version": "1.0.50"
+  },
+  "compose": "cases/davx5-3159/docker/compose.yml",
+  "fixed_apk": {
+    "size_bytes": 18248610,
+    "url": "https://github.com/bitfireAT/davx5-ose/releases/download/v4.5.23-ose/davx5-405230001-4.5.23-ose-release.apk",
+    "version": "4.5.23-ose"
+  },
+  "health": "http://127.0.0.1:13159/status.php",
+  "note": "PROVEN run 51775893989: buggy DAVx5 4.5.22-ose wrong 3/3 (entered 2027-01-19 18:00-19:00 America/Costa_Rica in Etar, server .ics DTSTART/DTEND wall 19:00/20:00), fixed 4.5.23-ose right 3/3 (18:00/19:00), NC Calendar website right, second route (end time set before start, buggy) wrong start 19:00. Website kill-check passed earlier 51770346888.",
+  "port": 13159,
+  "right": {
+    "DTEND_wall": "2027-01-19T19:00",
+    "DTSTART_wall": "2027-01-19T18:00"
+  },
+  "status": "PROVEN",
+  "tier": "B-attempt (HOLD-B adapter-as-app/companion-cap gates waived by parent direction CONTINUE-3A; technical proof only)",
+  "web_script": "harness/website_davx53159.py",
+  "wrong": {
+    "DTEND_wall": "2027-01-19T20:00",
+    "DTSTART_wall": "2027-01-19T19:00"
+  },
+  "verified_steps": 31
+}

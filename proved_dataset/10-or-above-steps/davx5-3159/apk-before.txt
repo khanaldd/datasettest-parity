@@ -1,0 +1,10 @@
+UNKNOWN-labelled fields marked. NOT downloaded.
+App: DAVx5 4.5.22-ose (buggy, reporter + maintainer confirmed)
+Official asset: davx5-405220004-4.5.22-ose-release.apk
+URL: https://github.com/bitfireAT/davx5-ose/releases/download/v4.5.22-ose/davx5-405220004-4.5.22-ose-release.apk
+Size: 17946162 B (GitHub release API)
+SHA256: UNKNOWN
+Signer: UNKNOWN
+x86_64: UNKNOWN (single universal asset; verify no incompatible native libs at download)
+Cleartext http://10.0.2.2: YES evidenced exact tag v4.5.22-ose network_security_config base-config cleartextTrafficPermitted=true
+Companion editor APK (Etar/Fossify Calendar): UNKNOWN version/signer/x86_64, pin at seed

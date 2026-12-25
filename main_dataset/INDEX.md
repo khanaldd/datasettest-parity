@@ -11,6 +11,7 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 
 | Case | Status | Full-agent steps | Band | APK before | APK after | Companion |
 |---|---|---|---|---|---|---|
+| davx5-3159 | PROVEN | 31 | above-15-steps | 17.9 MB | 18.2 MB | companion |
 | element-1506 | PROVEN | 22 | above-15-steps | 49.5 MB | 49.9 MB | — |
 | docspell-31 | PROVEN | 8 | 15-or-below-steps | 3.6 MB | 4.3 MB | — |
 | k9-954 | PROVEN | 31 | above-15-steps | 10.9 MB | 11.3 MB | — |

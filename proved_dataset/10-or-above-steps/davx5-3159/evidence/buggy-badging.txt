@@ -1,0 +1,5 @@
+package: name='at.bitfire.davdroid' versionCode='405220004' versionName='4.5.22-ose' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+install-location:'internalOnly'
+sdkVersion:'24'
+targetSdkVersion:'37'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'

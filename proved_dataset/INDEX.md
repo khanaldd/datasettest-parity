@@ -16,6 +16,7 @@ Step = one agent action in the app, login included (type username + type passwor
 
 | case | status | buggy wrong | fixed right | website right | full-agent steps | run |
 |---|---|---|---|---|---|---|
+| davx5-3159 | PROVEN | 3/3 | 3/3 | True | 31 | https://github.com/khanaldd/datasettest-parity/actions/runs/51775893989 |
 | element-1506 | PROVEN | 3/3 | 3/3 | True | 22 | https://github.com/khanaldd/datasettest-parity/actions/runs/51770557788 |
 | k9-954 | PROVEN | 3/3 | 3/3 | True | 31 | https://github.com/khanaldd/datasettest-parity/actions/runs/51741091874 |
 | vikunja-app-29 | PROVEN | 3/3 | 3/3 | True | 30 | https://github.com/khanaldd/datasettest-parity/actions/runs/51775022591 |

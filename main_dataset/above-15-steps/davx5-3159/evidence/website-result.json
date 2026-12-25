@@ -1,0 +1,11 @@
+{
+  "tag": "website",
+  "before": {
+    "DTSTART_wall": null,
+    "DTEND_wall": null
+  },
+  "after": {
+    "DTSTART_wall": "2027-01-19T18:00",
+    "DTEND_wall": "2027-01-19T19:00"
+  }
+}

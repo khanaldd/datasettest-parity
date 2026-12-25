@@ -1,0 +1,19 @@
+{
+  "case": "davx5-3159",
+  "verdict": "HOLD-B",
+  "proven": false,
+  "port": 11200,
+  "field": "DTSTART/DTEND in CalDAV .ics (TZID=America/Costa_Rica)",
+  "entered": "2026-12-19T18:00/19:00 America/Costa_Rica",
+  "wrong_buggy": "DTSTART;TZID=America/Costa_Rica:20261219T190000 DTEND;TZID=America/Costa_Rica:20261219T200000",
+  "right_fixed_and_website": "DTSTART;TZID=America/Costa_Rica:20261219T180000 DTEND;TZID=America/Costa_Rica:20261219T190000",
+  "check": "CalDAV GET event .ics from Nextcloud after DAVx5 sync, 3/3 runs each arm; website arm create in NC Calendar web UI and GET same way",
+  "gates": [
+    "companion-cap counting",
+    "companion APK pin",
+    "x86_64/signer verify",
+    "Calendar app pin",
+    "prove-date past-event",
+    "action recount floor10/ceil13"
+  ]
+}

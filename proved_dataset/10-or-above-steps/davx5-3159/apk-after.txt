@@ -1,0 +1,10 @@
+UNKNOWN-labelled fields marked. NOT downloaded.
+App: DAVx5 4.5.23-ose (fixed, maintainer ArnyminerZ on issue: "4.5.22 has the bug, and 4.5.23 fixes it")
+Official asset: davx5-405230001-4.5.23-ose-release.apk
+URL: https://github.com/bitfireAT/davx5-ose/releases/download/v4.5.23-ose/davx5-405230001-4.5.23-ose-release.apk
+Size: 18248610 B (GitHub release API)
+SHA256: UNKNOWN
+Signer: UNKNOWN
+x86_64: UNKNOWN (single universal asset; verify at download)
+Cleartext http://10.0.2.2: YES evidenced exact tag v4.5.23-ose network_security_config base-config cleartextTrafficPermitted=true
+Companion editor APK: UNKNOWN, same pinned companion as before-arm

@@ -1,0 +1,84 @@
+Title: America/Costa_Rica events shifted by +1 hour (UTC-5 instead of UTC-6)
+Link: https://github.com/bitfireAT/davx5-ose/issues/3159
+Opened: 2026-12-16T04:51:56Z
+Author: sebastian0119
+
+THE REPORT (word for word, 286 words)
+-------------------------------------
+### Problem scope
+
+- [x] I'm sure that this is a DAVx⁵ problem.
+
+### App version
+
+- [x] I'm using the latest available DAVx⁵ version.
+
+### Android version and device/firmware type
+
+Android 16 (BP2A.250605.031.A3)
+
+### Steps to reproduce
+
+This was run verified with DAVx5 detailed log with a CalDAV PUT in 4.5.22-ose (ical4j/4.4.0)
+
+My phone and calendar timezone are to America/Costa_Rica (UTC-6). 
+
+In Etar or in Fossify Calendar (same result, independently from the app)), create an event on 2026-12-19 from 18:00 to 19:00 (America/Costa_Rica).
+
+Verified in Android CalendarContract: dtstart corresponds to 2026-12-20T00:00:00Z (18:00 UTC-6), and exporting directly from CalendarContract via Calendar Import-Export produces DTSTART;TZID=America/Costa_Rica:20261219T180000.
+
+Trigger a calendar sync in DAVx⁵.
+
+I inspected the outgoing PUT body in DAVx⁵ verbose logs and compared the resulting event in Nextcloud Web Calendar.
+
+### Actual result
+
+SystemAwareTimeZoneRegistry skips registering America/Costa_Rica, and ical4j/4.4.0 generates a VTIMEZONE with only the historical 1991–1992 STANDARD transition (TZOFFSETFROM:-0500 / TZOFFSETTO:-0600) while serializing DTSTART and DTEND at UTC-5 (19:00–20:00):
+
+```
+2026-12-15 22:21:05 1569 [.synctools.icalendar.SystemAwareTimeZoneRegistry] Skipping VTIMEZONE registration for system-known TZID: America/Costa_Rica
+2026-12-15 22:21:05 1569 [.davdroid.sync.SyncManager]       Uploading modified resource 2.573 -> a534067e-bd2a-4d2a-bdf5-a9671b4fc066.ics
+...
+--> PUT https://example.com/remote.php/dav/calendars/user/home/a534067e-bd2a-4d2a-bdf5-a9671b4fc066.ics
+User-Agent: DAVx5/4.5.22-ose (at.bitfire.davdroid)
+
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:DAVx5/4.5.22-ose ical4j/4.4.0
+BEGIN:VTIMEZONE
+TZID:America/Costa_Rica
+BEGIN:STANDARD
+TZNAME:CST
+TZOFFSETFROM:-0500
+TZOFFSETTO:-0600
+DTSTART:19910701T000000
+RDATE:19920315T000000
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+DTSTAMP:20261216T042105Z
+UID:a534067e-bd2a-4d2a-bdf5-a9671b4fc066
+SUMMARY:Etar to Davx5
+DTSTART;TZID=America/Costa_Rica:20261219T190000
+DTEND;TZID=America/Costa_Rica:20261219T200000
+STATUS:CONFIRMED
+END:VEVENT
+END:VCALENDAR
+```
+
+**Note:** DTSTAMP:20261216T042105Z matches the local log timestamp 2026-12-15 22:21:05 at UTC-6, confirming the device's system UTC offset is accurate while DTSTART/DTEND are shifted by +1 hour.
+
+### Expected result
+
+DTSTART and DTEND should be serialized using Costa Rica's active -06:00 offset:
+
+```
+DTSTART;TZID=America/Costa_Rica:20261219T180000
+DTEND;TZID=America/Costa_Rica:20261219T190000
+```
+
+### Further info
+
+I can temporarily fix this by creating another event with fixed timezone GMT-06:00 (Etc/GMT+6), instead of  America/Costa_Rica; with that, synching between calendars happens accurately.
+-------------------------------------
+Maintainer fix confirmation (not part of report): ArnyminerZ 2026-12-17: "I can confirm 4.5.22 has the bug, and 4.5.23 fixes it."
