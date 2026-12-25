@@ -174,7 +174,9 @@ def onboard(tag):
             try_tap([], ["Pages"], tag + "-pages"); time.sleep(2)
             r2 = dump(tag + "-pages-after"); print("PAGES AFTER", texts(r2), flush=True)
             if not try_tap([], ["Continue", "Next", "Done", "Finish"], tag + "-month-continue"):
-                adb("shell", "input", "swipe", "900", "1200", "200", "1200", "300")
+                adb("shell", "input", "swipe", "540", "2000", "540", "900", "300"); time.sleep(2)
+                r3 = dump(tag + "-month-scrolled"); print("MONTH SCROLLED", texts(r3), flush=True)
+                try_tap([], ["Continue", "Next", "Done", "Finish"], tag + "-month-continue2")
             time.sleep(3); continue
         if "Step " in t and " of " in t:
             adb("shell", "input", "swipe", "540", "1800", "540", "700", "300"); time.sleep(1)
