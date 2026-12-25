@@ -60,8 +60,10 @@ def start_proxy():
                 txt = body.decode(errors="replace")
                 for part in txt.split("\r\n\r\n"):
                     head = part.split("\r\n")[-3:]
+                    _val = part.split("\r\n\r\n")[-1][:120].replace("\r", " ")
+                    if PASS in _val or 'name="password"' in part: _val = "<redacted>"
                     print("PROXY PART", [h for h in head if "Content-" in h or "name=" in h],
-                          "value=", ("<redacted>" if 'name="password"' in part else part.split("\r\n\r\n")[-1][:120].replace("\r", " ")), flush=True)
+                          "value=", _val, flush=True)
             conn = http.client.HTTPConnection("127.0.0.1", PORT, timeout=60)
             hdrs = {k: v for k, v in self.headers.items() if k.lower() not in ("host", "content-length", "connection")}
             conn.request(self.command, self.path, body=body, headers=hdrs)
