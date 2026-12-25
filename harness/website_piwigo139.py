@@ -37,9 +37,13 @@ with sync_playwright() as p:
     pg.wait_for_timeout(8000); dump_dom(pg, "after-save")
     try_click(pg, ["text=Manage this set of 1 photos", "a:has-text('Manage this set')"], "manage-set")
     pg.wait_for_timeout(4000); dump_dom(pg, "manage")
-    # Unit mode gives per-photo name/tags/description form
-    try_click(pg, ["text=Unit mode", "a:has-text('Unit mode')"], "unit-mode")
+    print("manage inputs", pg.evaluate("() => [...document.querySelectorAll('input,textarea,select')].map(e=>e.name+'|'+e.id+'|'+e.type).join(',')"), flush=True)
+    print("manage links", pg.evaluate("() => [...document.querySelectorAll('a')].map(e=>(e.textContent||'').trim()+'|'+(e.title||'')+'|'+e.getAttribute('href')).join(' ;; ').slice(0,3000)"), flush=True)
+    # Edit-photo properties form: name/tags/description
+    try_click(pg, ["a[title='Edit photo']", "text=Unit mode", "a:has-text('Unit mode')"], "edit-photo")
     pg.wait_for_timeout(3000); dump_dom(pg, "unit")
+    print("unit inputs", pg.evaluate("() => [...document.querySelectorAll('input,textarea,select')].map(e=>e.name+'|'+e.id+'|'+e.type+'|'+(e.value||'').slice(0,40)).join(',')"), flush=True)
+    print("unit body", pg.inner_text("body")[:2000], flush=True)
     for sel, val, nm in (("input[name=name]", "Parity Piwigo 12915", "name"),
                          ("textarea[name=description]", "Parity description", "desc")):
         try:
@@ -67,7 +71,7 @@ with sync_playwright() as p:
     dump_dom(pg, "before-save")
     try_click(pg, ["input[name=submit]", "input[type=submit][value*='Save']",
                    "button:has-text('Save')", "input[value='Submit']",
-                   "text=Apply action"], "save-properties")
+                   "#applyAction", "input[type=submit]"], "save-properties")
     pg.wait_for_timeout(5000); dump_dom(pg, "after-properties-save")
     b.close()
 after = get(); write_result(before, after)

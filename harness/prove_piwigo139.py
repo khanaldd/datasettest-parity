@@ -218,21 +218,31 @@ def arm(apk, tag, second=False):
     print("resolve-activity", adb("shell","cmd","package","resolve-activity","--brief","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER",pkg).stdout, flush=True)
     print("monkey-out", adb("shell","monkey","-p",pkg,"-c","android.intent.category.LAUNCHER","1").stdout[-500:], flush=True)
     time.sleep(5); r=dump(tag+"-launch-direct"); print("LAUNCH DIRECT",texts(r),flush=True)
-    if any("Gmail" in (n.get("text") or "") for n in nodes(r)):
+    def _launcher(rr):
+        return any("nexuslauncher" in (n.get("resource-id") or "") or "Gmail" in (n.get("text") or "") for n in nodes(rr))
+    if _launcher(r):
+        adb("shell","input","keyevent","KEYCODE_BACK"); time.sleep(1)
         # manifest package is com.remi.piwigo_ng, applicationId com.piwigo.piwigo_ng
         out=adb("shell","am","start","-W","-n",pkg+"/com.remi.piwigo_ng.MainActivity")
         print("am start explicit",out.stdout,out.stderr,flush=True); time.sleep(6)
         r=dump(tag+"-launch-explicit"); print("LAUNCH EXPLICIT",texts(r),flush=True)
-    if any("Gmail" in (n.get("text") or "") for n in nodes(r)):
+    if _launcher(r):
         hit=[n for n in nodes(r) if "Piwigo" in ((n.get("text") or "")+(n.get("content-desc") or ""))]
         if hit:
             print("tapping launcher icon",hit[0].get("bounds"),flush=True); tap_node(hit[0]); time.sleep(6)
             r=dump(tag+"-launch-icon"); print("LAUNCH ICON",texts(r),flush=True)
-    if any("Gmail" in (n.get("text") or "") for n in nodes(r)):
+    if _launcher(r) or any("keeps stopping" in (n.get("text") or "") for n in nodes(r)):
         print("pidof",adb("shell","pidof",pkg).stdout,flush=True)
-        log=adb("logcat","-d","-t","800").stdout
-        tail=[ln for ln in log.splitlines() if any(k in ln for k in ("piwigo","Piwigo","FATAL","AndroidRuntime","flutter","Flutter","Exception","crash","CRASH"))][-60:]
-        print("LAUNCH FAIL logcat\n"+"\n".join(tail),flush=True)
+        log=adb("logcat","-d","-t","4000").stdout.splitlines()
+        blocks=[]
+        for i,ln in enumerate(log):
+            if "FATAL EXCEPTION" in ln or "AndroidRuntime: Process: com.piwigo" in ln:
+                blocks.append("\n".join(log[i:i+35]))
+        print("LAUNCH FAIL logcat blocks",len(blocks),flush=True)
+        print("\n---\n".join(blocks[-2:])[:6000],flush=True)
+        if not blocks:
+            tail=[ln for ln in log if "piwigo" in ln.lower()][-40:]
+            print("LAUNCH FAIL tail","\n".join(tail),flush=True)
         raise RuntimeError("launch gate: piwigo beta never foregrounded; see LAUNCH FAIL logcat")
     r = dump(tag + "-post-launch")
     if any("keeps stopping" in (n.get("text") or "") for n in nodes(r)):
