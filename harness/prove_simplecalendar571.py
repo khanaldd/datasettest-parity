@@ -131,7 +131,10 @@ def enable_caldav(tag):
     print("SELECT CALENDARS", tag, texts(r), flush=True)
     for disp in ("Green", "Red"):
         r = dump(f"{tag}-sel-{disp}")
-        hit = exact_nodes(r, disp)
+        # SwitchCompat label is "Green OFF"/"Green ON" (explore
+        # 51716737449), not exact "Green".
+        hit = exact_nodes(r, disp) or [n for n in nodes(r)
+                if (n.get("text") or "").startswith(disp + " ")]
         if not hit:
             raise RuntimeError(f"caldav select gate: {disp} absent "
                                f"ui={texts(r)}")
