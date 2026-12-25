@@ -169,6 +169,10 @@ def do_task(tag, second=False):
     time.sleep(2); dump(tag+"-upload-menu")
     if not try_tap([], ["Upload Photos","Upload from gallery", "Gallery", "Choose photo","From gallery"], tag+"-gallery"):
         r=dump(tag+"-gallery-probe"); print("GALLERY PROBE",texts(r),flush=True)
+        # Beta v2.0.1 FAB menu is icon-only (51766074220): gallery icon
+        # is middle of three speed-dial buttons.
+        adb("shell","input","tap","963","1855"); time.sleep(2)
+        print("gallery icon tap",texts(dump(tag+"-gallery-icon")),flush=True)
     # Picker gate (explores 51749901659/51749915593): single blind tap
     # missed (buggy x+350 off-tile) or did not return (fixed); then
     # set_field wandered. Loop verified attempts until the Upload
