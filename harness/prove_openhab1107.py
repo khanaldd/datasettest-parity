@@ -74,7 +74,7 @@ def _try_typed(tag, r):
     r = dump(tag + "-typed")
     vals = [(n.get("text") or "") for n in _edits(r)]
     print("picker field after type", vals, flush=True)
-    if "72" not in vals:
+    if not any(v.strip().startswith("72") for v in vals):
         adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
         for _ in range(4):
             adb("shell", "input", "keyevent", "KEYCODE_DEL")
@@ -82,7 +82,7 @@ def _try_typed(tag, r):
         r = dump(tag + "-typed2")
         vals = [(n.get("text") or "") for n in _edits(r)]
         print("picker field after del-type", vals, flush=True)
-        if "72" not in vals: return False
+        if not any(v.strip().startswith("72") for v in vals): return False
     adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(1)
     dump(tag + "-typed-committed"); return True
 

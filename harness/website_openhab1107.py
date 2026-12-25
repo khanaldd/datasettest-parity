@@ -6,6 +6,17 @@ sys.path.insert(0, os.path.dirname(__file__))
 from website_common import run_website, slider_keyboard
 from prove_openhab1107 import CFG, wait_thing
 def act(pg, dom):
+    # BasicUI 2.4 setpoint buttons are icon glyphs with classes
+    # mdl-form__setpoint--up/down, not "+" text (51751101183).
+    ups = [b for b in dom["buttons"] if "setpoint--up" in b["cls"]]
+    print("setpoint up buttons", ups, flush=True)
+    if ups:
+        for i in range(2):
+            pg.evaluate("""() => { const b=document.querySelector(
+              '.mdl-form__setpoint--up'); if(b) b.click(); }""")
+            pg.wait_for_timeout(1500)
+            pg.screenshot(path=f"{os.environ.get('EVIDENCE_DIR','evidence')}/web-plus{i}.png")
+        return "basicui-setpoint-up-x2"
     plus = [b for b in dom["buttons"] if b["t"] == "+"]
     print("plus buttons", plus, flush=True)
     if plus:
