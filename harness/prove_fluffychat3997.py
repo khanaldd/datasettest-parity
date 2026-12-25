@@ -66,6 +66,10 @@ def setup_fluffy(tag):
         r = dump(f"{tag}-fl-step{step}"); r = dismiss_dialogs(r, tag)
         flat = " ".join((x[0] or "") + " " + (x[1] or "") for x in texts(r))
         print("FL", step, texts(r), flush=True)
+        if "isn't responding" in flat:
+            print("fl: ANR dialog, tapping Wait", flush=True)
+            try_tap([], ["Wait"], tag + "-fl-anr-wait")
+            time.sleep(4); continue
         if _state.get("room_name", "Parity 3997") in flat:
             print("fl: room list reached", flush=True); return
         edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
