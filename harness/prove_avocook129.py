@@ -77,11 +77,21 @@ def do_task(tag, second=False):
             try_tap([], ["Wait"], tag + "-anr-wait2"); time.sleep(5)
             r = dump(tag + "-connect-form2")
             print("CONNECT2 UI", texts(r), flush=True)
-    try:
-        setup_server_login(tag + "-login", APP_URL)
-    except Exception as e:
-        print("setup_server_login miss", e, flush=True)
-        dump(tag + "-login-miss")
+    # custom login: EditTexts y-order address/username/app-password
+    r = dump(tag + "-login-form")
+    eds = sorted([n for n in nodes(r)
+                  if "EditText" in n.get("class", "")],
+                 key=lambda n: center(n)[1])
+    print("LOGIN EDITS", [(e.get("text"), e.get("content-desc"))
+                          for e in eds], flush=True)
+    for node, val in zip(eds, [APP_URL, USER, PASS]):
+        tap_node(node); time.sleep(0.8)
+        clear_field(); type_value(val); hide_kb()
+    r = dump(tag + "-login-filled")
+    print("LOGIN FILLED", texts(r), flush=True)
+    tap_any([], ["Sign in"], tag + "-sign-in")
+    time.sleep(8); r = dump(tag + "-after-signin")
+    print("AFTER SIGNIN", texts(r), flush=True)
     time.sleep(5); r = dump(tag + "-ready2")
     print("AVO READY", texts(r), flush=True)
     # open seeded recipe (sync may need pull/wait)
