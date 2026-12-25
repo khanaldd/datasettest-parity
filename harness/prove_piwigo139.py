@@ -115,6 +115,42 @@ def _all_images(c):
         d=ws(c,"pwg.images.search",query="Parity")
         out=(((d.get("result") or {}).get("images")) if isinstance(d,dict) else None) or []
     return out
+
+def api_upload_diag():
+    # Diagnostic only (not verdict): does server 13.3.0 apply name/tag_ids
+    # on pwg.images.uploadAsync as the app sends them?
+    import hashlib, zlib, struct
+    c=client()
+    cats=ws(c,"pwg.categories.getList")
+    rows=((((cats.get("result") or {}).get("categories")) if isinstance(cats,dict) else None) or [])
+    cid=next((r.get("id") for r in rows if isinstance(r,dict) and r.get("name")=="Parity Album"),1)
+    tags=ws(c,"pwg.tags.getList")
+    trows=((((tags.get("result") or {}).get("tags")) if isinstance(tags,dict) else None) or [])
+    tids=[str(r.get("id")) for r in trows if isinstance(r,dict) and r.get("name","").startswith("parity-tag-")]
+    rgb=hashlib.md5(b"diag139").digest()[:3]
+    def _chunk(t,d):
+        cc=struct.pack(">I",len(d))+t+d; return cc+struct.pack(">I",zlib.crc32(t+d)&0xffffffff)
+    png=(b"\x89PNG\r\n\x1a\n"+_chunk(b"IHDR",struct.pack(">IIBBBBB",8,1,8,2,0,0,0))
+         +_chunk(b"IDAT",zlib.compress(b"\x00"+rgb*8))+_chunk(b"IEND",b""))
+    md5=hashlib.md5(png).hexdigest()
+    b="----paritydiag"
+    fields=[("chunks","1"),("chunk","0"),("chunk_sum",md5),("original_sum",md5),
+            ("username",USER),("password",PASS),("filename","diag139.png"),
+            ("category",str(cid)),("name","Diag Name 139"),("comment","diag comment"),
+            ("tag_ids",",".join(tids)),("level","null")]
+    body=b""
+    for k,v in fields:
+        body+=(f"--{b}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n").encode()
+    body+=(f"--{b}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"diag139.png\"\r\nContent-Type: image/png\r\n\r\n").encode()+png+(f"\r\n--{b}--\r\n").encode()
+    code,out=c.req("POST","/ws.php?format=json&method=pwg.images.uploadAsync",body,{"Content-Type":f"multipart/form-data; boundary={b}"})
+    print("API DIAG uploadAsync",code,str(out)[:800],flush=True)
+    ws_post(c,"pwg.images.emptyLounge")
+    print("API DIAG get",get(),flush=True)
+    for im in _all_images(c):
+        if im.get("name")!="Seed Dummy" and im.get("id"):
+            ws_post(c,"pwg.images.delete",image_id=im["id"])
+    ws_post(c,"pwg.images.emptyLounge")
+
 def get():
     c = client(); ws_post(c,"pwg.images.emptyLounge")
     imgs = _all_images(c)
@@ -292,8 +328,27 @@ def do_task(tag, second=False):
     if "parity-tag-1" not in _flat(r):
         raise RuntimeError("tags gate: picker not reached ui="+str(texts(r)))
     for t in (['parity-tag-3','parity-tag-2','parity-tag-1'] if second else ['parity-tag-1','parity-tag-2','parity-tag-3']):
-        ok=try_tap([], [t], tag+"-pick-"+t); time.sleep(1)
-        print("tag pick",t,ok,texts(dump(tag+"-tag-state-"+t)),flush=True)
+        for _ta in range(3):
+            r=dump(tag+"-pick-"+t+f"-{_ta}")
+            cands=[n for n in nodes(r) if (n.get("text") or "").strip()==t or (n.get("content-desc") or "").strip()==t]
+            if not cands:
+                cands=[n for n in nodes(r) if t in ((n.get("text") or "")+(n.get("content-desc") or ""))]
+                cands.sort(key=lambda n: len((n.get("text") or "")+(n.get("content-desc") or "")))
+            print("tag pick cands",t,[(n.get("text"),n.get("bounds")) for n in cands],flush=True)
+            if not cands: break
+            # merged section node (e.g. "Not Selected\nparity-tag-3"): tap lower part where chip is
+            n=cands[0]; x,y=center(n)
+            if "\n" in (n.get("text") or ""):
+                m=re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",n.get("bounds",""))
+                if m:
+                    x1,y1,x2,y2=map(int,m.groups()); x,y=x1+150,y2-40
+            adb("shell","input","tap",str(x),str(y)); time.sleep(1.5)
+            r=dump(tag+"-tag-state-"+t)
+            print("tag pick",t,_ta,texts(r),flush=True)
+            # selected if t appears in Selected section: check form later; here break if Not Selected no longer lists t alone
+            flat=_flat(r)
+            if ("Not Selected" in flat and t not in flat.split("Not Selected")[-1]) or "Selected" in flat and flat.count(t)>=1 and _ta>=1:
+                break
     # Confirm: buggy = real bottom Button; fixed = full-screen sheet
     # semantics (51753852486 tapping it opened new-tag dialog) -> Back.
     r=dump(tag+"-tags-confirm-probe"); print("TAGS CONFIRM PROBE",texts(r),flush=True)
@@ -311,6 +366,7 @@ def do_task(tag, second=False):
         print("new-tag dialog dismissed",texts(dump(tag+"-tags-closed2")),flush=True)
     hide_kb()
     r=dump(tag+"-form-filled"); print("FORM FILLED",texts(r),flush=True)
+    print("PRE-UPLOAD server",get(),flush=True)
     dump(tag+"-before-save")
     # Upload: fixed has exact Upload button; buggy v1.2.1 only the
     # top-right orange icon (51752035616: label tap hit the header).
@@ -338,7 +394,9 @@ def do_task(tag, second=False):
         cur=get(); print("upload poll",wait_i,cur,flush=True)
         if cur.get("tags")=="all 3":
             break
-        if cur.get("tags")!="none" and wait_i>=5:
+        if cur.get("tags")!="none" and wait_i>=5 and "Upload Photos" not in _flat(r):
+            break
+        if cur.get("tags")!="none" and wait_i>=11:
             break
     else:
         print("no upload on server; retry upload tap",flush=True)
@@ -398,6 +456,8 @@ def piwigo_setup(tag):
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:900], flush=True)
+    try: api_upload_diag()
+    except Exception as e: print("API DIAG miss",e,flush=True)
     pkg = install_discover(apk, tag, PKG)
     for perm in ("android.permission.POST_NOTIFICATIONS","android.permission.READ_MEDIA_IMAGES","android.permission.READ_EXTERNAL_STORAGE","android.permission.CAMERA"):
         print("grant",perm,adb("shell","pm","grant",pkg,perm).stdout,adb("shell","pm","grant",pkg,perm).stderr,flush=True)
