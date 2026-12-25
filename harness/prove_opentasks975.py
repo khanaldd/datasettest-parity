@@ -85,6 +85,11 @@ def do_task(tag, second=False):
             if "Parity975" in flat and attempt==0:
                 adb("shell","input","tap","270","340"); time.sleep(2); dump(tag+"-due-tab"); time.sleep(2)
                 continue
+            if "Tasks due" in flat:
+                for grp in ("Tomorrow","Today","Next 7 days","Later"):
+                    if grp in flat:
+                        try_tap([], [grp], tag+f"-expand-{grp}"); time.sleep(2); break
+                swipe("up", tag+f"-due-scroll{attempt}"); time.sleep(2); continue
             if "Parity975" in flat and "1 task" in flat:
                 try_tap([], ["Parity975"], tag+f"-expand{attempt}"); time.sleep(3); continue
             swipe("down", tag+f"-refresh{attempt}"); time.sleep(4)
