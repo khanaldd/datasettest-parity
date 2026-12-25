@@ -2,7 +2,7 @@
 
 Completed proof attempts that did NOT prove. Not counted as proved.
 
-Total: **28 cases** (folder truth; some older rows pending backfill).
+Total: **29 cases** (folder truth; some older rows pending backfill).
 
 | case | status | buggy wrong | fixed right | website right | verified steps | run |
 |---|---|---|---|---|---|---|
@@ -29,3 +29,4 @@ Total: **28 cases** (folder truth; some older rows pending backfill).
 | calendula-248 | NOT_PROVEN | 37 | 3/3 | 0/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51785573951 |
 | tasks-3011 | NOT_PROVEN (CONTINUE-3B: buggy 15.7.2 saves right CATEGORIES 3/3 full; 1 explore wrong) | 0/3 | 3/3 | True | 16-19 claimed, not verified | https://github.com/khanaldd/datasettest-parity/actions/runs/51758609870 |
 | mealie-54 | NOT_PROVEN (CONTINUE-3B: buggy Save creates no server mealplan entry x3 explores; website scale 2.0) | 0/3 explore | — | True | 16-18 claimed, not verified | https://github.com/khanaldd/datasettest-parity/actions/runs/51800423333 |
+| nextcloud-5416 | NOT_PROVEN (CONT2F-RETRY clean-block: buggy 3.10.1 directEditing/create 403, no file saved on NC 18.0.0/18.0.4; fixed right, website right) | 0/2 explore | 1/1 explore | True | 10-12 claimed, not verified (buggy never saves) | https://github.com/khanaldd/datasettest-parity/actions/runs/51796979457 (fixed 51793077741, website 51738480853) |
