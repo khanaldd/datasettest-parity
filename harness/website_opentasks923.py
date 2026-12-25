@@ -90,16 +90,9 @@ with sync_playwright() as p:
                 print("cal step", step, repr(val), flush=True)
                 if val.startswith("Jul"):
                     break
-                btns = popup_buttons()
-                print("cal buttons", btns[:14], flush=True)
-                # prev-month chevron: leftmost small button in popup header
-                cand = [b for b in btns if b["w"] <= 44 and b["h"] <= 44
-                        and b["y"] < locs.nth(date_i).bounding_box()["y"] + 130]
-                cand.sort(key=lambda b: (b["y"], b["x"]))
-                if not cand:
-                    raise RuntimeError("no prev-month button " + str(btns[:10]))
-                pg.mouse.click(cand[0]["x"], cand[0]["y"])
-                pg.wait_for_timeout(700)
+                # aria label from run 51737367450 dump
+                prev = pg.locator("button[aria-label='Previous month']").first
+                prev.click(); pg.wait_for_timeout(700)
             # click day 15 cell (not offset/other-month)
             clicked = pg.evaluate("""() => {
               const cells=[...document.querySelectorAll('div,td,button,span')]
@@ -123,17 +116,27 @@ with sync_playwright() as p:
             print("time before", repr(cur), flush=True)
             locs.nth(time_i).click(); pg.wait_for_timeout(1200)
             dump_dom(pg, tag + "-timepop")
-            btns = popup_buttons()
-            print("time buttons", btns, flush=True)
-            # spinner chevrons: 4 small buttons below the time input
-            ty = locs.nth(time_i).bounding_box()["y"]
-            chev = [b for b in btns if b["w"] <= 60 and b["h"] <= 60 and b["y"] > ty + 40]
-            chev.sort(key=lambda b: (b["x"], b["y"]))
-            print("chevrons", chev, flush=True)
-            if len(chev) < 4:
-                raise RuntimeError("spinner chevrons not found " + str(chev))
-            hour_up, hour_down = chev[0], chev[1]
-            min_up, min_down = chev[-2], chev[-1]
+            btns = [b for b in popup_buttons() if "dp__" in b["cls"] or "dp--" in b["cls"]]
+            print("time dp buttons", btns, flush=True)
+            def find_btn(*words):
+                for b in btns:
+                    hay = (b["aria"] + " " + b["cls"]).lower()
+                    if all(w in hay for w in words):
+                        return b
+                return None
+            hour_up = find_btn("increment", "hour") or find_btn("hour", "up")
+            hour_down = find_btn("decrement", "hour") or find_btn("hour", "down")
+            min_up = find_btn("increment", "minute") or find_btn("minute", "up")
+            min_down = find_btn("decrement", "minute") or find_btn("minute", "down")
+            if not all([hour_up, hour_down, min_up, min_down]):
+                ty = locs.nth(time_i).bounding_box()["y"]
+                chev = [b for b in btns if b["w"] <= 60 and b["h"] <= 60 and b["y"] > ty + 40]
+                chev.sort(key=lambda b: (b["x"], b["y"]))
+                print("chevrons fallback", chev, flush=True)
+                if len(chev) < 4:
+                    raise RuntimeError("spinner chevrons not found " + str(btns))
+                hour_up, hour_down = chev[0], chev[1]
+                min_up, min_down = chev[-2], chev[-1]
             import re as _re
             def parse_time(v):
                 m = _re.match(r"(\d+):(\d+)\s*(AM|PM)?", v or "")
