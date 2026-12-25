@@ -40,6 +40,8 @@ with sync_playwright() as p:
         info=pg.evaluate("""() => [...document.querySelectorAll('input')]
           .map((e,i)=>{const r=e.getBoundingClientRect();return{i,type:e.type,value:e.value,ph:e.placeholder||'',aria:e.getAttribute('aria-label')||'',cls:e.className||'',x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)};}).filter(e=>e.w>0&&e.h>0)""")
         print("INPUTS",json.dumps(info)[:4000],flush=True)
+        probe=pg.evaluate("""() => [...document.querySelectorAll('*')].map(e=>({tag:e.tagName,cls:(e.className||'').toString().slice(0,80),title:e.title||'',aria:e.getAttribute&&e.getAttribute('aria-label')||'',text:(e.children.length===0?e.textContent.trim().slice(0,60):'')})).filter(x=>/due|date|calendar/i.test(x.cls+' '+x.title+' '+x.aria+' '+x.text)).slice(0,60)""")
+        print("DUE PROBE",json.dumps(probe)[:4000],flush=True)
         # click Due date label/field if present
         for sel in ["text=Due date","[aria-label*='Due' i]","input[placeholder*='Due' i]",".card-due-date","text=Select date"]:
             try:
