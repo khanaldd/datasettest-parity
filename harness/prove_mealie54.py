@@ -212,6 +212,17 @@ def login_mealie(tag):
             hit = _contains(r, "Save")
             if hit: tap_node(hit[0]); time.sleep(5)
             continue
+        if _contains(r, "Quantities on the shopping list"):
+            hit = _contains(r, "Exact quantities")
+            if hit: tap_node(hit[0]); time.sleep(3)
+            # possible Continue/Save below
+            r = dump(tag + "-login-quant-after")
+            print("MEALIE QUANT AFTER", texts(r), flush=True)
+            for lab in ["Continue", "Save", "Done", "Finish"]:
+                hit = _contains(r, lab)
+                if hit:
+                    tap_node(hit[-1]); time.sleep(4); break
+            continue
         if _contains(r, "Welcome to Mealie"):
             hit = _contains(r, "English")
             if hit: tap_node(hit[0]); time.sleep(1)
@@ -267,8 +278,6 @@ def login_mealie(tag):
                 if hit: tap_node(hit[0]); time.sleep(5)
                 r = dump(tag + "-login-household-after")
                 print("MEALIE HOUSEHOLD AFTER", texts(r), flush=True)
-                if not _contains(r, "Household & shopping list"):
-                    return
                 continue
             if not _contains(r, "Please configure"):
                 return
