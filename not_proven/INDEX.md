@@ -2,7 +2,7 @@
 
 Completed proof attempts that did NOT prove. Not counted as proved.
 
-Total: **23 cases** (folder truth; some older rows pending backfill).
+Total: **24 cases** (folder truth; some older rows pending backfill).
 
 | case | status | buggy wrong | fixed right | website right | verified steps | run |
 |---|---|---|---|---|---|---|
@@ -24,3 +24,4 @@ Total: **23 cases** (folder truth; some older rows pending backfill).
 | dhis2-77368 | NOT_PROVEN (website oracle invalid: web Capture 2.42.4 Alpha/Beta chip requiredError persists variant A+B, 2.42.7.1 Y absent, Tracker Capture 2.41 Y ng-hide ng-invalid-required) | — | — | False | ~20 claimed, not verified (oracle invalid) | https://github.com/khanaldd/datasettest-parity/actions/runs/51756542129 (also 51733408479, 51735288685, 51738117707, 51742881628) |
 | opentasks-975 | NOT_PROVEN (CONTINUE-3D-RERUN: buggy crashes on task tap/checkbox/long-press before save, server desc stays full; create identical buggy/fixed) | 0/3 explore | — | True | 16-19 claimed, not verified (crash) | https://github.com/khanaldd/datasettest-parity/actions/runs/51781563497 |
 | tokodon-514304 | NOT_PROVEN (CONTINUE-3D-RERUN: 25.12.2/25.12.3 Android APK pair unavailable KDE stable/nightly/archive; Mastodon https blocker) | — | — | — | ~14 claimed, not verified (no pair) | no CI run possible |
+| transmissionremote-78 | NOT_PROVEN (CONT2F-RETRY oracle-impossible: app buggy wrong 3/3 fixed right 3/3, Transmission WebUI 3.00+4.0.6 has no add-tracker) | 3/3 | 3/3 | False | 10-12 claimed, not verified (oracle impossible) | https://github.com/khanaldd/datasettest-parity/actions/runs/51335655773 (website 51781335122, 51785116820) |
