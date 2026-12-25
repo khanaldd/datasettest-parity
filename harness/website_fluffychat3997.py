@@ -27,8 +27,17 @@ with sync_playwright() as p:
             pg.wait_for_timeout(2500)
         dump_dom(pg, "post-login")
         pg.wait_for_timeout(1500)
-        click_any(pg, ["[aria-label='Open room Parity 3997 website']",
-                       "text=Parity 3997 website"], "step0-room")
+        # 51775679743: new EW room row has no Open-room aria-label;
+        # recovery banner overlays. Dismiss, click exact room text.
+        try_click(pg, [':text-is("Not now")'], "dismiss-recovery")
+        pg.wait_for_timeout(1500)
+        try:
+            pg.get_by_text("Parity 3997 website", exact=True).last.click(timeout=8000)
+            print("clicked step0-room exact text", flush=True)
+        except Exception as e:
+            print("exact room click miss", str(e)[:200], flush=True)
+            click_any(pg, ["[aria-label='Open room Parity 3997 website']",
+                           "text=Parity 3997 website"], "step0-room")
         pg.wait_for_timeout(3500); dump_dom(pg, 'step0-room')
         # open thread from root message replies link / thread button
         clicked = try_click(pg, ["text=1 reply", "text=replies",
