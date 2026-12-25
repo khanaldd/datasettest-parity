@@ -103,6 +103,10 @@ def do_task(tag, second=False):
         adb("shell", "input", "tap", "135", "670"); time.sleep(3)
         r = dump(tag+"-photo-viewer")
         print("LESPAS174 PHOTO", texts(r)[:20], flush=True)
+        if exact_nodes(r, "Got it"):
+            try_tap([], ["Got it"], tag+"-immersive-gotit"); time.sleep(2)
+            r = dump(tag+"-photo-viewer2")
+            print("LESPAS174 PHOTO2", texts(r)[:20], flush=True)
     if not try_tap([], ["Moving", "Move", "Copy/Move"], tag+"-viewer-move"):
         # viewer overflow / long-press selection
         adb("shell", "input", "tap", "1010", "180"); time.sleep(2)
