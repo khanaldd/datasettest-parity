@@ -13,7 +13,7 @@ before = seed(); print("website before", before, flush=True)
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
     pg = b.new_page(viewport={"width": 1400, "height": 1000})
-    pg.goto(BASE + "/", wait_until="networkidle", timeout=90000)
+    pg.goto(BASE + "/en/user/login", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); dump_dom(pg, "landing")
     try:
         login_generic(pg, USER, PASS, "web-login")
@@ -24,9 +24,10 @@ with sync_playwright() as p:
         .map(a=>({t:a.textContent.trim().slice(0,60), href:a.getAttribute('href')}))""")
     print("LINKS", json.dumps(links)[:4000], flush=True)
     if MODE != "explore":
-        # open routine
-        try_click(pg, [f"text={ROUTINE}", f"a:has-text('{ROUTINE}')",
-                       "text=Routines", "a[href*='routine']"], "routine")
+        # open routine overview, then the seeded routine
+        pg.goto(BASE + "/en/routine/overview", wait_until="networkidle", timeout=90000)
+        pg.wait_for_timeout(3000); dump_dom(pg, "overview")
+        try_click(pg, [f"text={ROUTINE}", f"a:has-text('{ROUTINE}')"], "routine")
         pg.wait_for_timeout(3000); dump_dom(pg, "routine")
         links = pg.evaluate("""() => [...document.querySelectorAll('a,button')]
             .map(a=>({t:a.textContent.trim().slice(0,60), href:a.getAttribute('href')}))""")
