@@ -57,11 +57,17 @@ def get():
         if TITLE in txt:
             raw = ics_field(txt, "COMPLETED") or ""
             print("vtodo raw", raw, ics_field(txt, "DTSTART"),
-                  ics_field(txt, "STATUS"), flush=True)
+                  ics_field(txt, "STATUS"), txt[:800], flush=True)
             m = re.search(r"T(\d{2}):?(\d{2})", raw)
             if not m: return {"completed": raw or None}
             hh = int(m.group(1))
-            return {"completed": f"{hh:02d}:{m.group(2)}Z ({hh+2:02d}:{m.group(2)} Berlin)"}
+            # Normalize: July CEST = UTC+2. Z form is UTC; TZID/floating
+            # form is Berlin local. Canonical string matches case.json.
+            if raw.rstrip().endswith("Z"):
+                utc, ber = hh, (hh + 2) % 24
+            else:
+                ber, utc = hh, (hh - 2) % 24
+            return {"completed": f"{utc:02d}:{m.group(2)}Z ({ber:02d}:{m.group(2)} Berlin)"}
     return {"completed": None}
 
 def set_datetime(tag, field_labels, typed_date, typed_time):
@@ -79,12 +85,26 @@ def do_task(tag, second=False):
         r=dump(tag+f"-lists{i}"); print("LISTS",texts(r),flush=True)
         if any("Parity923" in ((n.get("text") or "")+(n.get("content-desc") or "")) for n in nodes(r)): break
         swipe("down",tag+f"-lists-refresh{i}"); time.sleep(4)
-    try_tap([], ["Parity923","My tasks"], tag+"-open-list"); time.sleep(2); dump(tag+"-list-open")
-    tap_any(["fab", "add", "create"], ["New task", "Add task", "Create", "+"],
-            tag + "-new"); time.sleep(2); dump(tag + "-form")
-    set_field(["title", "name"], ["Title", "Name", "Task"], TITLE, tag + "-title")
-    if try_tap([], ["Parity923", "List", "Calendar"], tag + "-list-open"):
-        time.sleep(1.5); try_tap([], ["Parity923"], tag + "-list-pick")
+    if not try_tap([], ["Parity923"], tag+"-open-list"):
+        raise RuntimeError("gate: Parity923 list not in OpenTasks (DAVx5 collection not enabled/synced)")
+    time.sleep(2); dump(tag+"-list-open")
+    if second:
+        # Alt route: quick-add dialog -> SAVE AND CONTINUE -> full editor
+        tap_any(["quick_add_task"], [], tag + "-new-quick"); time.sleep(2)
+        dump(tag + "-quick-form")
+        set_field(["title", "name"], ["Title", "Name", "Task"], TITLE, tag + "-title")
+        tap_any([], ["SAVE AND CONTINUE"], tag + "-save-continue"); time.sleep(2)
+    else:
+        tap_any(["floating_action_button"], [], tag + "-new"); time.sleep(2)
+        dump(tag + "-form")
+        if try_tap([], ["SAVE AND CONTINUE"], tag + "-save-continue"):
+            time.sleep(2)
+        set_field(["title", "name"], ["Title", "Name", "Task"], TITLE, tag + "-title")
+    hide_kb(); time.sleep(1)
+    for _i in range(3):
+        r=dump(tag+f"-editor{_i}"); print("EDITOR",_i,texts(r),flush=True)
+        swipe("up",tag+f"-editor-scroll{_i}"); time.sleep(1)
+    swipe("down",tag+"-editor-top"); time.sleep(1); swipe("down",tag+"-editor-top2")
     set_datetime(tag + "-start", ["Start", "Beginning", "Starts"], DATE, "19:00")
     hide_kb(); dump(tag + "-before-save")
     tap_any(["save", "done"], ["Save", "Done", "Create"], tag + "-save")
@@ -103,7 +123,9 @@ def sync_davx5(tag):
     adb("shell", "am", "broadcast", "-a", "android.intent.action.SYNC",
         "-p", "at.bitfire.davdroid")
     launch("at.bitfire.davdroid", tag + "-davx5")
-    try_tap([], ["Sync all", "Sync", "Refresh"], tag + "-davx5-sync")
+    # Exact desc only: substring "Sync" matched the collection switch
+    # "synchronize this collection" and toggled it OFF (51715142340).
+    try_tap([], ["Synchronize now"], tag + "-davx5-sync")
     for i in range(12):
         time.sleep(5)
         if get().get("completed"): break
@@ -115,25 +137,21 @@ def arm(apk, tag, second=False):
     if not companion_login(tag, PORT, pkg="at.bitfire.davdroid"):
         print("COMPANION GATE: DAVx5 COMPANION_APK required", flush=True)
     adb("shell", "settings", "put", "global", "time_zone", "Europe/Berlin")
-    for disp in ("Parity923",):
-        _r=dump(tag+"-davx5-perm0"); print("PERM0",texts(_r),flush=True)
-        if try_tap([],["Manage permissions"],tag+"-manage-perm"):
-            time.sleep(2)
-            for _i in range(6):
-                _r=dump(tag+f"-perm{_i}"); print("PERM",texts(_r),flush=True)
-                if try_tap([],["Allow","Allow all","ALLOW","Grant"],tag+f"-allow{_i}"):
-                    time.sleep(1.5); continue
-                # system settings toggles: tap switches right side
-                _sw=[n for n in nodes(_r) if n.get("checkable")=="true" and n.get("checked")!="true"]
-                if _sw: tap_node(_sw[0]); time.sleep(1.5); continue
-                break
-            back(); time.sleep(2)
-        _r=dump(tag+"-davx5-coll"); print("COLLECTIONS",texts(_r),flush=True)
-        _hit=[n for n in nodes(_r) if (n.get("text") or "")==disp]
-        if _hit:
-            _x,_y=center(_hit[0]); adb("shell","input","tap","970",str(_y)); print("enable switch",disp,_y,flush=True)
-        time.sleep(1)
-    try_tap([], ["Sync all","Sync"], tag+"-davx5-sync0"); time.sleep(6)
+    # Permissions already granted via pm grant in setup (51715142340:
+    # "All permissions granted / Task sync possible"); Manage-permissions
+    # loop only wasted time. Enable collection switch if off, then sync.
+    _r=dump(tag+"-davx5-coll"); print("COLLECTIONS",texts(_r),flush=True)
+    _hit=[n for n in nodes(_r) if (n.get("text") or "")=="Parity923"]
+    if not _hit:
+        raise RuntimeError(f"gate: Parity923 collection not in DAVx5 ui={texts(_r)}")
+    _cy=center(_hit[0])[1]
+    _sw=[n for n in nodes(_r) if (n.get("content-desc") or "")=="synchronize this collection"
+         and abs(center(n)[1]-_cy)<120]
+    print("collection switch", [(n.get("checked"),n.get("bounds")) for n in _sw], flush=True)
+    if _sw and _sw[0].get("checked")!="true":
+        tap_node(_sw[0]); time.sleep(2); print("enabled Parity923",flush=True)
+    dump(tag+"-davx5-coll-on")
+    try_tap([], ["Synchronize now"], tag+"-davx5-sync0"); time.sleep(10)
     launch(pkg, tag)
     time.sleep(4); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
