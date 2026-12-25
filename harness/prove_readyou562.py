@@ -115,28 +115,19 @@ def do_task(tag, second=False):
     time.sleep(4); dump(tag + "-after-save")
     swipe("down", tag + "-refresh"); time.sleep(5); dump(tag + "-refreshed")
 def compose_account_setup(tag, url, user, password):
-    """ReadYou account form is Compose: no EditText nodes, labels only
-    (398 explore 51330866418 Fever form: Username label y~1300,
-    Password/demodemo y~1495, server field y~1085; generic
-    setup_server_login hunted EditTexts and ANR-looped). Tap field
-    coords relative to Username label, type, tap Add."""
+    """ReadYou account form: EditText fields with Server URL/Username/
+    Password labels (51738602266 ACCOUNT FILLED). Coord taps spliced
+    all values into server field; use set_field label matching with
+    field-check verification instead."""
     r = dump(tag + "-account-form"); print("ACCOUNT FORM", texts(r), flush=True)
-    lab = [n for n in nodes(r) if (n.get("text") or "") == "Username"]
-    uy = center(lab[0])[1] if lab else 1300
-    for name, y, val in [("server", uy - 215, url),
-                         ("user", uy, user),
-                         ("pass", uy + 195, password)]:
-        adb("shell", "input", "tap", "540", str(y)); time.sleep(1.2)
-        # clear any prefilled text
-        adb("shell", "input", "keyevent", "KEYCODE_CTRL_A"); time.sleep(0.4)
-        type_value(val)
-        dump(tag + f"-field-{name}")
-        print("FIELD CHECK", tag, name, "typed", len(val), "chars", flush=True)
+    set_field([], ["Server URL", "Server", "URL"], url, tag + "-server")
+    set_field([], ["Username", "User name", "User"], user, tag + "-user")
+    set_field([], ["Password"], password, tag + "-pass")
     hide_kb(); time.sleep(1)
     r = dump(tag + "-account-filled"); print("ACCOUNT FILLED", texts(r), flush=True)
     if not try_tap([], ["Add", "Save", "Log in", "Login", "Sign in", "Done"],
                    tag + "-account-add"):
-        adb("shell", "input", "tap", "825", "1704")  # Add label coords
+        adb("shell", "input", "tap", "825", "1704")
     time.sleep(8); dump(tag + "-account-added")
 
 def readyou_setup(tag, url, user, password):
@@ -154,7 +145,7 @@ def readyou_setup(tag, url, user, password):
                 print("readyou onboarding via", lab, flush=True)
                 if lab not in ("FreshRSS","Fever","Google Reader","Add accounts","Add account"): tap_node(hit[0])
                 else:
-                    _x,_y=center(hit[0]); adb("shell","input","tap",str(_x),str(_y))
+                    _x,_y=center(hit[0]); adb("shell","input","tap","700",str(_y))
                 time.sleep(2.5); acted = True; break
         if not acted:
             break
