@@ -47,6 +47,15 @@ with sync_playwright() as p:
                 except Exception as e: print("type miss",sel,e,flush=True)
             if typed: break
         print("typed body",typed,flush=True)
+        pg.wait_for_timeout(3000)
+        if "This is a note" not in pg.inner_text("body"):
+            print("body not in page, retry insert_text", flush=True)
+            try:
+                pg.locator(".tiptap").first.click(); pg.wait_for_timeout(800)
+                pg.keyboard.insert_text("This is a note\nParity body.")
+            except Exception as e: print("insert retry miss", e, flush=True)
+            pg.wait_for_timeout(3000)
+        print("body in page", "This is a note" in pg.inner_text("body"), flush=True)
         pg.wait_for_timeout(5000); dump_dom(pg, "after-body")
         print("AFTER BODY TEXT", pg.inner_text("body")[:1500], flush=True)
         # rename via Files web (title = filename in Notes)
