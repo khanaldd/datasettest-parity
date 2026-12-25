@@ -35,8 +35,16 @@ def do_task(tag, second=False):
     time.sleep(2); dump(tag + "-room-scrolled")
     # markdown ON is seeded setup (explore: Settings>Preferences); record dump
     adb("shell", "input", "tap", "450", "2280"); time.sleep(2); dump(tag + "-composer")
-    type_text("@par", tag + "-mention-type"); time.sleep(2); dump(tag + "-suggest")
-    adb("shell", "input", "tap", "400", "1335"); time.sleep(1); dump(tag + "-mention-picked")
+    type_text("@par", tag + "-mention-type"); time.sleep(4); dump(tag + "-suggest")
+    for attempt in range(3):
+        adb("shell", "input", "tap", "400", "1335"); time.sleep(2)
+        r = dump(tag + "-mention-picked")
+        comp = [n.get("text") for n in nodes(r)
+                if "EditText" in n.get("class", "")]
+        print("composer after mention tap", attempt, comp, flush=True)
+        if any("paritybot" in (c or "") for c in comp):
+            break
+        time.sleep(2)
     # mention inserts "paritybot " (51736248226 body had space-colon);
     # backspace the trailing space so fixed body is exactly right form
     adb("shell", "input", "keyevent", "67"); time.sleep(0.8)
@@ -48,9 +56,15 @@ def do_task(tag, second=False):
 def enable_markdown(tag):
     """51736248226: fresh install markdown OFF, body plain. Reporter
     gate is markdown ON both arms. Drawer>Settings>Preferences."""
-    try_tap([], ["Open the navigation drawer"], tag + "-drawer")
-    time.sleep(2); r = dump(tag + "-drawer-open")
-    print("DRAWER UI", texts(r), flush=True)
+    for attempt in range(4):
+        try_tap([], ["Skip"], tag + "-verify-skip")
+        if not try_tap([], ["Open the navigation drawer"], tag + "-drawer"):
+            adb("shell", "input", "tap", "84", "200")
+        time.sleep(2); r = dump(tag + "-drawer-open")
+        print("DRAWER UI", attempt, texts(r), flush=True)
+        if exact_nodes(r, "Settings"):
+            break
+        try_tap([], ["Skip"], tag + "-verify-skip2"); time.sleep(2)
     tap_any([], ["Settings"], tag + "-settings"); time.sleep(3)
     r = dump(tag + "-settings-open"); print("SETTINGS UI", texts(r), flush=True)
     if not try_tap([], ["Preferences"], tag + "-prefs"):
