@@ -162,15 +162,15 @@ def wger_setup(tag):
         print("wger edits", vals, flush=True)
         server_i = next((i for i, v in enumerate(vals) if "wger.de" in v or v.startswith("http")), None)
         if server_i is not None and vals[server_i] != APP_URL:
-            tap_node(edits[server_i]); time.sleep(0.8); adb("shell","input","keycombination","113","29"); time.sleep(0.4); type_value(APP_URL); hide_kb(); continue
+            tap_node(edits[server_i]); time.sleep(0.8); clear_field(); type_value(APP_URL); hide_kb(); continue
         others = [i for i in range(len(edits)) if i != server_i]
         # username = first other not containing pass/masked; password = next
         done_user = any(v == USER for v in vals)
         done_pass = any(v and set(v) <= {"\u2022", "*"} for v in vals)
         if not done_user and others:
-            tap_node(edits[others[0]]); time.sleep(0.8); adb("shell","input","keycombination","113","29"); time.sleep(0.4); type_value(USER); hide_kb(); continue
+            tap_node(edits[others[0]]); time.sleep(0.8); clear_field(); type_value(USER); hide_kb(); continue
         if not done_pass and len(others) > 1:
-            tap_node(edits[others[1]]); time.sleep(0.8); adb("shell","input","keycombination","113","29"); time.sleep(0.4); type_value(PASS); hide_kb(); continue
+            tap_node(edits[others[1]]); time.sleep(0.8); clear_field(); type_value(PASS); hide_kb(); continue
         if not done_pass:
             swipe("up", tag + "-form-scroll"); continue
         break
@@ -288,7 +288,17 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, "de.wger.flutter")
     launch(pkg, tag)
-    wger_setup(tag); time.sleep(6); dump(tag + "-ready")
+    try:
+        wger_setup(tag)
+    except RuntimeError as e:
+        # 51735926717 fixed-3: flaky "An Error Occurred" dialog loop
+        # during login form fill (buggy3/3 + fixed2/2 already clean).
+        # Harness retry from clean app data, once.
+        print(tag, "setup retry after", e, flush=True)
+        adb("shell", "pm", "clear", pkg); time.sleep(2)
+        launch(pkg, tag + "-retry")
+        wger_setup(tag + "-retry")
+    time.sleep(6); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(5)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
