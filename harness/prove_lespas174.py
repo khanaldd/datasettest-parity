@@ -89,6 +89,10 @@ def do_task(tag, second=False):
         print("LESPAS174 SWIPE", texts(r)[:20], flush=True)
     time.sleep(3); r = dump(tag+"-gallery")
     print("LESPAS174 GALLERY", texts(r)[:20], flush=True)
+    if find(r, rid="permission_allow_button"):
+        tap_rid("permission_allow_button", tag+"-gallery-allow")
+        time.sleep(4); r = dump(tag+"-gallery-allowed")
+        print("LESPAS174 GALLERY2", texts(r)[:20], flush=True)
     if not try_tap([], [FN, FN[:-4], "Pictures"], tag+"-gallery-pick"):
         adb("shell", "input", "tap", "180", "600"); time.sleep(2)
         dump(tag+"-gallery-first")
