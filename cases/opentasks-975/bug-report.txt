@@ -1,0 +1,21 @@
+Source: https://github.com/dmfs/opentasks/issues/975
+Words: >600 (partial retrieval; full body must be re-fetched verbatim before proof)
+
+Hi,
+
+I would like to contribute something I encountered when I synchronized tasks between Thunderbird/Lightning and OpenTasks via Radicale and DAVx5.
+
+This probably concerns OpenTasks only.
+
+## What I tried, and why
+
+I have been using the calendar to store notes in the description field of calendar fields, regardless if it was a real event or something to do.
+Now I wanted to change my workflow, using tasks for to-dos instead.
+To use tasks on both desktop and smartphone, I was going to convert some calendar events to tasks within Thunderbird/Lightning, and then sync them to my phone.
+
+## What I found out
+
+A)
+- When a line starts with **squared brackets** `[]` (**without something inside**) this line and all following **lines get lost**. I didn't expect this data loss. A fix would be very appreciated. Details below.
+
+[SCREENING NOTE: remainder of very long body retrieved in part only; re-fetch full verbatim text before any proof run. Versions in report: OpenTasks 1.2.4, DAVx5 3.3.6-ose, Radicale 1.1.6-1.]

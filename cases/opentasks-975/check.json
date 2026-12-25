@@ -1,0 +1,10 @@
+{
+  "case": "opentasks-975",
+  "wrong": {
+    "description": "Line 1"
+  },
+  "right": {
+    "description": "Line 1\n[]- Line 3\nLine 4\nLine 5"
+  },
+  "note": "CONTINUE-3D attempt despite shape/label (Radicale/no-website in report; NC Tasks web is same CalDAV VTODO task). Pair 1.2.4/1.3.0. Seed VTODO description with [] line, app edit+save+DAVx5 sync; website NC Tasks create+description. Steps incl DAVx5 login ~13 pack, verify locked."
+}

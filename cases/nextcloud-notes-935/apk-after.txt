@@ -1,0 +1,5 @@
+APK AFTER nextcloud-notes-935
+3.0.1 (first fixed; changelog: Fix overriding of manually set title when editing/exiting a new note (#935))
+https://f-droid.org/archive/it.niedermann.owncloud.notes_3000001.apk
+size 6040991 (HEAD verified 2026-12-25; sha256 in CI evidence)
+Downloaded in CI runner only.

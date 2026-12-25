@@ -1,0 +1,5 @@
+APK BEFORE opentasks-975
+1.2.4 vc80100 (reporter version)
+https://ftp.lysator.liu.se/pub/fdroid/archive/org.dmfs.tasks_80100.apk
+size 3180601 (HEAD verified 2026-12-25; sha256 in CI evidence)
+Downloaded in CI runner only.

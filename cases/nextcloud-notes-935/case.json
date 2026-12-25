@@ -1,0 +1,35 @@
+{
+  "case": "nextcloud-notes-935",
+  "tier": "attempt",
+  "port": 12971,
+  "extra_ports": [],
+  "compose": "cases/nextcloud-notes-935/docker/compose.yml",
+  "health": "http://127.0.0.1:12971/status.php",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/it.niedermann.owncloud.notes_3000000.apk",
+    "size_bytes": 6039923,
+    "version": "3.0.0 (last buggy; reporter 2.16.7)"
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/it.niedermann.owncloud.notes_3000001.apk",
+    "size_bytes": 6040991,
+    "version": "3.0.1 (first fixed; changelog: Fix overriding of manually set title when editing/exiting a new note (#935))"
+  },
+  "app_script": "harness/prove_nextcloudnotes935.py",
+  "web_script": "harness/website_nextcloudnotes935.py",
+  "wrong": {
+    "title": "This is a note"
+  },
+  "right": {
+    "title": "Foo Bar"
+  },
+  "status": "CONTINUE-3D HARNESS-BUILT NOT PROVEN - website first, then explore, then full",
+  "note": "CONTINUE-3D attempt despite Notes cap/label. Pair adjacent 3.0.0/3.0.1, fix explicit in 3.0.1 changelog for #935. NC31.0.8 + Notes server app via occ; Files SSO companion. Steps incl login ~12 pack, verify locked. Website early: Notes web create+rename to Foo Bar must save title Foo Bar.",
+  "companion_apk": {
+    "name": "Nextcloud Files",
+    "url": "https://github.com/nextcloud/android/releases/download/stable-3.10.1/nextcloud-30100190.apk",
+    "size_bytes": 16454013,
+    "version": "3.10.1",
+    "env": "COMPANION_APK"
+  }
+}
