@@ -137,8 +137,22 @@ def do_task(tag, second=False):
     r = dump(tag+"-menu"); print("MENU", texts(r), flush=True)
     tap_any([], ["Unhide"], tag+"-unhide-menu"); time.sleep(3)
     r = dump(tag+"-hidden-shown"); print("HIDDEN SHOWN", texts(r), flush=True)
+    # 51736886636: menu stayed open (Sort by/Settings still shown),
+    # hidden rows [] and nothing was unhidden. Tap Unhide row again
+    # at its left edge until the menu closes / dialog appears.
+    for i in range(3):
+        if not exact_nodes(r, "Sort by"):
+            break
+        un = exact_nodes(r, "Unhide")
+        if un:
+            b = un[0].get("bounds","")
+            print("unhide menu retry", i, b, flush=True)
+            adb("shell","input","tap","650","475")
+        time.sleep(3)
+        r = dump(tag+f"-hidden-shown{i}"); print("HIDDEN SHOWN RETRY", i, texts(r), flush=True)
     dump(tag+"-before-save")
-    rows = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("android:id/text1")]
+    rows = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("android:id/text1")
+            or (n.get("text") or "") in (".ParityTrip", "ParityTrip")]
     print("hidden rows", [(n.get("text"), n.get("bounds"), n.get("enabled"), n.get("checked")) for n in rows], flush=True)
     for row in rows:
         tap_node(row); time.sleep(1.5); dump(tag+"-hidden-selected")
