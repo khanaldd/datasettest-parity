@@ -11,9 +11,12 @@ PORT, WEB_PORT, SERVER = 12811, 12812, "parity.local"
 APP_URL = f"http://10.0.2.2:{PORT}"
 _state = {}
 
-def seed():
-    cu, cb, room = fresh_room(PORT, SERVER, "Parity 1506")
-    _state.update(cu=cu, room=room)
+def seed(tag="explore"):
+    # 51745956223: same-name rooms -> arms opened previous room,
+    # fresh-room readback null. Unique room per arm.
+    name = f"Parity 1506 {tag}"
+    cu, cb, room = fresh_room(PORT, SERVER, name)
+    _state.update(cu=cu, room=room, room_name=name)
     return get()
 
 def get():
@@ -24,20 +27,28 @@ def get():
     return {"body": mine[-1] if mine else None}
 
 def do_task(tag, second=False):
-    adb("shell", "input", "tap", "400", "440"); time.sleep(3)
+    tap_any([], [_state["room_name"]], tag + "-room-first-tap"); time.sleep(3)
     dump(tag + "-room-first")
     for _ in range(2):
         if try_tap([], ["Skip"], tag + "-verify-skip"):
             time.sleep(2)
     dump(tag + "-rooms-list")
-    adb("shell", "input", "tap", "400", "440"); time.sleep(3); dump(tag + "-room-open")
+    # if still on list (verify banner ate first tap), tap room again;
+    # if already in room, this label is the toolbar title (no-op-ish)
+    r = dump(tag + "-room-check")
+    if not any("composerEditText" in (n.get("resource-id") or "")
+               for n in nodes(r)):
+        tap_any([], [_state["room_name"]], tag + "-room-open-tap")
+        time.sleep(3)
+    dump(tag + "-room-open")
     adb("shell", "input", "swipe", "540", "1800", "540", "800", "400")
     time.sleep(2); dump(tag + "-room-scrolled")
     # markdown ON is seeded setup (explore: Settings>Preferences); record dump
     adb("shell", "input", "tap", "450", "2280"); time.sleep(2); dump(tag + "-composer")
     type_text("@par", tag + "-mention-type"); time.sleep(4); dump(tag + "-suggest")
-    for attempt in range(3):
-        adb("shell", "input", "tap", "400", "1335"); time.sleep(2)
+    for attempt, (mx, my) in enumerate(
+            [(400, 1335), (300, 1335), (185, 1335), (500, 1335)]):
+        adb("shell", "input", "tap", str(mx), str(my)); time.sleep(2)
         r = dump(tag + "-mention-picked")
         comp = [n.get("text") for n in nodes(r)
                 if "EditText" in n.get("class", "")]
@@ -79,10 +90,10 @@ def enable_markdown(tag):
     dump(tag + "-back-rooms")
 
 def arm(apk, tag, second=False):
-    before = seed(); print(tag, "before", before, flush=True)
+    before = seed(tag); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, "im.vector.app")
     launch(pkg, tag)
-    setup_matrix(tag, APP_URL, "Parity 1506"); time.sleep(5); dump(tag + "-ready")
+    setup_matrix(tag, APP_URL, _state["room_name"]); time.sleep(5); dump(tag + "-ready")
     enable_markdown(tag)
     do_task(tag, second=second); time.sleep(3)
     after = get(); print(tag, "after", after, flush=True)

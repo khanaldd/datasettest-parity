@@ -13,13 +13,15 @@ APP_URL = f"http://10.0.2.2:{PORT}"
 BODY = "parity thread reply 3997"
 _state = {}
 
-def seed():
-    cu, cb, room = fresh_room(PORT, SERVER, "Parity 3997")
+def seed(tag="explore"):
+    # unique room per arm (element-1506 51745956223 contamination)
+    name = f"Parity 3997 {tag}"
+    cu, cb, room = fresh_room(PORT, SERVER, name)
     root = send(cu, room, "parity root 3997")
     reply = send(cb, room, BODY, {"m.relates_to": {
         "rel_type": "m.thread", "event_id": root, "is_falling_back": True,
         "m.in_reply_to": {"event_id": root}}})
-    _state.update(cu=cu, room=room, root=root, reply=reply)
+    _state.update(cu=cu, room=room, root=root, reply=reply, room_name=name)
     return get()
 
 def get():
@@ -33,7 +35,7 @@ def get():
     return {"m_relates_to": kind}
 
 def do_task(tag, second=False):
-    tap_any([], ["Parity 3997"], tag + "-room"); time.sleep(3); dump(tag + "-room-open")
+    tap_any([], [_state["room_name"]], tag + "-room"); time.sleep(3); dump(tag + "-room-open")
     # open thread on root, long-press the thread reply, Forward to same room
     if not try_tap([], ["1 reply", "replies", "Thread", "View thread"], tag + "-thread"):
         long_press_text("parity root 3997", tag + "-root-lp")
@@ -42,7 +44,7 @@ def do_task(tag, second=False):
     long_press_text(BODY, tag + "-reply-lp")
     tap_any([], ["Forward"], tag + "-forward"); time.sleep(2); dump(tag + "-fwd-dialog")
     dump(tag + "-before-save")
-    tap_any([], ["Parity 3997"], tag + "-fwd-room"); time.sleep(2)
+    tap_any([], [_state["room_name"]], tag + "-fwd-room"); time.sleep(2)
     dump(tag + "-fwd-preview")
     tap_any(["send"], ["Send", "Forward", "Next", "Done"], tag + "-send")
     time.sleep(3); r = dump(tag + "-fwd-confirm")
@@ -59,7 +61,7 @@ def setup_fluffy(tag):
         r = dump(f"{tag}-fl-step{step}"); r = dismiss_dialogs(r, tag)
         flat = " ".join((x[0] or "") + " " + (x[1] or "") for x in texts(r))
         print("FL", step, texts(r), flush=True)
-        if "Parity 3997" in flat:
+        if _state.get("room_name", "Parity 3997") in flat:
             print("fl: room list reached", flush=True); return
         edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
         if edits and "password" in flat.lower():
@@ -115,7 +117,7 @@ def setup_fluffy(tag):
     raise RuntimeError("fluffy setup gate: room never visible")
 
 def arm(apk, tag, second=False):
-    before = seed(); print(tag, "before", before, flush=True)
+    before = seed(tag); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, "chat.fluffy.fluffychat")
     launch(pkg, tag)
     setup_fluffy(tag); time.sleep(5); dump(tag + "-ready")
