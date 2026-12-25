@@ -99,4 +99,22 @@ def do_task(tag, second=False):
             _confirm(tag)
             return name + ("(second-route)" if second else "")
     raise RuntimeError(f"no setpoint mechanism worked ui={texts(r)}")
-if __name__ == "__main__": run_arms(CFG, do_task)
+def wait_thing(timeout=600):
+    """Nest binding installs from the offline kar after first boot;
+    wait until the thermostat thing exists so the item-channel link
+    (unit anchor) is active before seeding/arms."""
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        try:
+            code, body = http(PORT, "GET",
+                "/rest/things/nest:thermostat:parity_account:parity_thermostat")
+            print("thing poll", code, body[:300], flush=True)
+            if code == 200 and "set_point" in body:
+                return
+        except Exception as e:
+            print("thing poll err", repr(e), flush=True)
+        time.sleep(10)
+    raise RuntimeError("nest thermostat thing not ready (binding install?)")
+
+if __name__ == "__main__":
+    wait_server(PORT, CFG["item"]); wait_thing(); run_arms(CFG, do_task)

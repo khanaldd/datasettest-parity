@@ -4,7 +4,7 @@ falls back to range/keyboard if BasicUI renders a slider instead."""
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from website_common import run_website, slider_keyboard
-from prove_openhab1107 import CFG
+from prove_openhab1107 import CFG, wait_thing
 def act(pg, dom):
     plus = [b for b in dom["buttons"] if b["t"] == "+"]
     print("plus buttons", plus, flush=True)
@@ -18,4 +18,4 @@ def act(pg, dom):
     # setpoint rendered as range/slider: Home=min50 then 22 rights to 72 (step1)
     return slider_keyboard(pg, dom, 22, end=False)
 if __name__ == "__main__":
-    run_website(CFG, act)
+    wait_thing(); run_website(CFG, act)
