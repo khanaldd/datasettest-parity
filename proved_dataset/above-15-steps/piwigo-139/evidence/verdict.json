@@ -1,0 +1,87 @@
+{
+  "case": "piwigo-139",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "tags": "none"
+      },
+      "after": {
+        "tags": "only 1 of 3"
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "tags": "none"
+      },
+      "after": {
+        "tags": "only 1 of 3"
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "tags": "none"
+      },
+      "after": {
+        "tags": "only 1 of 3"
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "tags": "none"
+      },
+      "after": {
+        "tags": "all 3"
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "tags": "none"
+      },
+      "after": {
+        "tags": "all 3"
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "tags": "none"
+      },
+      "after": {
+        "tags": "all 3"
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "tags": "none"
+      },
+      "after": {
+        "tags": "only 1 of 3"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "tags": "none"
+      },
+      "after": {
+        "tags": "all 3"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "tags": "only 1 of 3"
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "case": "piwigo-139",
+  "tier": "B",
+  "port": 12915,
+  "extra_ports": [],
+  "compose": "cases/piwigo-139/docker/compose.yml",
+  "health": "http://127.0.0.1:12915/",
+  "buggy_apk": {
+    "url": "https://github.com/Piwigo/piwigo-flutter-app/releases/download/v1.2.1/app-release.apk",
+    "size_bytes": 26241476,
+    "version": "v1.2.1"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/Piwigo/piwigo-flutter-app/releases/download/v2.0.1-beta/app-release.apk",
+    "size_bytes": 25717018,
+    "version": "v2.0.1-beta"
+  },
+  "app_script": "harness/prove_piwigo139.py",
+  "web_script": "harness/website_piwigo139.py",
+  "wrong": {
+    "tags": "only 1 of 3"
+  },
+  "right": {
+    "tags": "all 3"
+  },
+  "status": "PROVEN",
+  "note": "PROVEN run 51789903035: buggy v1.2.1 wrong 3/3 (only 1 of 3 tags), fixed v2.0.1-beta right 3/3 (all 3), website right, second-route (reverse tag order, top-right upload icon) only 1 of 3. Verified 19 agent actions incl login. Server Piwigo 13.3.0, API31 emulator (beta crashes API33/34), harness logging proxy 12917->12915, 4th unused tag seeded. Fix f607a80 tag_ids join(',').",
+  "verified_steps": 19
+}

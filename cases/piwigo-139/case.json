@@ -23,6 +23,7 @@
   "right": {
     "tags": "all 3"
   },
-  "status": "EXPLORE LOCKED NOT PROVEN",
-  "note": "Buggy v1.2.1 sends tag_ids as 3 repeated multipart fields (PHP keeps last) -> only parity-tag-3 saved (explore 51785762543, proxy-logged). Fixed v2.0.1-beta (fix f607a80 tag_ids join(','), reporter confirmed) sends tag_ids=1,2,3 -> all 3 (explore-fixed 51784139476). Direct 10.0.2.2 connection lost name/tags both arms; harness logging proxy 12917->12915 (Host 127.0.0.1) restores correct server save, journey unchanged. Website all 3 (51747017241). Server 13.3.0, 4th unused tag seeded so tag picker chips stay unmerged."
+  "status": "PROVEN",
+  "note": "PROVEN run 51789903035: buggy v1.2.1 wrong 3/3 (only 1 of 3 tags), fixed v2.0.1-beta right 3/3 (all 3), website right, second-route (reverse tag order, top-right upload icon) only 1 of 3. Verified 19 agent actions incl login. Server Piwigo 13.3.0, API31 emulator (beta crashes API33/34), harness logging proxy 12917->12915, 4th unused tag seeded. Fix f607a80 tag_ids join(',').",
+  "verified_steps": 19
 }

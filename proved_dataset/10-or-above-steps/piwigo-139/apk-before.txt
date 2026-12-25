@@ -1,0 +1,2 @@
+v1.2.1 app-release.apk 26241476B com.piwigo.piwigo_ng (buggy stable)
+https://github.com/Piwigo/piwigo-flutter-app/releases/download/v1.2.1/app-release.apk

@@ -1,0 +1,1 @@
+Seed (not run): install Piwigo 13.3.0 via web installer against db, admin disposable account, create album + 3 tags, seeded image in emulator gallery, app server http://10.0.2.2:12915. No plugins first (determinism gate). Delete uploaded image between arms.

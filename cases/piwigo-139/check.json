@@ -9,11 +9,11 @@
     ]
   },
   "wrong": {
-    "tags": []
+    "tags": "only 1 of 3"
   },
-  "note": "buggy saves 0 of 3 tags on 13.3.0 (report: only 1); delete image between arms",
-  "status": "READY-B ready-to-prove NOT PROVEN - batch9 local prep",
-  "verdict": "READY-B",
+  "note": "buggy saves only 1 of 3 tags (parity-tag-3, last repeated tag_ids field); fixed+website save all 3; delete image between arms; run 51789903035",
+  "status": "PROVEN",
+  "verdict": "PROVEN",
   "port": 12915,
   "case": "piwigo-139",
   "tier": "B"

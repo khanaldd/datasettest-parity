@@ -1,0 +1,2 @@
+v2.0.1-beta app-release.apk 25717018B com.piwigo.piwigo_ng (first fixed, reporter confirmed; fix f607a80)
+https://github.com/Piwigo/piwigo-flutter-app/releases/download/v2.0.1-beta/app-release.apk
