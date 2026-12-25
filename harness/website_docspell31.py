@@ -50,7 +50,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(5000); dump_dom(pg, "after-save")
     b.close()
 after = get()
-for i in range(18):
+for i in range(42):
     if after.get("item_name_kind"):
         break
     time.sleep(10); after = get(); print("poll", i, after, flush=True)

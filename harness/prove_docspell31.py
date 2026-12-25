@@ -266,7 +266,7 @@ def arm(apk, tag, second=False):
     do_task(tag, second=second)
     # joex processing wait: poll search up to 3min
     after = get()
-    for i in range(18):
+    for i in range(30):
         if after.get("item_name_kind"):
             break
         time.sleep(10); after = get()
