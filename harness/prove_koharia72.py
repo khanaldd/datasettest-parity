@@ -226,6 +226,8 @@ def do_task(tag, second=False):
         tap_any([], ["Parity Book 1", "Parity Book"], tag + "-chapter")
         time.sleep(3); dump(tag + "-reader")
         try_tap([], ["Got it"], tag + "-got-it")
+        time.sleep(1.5); dump(tag + "-reader-progress")
+        try_tap([], ["Keep current position"], tag + "-keep-position")
         time.sleep(1.5)
         adb("shell", "input", "tap", "540", "1200"); time.sleep(1.5)
         dump(tag + "-reader-toolbar")
