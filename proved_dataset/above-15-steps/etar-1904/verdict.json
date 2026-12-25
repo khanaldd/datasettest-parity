@@ -1,0 +1,87 @@
+{
+  "case": "etar-1904",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "DTSTART_date": null
+      },
+      "after": {
+        "DTSTART_date": "2026-08-19"
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "DTSTART_date": null
+      },
+      "after": {
+        "DTSTART_date": "2026-08-19"
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "DTSTART_date": null
+      },
+      "after": {
+        "DTSTART_date": "2026-08-19"
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "DTSTART_date": null
+      },
+      "after": {
+        "DTSTART_date": "2026-08-20"
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "DTSTART_date": null
+      },
+      "after": {
+        "DTSTART_date": "2026-08-20"
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "DTSTART_date": null
+      },
+      "after": {
+        "DTSTART_date": "2026-08-20"
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "DTSTART_date": null
+      },
+      "after": {
+        "DTSTART_date": "2026-08-19"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "DTSTART_date": null
+      },
+      "after": {
+        "DTSTART_date": "2026-08-20"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "DTSTART_date": "2026-08-19"
+    }
+  }
+}
