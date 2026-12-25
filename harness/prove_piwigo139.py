@@ -108,12 +108,18 @@ def get():
     imgs = (((d.get("result") or {}).get("images")) if isinstance(d, dict) else None) or []
     out = []
     for im in imgs if isinstance(imgs, list) else []:
+        if not isinstance(im, dict): continue
         info = ws(c, "pwg.images.getInfo", image_id=im.get("id"))
-        out.append({"id": im.get("id"), "info": str(info)[:1500]})
+        res = (info.get("result") or {}) if isinstance(info, dict) else {}
+        tags = [t.get("name") for t in (res.get("tags") or []) if isinstance(t, dict)]
+        out.append({"id": im.get("id"), "name": res.get("name"), "tags": tags})
     print("piwigo parity images", out, flush=True)
-    if not out: return {"tags": "none"}
-    info = out[-1]["info"]
-    n = sum(1 for t in ("parity-tag-1","parity-tag-2","parity-tag-3") if t in info)
+    # Uploaded image is the one named Parity Piwigo* (dummy is Seed Dummy)
+    ups = [o for o in out if "Parity Piwigo" in (o["name"] or "")]
+    if not ups: return {"tags": "none"}
+    tags = ups[-1]["tags"]
+    n = sum(1 for t in ("parity-tag-1","parity-tag-2","parity-tag-3") if t in tags)
+    print("piwigo uploaded tags", tags, flush=True)
     return {"tags": "all 3" if n == 3 else f"only {n} of 3"}
 def do_task(tag, second=False):
     import base64, tempfile
