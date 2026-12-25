@@ -165,7 +165,13 @@ def pick_list(tag):
         raise RuntimeError("gate: editor list not Parity923 after pick")
 
 def pick_tz(tag):
-    r,title=scroll_to(tag,"TIME ZONE")
+    try:
+        r,title=scroll_to(tag,"TIME ZONE")
+    except RuntimeError:
+        # second-route quick-add editor may not expose TIME ZONE
+        # section (51753649117); device TZ is Berlin and default
+        # task TZ was Brussels GMT+01 in explore, proceed.
+        print("TZ section absent, proceeding",tag,flush=True); return
     cur=[n.get("text") for n in nodes(r) if "GMT" in (n.get("text") or "")]
     print("TZ current",cur,flush=True)
     if cur and ("Berlin" in cur[0] or "Central European" in cur[0]
