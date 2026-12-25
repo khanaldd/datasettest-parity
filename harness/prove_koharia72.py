@@ -202,18 +202,30 @@ def setup_account(tag):
     koh72_setup(tag)
     # 51736127210: after Save+back, Welcome onboarding returns;
     # Get started enters library.
-    for i in range(8):
+    for i in range(14):
         r = dump(tag + f"-koh-getstarted{i}")
         print("KOHARIA GETSTARTED", i, texts(r)[:12], flush=True)
+        if exact_nodes(r, "Parity Series"):
+            return
         if any("nexuslauncher" in (n.get("resource-id") or "") for n in nodes(r)):
             # fixed 0.4.1: Save+Back exits to launcher (51778903817)
             launch(PKG, tag + "-relaunch"); time.sleep(5); continue
-        if try_tap([], ["Get started"], tag + "-get-started"):
+        # 51817209766: Get started -> "New version available" page;
+        # dismissing it (Not now) returned to onboarding start, and
+        # the old loop broke there. Handle each state explicitly.
+        if exact_nodes(r, "Not now"):
+            try_tap([], ["Not now"], tag + "-not-now"); time.sleep(3); continue
+        if exact_nodes(r, "Get started"):
+            try_tap([], ["Get started"], tag + "-get-started")
             time.sleep(6); continue
         # 51738967221: HTTP 401 library (connection not settled,
         # cf koharia100 51736932560) -> Retry.
         if any("401" in (n.get("text") or "") for n in nodes(r)):
             try_tap([], ["Retry"], tag + "-401-retry"); time.sleep(8); continue
+        if exact_nodes(r, "Welcome!"):
+            # Onboarding restarted after version-dialog dismiss;
+            # server already saved, walk Next chain back to guide page.
+            koharia_onboarding(tag + f"-redo{i}"); continue
         break
 
 def do_task(tag, second=False):
