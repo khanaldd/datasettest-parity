@@ -17,6 +17,10 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={"width": 1280, "height": 900},
                         locale="de-DE", timezone_id="Europe/Berlin")
     pg = ctx.new_page()
+    pg.on("console", lambda m: print("BROWSER CONSOLE", m.type,
+                                     m.text[:500], flush=True))
+    pg.on("pageerror", lambda e: print("PAGE ERROR", str(e)[:500],
+                                       flush=True))
     pg.goto(BASE + "/de/nutrition/overview/",
             wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); dump_dom(pg, "landing")
@@ -133,6 +137,21 @@ with sync_playwright() as p:
                 try_click(pg, ["button:has-text('Bearbeiten')",
                                "a:has-text('Bearbeiten')"], "edit-plan")
             pg.wait_for_timeout(3000)
+            print("DIALOGS", pg.evaluate(
+                "() => document.querySelectorAll('[role=dialog]').length"),
+                flush=True)
+            if not pg.query_selector("input[name=goalProtein]"):
+                # Overview list may carry the working edit/settings action
+                pg.goto(BASE + "/de/nutrition/overview/",
+                        wait_until="networkidle", timeout=90000)
+                pg.wait_for_timeout(3000); inventory("overview-edit")
+                try:
+                    pg.locator("button[aria-label='settings']").first.click(
+                        timeout=5000)
+                    print("overview settings clicked", flush=True)
+                except Exception as e:
+                    print("overview settings miss", str(e)[:200], flush=True)
+                pg.wait_for_timeout(3000); inventory("overview-edit-open")
             inventory(f"edit-form-r{round_no}")
             filled = False
             for sel in ["input[name=goalProtein]", "#goalProtein"]:
