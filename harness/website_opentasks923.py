@@ -54,7 +54,8 @@ with sync_playwright() as p:
         inputs(pg, "task-detail")
 
         def set_datetime_row(row_label, date_val, time_val, tag):
-            try_click(pg, [f"text={row_label}"], tag + "-row")
+            if row_label != "Completed":
+                try_click(pg, [f"text={row_label}"], tag + "-row")
             pg.wait_for_timeout(2500); dump_dom(pg, tag + "-open")
             di = detail_inputs(pg)
             # date+time inputs are the first two text inputs in pane
