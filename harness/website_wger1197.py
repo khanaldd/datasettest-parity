@@ -83,15 +83,13 @@ with sync_playwright() as p:
             print("filled description", flush=True)
         except Exception as e:
             print("description fill miss", e, flush=True)
-        # Goal type MUI select -> Normal/Basic
+        # Goals switch reveals macro goal fields
         try:
-            pg.click("[role=combobox]", timeout=5000)
-            pg.wait_for_timeout(1500); inventory("goal-type-open")
-            pg.click("li[role=option]:has-text('Normal'), "
-                     "li[role=option]:has-text('Basic')", timeout=5000)
-            pg.wait_for_timeout(1500); inventory("goal-basic")
+            pg.click("text=Ziele zu diesem Plan hinzufügen", timeout=5000)
+            pg.wait_for_timeout(1500); inventory("goals-on")
         except Exception as e:
-            print("goal type miss", e, flush=True); inventory("goal-type-miss")
+            print("goals switch miss", str(e)[:200], flush=True)
+            inventory("goals-switch-miss")
         for sel, val in [("#goalEnergy", "2000"), ("#goal_energy", "2000"),
                          ("input[name=goalEnergy]", "2000")]:
             try:
@@ -121,7 +119,8 @@ with sync_playwright() as p:
         pg.wait_for_timeout(3000); dump_dom(pg, "plan-detail")
         inventory("plan-detail")
         # Edit: button/menu Bearbeiten/Edit, else overflow icon buttons
-        if not try_click(pg, ["button:has-text('Bearbeiten')",
+        if not try_click(pg, ["button[aria-label='settings']",
+                              "button:has-text('Bearbeiten')",
                               "a:has-text('Bearbeiten')",
                               "button:has-text('Edit')",
                               "a:has-text('Edit')"], "edit-plan"):
