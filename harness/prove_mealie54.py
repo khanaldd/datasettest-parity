@@ -199,6 +199,10 @@ def login_mealie(tag):
             hit = _contains(r, "Wait")
             if hit: tap_node(hit[0])
             time.sleep(8); continue
+        if _contains(r, "Household & shopping list"):
+            hit = _contains(r, "Save")
+            if hit: tap_node(hit[0]); time.sleep(5)
+            continue
         if _contains(r, "Welcome to Mealie"):
             hit = _contains(r, "English")
             if hit: tap_node(hit[0]); time.sleep(1)
