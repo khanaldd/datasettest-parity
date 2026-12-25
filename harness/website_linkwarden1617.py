@@ -38,14 +38,18 @@ try:
                        "[aria-label*='new link' i]"], "new-link")
         pg.wait_for_timeout(2500); dump_dom(pg, "new-link-form")
         # URL first
-        for sel in ["input[placeholder*='URL' i]", "input[name=url]",
-                    "input[type=url]", "input[type=text]"]:
+        for sel in ["input[placeholder*='example.com' i]",
+                    "input[placeholder*='URL' i]", "input[name=url]",
+                    "input[type=url]"]:
             try:
                 pg.fill(sel, URL, timeout=4000)
                 print("filled url via", sel, flush=True); break
             except Exception as e:
                 print("url fill miss", sel, str(e)[:120], flush=True)
         dump_dom(pg, "url-filled")
+        # expand name/tags/description
+        try_click(pg, ["button:has-text('More Options')"], "more-options")
+        pg.wait_for_timeout(2000); dump_dom(pg, "more-options")
         # Optional same-form fields if present (name/collection/tags/desc)
         for pat, val in [("name|title", NAME), ("description", DESC)]:
             try:
@@ -53,7 +57,19 @@ try:
             except Exception as e:
                 print("optional fill miss", pat, str(e)[:120], flush=True)
         # collection picker: click select-like control, choose Reading Parity
-        if try_click(pg, [f"text={COLL}"], "coll-direct", timeout=2000) is None:
+        coll_done = False
+        for sel in ["input[id^='react-select']"]:
+            try:
+                pg.click(sel, timeout=3000)
+                pg.keyboard.type(COLL); pg.wait_for_timeout(1500)
+                dump_dom(pg, "coll-typed")
+                if try_click(pg, [f"[role=option]:has-text('{COLL}')",
+                                  f"text={COLL}"], "coll-option", timeout=3000):
+                    coll_done = True
+                break
+            except Exception as e:
+                print("coll react-select miss", str(e)[:160], flush=True)
+        if not coll_done and try_click(pg, [f"text={COLL}"], "coll-direct", timeout=2000) is None:
             for sel in ["text=Collection", "[placeholder*='ollection' i]",
                         "button:has-text('Unorganized')"]:
                 if try_click(pg, [sel], "coll-open", timeout=2000):
