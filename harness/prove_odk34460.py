@@ -13,6 +13,7 @@ from api import Client
 
 PORT, PKG = 9915, "org.odk.collect.android"
 BASE = f"http://127.0.0.1:{PORT}"
+API = "http://127.0.0.1:9916"  # seed/readback direct to service
 EMAIL, PASS = "parity@example.invalid", "parity-madeup-pass-123"
 FORM_ID, FORM_TITLE = "odk34460", "Distribution Monitoring 34460"
 RATINGS = ["distribution", "entitlements", "quality", "quantity",
@@ -109,7 +110,7 @@ def client():
     global _c
     if _c:
         return _c
-    c = Client(BASE)
+    c = Client(API)
     t0 = time.time()
     while time.time() - t0 < 900:
         code, _ = c.req("GET", "/v1/projects")
@@ -134,8 +135,29 @@ def docker_exec_service(*args):
           "rc", r.returncode, (r.stdout + r.stderr)[:600], flush=True)
     return r
 
+def quiet_json(c, method, path, body=None):
+    """Like Client.json but never prints the response (tokens)."""
+    import urllib.request, urllib.error
+    data = json.dumps(body).encode() if body is not None else None
+    h = dict(c.headers)
+    if data:
+        h["Content-Type"] = "application/json"
+    req = urllib.request.Request(c.base + path, method=method, data=data,
+                                 headers=h)
+    try:
+        with c.opener.open(req, timeout=60) as resp:
+            code, txt = resp.status, resp.read().decode("utf-8", "ignore")
+    except urllib.error.HTTPError as e:
+        code, txt = e.code, e.read().decode("utf-8", "ignore")
+    print("http(quiet)", method, path, code, flush=True)
+    try:
+        return code, json.loads(txt)
+    except Exception:
+        return code, txt
+
 def login(c):
-    code, d = c.json("POST", "/v1/sessions", {"email": EMAIL, "password": PASS})
+    code, d = quiet_json(c, "POST", "/v1/sessions",
+                         {"email": EMAIL, "password": PASS})
     if code != 200 or not isinstance(d, dict) or not d.get("token"):
         raise RuntimeError(f"admin login failed {code} {str(d)[:300]}")
     c.headers["Authorization"] = "Bearer " + d["token"]
@@ -183,7 +205,7 @@ def seed():
         print("roles", code, roles, flush=True)
         role_by = {r.get("system"): r.get("id") for r in roles} \
             if isinstance(roles, list) else {}
-        code, app_user = c.json("POST", f"/v1/projects/{pid}/app-users",
+        code, app_user = quiet_json(c, "POST", f"/v1/projects/{pid}/app-users",
                                 {"displayName": "parity-collect"})
         print("app-user", code, {k: v for k, v in app_user.items()
                                  if k != "token"}, flush=True)
@@ -197,8 +219,8 @@ def seed():
                 print("app-user assignment", sysname, code, str(d)[:200],
                       flush=True)
                 break
-        code, link = c.json(
-            "POST", f"/v1/projects/{pid}/forms/{FORM_ID}/public-links",
+        code, link = quiet_json(
+            c, "POST", f"/v1/projects/{pid}/forms/{FORM_ID}/public-links",
             {"displayName": "parity-web"})
         print("public-link", code, {k: v for k, v in link.items()
                                     if k != "token"}, flush=True)

@@ -18,7 +18,7 @@ services:
   secrets:
     image: "alpine:3.19"
     volumes: ["secrets:/etc/secrets"]
-    command: ["sh", "-c", "for f in enketo-secret:64 enketo-less-secret:32 enketo-api-key:128; do n=$${f%%:*}; c=$${f##*:}; [ -f /etc/secrets/$n ] || LC_ALL=C tr -dc '[:alnum:]' < /dev/urandom | head -c$c > /etc/secrets/$n; done; ls -l /etc/secrets"]
+    command: ["sh", "-c", "for f in enketo-secret:64 enketo-less-secret:32 enketo-api-key:128; do n=$${f%%:*}; c=$${f##*:}; [ -f /etc/secrets/$$n ] || LC_ALL=C tr -dc '[:alnum:]' < /dev/urandom | head -c$$c > /etc/secrets/$$n; done; ls -l /etc/secrets"]
     restart: "no"
   pyxform:
     image: "ghcr.io/getodk/pyxform-http:v1.10.1.1"
@@ -36,7 +36,10 @@ services:
       context: .
       dockerfile: enketo.dockerfile
     volumes: ["secrets:/etc/secrets"]
-    depends_on: [secrets, enketo_redis_main, enketo_redis_cache]
+    depends_on:
+      secrets: {condition: service_completed_successfully}
+      enketo_redis_main: {condition: service_started}
+      enketo_redis_cache: {condition: service_started}
     environment:
       - DOMAIN=10.0.2.2
       - SUPPORT_EMAIL=parity@example.invalid
@@ -46,7 +49,13 @@ services:
     build:
       context: .
       dockerfile: service.dockerfile
-    depends_on: [secrets, postgres, mail, pyxform, enketo]
+    depends_on:
+      secrets: {condition: service_completed_successfully}
+      postgres: {condition: service_started}
+      mail: {condition: service_started}
+      pyxform: {condition: service_started}
+      enketo: {condition: service_started}
+    ports: ["127.0.0.1:9916:8383"]  # seed/readback API direct (harness only)
     volumes:
       - secrets:/etc/secrets
       - /data/transfer:/data/transfer
