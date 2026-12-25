@@ -161,38 +161,99 @@ def do_task(tag, second=False):
     time.sleep(2); dump(tag+"-upload-menu")
     if not try_tap([], ["Upload Photos","Upload from gallery", "Gallery", "Choose photo","From gallery"], tag+"-gallery"):
         r=dump(tag+"-gallery-probe"); print("GALLERY PROBE",texts(r),flush=True)
-    time.sleep(3); r=dump(tag+"-picker"); print("PICKER",texts(r),flush=True)
-    r=dump(tag+"-picker2"); print("PICKER2",texts(r),flush=True)
-    hit=[n for n in nodes(r) if fn in ((n.get("text") or "")+(n.get("content-desc") or ""))]
-    if hit:
-        x,y=center(hit[0]); print("pick file node",hit[0].get("bounds"),x,y,flush=True)
-        adb("shell","input","tap",str(min(x+350,950)),str(y)); time.sleep(3)
-        r=dump(tag+"-pick-row"); print("PICK ROW",texts(r),flush=True)
-        if any("photos_photofragment" in (n.get("resource-id") or "") for n in nodes(r)):
-            adb("shell","input","keyevent","KEYCODE_BACK"); time.sleep(2)
-            r=dump(tag+"-picker-back"); print("PICKER BACK",texts(r),flush=True)
-            hit=[n for n in nodes(r) if fn in ((n.get("text") or "")+(n.get("content-desc") or ""))]
-            if hit:
-                x,y=center(hit[0]); adb("shell","input","tap",str(x),str(y)); time.sleep(3)
-                print("PICK RETRY",texts(dump(tag+"-pick-retry")),flush=True)
-    else:
-        adb("shell","input","tap","180","600"); time.sleep(3)
-        r=dump(tag+"-pick-thumb"); print("PICK THUMB",texts(r),flush=True)
-        try_tap([], ["Done","Select","Add","OK","Confirm"], tag+"-pick-confirm")
-    time.sleep(3); r=dump(tag+"-upload-form"); print("UPLOAD FORM",texts(r),flush=True)
+    # Picker gate (explores 51749901659/51749915593): single blind tap
+    # missed (buggy x+350 off-tile) or did not return (fixed); then
+    # set_field wandered. Loop verified attempts until the Upload
+    # Photos form is actually on screen.
+    def _flat(r):
+        return " | ".join((n.get("text") or "")+" "+(n.get("content-desc") or "") for n in nodes(r))
+    def _form(r):
+        f=_flat(r); return "Edit Photos to Upload" in f or ("Upload Photos" in f and "Title" in f)
+    def _picker(r):
+        return any("documentsui" in (n.get("resource-id") or "") for n in nodes(r)) or "Recent files" in _flat(r) or "Recent images" in _flat(r)
+    time.sleep(3)
+    for attempt in range(8):
+        r=dump(tag+f"-picker-try{attempt}")
+        print("PICK TRY",attempt,"form",_form(r),"picker",_picker(r),texts(r)[:14],flush=True)
+        if _form(r): break
+        # Multi-select toolbar confirm if present
+        conf=[n for n in nodes(r) if (n.get("text") or "").strip() in ("Open","OPEN","Select","SELECT")]
+        if conf and attempt>0:
+            tap_node(conf[0]); time.sleep(4); continue
+        title=[n for n in nodes(r) if (n.get("text") or "").strip()==fn]
+        tile=[n for n in nodes(r) if fn in (n.get("content-desc") or "") and "Preview" not in (n.get("content-desc") or "")]
+        prev=[n for n in nodes(r) if (n.get("resource-id") or "").endswith("preview_icon")]
+        lst=[n for n in nodes(r) if (n.get("resource-id") or "").endswith("sub_menu_list")]
+        print("pick cands title",[n.get("bounds") for n in title],"tile",[n.get("bounds") for n in tile],"prev",[n.get("bounds") for n in prev],"list",[n.get("bounds") for n in lst],flush=True)
+        if attempt==0 and title:
+            x,y=center(title[0])
+        elif attempt==1 and tile:
+            x,y=center(tile[0]); y=max(y-120,300)
+        elif attempt==2 and prev:
+            m=re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",prev[0].get("bounds",""))
+            x1,y1,x2,y2=map(int,m.groups()); x,y=max(x1-170,80),(y1+y2)//2
+        elif attempt==3 and lst:
+            x,y=center(lst[0])  # switch to list view, next loop taps row
+        elif attempt==4 and title:
+            x,y=center(title[0])
+        elif tile:
+            x,y=center(tile[0])
+        elif title:
+            x,y=center(title[0])
+        else:
+            x,y=215,1014
+        print("pick tap",attempt,x,y,flush=True)
+        adb("shell","input","tap",str(x),str(y)); time.sleep(5)
+    r=dump(tag+"-upload-form"); print("UPLOAD FORM",texts(r),flush=True)
+    if not _form(r):
+        raise RuntimeError("picker gate: upload form not reached ui="+str(texts(r)))
     if second and try_tap([], ["Select album","Choose album","Album"], tag+"-album-select"):
         time.sleep(2); dump(tag+"-album-picker")
         try_tap([], ["Parity Album"], tag+"-album-pick"); time.sleep(2); dump(tag+"-form-album")
-    set_field(["name","title"], ["Name", "Title"], "Parity Piwigo 12915", tag+"-name")
-    pass
-    try: set_field(["description"], ["Description"], "Parity description", tag+"-desc"); hide_kb()
-    except Exception as e: print("desc miss", e, flush=True)
-    tap_any([], ["Tags", "Add tags"], tag+"-tags"); time.sleep(2); dump(tag+"-tags-picker")
-    for t in ['parity-tag-1', 'parity-tag-2', 'parity-tag-3']:
-        try_tap([], [t], tag+"-pick-"+t); time.sleep(1)
-    try_tap([], ["Confirm", "Done", "OK"], tag+"-tags-confirm"); time.sleep(2); dump(tag+"-form-filled")
+    # Form fields by position (Title, Description, ...). common.set_field
+    # exact-verify false-failed 51749901659: Title held the value but
+    # verify read the Description placeholder. Verify by substring.
+    def _set_pos(idx,val,nm):
+        for a in range(3):
+            r=dump(tag+f"-{nm}-probe{a}"); print("FORM",nm,texts(r),flush=True)
+            edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
+            edits.sort(key=lambda n:center(n)[1])
+            print("form edits",nm,[((n.get("text") or "")[:40],n.get("bounds")) for n in edits],flush=True)
+            if len(edits)<=idx:
+                adb("shell","input","swipe","540","1800","540","900","300"); time.sleep(2); continue
+            tap_node(edits[idx]); time.sleep(0.8); clear_field(); type_value(val); time.sleep(0.8)
+            r=dump(tag+f"-{nm}-check")
+            if val in _flat(r):
+                print("form field ok",nm,flush=True); return
+            print("form field retry",nm,texts(r),flush=True)
+        raise RuntimeError(f"form field gate {nm}={val!r} ui="+str(texts(r)))
+    _set_pos(0,"Parity Piwigo 12915","name"); hide_kb()
+    try:
+        _set_pos(1,"Parity description","desc"); hide_kb()
+    except Exception as e:
+        print("desc miss",e,flush=True)
+    # Scroll form to reveal Tags / privacy / upload controls
+    for i in range(4):
+        r=dump(tag+f"-form-scroll{i}"); print("FORM SCROLL",i,texts(r),flush=True)
+        if any("tag" in ((n.get("text") or "")+(n.get("content-desc") or "")).lower() for n in nodes(r)):
+            break
+        adb("shell","input","swipe","540","1900","540","800","300"); time.sleep(2)
+    if not try_tap([], ["Tags","Add tags","Select tags","Tag"], tag+"-tags"):
+        r=dump(tag+"-tags-probe"); print("TAGS PROBE",texts(r),flush=True)
+    time.sleep(2); r=dump(tag+"-tags-picker"); print("TAGS PICKER",texts(r),flush=True)
+    for t in ['parity-tag-1','parity-tag-2','parity-tag-3']:
+        ok=try_tap([], [t], tag+"-pick-"+t); time.sleep(1)
+        print("tag pick",t,ok,texts(dump(tag+"-tag-state-"+t)),flush=True)
+    try_tap([], ["Confirm","Done","OK","Save","Apply"], tag+"-tags-confirm"); time.sleep(2)
+    r=dump(tag+"-form-filled"); print("FORM FILLED",texts(r),flush=True)
     dump(tag+"-before-save")
-    tap_any(["upload","save"], ["Upload", "Save", "Submit"], tag+"-upload"); time.sleep(10); dump(tag+"-after-save")
+    if not try_tap(["upload","save"], ["Upload","Save","Submit","Upload Photos"], tag+"-upload"):
+        # Top-right orange upload icon (buggy form screenshot)
+        print("upload label miss, tapping top-right icon",flush=True)
+        adb("shell","input","tap","990","195"); time.sleep(2)
+        r=dump(tag+"-upload-icon"); print("UPLOAD ICON",texts(r),flush=True)
+        try_tap([], ["Upload","OK","Confirm","Yes"], tag+"-upload-confirm")
+    time.sleep(10); r=dump(tag+"-after-save"); print("AFTER SAVE",texts(r),flush=True)
 
 def piwigo_setup(tag):
     r=dump(tag+"-login-probe"); print("LOGIN UI",texts(r),flush=True)
