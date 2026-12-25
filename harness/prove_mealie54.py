@@ -261,8 +261,10 @@ def login_mealie(tag):
             hit = _contains(r, "Let the app create an API key")
             if hit and not _contains(r, EMAIL):
                 tap_node(hit[0]); time.sleep(2); continue
-            swipe("up", tag + "-login-scroll")
             r = dump(tag + "-login-bottom")
+            if not _contains(r, "Log in & connect"):
+                swipe("up", tag + "-login-scroll")
+                r = dump(tag + "-login-bottom2")
             print("MEALIE LOGIN BOTTOM", texts(r), flush=True)
             pass  # fields verified above
             for lab in ["Log in & connect", "Connect", "Login",
