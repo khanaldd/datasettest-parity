@@ -136,6 +136,9 @@ def get():
 def do_task(tag, second=False):
     import base64, tempfile
     jpg = base64.b64decode("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==")
+    # Unique md5 per arm via JPEG COM segment: same bytes as Seed Dummy
+    # made fixed v2.1.0 skip upload as duplicate (51756208881 queue Empty).
+    _com=("parity-"+tag).encode(); jpg=jpg[:2]+b"\xff\xfe"+(len(_com)+2).to_bytes(2,"big")+_com+jpg[2:]
     fn = "parity-piwigo.jpg"
     tmp = os.path.join(tempfile.gettempdir(), fn); open(tmp, "wb").write(jpg)
     print("push fixture", adb("push", tmp, f"/sdcard/DCIM/{fn}").stdout, flush=True)
@@ -258,7 +261,7 @@ def do_task(tag, second=False):
     # buggy entry is the "Select a Tag" button, fixed is Add Tag row/+)
     for a in range(4):
         r=dump(tag+f"-tags-entry{a}"); print("TAGS ENTRY",a,texts(r),flush=True)
-        if "Not Selected" in _flat(r) or ("Selected" in _flat(r) and "parity-tag-1" in _flat(r)):
+        if "parity-tag-1" in _flat(r) and ("Not Selected" in _flat(r) or "Tags" in _flat(r)):
             break
         sel=[n for n in nodes(r) if (n.get("content-desc") or "").strip()=="Select a Tag" or (n.get("text") or "").strip()=="Select a Tag"]
         add=[n for n in nodes(r) if (n.get("content-desc") or "").strip()=="Add Tag" or (n.get("text") or "").strip()=="Add Tag"]
