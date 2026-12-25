@@ -160,10 +160,24 @@ def tap_scope(labels, tag):
     print("WARN no scope dialog", tag, labels, flush=True)
     return None
 
+def onboard(tag):
+    for i in range(6):
+        r = dump(f"{tag}-onboard{i}")
+        t = " ".join((x[0] or "") for x in texts(r))
+        print("ONBOARD", tag, i, texts(r), flush=True)
+        if "What should open first" in t:
+            try_tap([], ["Agenda"], tag + "-agenda"); time.sleep(1)
+            tap_any([], ["Continue"], tag + "-continue"); time.sleep(3); continue
+        if exact_nodes(r, "Continue") and "Calendula" in t:
+            tap_any([], ["Continue"], tag + "-continue2"); time.sleep(3); continue
+        dismiss_dialogs(r, tag)
+        break
+    return dump(tag + "-onboard-done")
+
 def open_occurrence(tag, day_label_variants):
     """Open TITLE occurrence: try search, agenda list rows, month cells."""
     launch("de.jeanlucmakiola.calendula", tag + "-home"); time.sleep(3)
-    r = dump(tag + "-home-ui")
+    r = onboard(tag)
     print("HOME", tag, texts(r), flush=True)
     dismiss_dialogs(r, tag)
     # search route
@@ -304,7 +318,7 @@ def arm(apk, tag, second=False):
                  "POST_NOTIFICATIONS"):
         adb("shell", "pm", "grant", pkg, f"android.permission.{perm}")
     set_tz_utc()
-    launch(pkg, tag); time.sleep(4); r = dump(tag + "-ready")
+    launch(pkg, tag); time.sleep(4); r = onboard(tag + "-ready")
     print("READY", tag, texts(r), flush=True)
     dismiss_dialogs(r, tag)
     do_task(tag, second=second); time.sleep(3)
