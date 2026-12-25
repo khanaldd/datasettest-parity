@@ -77,6 +77,32 @@ Second route: same, but AOC selected AFTER filling data elements
 (order swap; bug is 'not stored after event completion').
 Explore-first: every screen dumped; a missing selector/field is a
 harness gate (raise), never a verdict.
+CI 51757790582 (full): buggy null 3/3 AND fixed null 3/3, TEI/event
+absent on server. Log UI after complete: buggy completion stacks a
+'Parity Partner Combo' AOC prompt (Partner A/B, clear/Cancel; back
+does not dismiss it) under/over 'Generate new event / Do you want
+to create another event?' (Cancel/OK); the old sync nav back()x3
+never reached a sync trigger on buggy (steps end complete+confirm)
+and fixed tapped dashboard 'Sync' once with the poll UI unlogged,
+still null. sync_and_read now logs post-complete UI, dismisses
+Generate via Cancel and the combo prompt via Cancel (never
+re-selecting Partner A there, which would mask the dropped AOC),
+then tries sync triggers in order -- dashboard Sync / syncButton,
+overflow Sync now, home/settings Sync now -- polling the server
+with UI logged after each, and gates (raise) if no trigger was
+ever tapped, so a null is never read as evidence without sync.
+Second route in that run never left the 'Parity Tracker 58142 -
+New event' screen (Parity Visit detailsStageName, Event date *,
+Org unit *, Implementing partner *): NEXT (action_button) only
+appears once the mandatory partner is selected, so deferring the
+partner spun event-pre 14x and the Visit-reason wait timed out.
+Event-pre now recognises the New event screen, selects the
+mandatory partner there on both routes (second route then attempts
+a post-DE re-selection on the DE form / Details tab), and taps
+NEXT explicitly instead of via the dashboard FAB fallback
+(_is_dashboard no longer matches the New event screen's stage
+name). Fixed DE header showed '... | Parity Partner A', buggy
+did not -- the dropped AOC is visible before completion.
 """
 import importlib.util
 import os
@@ -789,8 +815,28 @@ def _is_enrollment_form(r):
             for n in nodes(r))
 
 
+def _is_new_event_screen(r):
+    """'Parity Tracker 58142 - New event' creation screen
+    (51757790582): Parity Visit as detailsStageName, Event date *,
+    Org unit *, Implementing partner *, NEXT (action_button) only
+    once the mandatory partner is selected. Distinct from the TEI
+    dashboard (programStageName/programStageCount/addStageButton)
+    and the DE form (programStageName + Visit reason labels)."""
+    return _exact_rid_node(r, "detailsStageName") is not None or \
+        ("- New event" in ui_text(r)
+         and bool(_label_nodes(r, "Event date")))
+
+
 def _is_dashboard(r):
-    return bool(exact_nodes(r, seed_mod.STAGE_NAME)) or \
+    # Stage name alone is NOT dashboard: it also heads the New
+    # event screen (detailsStageName) and the DE form
+    # (programStageName), which made event-pre treat New event as
+    # dashboard and tap NEXT via the add-event FAB fallback, and
+    # spin the second route there (51757790582).
+    if _is_new_event_screen(r):
+        return False
+    return _exact_rid_node(r, "addStageButton") is not None or \
+        _exact_rid_node(r, "programStageCount") is not None or \
         _exact_action(r, ("Add event", "New event",
                           "Add new event"))[1] is not None
 
@@ -1396,12 +1442,51 @@ def do_task(tag, first_name, second=False):
             continue
         if _confirm_date_picker(r, tag + f"-event-pre{i}"):
             continue
+        if _is_new_event_screen(r):
+            # New event screen (51757790582): NEXT (action_button
+            # [807,2169][1038,2295]) appears only after the
+            # mandatory Implementing partner is selected; without
+            # it there is no advance at all, so the second route
+            # cannot defer the partner past this screen (it spun
+            # here 14x, then the Visit-reason wait timed out).
+            # Select it here on both routes -- second route's
+            # order swap is the post-DE re-selection attempt
+            # below -- then tap NEXT explicitly, never via the
+            # dashboard add-event FAB fallback.
+            nxt = _exact_rid_node(r, "action_button")
+            if nxt is None:
+                _lab, nxt = _exact_action(r, ("NEXT", "Next"))
+            if nxt is not None and nxt.get("enabled") != "false":
+                print("NEW EVENT tap NEXT", nxt.get("bounds"),
+                      flush=True)
+                dump(tag + f"-new-event-next{i}")
+                tap_node(nxt)
+                step("tap NEXT (new event)")
+                time.sleep(3)
+                continue
+            if not selected_at:
+                print("NEW EVENT no NEXT; mandatory partner "
+                      "selection gates it (second route defers "
+                      "only the re-selection)", flush=True)
+                if select_partner(tag, "event"):
+                    selected_at.append(
+                        "event-mandatory-pre-de" if second
+                        else "event")
+                    continue
+                raise RuntimeError(
+                    f"event-pre gate: New event screen, no NEXT "
+                    f"and partner selection failed "
+                    f"ui={texts(r)} clickables={_clickables(r)}")
+            raise RuntimeError(
+                f"event-pre gate: New event screen, partner "
+                f"selected {selected_at} but NEXT absent/disabled "
+                f"ui={texts(r)} clickables={_clickables(r)}")
         if (seed_mod.CATEGORY_NAME in ui_text(r)
                 or seed_mod.PARTNER_A in ui_text(r)):
             if second:
                 print("EVENT PRE partner selector present; "
-                      "second route defers selection until after "
-                      "DEs", flush=True)
+                      "second route defers re-selection until "
+                      "after DEs", flush=True)
             elif "event" not in selected_at and \
                     select_partner(tag, "event"):
                 selected_at.append("event")
@@ -1498,8 +1583,44 @@ def do_task(tag, first_name, second=False):
             _fill_attr(label, value,
                        tag + "-de-retry-" + label.split()[0],
                        f"type {label}")
-    if second and select_partner(tag, "event-second-route"):
-        selected_at.append("event-second-route")
+    if second:
+        # Order swap within what the app allows (51757790582):
+        # the mandatory partner was already selected on the New
+        # event screen to reveal NEXT, so re-select Partner A
+        # after the DEs -- on the DE form if a selector lives
+        # there, else via the Details tab and back to Data
+        # entry. Absence is logged, not gated: selected_at
+        # already records the mandatory pre-DE selection.
+        if select_partner(tag, "event-second-route"):
+            selected_at.append("event-second-route")
+        else:
+            r = dump(tag + "-second-route-details-probe")
+            print("SECOND ROUTE no DE-form partner selector; "
+                  "Details-tab probe ui=", texts(r), flush=True)
+            details = _exact_rid_node(r, "navigation_details")
+            if details is not None:
+                tap_node(details)
+                step("tap Details tab (second route)")
+                time.sleep(3)
+                r = dump(tag + "-second-route-details")
+                print("SECOND ROUTE DETAILS UI", texts(r),
+                      _clickables(r), flush=True)
+                if select_partner(tag, "event-second-route-details"):
+                    selected_at.append("event-second-route-details")
+                r = dump(tag + "-second-route-return-probe")
+                entry = _exact_rid_node(r, "navigation_data_entry")
+                if entry is not None:
+                    tap_node(entry)
+                    step("tap Data entry tab (second route)")
+                    time.sleep(3)
+                else:
+                    print("SECOND ROUTE no Data entry tab; back",
+                          texts(r), flush=True)
+                    back()
+                    time.sleep(2)
+            else:
+                print("SECOND ROUTE no Details tab; post-DE "
+                      "re-selection unavailable", flush=True)
     if not selected_at:
         raise RuntimeError(
             "harness gate: Implementing partner selector never found "
@@ -1574,51 +1695,265 @@ def do_task(tag, first_name, second=False):
                       ["Complete", "Yes", "OK", "Save and complete"],
                       "confirm complete")
     time.sleep(3)
-    dump(tag + "-after-save")
+    # Log UI after complete (51757790582: this dump was silent, so
+    # the stacked Generate-new-event / Parity Partner Combo dialogs
+    # only surfaced as SYNC NAV UI and the sync nav back()x3 spun
+    # on the non-dismissible combo prompt).
+    r = dump(tag + "-after-save")
+    print("POST COMPLETE UI", texts(r), flush=True)
+    print("POST COMPLETE CLICKABLES", _clickables(r), flush=True)
     return selected_at
 
 
-def sync_and_read(tag, first_name):
-    """Trigger sync, then poll the server. Buggy sync is rejected, so
-    absence after the full poll + sync-error text is the evidence;
-    fixed/website presence returns early."""
-    for i in range(3):
+def _in_app(r):
+    return any((n.get("resource-id") or "").startswith("com.dhis2")
+               for n in nodes(r))
+
+
+def _dismiss_post_complete_dialogs(tag, info):
+    """Dismiss the stacked post-complete dialogs (51757790582),
+    logging UI each round; returns the first non-dialog dump.
+    'Generate new event / Do you want to create another event?'
+    -> Cancel (negative rid; OK would create another event).
+    'Parity Partner Combo' AOC prompt (Partner A/B, clear/Cancel;
+    back does NOT dismiss it) -> Cancel (cancel_button rid),
+    NEVER re-selecting Partner A: that prompt is the dropped-AOC
+    manifestation, and re-selecting there would mask the bug.
+    Either order, capped; a dialog without Cancel gates."""
+    r = None
+    for i in range(6):
         r = dump(tag + f"-sync-nav{i}")
         print("SYNC NAV UI", i, texts(r), flush=True)
         print("SYNC NAV CLICKABLES", i, _clickables(r), flush=True)
-        # Dashboard sync icon is rid syncButton (seen on the
-        # search-results toolbar, 51749792862); exact rid first so
-        # try_tap's substring phase cannot hit an unrelated node.
-        sync_node = _exact_rid_node(r, "syncButton") or \
-            _exact_rid_node(r, "sync_button")
-        if sync_node is not None:
-            tap_node(sync_node)
-            step("tap sync")
-            break
-        if try_tap(["sync"], ["Sync now", "Sync"], tag + "-sync"):
-            step("tap sync")
-            break
-        back()
-        time.sleep(2)
-    sync_error = None
+        flat = ui_text(r)
+        if "Generate new event" in flat or \
+                "create another event" in flat:
+            info["generate_dialog_seen"] = True
+            node = _exact_rid_node(r, "negative") or \
+                _exact_action(r, ("Cancel",))[1]
+            if node is None:
+                raise RuntimeError(
+                    f"sync gate: Generate-new-event dialog "
+                    f"without Cancel ui={texts(r)}")
+            tap_node(node)
+            step("tap Cancel (generate new event)")
+            time.sleep(3)
+            continue
+        if "Parity Partner Combo" in flat and \
+                _exact_rid_node(r, "cancel_button") is not None:
+            info["combo_prompt_seen"] = True
+            print("POST COMPLETE partner combo prompt; Cancel "
+                  "without re-selecting (dropped AOC evidence)",
+                  flush=True)
+            tap_node(_exact_rid_node(r, "cancel_button"))
+            step("tap Cancel (partner combo prompt)")
+            time.sleep(3)
+            continue
+        return r
+    raise RuntimeError(
+        f"sync gate: post-complete dialogs never cleared "
+        f"ui={texts(r)} clickables={_clickables(r)}")
+
+
+def _poll_server(tag, first_name, seconds, info, sync_error):
+    """Poll server + log UI state each round (51757790582 fixed
+    poll UI was unlogged, so whether dashboard Sync opened a
+    confirm, ran, or errored is unknown). Early-return RIGHT, or
+    TEI-present + AOC sync-error text (rejection confirmed)."""
+    after, detail = seed_mod.get_state(first_name)
     t0 = time.time()
-    while time.time() - t0 < 150:
+    while time.time() - t0 < seconds:
         time.sleep(10)
         after, detail = seed_mod.get_state(first_name)
-        print("POLL", tag, after, detail.get("event_present"),
+        print("POLL", tag, after, "tei", detail.get("tei_present"),
+              "event", detail.get("event_present"),
               detail.get("status"), flush=True)
         if after == seed_mod.RIGHT:
-            return after, detail, sync_error
+            break
         r = dump(tag + "-sync-state")
+        print("SYNC POLL UI", texts(r)[:20], flush=True)
         flat = ui_text(r)
         if "attribute option combo" in flat.lower():
             sync_error = flat[:1000]
             print("SYNC ERROR TEXT", sync_error, flush=True)
-            # Error shown + TEI on server but no event: rejection
-            # confirmed; one more readback, then stop polling.
-            after, detail = seed_mod.get_state(first_name)
-            return after, detail, sync_error
+            if detail.get("tei_present"):
+                after, detail = seed_mod.get_state(first_name)
+                break
+    detail.update(info)
+    return after, detail, sync_error
+
+
+def _confirm_sync_if_asked(tag, info):
+    """After a sync trigger tap, a confirm sheet/dialog may ask
+    Sync now / Synchronize / Yes. Dismiss post-complete dialogs
+    first if they reappeared; tap only exact sync-confirm labels
+    on a screen mentioning sync. Returns True if confirmed."""
+    r = _dismiss_post_complete_dialogs(tag + "-confirm", info)
+    print("SYNC CONFIRM UI", texts(r), _clickables(r), flush=True)
+    if "sync" not in ui_text(r).lower():
+        return False
+    lab, node = _exact_action(
+        r, ("Sync now", "Synchronize", "Manual sync", "Yes"))
+    if node is None:
+        return False
+    tap_node(node)
+    step(f"confirm sync ({lab})")
+    time.sleep(3)
+    return True
+
+
+def sync_and_read(tag, first_name):
+    """Trigger sync (all arms), then poll the server after each
+    trigger. Buggy sync is rejected / combo prompt cancelled, so
+    absence after a genuinely tapped trigger + full poll is the
+    evidence; fixed presence returns early. No trigger ever
+    tapped = harness gate (raise), never a null verdict.
+    Triggers, in order: (a) back to TEI dashboard Sync /
+    syncButton, (b) dashboard overflow Sync now, (c) home /
+    settings Sync now. CI 51757790582: buggy never got past the
+    combo prompt to any trigger; fixed tapped dashboard Sync
+    once, poll unlogged, TEI/event still absent."""
+    info = {"sync_triggered": False, "sync_triggers": [],
+            "combo_prompt_seen": False,
+            "generate_dialog_seen": False}
+    sync_error = None
     after, detail = seed_mod.get_state(first_name)
+    print("PRE SYNC POLL", tag, after, detail.get("tei_present"),
+          detail.get("event_present"), flush=True)
+    if after == seed_mod.RIGHT:
+        detail.update(info)
+        return after, detail, sync_error
+
+    def triggered(name, seconds):
+        nonlocal after, detail, sync_error
+        info["sync_triggered"] = True
+        info["sync_triggers"].append(name)
+        _confirm_sync_if_asked(tag + "-" + name, info)
+        after, detail, sync_error = _poll_server(
+            tag, first_name, seconds, info, sync_error)
+        return after == seed_mod.RIGHT
+
+    # (a) Back to the TEI dashboard and tap its Sync control
+    # ('Not synced' + 'Sync' [935,364][1017,413] inside a
+    # clickable container, 51757790582), or a syncButton toolbar
+    # icon (search-results toolbar, 51749792862) if that is the
+    # screen we land on. Dialogs dismissed before every back so
+    # a back never spins on the combo prompt again.
+    for i in range(5):
+        r = _dismiss_post_complete_dialogs(tag + f"-dash{i}", info)
+        sync_node = _exact_rid_node(r, "syncButton") or \
+            _exact_rid_node(r, "sync_button")
+        if sync_node is not None:
+            tap_node(sync_node)
+            step("tap sync (syncButton)")
+            if triggered("syncbutton", 60):
+                return after, detail, sync_error
+            break
+        lab, node = _exact_action(r, ("Sync now", "Sync"))
+        if node is not None and (_is_dashboard(r)
+                                 or "Not synced" in ui_text(r)):
+            print("DASHBOARD SYNC TAP", lab, node.get("bounds"),
+                  flush=True)
+            tap_node(node)
+            step("tap sync (dashboard)")
+            if triggered("dashboard", 60):
+                return after, detail, sync_error
+            break
+        if not _in_app(r):
+            print("SYNC NAV left app; no dashboard back",
+                  texts(r), flush=True)
+            break
+        print("SYNC NAV back toward dashboard", i, texts(r)[:12],
+              flush=True)
+        back()
+        time.sleep(2)
+
+    # (b) Overflow (moreOptions) -> Sync now, on whatever
+    # in-app screen the dashboard attempt left us.
+    r = _dismiss_post_complete_dialogs(tag + "-overflow", info)
+    if _in_app(r):
+        overflow = _exact_rid_node(r, "moreOptions") or \
+            _exact_action(r, ("More options",))[1]
+        if overflow is not None:
+            tap_node(overflow)
+            step("open overflow menu (sync)")
+            time.sleep(2)
+            r = dump(tag + "-overflow-menu")
+            print("OVERFLOW MENU UI", texts(r), _clickables(r),
+                  flush=True)
+            lab, node = _exact_action(
+                r, ("Sync now", "Synchronize", "Sync"))
+            if node is not None:
+                tap_node(node)
+                step("tap sync (overflow)")
+                if triggered("overflow", 60):
+                    return after, detail, sync_error
+            else:
+                print("OVERFLOW no sync item; closing menu",
+                      flush=True)
+                back()
+                time.sleep(2)
+        else:
+            print("OVERFLOW no moreOptions on screen", texts(r),
+                  flush=True)
+
+    # (c) Home / settings Sync now: back toward the program
+    # list, open menu/Settings, tap exact Sync now /
+    # Synchronize / Manual sync (a bare 'Sync' row is tapped
+    # once to open its section, then Sync now hunted again).
+    # Every screen logged; absence gates only if no earlier
+    # trigger fired either (below).
+    for i in range(6):
+        r = _dismiss_post_complete_dialogs(tag + f"-home{i}", info)
+        print("SETTINGS SYNC UI", i, texts(r), _clickables(r),
+              flush=True)
+        lab, node = _exact_action(
+            r, ("Sync now", "Synchronize", "Manual sync"))
+        if node is not None:
+            tap_node(node)
+            step("tap sync (settings)")
+            if triggered("settings", 80):
+                return after, detail, sync_error
+            break
+        lab, node = _exact_action(r, ("Settings",))
+        if node is not None:
+            tap_node(node)
+            step("tap Settings (sync)")
+            time.sleep(3)
+            continue
+        if "sync" in ui_text(r).lower() and not _is_dashboard(r) \
+                and "Not synced" not in ui_text(r):
+            # Settings-section Sync row only: on the TEI dashboard
+            # the same exact 'Sync' is trigger (a), already tried;
+            # re-tapping it here would count fake steps and never
+            # back out toward home/settings.
+            lab, node = _exact_action(r, ("Sync",))
+            if node is not None and i < 5:
+                tap_node(node)
+                step("tap Sync (settings section)")
+                time.sleep(3)
+                continue
+        menu = _exact_rid_node(r, "menu")
+        if menu is not None and seed_mod.PROGRAM_NAME in ui_text(r):
+            tap_node(menu)
+            step("open menu (settings sync)")
+            time.sleep(2)
+            continue
+        if not _in_app(r):
+            print("SETTINGS SYNC left app", texts(r), flush=True)
+            break
+        back()
+        time.sleep(2)
+
+    if not info["sync_triggered"]:
+        r = dump(tag + "-sync-gate")
+        raise RuntimeError(
+            f"sync gate: no sync trigger tapped (dashboard/"
+            f"overflow/settings all absent) ui={texts(r)} "
+            f"clickables={_clickables(r)} info={info}")
+    after, detail, sync_error = _poll_server(
+        tag, first_name, 30, info, sync_error)
+    print("SYNC DONE", tag, after, info, flush=True)
     return after, detail, sync_error
 
 
@@ -1644,6 +1979,12 @@ def arm(apk, tag, second=False):
                        "status": detail.get("status"),
                        "aoc_uid": detail.get("aoc_uid"),
                        "sync_error_seen": bool(sync_error),
+                       "sync_triggered": detail.get("sync_triggered"),
+                       "sync_triggers": detail.get("sync_triggers"),
+                       "combo_prompt_seen":
+                           detail.get("combo_prompt_seen"),
+                       "generate_dialog_seen":
+                           detail.get("generate_dialog_seen"),
                        "aoc_selected_at": selected_at,
                        "steps": list(STEPS), "step_count": len(STEPS)}}
 
