@@ -83,6 +83,10 @@ def vikunja_setup(tag):
     if exact_nodes(r, "Continue to sign-in"):
         tap_any([], ["Continue to sign-in"], tag + "-to-signin"); time.sleep(5)
     r = dump(tag + "-signin"); print("SIGNIN UI", texts(r), flush=True)
+    # explore2 51741629542: 'Sign in at 127.0.0.1:13041?' dialog
+    if any("Sign in at" in (n.get("content-desc") or "") for n in nodes(r)):
+        tap_any([], ["Sign in"], tag + "-signin-confirm"); time.sleep(5)
+        r = dump(tag + "-signin2"); print("SIGNIN2 UI", texts(r), flush=True)
     dismiss_dialogs(r, tag)
     # browser sign-in form: username/password EditTexts
     for attempt in range(3):
