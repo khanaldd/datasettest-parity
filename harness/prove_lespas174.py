@@ -99,26 +99,19 @@ def do_task(tag, second=False):
     time.sleep(3); r = dump(tag+"-viewer")
     print("LESPAS174 VIEWER", texts(r)[:20], flush=True)
     if exact_nodes(r, "Today"):
-        # Pictures grid: photo cell top-left ~[0,535][270,805]
-        adb("shell", "input", "tap", "135", "670"); time.sleep(3)
-        r = dump(tag+"-photo-viewer")
-        print("LESPAS174 PHOTO", texts(r)[:20], flush=True)
-        if exact_nodes(r, "Got it"):
-            try_tap([], ["Got it"], tag+"-immersive-gotit"); time.sleep(2)
-            r = dump(tag+"-photo-viewer2")
-            print("LESPAS174 PHOTO2", texts(r)[:20], flush=True)
-    if not try_tap([], ["Moving", "Move", "Copy/Move"], tag+"-viewer-move"):
-        # viewer overflow / long-press selection
+        # Pictures grid: long-press photo cell -> selection toolbar
+        adb("shell", "input", "swipe", "135", "670", "135", "670", "900")
+        time.sleep(2); r = dump(tag+"-selected")
+        print("LESPAS174 SELECTED", texts(r)[:20], flush=True)
         adb("shell", "input", "tap", "1010", "180"); time.sleep(2)
-        r = dump(tag+"-viewer-overflow")
-        print("LESPAS174 VIEWER MENU", texts(r)[:20], flush=True)
+        r = dump(tag+"-selected-overflow")
+        print("LESPAS174 SEL MENU", texts(r)[:20], flush=True)
         if not try_tap([], ["Moving", "Move", "Copy/Move", "Add to album"],
-                       tag+"-viewer-move2"):
+                       tag+"-selected-move"):
             back(); time.sleep(1)
-            adb("shell", "input", "swipe", "135", "670", "135", "670", "900")
-            time.sleep(2); r = dump(tag+"-gallery-longpress")
-            print("LESPAS174 LONGPRESS", texts(r)[:20], flush=True)
-            try_tap([], ["Moving", "Move"], tag+"-longpress-move")
+            # footprint icon in selection toolbar ~[865,180]
+            adb("shell", "input", "tap", "865", "180"); time.sleep(2)
+            dump(tag+"-footprint")
     time.sleep(3); dump(tag+"-album-picker")
     try_tap([], ["Move"], tag+"-move-mode"); time.sleep(1.5)
     dump(tag+"-move-mode-open")
