@@ -1,0 +1,13 @@
+{
+  "case": "keepit-22",
+  "verdict": "READY-B",
+  "tier": "B",
+  "actions_post_signin": 7,
+  "field": "checklist items[]",
+  "right": "3 items, one per pasted line",
+  "wrong": "1 item containing all 3 lines",
+  "server": "richy1989/keepit:1.0.0",
+  "port": 12605,
+  "status": "READY-TO-PROVE NOT PROVEN - S1",
+  "port_loopback": 9564
+}

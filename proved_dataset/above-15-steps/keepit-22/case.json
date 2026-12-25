@@ -1,0 +1,27 @@
+{
+  "case": "keepit-22",
+  "tier": "B",
+  "port": 12605,
+  "compose": "cases/keepit-22/docker/compose.yml",
+  "health": "http://127.0.0.1:12605/",
+  "buggy_apk": {
+    "url": "https://github.com/Richy1989/keepIT/releases/download/v1.0.0-beta.1/keepit-v1.0.0-beta.1-universal.apk",
+    "size_bytes": 6545105,
+    "version": "1.0.0-beta.1"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/Richy1989/keepIT/releases/download/v1.0.0/keepit-v1.0.0-universal.apk",
+    "size_bytes": 6545101,
+    "version": "1.0.0"
+  },
+  "app_script": "harness/prove_keepit22.py",
+  "web_script": "harness/website_keepit22.py",
+  "wrong": {
+    "checklist_items": 1
+  },
+  "right": {
+    "checklist_items": 3
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "FLAG: tag form from pack asset names; verify exact URL/package/signer at download. Beta buggy arm gate in bug.md."
+}

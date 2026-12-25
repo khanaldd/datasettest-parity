@@ -1,0 +1,90 @@
+{
+  "case": "keepit-22",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "checklist_items": null
+      },
+      "after": {
+        "checklist_items": 1
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "checklist_items": null
+      },
+      "after": {
+        "checklist_items": 1
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "checklist_items": null
+      },
+      "after": {
+        "checklist_items": 1
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "checklist_items": null
+      },
+      "after": {
+        "checklist_items": 3
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "checklist_items": null
+      },
+      "after": {
+        "checklist_items": 3
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "checklist_items": null
+      },
+      "after": {
+        "checklist_items": 3
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "checklist_items": null
+      },
+      "after": {
+        "checklist_items": 1
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "checklist_items": null
+      },
+      "after": {
+        "checklist_items": 3
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "checklist_items": 1
+    }
+  },
+  "verified_steps_incl_login": 21,
+  "full_run": "https://github.com/khanaldd/datasettest-parity/actions/runs/51780895090",
+  "note": "steps incl login=21: type server/email/pass, Sign in, New note, type title, tap body, type line1, Enter, line2, Enter, line3, Ctrl+A, Copy, Ctrl+A, Delete, Switch to checklist, tap List item, long-press, Paste, Save and close (excl keyboard-hide/refresh sync taps)"
+}

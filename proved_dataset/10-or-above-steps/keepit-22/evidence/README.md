@@ -1,0 +1,1 @@
+Evidence (pack-cited, screening only): verbatim issue #22 in bug-report.txt; fix commit 6782afa6 "Fixes #22"; GitHub release assets beta.1/1.0.0 sizes+dates in bug.md; cleartext network_security_config at both exact tags; Docker Hub richy1989/keepit:1.0.0 tag exists (pack-checked). x86_64/signer/API field/internal port: TBD, not evidenced.

@@ -1,0 +1,10 @@
+package: TBD (not stated in pack; verify at download-list stage)
+version: 1.0.0-beta.1 (buggy, pre-fix; keepit-v1.0.0-beta.1-universal.apk, 2026-10-11T21:19Z, 6,545,105 B, official GitHub release per pack)
+alternative: v0.9.2-universal (2026-10-07) — compat vs 1.0.0 server UNVERIFIED, gate
+cleartext: network_security_config base-config cleartextTrafficPermitted="true" at exact tag (pack-verified; comment cites http://10.0.2.2:5025 LAN/emulator)
+x86_64: UNVERIFIED (universal APK, no abiFilters seen; native libs TBD at download)
+signer: TBD at download
+downloaded: NO
+Size: UNKNOWN
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).
