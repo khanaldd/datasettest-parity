@@ -1,0 +1,28 @@
+{
+  "case": "tasks-1407",
+  "tier": "B",
+  "port": 12707,
+  "compose": "cases/tasks-1407/docker/compose.yml",
+  "health": "http://127.0.0.1:12707/",
+  "buggy_apk": {
+    "url": "https://ftp.agdsn.de/fdroid/archive/org.tasks_120701.apk",
+    "size_bytes": 27361416,
+    "version": "12.7.1"
+  },
+  "fixed_apk": {
+    "url": "https://ftp.agdsn.de/fdroid/archive/org.tasks_130003.apk",
+    "size_bytes": 28265485,
+    "version": "13.0.1"
+  },
+  "app_script": "harness/prove_tasks1407.py",
+  "web_script": "harness/website_tasks1407.py",
+  "wrong": {
+    "copied_subtasks_RELATED_TO": "absent"
+  },
+  "right": {
+    "copied_subtasks_RELATED_TO": "copied parent UID"
+  },
+  "status": "PROVEN",
+  "note": "CORRECTED pair 2026-12-25: PR #1964 merge 8258c73a (2022-08-17) NOT in 12.7.1 (compare diverged, behind 122; 12.7.1 hotfix branch, buggy absent 3/3 full 51741409497 + explore-fixed 51750814504). First fixed stable 13.0.1 (compare ahead 116 behind 0). Buggy=12.7.1 last buggy stable, fixed=13.0.1 vc130003 from app/build.gradle.kts at tag 13.0.1 F-Droid archive, size unpinned until download log. Direct CalDAV, seed parent+2 subtasks RELATED-TO. PROVEN run 51759910610 counts {'buggy_wrong': '3/3', 'fixed_right': '3/3', 'website_right': True, 'second_route_after': {'copied_subtasks_RELATED_TO': 'absent'}} verified 22 full-agent steps incl login.",
+  "verified_steps": 22
+}

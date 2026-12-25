@@ -1,0 +1,39 @@
+{
+  "case": "opentasks-829",
+  "tier": "B",
+  "port": 12708,
+  "compose": "cases/opentasks-829/docker/compose.yml",
+  "health": "http://127.0.0.1:12708/",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/org.dmfs.tasks_76000.apk",
+    "size_bytes": 2840053,
+    "version": "1.1.20"
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/org.dmfs.tasks_77100.apk",
+    "size_bytes": 2851393,
+    "version": "1.2.2"
+  },
+  "app_script": "harness/prove_opentasks829.py",
+  "web_script": "harness/website_opentasks829.py",
+  "wrong": {
+    "task_in": [
+      "List 1",
+      "List 2"
+    ]
+  },
+  "right": {
+    "task_in": [
+      "List 2"
+    ]
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "Companion DAVx5 4.4.3.2-ose via COMPANION_APK (pin at seed, not in case.json URL); NC 31.0.8 digest vs tasks-1407 31.0.9 note; sync end-state poll, determinism gate.",
+  "companion_apk": {
+    "name": "DAVx5",
+    "url": "https://github.com/bitfireAT/davx5-ose/releases/download/v4.4.3.2-ose/davx5-ose-4.4.3.2-ose-release.apk",
+    "size_bytes": 16308448,
+    "version": "4.4.3.2-ose",
+    "env": "COMPANION_APK"
+  }
+}

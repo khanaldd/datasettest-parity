@@ -1,0 +1,1 @@
+F-Droid archive: org.tasks 12.7.1 vc120701 27361416B, last buggy stable (PR #1964 merge 8258c73a not in 12.7.1, compare diverged behind122). URL https://ftp.agdsn.de/fdroid/archive/org.tasks_120701.apk sha256 c32ad4d567c17a3d0825b60ec9d29c23df14f65a6603512ac6c6df385fbf4ae1 (51750814504).

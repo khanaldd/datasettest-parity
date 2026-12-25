@@ -1,0 +1,4 @@
+V3.0 Signer: certificate DN: CN=FDroid, OU=FDroid, O=fdroid.org, L=ORG, ST=ORG, C=UK
+V3.0 Signer: certificate SHA-256 digest: a038a055bf43b2659cbaf862808afd5e447d4d0e2749a10391910009cbd8dcfa
+V3.0 Signer: certificate SHA-1 digest: c55c104ef938da01a6d28eb336f7a569896815cb
+V3.0 Signer: certificate MD5 digest: ac1c8193f78597af5ecb11f59d6668fc

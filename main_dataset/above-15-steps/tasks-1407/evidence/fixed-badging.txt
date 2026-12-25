@@ -1,0 +1,5 @@
+package: name='org.tasks' versionCode='130003' versionName='13.0.1' platformBuildVersionName='13' platformBuildVersionCode='33' compileSdkVersion='33' compileSdkVersionCodename='13'
+install-location:'internalOnly'
+sdkVersion:'24'
+targetSdkVersion:'33'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'

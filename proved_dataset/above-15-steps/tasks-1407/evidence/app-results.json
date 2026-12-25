@@ -1,0 +1,65 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "copied_subtasks_RELATED_TO": "missing"
+    },
+    "after": {
+      "copied_subtasks_RELATED_TO": "absent"
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "copied_subtasks_RELATED_TO": "missing"
+    },
+    "after": {
+      "copied_subtasks_RELATED_TO": "absent"
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "copied_subtasks_RELATED_TO": "missing"
+    },
+    "after": {
+      "copied_subtasks_RELATED_TO": "absent"
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "copied_subtasks_RELATED_TO": "missing"
+    },
+    "after": {
+      "copied_subtasks_RELATED_TO": "copied parent UID"
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "copied_subtasks_RELATED_TO": "missing"
+    },
+    "after": {
+      "copied_subtasks_RELATED_TO": "copied parent UID"
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "copied_subtasks_RELATED_TO": "missing"
+    },
+    "after": {
+      "copied_subtasks_RELATED_TO": "copied parent UID"
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "copied_subtasks_RELATED_TO": "missing"
+    },
+    "after": {
+      "copied_subtasks_RELATED_TO": "absent"
+    }
+  }
+]

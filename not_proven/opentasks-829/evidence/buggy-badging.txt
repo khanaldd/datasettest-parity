@@ -1,0 +1,5 @@
+package: name='org.dmfs.tasks' versionCode='76000' versionName='1.1.20' platformBuildVersionName='9' platformBuildVersionCode='28' compileSdkVersion='28' compileSdkVersionCodename='9'
+sdkVersion:'15'
+targetSdkVersion:'26'
+uses-permission: name='android.permission.WAKE_LOCK'
+uses-permission: name='org.dmfs.permission.READ_TASKS'

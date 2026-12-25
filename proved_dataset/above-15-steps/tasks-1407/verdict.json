@@ -1,0 +1,87 @@
+{
+  "case": "tasks-1407",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "copied_subtasks_RELATED_TO": "missing"
+      },
+      "after": {
+        "copied_subtasks_RELATED_TO": "absent"
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "copied_subtasks_RELATED_TO": "missing"
+      },
+      "after": {
+        "copied_subtasks_RELATED_TO": "absent"
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "copied_subtasks_RELATED_TO": "missing"
+      },
+      "after": {
+        "copied_subtasks_RELATED_TO": "absent"
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "copied_subtasks_RELATED_TO": "missing"
+      },
+      "after": {
+        "copied_subtasks_RELATED_TO": "copied parent UID"
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "copied_subtasks_RELATED_TO": "missing"
+      },
+      "after": {
+        "copied_subtasks_RELATED_TO": "copied parent UID"
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "copied_subtasks_RELATED_TO": "missing"
+      },
+      "after": {
+        "copied_subtasks_RELATED_TO": "copied parent UID"
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "copied_subtasks_RELATED_TO": "missing"
+      },
+      "after": {
+        "copied_subtasks_RELATED_TO": "absent"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "copied_subtasks_RELATED_TO": "missing"
+      },
+      "after": {
+        "copied_subtasks_RELATED_TO": "copied parent UID"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "copied_subtasks_RELATED_TO": "absent"
+    }
+  }
+}

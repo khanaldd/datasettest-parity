@@ -1,0 +1,15 @@
+[
+  {
+    "tag": "explore-buggy",
+    "before": {
+      "task_in": [
+        "List 1"
+      ]
+    },
+    "after": {
+      "task_in": [
+        "List 2"
+      ]
+    }
+  }
+]

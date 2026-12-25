@@ -1,0 +1,5 @@
+package: name='org.tasks' versionCode='120701' versionName='12.7.1' platformBuildVersionName='12' platformBuildVersionCode='31' compileSdkVersion='31' compileSdkVersionCodename='12'
+install-location:'internalOnly'
+sdkVersion:'24'
+targetSdkVersion:'31'
+uses-permission: name='android.permission.ACCESS_COARSE_LOCATION'

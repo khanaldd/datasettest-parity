@@ -1,0 +1,24 @@
+# batch7 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
+# Draft only — NOT run. Port 12707. Tasks web app tarball pinned at seed.
+services:
+  nextcloud:
+    image: nextcloud:31.0.9-apache
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: nextcloud
+      POSTGRES_USER: nextcloud
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-parity-madeup-pass-123}"
+      NEXTCLOUD_ADMIN_USER: parity
+      NEXTCLOUD_ADMIN_PASSWORD: "${NC_ADMIN_PASSWORD:-parity-madeup-pass-123}"
+      NEXTCLOUD_TRUSTED_DOMAINS: "10.0.2.2 localhost 127.0.0.1"
+    ports: ["127.0.0.1:12707:80"]
+    depends_on: [db]
+    restart: "no"
+  db:
+    image: postgres:16.4-alpine
+    environment:
+      POSTGRES_DB: nextcloud
+      POSTGRES_USER: nextcloud
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-parity-madeup-pass-123}"
+    volumes: ["./db-data:/var/lib/postgresql/data"]
+    restart: "no"

@@ -1,0 +1,8 @@
+Title: Changing task list for an existing task duplicates task
+Link: https://github.com/dmfs/opentasks/issues/829
+Opened: 2019-08-25
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+Running latest beta from playstore. Modifiying the task list for an existing task creates a task in the new task list but also keeps the task in the old task list.
+Expected behavior is simply to have the task list modified for the task.

@@ -1,0 +1,11 @@
+{
+  "endpoint": "CalDAV GET List 1 + List 2 collections",
+  "method": "GET",
+  "field": "presence of Parity task UID/summary per list",
+  "right": "task only in List 2",
+  "wrong": "task in both List 1 and List 2 after sync end-state poll",
+  "note": "NOT-YET-RUN; promotion candidate nominal, short-clear/companion audit gate, determinism 3/3 prove gate",
+  "port": 12708,
+  "port_loopback": 13100,
+  "status": "READY-B ready-to-prove NOT PROVEN - batch7 prep"
+}
