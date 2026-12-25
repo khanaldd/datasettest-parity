@@ -81,13 +81,25 @@ with sync_playwright() as p:
         click_any(pg, ["textarea", "[contenteditable='true']",
                        "input[placeholder*='message' i]"], "msg-box")
         # 51752366927: "@"+Enter picked parity (self), not bob.
-        # Type @bob so suggestions filter to bob before Enter.
-        pg.keyboard.type("@bob", delay=120); pg.wait_for_timeout(2500)
-        dump_dom(pg, "mention-suggest")
-        # 51735134245 screenshot: bob suggestion highlighted, but
-        # text=bob clicked the participants sidebar. Enter selects.
-        pg.keyboard.press("Enter"); print("mention select Enter", flush=True)
-        pg.wait_for_timeout(2500); dump_dom(pg, "mention-inserted")
+        # 51753738740: "@bob"+Enter raced, stored '@bo ...'.
+        # Retry loop: type @bob slow, wait, Enter, verify editor
+        # holds a bob chip (no '@' left); clear and retry if not.
+        for attempt in range(3):
+            pg.keyboard.type("@bob", delay=180)
+            pg.wait_for_timeout(4000)
+            dump_dom(pg, "mention-suggest")
+            pg.keyboard.press("Enter")
+            print("mention select Enter", attempt, flush=True)
+            pg.wait_for_timeout(2500); dump_dom(pg, "mention-inserted")
+            editor = pg.evaluate("""() => { const e=document.querySelector(
+              "[contenteditable='true']"); return e ? e.innerText : ''; }""")
+            print("editor after mention", repr(editor), flush=True)
+            if "bob" in editor and "@" not in editor:
+                break
+            pg.keyboard.press("Control+a"); pg.keyboard.press("Backspace")
+            pg.wait_for_timeout(1000)
+        else:
+            raise RuntimeError(f"harness gate: mention chip not inserted {editor!r}")
         # 51734125655: fast typing raced chip rendering, stored
         # '@heck the timetable'. Slow type with delays.
         pg.keyboard.press("End"); pg.wait_for_timeout(500)
