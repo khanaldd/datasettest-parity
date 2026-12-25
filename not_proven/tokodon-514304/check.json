@@ -1,0 +1,8 @@
+{
+  "api": "GET /api/v1/statuses/{id}",
+  "field": "media_attachments[].description",
+  "right": "['red parity square','blue parity circle']",
+  "wrong": "[null,null] or empty",
+  "tier": "B 10 actions",
+  "note": "HOLD NOT YET RUN verbatim0 APK/http unverified"
+}

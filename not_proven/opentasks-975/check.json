@@ -1,0 +1,10 @@
+{
+  "case": "opentasks-975",
+  "wrong": {
+    "description": "Line 1\nLine 2"
+  },
+  "right": {
+    "description": "Line 1\nLine 2\n[]- Line 3\nLine 4\nLine 5"
+  },
+  "note": "CONTINUE-3D-RERUN: reporter test1.2 seeded VTODO sync/open/edit/save primary; create-in-app second; website NC Tasks create. Website pass 51752729398 (old DESC), rerun in full."
+}

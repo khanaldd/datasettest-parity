@@ -1,0 +1,6 @@
+{
+  "case": "tokodon-514304",
+  "status": "NOT_PROVEN",
+  "reason": "APK pair 25.12.2/25.12.3 unavailable in KDE stable/nightly F-Droid indexes or archive.org (checked 2026-12-25); Mastodon http/https blocker unchanged",
+  "runs": []
+}

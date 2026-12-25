@@ -1,0 +1,4 @@
+NOT RETRIEVED (words=0). Do not fabricate.
+Title only, from KDE Bugzilla search snippet 2026-12-22: [Tokodon] [Bug 514304] Alt texts added to posts via Edit are not saved; Version First 25.12.0.
+Report: https://bugs.kde.org/show_bug.cgi?id=514304
+NOTE: report is KDE Bugzilla, NOT GitLab issue; code/fix invent.kde.org/network/tokodon (KDE GitLab). Parent ruling needed. Verbatim body not captured.

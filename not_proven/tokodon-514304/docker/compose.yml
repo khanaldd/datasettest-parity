@@ -1,0 +1,7 @@
+# Q2 pin candidate: ghcr.io/mastodon/mastodon:v4.5.9 (+streaming, postgres:14-alpine, redis:7-alpine); http likely fatal
+# Screening stub only — pins UNVERIFIED, http Mastodon likely fatal. Do not run as-is.
+services:
+  web:
+    image: ghcr.io/mastodon/mastodon:latest  # TBD pin contemporary tag; needs db/redis/sidekiq + LOCAL_DOMAIN/https
+    ports: ["127.0.0.1:9559:3000"]
+    environment: {LOCAL_DOMAIN: "10.0.2.2", RAILS_ENV: production}
