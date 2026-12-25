@@ -1,0 +1,8 @@
+Download URL: https://github.com/linkwarden/builds/releases/download/apk-v1.4.5/linkwarden-v1.4.5.apk
+Release page: https://github.com/linkwarden/builds/releases/tag/apk-v1.4.5
+Package: app.linkwarden
+Version name: 1.4.5 (2026-11-10, "Support for Linkwarden 2.17")
+Size: 133534272 bytes (GitHub release asset metadata)
+Signer/SHA-256: unknown, pending download approval
+ABI: single universal APK; verify lib/x86_64 at download
+Cleartext: usesCleartextTraffic=true in apps/mobile/app.config.ts at v2.17.0 tag (app 1.4.5)
