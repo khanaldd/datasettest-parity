@@ -142,6 +142,12 @@ with sync_playwright() as p:
               .map(e=>(e.textContent||'').trim().slice(0,60))
               .filter(x=>/bearbeiten|edit|löschen|delete|einstellung/i.test(x))""")
             print("EDIT MENU ITEMS", attempt, mi, flush=True)
+            aria = pg.evaluate("""() => [...document.querySelectorAll('button,a')]
+              .map(e=>({aria:e.getAttribute('aria-label')||'',
+                t:(e.textContent||'').trim().slice(0,40),
+                href:e.getAttribute('href')||''}))
+              .filter(b=>b.aria||/bearbeiten|edit|plan/i.test(b.t))""")
+            print("EDIT ARIA BUTTONS", attempt, aria, flush=True)
             if not try_click(pg, ["[role=menuitem]:has-text('Bearbeiten')",
                                   "li:has-text('Bearbeiten')",
                                   "button:has-text('Bearbeiten')",
