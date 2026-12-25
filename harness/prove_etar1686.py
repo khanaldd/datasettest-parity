@@ -124,7 +124,7 @@ def do_task(tag, second=False):
         print("CAL CHOICES", texts(r), flush=True)
         try_tap([], ["Parity Offline", "Offline"], tag + "-pick-offline2")
         time.sleep(2); dump(tag + "-cal-picked")
-    try_tap([], ["All day", "All-day"], tag + "-allday")
+    try_tap([], ["All day event", "All day", "All-day"], tag + "-allday")
     time.sleep(1); dump(tag + "-allday-set")
     if try_tap([], ["Does not repeat", "Repeat", "Recurrence"],
                tag + "-repeat"):
@@ -137,9 +137,29 @@ def do_task(tag, second=False):
     print("server after create", get(), flush=True)
     # open event, edit, change all, save (BUG STEP = save)
     if not try_tap([], [TITLE], tag + "-open-event"):
-        # agenda/month view may need tap on day; dump guides iteration
-        dump(tag + "-event-miss")
-        raise RuntimeError("etar gate: created event not tappable in view")
+        # switch to Agenda via drawer, then tap event
+        try_tap([], ["Navigate up"], tag + "-drawer2"); time.sleep(2)
+        r = dump(tag + "-drawer2-open")
+        print("DRAWER2", texts(r), flush=True)
+        try_tap([], ["Agenda"], tag + "-agenda"); time.sleep(3)
+        r = dump(tag + "-agenda-open")
+        print("AGENDA UI", texts(r), flush=True)
+        if not try_tap([], [TITLE], tag + "-open-event2"):
+            # search fallback
+            try_tap([], ["More options"], tag + "-menu3"); time.sleep(2)
+            try_tap([], ["Search"], tag + "-search"); time.sleep(2)
+            r = dump(tag + "-search-open")
+            print("SEARCH UI", texts(r), flush=True)
+            try:
+                set_field(["search", "query"], ["Search"], TITLE,
+                          tag + "-search-q")
+            except Exception as e:
+                print("search q miss", e, flush=True)
+            time.sleep(3); r = dump(tag + "-search-results")
+            print("SEARCH RESULTS", texts(r), flush=True)
+            if not try_tap([], [TITLE], tag + "-open-event3"):
+                raise RuntimeError(
+                    "etar gate: created event not tappable in view")
     time.sleep(2); dump(tag + "-event-view")
     tap_any(["edit"], ["Edit"], tag + "-edit")
     time.sleep(2); dump(tag + "-edit-dialog")
