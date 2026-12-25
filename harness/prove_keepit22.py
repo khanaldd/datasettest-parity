@@ -97,9 +97,12 @@ def login_keepit(tag):
 
 def do_task(tag, second=False):
     set_clipboard(tag)
-    tap_any(["fab", "add", "create"], ["New", "Add", "Create", "New checklist", "+"],
-            tag + "-new"); time.sleep(2); dump(tag + "-form")
-    try_tap([], ["Checklist", "List"], tag + "-type-checklist"); time.sleep(1)
+    # 51741026081 home: FAB desc "New note" only.
+    if not try_tap(["New note"], ["New note", "New checklist"], tag + "-new"):
+        adb("shell","input","tap","964","2220"); time.sleep(2)
+    time.sleep(2); r=dump(tag + "-form"); print("KEEPIT FORM",texts(r),flush=True)
+    try_tap([], ["Checklist", "List", "New checklist"], tag + "-type-checklist"); time.sleep(1)
+    r=dump(tag + "-form2"); print("KEEPIT FORM2",texts(r),flush=True)
     set_field(["title", "name"], ["Title", "Name"], TITLE, tag + "-title")
     # first item field, long-press -> Paste (bug step)
     if not try_tap([], ["Add item", "New item", "Item", "+"], tag + "-add-item"):
