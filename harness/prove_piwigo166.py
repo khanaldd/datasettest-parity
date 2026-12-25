@@ -25,6 +25,7 @@ PORT,PKG=12916,"com.piwigo.piwigo_ng"
 BASE,APP_URL=f"http://127.0.0.1:{PORT}",f"http://10.0.2.2:{PORT}"
 FIXTURE_B64="/9j/4AAQSkZJRgABAQAAAQABAAD/4QEMRXhpZgAASUkqAAgAAAAFAA8BAgAKAAAAqgAAABABAgAMAAAAtAAAADIBAgAUAAAAwAAAAGmHBAABAAAASgAAACWIBAABAAAAaAAAAAAAAAACAAOQAgAUAAAAwAAAAASQAgAUAAAAwAAAAAAAAAAFAAAAAQAEAAAAAgMAAAEAAgACAAAATgAAAAIABQADAAAA1AAAAAMAAgACAAAARQAAAAQABQADAAAA7AAAAAAAAABQYXJpdHlDYW0AUGFyaXR5TW9kZWwAMjAyMzowNToxNyAxMjozNDo1NgAzAAAAAQAAAB4AAAABAAAAAAAAAAEAAAAAAAAAAQAAAAcAAAABAAAAHgAAAAEAAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCABAAEADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDkKKKK8U/TAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD//Z"
 FIXTURE_NAME="parity-piwigo.jpg"
+DUMMY_B64="/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCABAAEADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDxaiiiv1k4QooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD//Z"  # different md5: app skips duplicates already in Piwigo
 _client=None
 def _login(c):
     code,out=c.req("POST","/ws.php?format=json",{"method":"pwg.session.login","username":USER,"password":PASS},form=True)
@@ -83,7 +84,7 @@ def seed():
             ws_post(c,"pwg.images.delete",image_id=im["id"])
     imgs=cat_images(c,cid)
     if not any(isinstance(im,dict) and (im.get("name") or "")=="Seed Dummy" for im in imgs):
-        add_image(c,cid,"Seed Dummy","seed-dummy.jpg",base64.b64decode(FIXTURE_B64))
+        add_image(c,cid,"Seed Dummy","seed-dummy.jpg",base64.b64decode(DUMMY_B64))
     cid,rows=album_id(c); print("seed album rows",rows,flush=True)
     print("seed cat images",[(i.get("id"),i.get("name")) for i in cat_images(c,cid) if isinstance(i,dict)],flush=True)
     return get()
@@ -177,15 +178,14 @@ def do_task(tag,second=False):
             edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
             edits.sort(key=lambda n:center(n)[1])
             print("form edits retry",nm,len(edits),flush=True)
-        tap_node(edits[idx]); time.sleep(0.8); clear_field()
-        adb("shell","input","text",val.replace(" ","%s")); time.sleep(0.8)
-        dump(tag+"-"+nm+"-filled")
+        tap_node(edits[idx]); time.sleep(0.8); clear_field(); type_value(val); time.sleep(0.8)
+        dump(tag+"-"+nm+"-filled"); hide_kb(); time.sleep(1)
     hide_kb(); time.sleep(1)
     # Privacy dropdown
     r=dump(tag+"-privacy-probe"); print("PRIVACY PROBE",texts(r),flush=True)
     if try_tap([],["Who can see this photo?\nUnchanged","Unchanged"],tag+"-privacy"):
         time.sleep(2); r=dump(tag+"-privacy-menu"); print("PRIVACY MENU",texts(r),flush=True)
-        if not try_tap([],["Everyone","Public","All","Visible to everyone"],tag+"-privacy-pick"):
+        if not try_tap([],["Everybody","Everyone","Public","All","Visible to everyone"],tag+"-privacy-pick"):
             adb("shell","input","keyevent","KEYCODE_BACK"); time.sleep(1)
     if try_tap([],["Tags","Add tags"],tag+"-tags"):
         time.sleep(2); r=dump(tag+"-tags-picker"); print("TAGS",texts(r),flush=True)
@@ -203,6 +203,7 @@ def do_task(tag,second=False):
     else:
         raise RuntimeError("exact Upload button not found")
     time.sleep(12); r=dump(tag+"-after-save"); print("AFTER SAVE",texts(r),flush=True)
+    r=_common.dismiss_dialogs(r,tag); time.sleep(8); r=dump(tag+"-after-save2"); print("AFTER SAVE2",texts(r),flush=True)
 def arm(apk,tag,second=False):
     before=seed(); print(tag,"before",before,flush=True)
     pkg=install_discover(apk,tag,PKG); launch(pkg,tag)
