@@ -551,16 +551,13 @@ def do_task(tag, second=False):
         _auto(tag + "-cat", 4, "Category", "Parity Food", "Parity F")
         r = dump(tag + "-pre-switch2")
         print("PRE-SWITCH2 edits", [n.get("text") for n in _edits(r)], flush=True)
-        # Reporter step 2: budget dropdown shows all budgets on the
-        # default source. Open it, observe, do not select.
-        edits = _edits(r)
-        if len(edits) >= 7:
-            tap_node(edits[5]); time.sleep(2); hide_kb(); time.sleep(1)
-            r = dump(tag + "-budget-pre-switch")
-            print("BUDGET PRE-SWITCH DROPDOWN",
-                  [n.get("content-desc") for n in nodes(r)
-                   if (n.get("content-desc") or "").startswith("Parity")],
-                  flush=True)
+        # CONTINUE-8C v2: v1 (account-entry + budget pre-open +
+        # tap-only) gave budget initial list absent in BOTH buggy
+        # explore 51737113664 and fixed explore 51741368513, both
+        # saved budget_name=null. Pre-opening may break the widget
+        # in both builds; reporter step 2 may be a prior observation.
+        # v2 keeps account-entry prefilled source + tap-only budget,
+        # drops the pre-open.
         _switch_source_tap_only(tag)
         hide_kb(); time.sleep(1)
         r = dump(tag + "-post-switch")
