@@ -73,3 +73,16 @@ Exact verified count reported from locked run; ranked 22-24 is an estimate.
   headless runs on both stacks (mouse/focus/JS/force clicks, reload,
   FAB, text clicks; no dialog inputs, no failed requests). Website
   edit oracle NOT yet passed; full verdict pending that.
+
+## Final status 2026-12-25: NOT_PROVEN, nothing pushed to proven folders
+
+- Buggy 1.11.0 wrong 3/3 in full runs 51757969214 and 51772208216
+  (23 steps, 20000/170/2500/700); explore 51762443442 same.
+- Fixed 2.0.0 right in explore 51762455031 (26 steps, 2000/170/250/70);
+  fixed 3/3 never completed (intermittent in-app error dialog at
+  setup/edit in full runs).
+- Website oracle blocked: create saves right goals, plan-detail settings
+  edit is a no-op in headless React frontend on both server pins
+  (website_right=false every run). No API substitute used.
+- Two era-pinned servers required (alpha2 buggy / 2.6 fixed+web);
+  no single server serves both apps.
