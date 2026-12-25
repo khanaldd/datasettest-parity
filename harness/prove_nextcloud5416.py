@@ -32,7 +32,7 @@ def get():
     import urllib.parse
     href_names = [urllib.parse.unquote(h.rstrip("/").split("/")[-1]) for h in hrefs(txt)]
     print("files", code, names, href_names, flush=True)
-    cand = [n for n in (names + href_names) if n.lower().startswith("gr") and n.lower().endswith((".md", ".txt"))]
+    cand = [n for n in (names + href_names) if n.lower().startswith("gr") and n.lower().endswith((".md", ".txt", ".xlsx"))]
     return {"filename": cand[0].lower() if cand else None}
 def do_task(tag, second=False):
     if second:
@@ -47,7 +47,19 @@ def do_task(tag, second=False):
         dump(tag+"-create-menu2")
     # 51297435342 menu: Upload files/content/camera, Create new folder,
     # "text document" (creator_name). Tap that exact row.
-    tap_any([], ["Create new text document", "text document", "New file", "Create file", "New text file"], tag+"-new-file"); time.sleep(2); dump(tag+"-name-form")
+    # Reporter xlsx route: scroll menu for spreadsheet creator
+    # (richdocuments). Text directEditing clean-blocks buggy 403.
+    swipe("up", tag+"-menu-scroll"); time.sleep(1.5)
+    r = dump(tag+"-create-menu-scroll"); print("MENU SCROLL", texts(r), flush=True)
+    sheet = [lab for lab in ["New spreadsheet", "Create new spreadsheet", "Spreadsheet"] if exact_nodes(r, lab)]
+    NAME = "Grüße.xlsx" if sheet else "Grüße.md"
+    print("NC5416 ROUTE", sheet, NAME, flush=True)
+    if sheet:
+        tap_any([], sheet, tag+"-new-file")
+    else:
+        swipe("down", tag+"-menu-scroll-back"); time.sleep(1)
+        tap_any([], ["Create new text document", "New text document", "text document", "New file", "Create file", "New text file"], tag+"-new-file")
+    time.sleep(2); dump(tag+"-name-form")
     # unicode typing explore-lock: adb input text may drop ü/ß; dump shows field, never self-correct silently
     # 51301597476: dialog EditText rid=filename prefilled ".md";
     # generic set_field checked a different field ("Filename").
@@ -73,25 +85,25 @@ def do_task(tag, second=False):
             clear_field(); fn(); time.sleep(1.2)
             v = field_val(); print("unicode strategy", name, repr(v), flush=True)
             strategies.append((name, v))
-            if v == "Grüße.md": ok = True
-        try_strategy("input-text", lambda: type_value("Grüße.md"))
-        try_strategy("keyboard-text", lambda: adb("shell","input","keyboard","text","Grüße.md"))
-        try_strategy("cmd-input-text", lambda: adb("shell","cmd","input","text","Grüße.md"))
+            if v == NAME: ok = True
+        try_strategy("input-text", lambda: type_value(NAME))
+        try_strategy("keyboard-text", lambda: adb("shell","input","keyboard","text",NAME))
+        try_strategy("cmd-input-text", lambda: adb("shell","cmd","input","text",NAME))
         def alt_u():
             # 51785069624: ALT+U = dead-key diaeresis (Gr¨ße.md);
             # compose with following u -> ü
             type_value("Gr")
             adb("shell","input","keycombination","57","49"); time.sleep(0.8)  # ALT+U
-            type_value("uße.md")
+            type_value("uße" + NAME[5:])
         try_strategy("alt-compose-u", alt_u)
         def chunk():
-            for c in ["Gr", "ü", "ß", "e.md"]:
+            for c in ["Gr", "ü", "ß", "e" + NAME[5:]]:
                 type_value(c); time.sleep(0.8)
         try_strategy("chunk", chunk)
         if not ok:
-            raise RuntimeError(f"unicode gate: filename field never Grüße.md, tries={strategies}")
+            raise RuntimeError(f"unicode gate: filename field never {NAME}, tries={strategies}")
     else:
-        set_field(["filename"], ["Filename"], "Grüße.md", tag+"-name")
+        set_field(["filename"], ["Filename"], NAME, tag+"-name")
     r = dump(tag+"-name-typed2"); print("NAME TYPED", texts(r), flush=True)
     dump(tag+"-name-typed")
     dump(tag+"-before-save")
