@@ -206,33 +206,23 @@ def do_task(tag, second=False):
     # Reporter route (issue comments): save beginning, edit, add ending
     # (completed) 20:00, save -> overview/server 22:00 on buggy.
     # Create-all-at-once gave right value (51723348429/51728086008).
-    for attempt in range(10):
-        r=dump(tag+f"-open{attempt}"); print("OPEN",attempt,texts(r)[:12],flush=True)
-        flat=" ".join((n.get("text") or "") for n in nodes(r))
-        if any((n.get("resource-id") or "").endswith("edit_task") for n in nodes(r)):
-            break
-        if "keeps stopping" in flat:
-            try_tap([],["Close app"],tag+f"-close{attempt}"); time.sleep(2)
-            launch(PKG,tag+f"-relaunch{attempt}"); time.sleep(3); continue
-        if "Synchronization" in flat or "CalDAV" in flat:
-            back(); time.sleep(2); launch(PKG,tag+f"-relaunch{attempt}"); time.sleep(3); continue
-        if TITLE in flat:
-            if attempt>=4:
-                # long-press menu route (tap crashed twice)
-                hit=[n for n in nodes(r) if (n.get("text") or "")==TITLE][0]
-                x,y=center(hit)
-                adb("shell","input","swipe",str(x),str(y),str(x),str(y),"900")
-                time.sleep(2); dump(tag+f"-longpress{attempt}")
-                if try_tap([],["Edit","Edit task"],tag+f"-menu-edit{attempt}"):
-                    time.sleep(2); continue
-                back(); time.sleep(1)
-            try_tap([], [TITLE], tag+f"-open-task{attempt}"); time.sleep(2); continue
-        if "Parity923" in flat:
-            try_tap([],["Parity923"],tag+f"-expand{attempt}"); time.sleep(2); continue
-        launch(PKG,tag+f"-relaunch{attempt}"); time.sleep(3)
-    dump(tag+"-detail")
-    tap_any(["edit_task"], ["Edit task"], tag + "-edit"); time.sleep(2)
-    dump(tag + "-edit-form")
+    # Detail view crashes buggy app on Android 13 (51730339250/
+    # 51732060928 "keeps stopping" on task tap). Open editor directly
+    # via EDIT intent on the task URI (same editor reporter used).
+    q=adb("shell","content","query","--uri","content://org.dmfs.tasks/tasks",
+          "--projection","_id:title")
+    print("content query",q.stdout,q.stderr,flush=True)
+    m=re.search(r"_id=(\d+)[^\n]*"+re.escape(TITLE),q.stdout)
+    if not m:
+        m=re.search(r"_id=(\d+)",q.stdout)
+    if not m:
+        raise RuntimeError("gate: task id not found via provider "+q.stdout+q.stderr)
+    uri=f"content://org.dmfs.tasks/tasks/{m.group(1)}"
+    print("edit intent",uri,flush=True)
+    r=adb("shell","am","start","-a","android.intent.action.EDIT","-d",uri,
+          "-n","org.dmfs.tasks/org.dmfs.tasks.EditTaskActivity")
+    print("am start",r.stdout,r.stderr,flush=True)
+    time.sleep(4); dump(tag+"-detail")
     pick_tz(tag+"-edit")
     set_date(tag+"-completed","COMPLETED")
     set_time(tag+"-completed","COMPLETED",20,0)
