@@ -44,9 +44,9 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3000); dump_dom(pg, "unit")
     print("unit inputs", pg.evaluate("() => [...document.querySelectorAll('input,textarea,select')].map(e=>e.name+'|'+e.id+'|'+e.type+'|'+(e.value||'').slice(0,40)).join(',')"), flush=True)
     print("unit body", pg.inner_text("body")[:2000], flush=True)
-    for sel, val, nm in (("input[name=name]", "Parity Piwigo 12915", "name"),
+    for sel, val, nm in (("input[name^=name-]", "Parity Piwigo 12915", "name"),
                          ("input[name=title]", "Parity Piwigo 12915", "name-title"),
-                         ("textarea[name=description]", "Parity description", "desc"),
+                         ("textarea[name^=description-]", "Parity description", "desc"),
                          ("textarea[name=comment]", "Parity description", "desc-comment")):
         try:
             pg.fill(sel, val, timeout=4000); print("filled", nm, sel, flush=True)
