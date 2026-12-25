@@ -35,7 +35,14 @@ def set_offline(tag, want):
     print("SETTINGS UI", texts(r), flush=True)
     toggle_near("Offline mode", want, tag + "-offline-toggle")
     dump(tag + "-offline-set")
-    back(); time.sleep(2); dump(tag + "-settings-back")
+    # 51745616035: back() exited to launcher. Navigate up instead,
+    # relaunch if launcher detected.
+    try_tap([], ["Navigate up"], tag + "-settings-up")
+    time.sleep(2); r = dump(tag + "-settings-back")
+    if any("googlequicksearchbox" in (t[2] or "") for t in texts(r)):
+        adb("shell", "monkey", "-p", "dev.jdtech.jellyfin",
+            "-c", "android.intent.category.LAUNCHER", "1")
+        time.sleep(5); dump(tag + "-relaunched")
 
 def do_task(tag, second=False):
     tap_any([], [ITEM], tag + "-item"); time.sleep(3); dump(tag + "-item-open")
