@@ -1,0 +1,102 @@
+{
+  "case": "komelia-105",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "book2_read_progress": null
+      },
+      "after": {
+        "book2_read_progress": null
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "book2_read_progress": null
+      },
+      "after": {
+        "book2_read_progress": null
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "book2_read_progress": null
+      },
+      "after": {
+        "book2_read_progress": null
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "book2_read_progress": null
+      },
+      "after": {
+        "book2_read_progress": {
+          "page": 1,
+          "status": "IN_PROGRESS"
+        }
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "book2_read_progress": null
+      },
+      "after": {
+        "book2_read_progress": {
+          "page": 1,
+          "status": "IN_PROGRESS"
+        }
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "book2_read_progress": null
+      },
+      "after": {
+        "book2_read_progress": {
+          "page": 1,
+          "status": "IN_PROGRESS"
+        }
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "book2_read_progress": null
+      },
+      "after": {
+        "book2_read_progress": null
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "book2_read_progress": null
+      },
+      "after": {
+        "book2_read_progress": {
+          "page": 1,
+          "status": "IN_PROGRESS"
+        }
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "book2_read_progress": null
+    }
+  },
+  "verified_steps_incl_login": 12,
+  "full_run": "https://github.com/khanaldd/datasettest-parity/actions/runs/51771310606",
+  "note": "steps incl login: dismiss update, type server/user/pass, Login, tap Book 1, Read, Got it, advance x3 (p2,end,book2p1), exit BACK = 12"
+}

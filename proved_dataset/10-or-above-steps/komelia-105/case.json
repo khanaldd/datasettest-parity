@@ -1,0 +1,30 @@
+{
+  "case": "komelia-105",
+  "tier": "B",
+  "port": 12603,
+  "compose": "cases/komelia-105/docker/compose.yml",
+  "health": "http://127.0.0.1:12603/",
+  "buggy_apk": {
+    "url": "https://github.com/Snd-R/Komelia/releases/download/0.18.1/Komelia-0.18.1-android-universal.apk",
+    "size_bytes": 92120100,
+    "version": "0.18.1"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/Snd-R/Komelia/releases/download/0.18.2/Komelia-0.18.2-android-universal.apk",
+    "size_bytes": 92120100,
+    "version": "0.18.2"
+  },
+  "app_script": "harness/prove_komelia105.py",
+  "web_script": "harness/website_komelia105.py",
+  "wrong": {
+    "book2_read_progress": null
+  },
+  "right": {
+    "book2_read_progress": {
+      "page": 1,
+      "status": "IN_PROGRESS"
+    }
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "Duplicate-size pair flag: verify SHA/signer at download (pack SHAs differ)."
+}

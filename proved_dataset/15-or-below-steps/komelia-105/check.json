@@ -1,0 +1,12 @@
+{
+  "endpoint": "GET /api/v1/books/{book2-id}",
+  "method": "GET",
+  "field": "readProgress.page / readStatus",
+  "right": "page 1 / IN_PROGRESS",
+  "wrong": "absent, page 0, or not IN_PROGRESS",
+  "verdict": "READY-B",
+  "tier": "B",
+  "honest_actions": 7,
+  "note": "NOT YET RUN; screening only",
+  "port": 12603
+}

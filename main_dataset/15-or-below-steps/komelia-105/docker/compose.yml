@@ -1,0 +1,9 @@
+# batch6 local prep only - NOT run, NOT PROVEN.
+services:
+  komga:
+    image: gotson/komga:1.23.6
+    ports: ["127.0.0.1:12603:25600"]
+    environment: ["PUID=1000", "PGID=1000", "TZ=Etc/UTC"]
+    volumes: ["komga-config:/config", "./media:/media"]
+    restart: "no"
+volumes: {komga-config: {}}

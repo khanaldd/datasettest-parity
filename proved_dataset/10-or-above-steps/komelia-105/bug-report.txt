@@ -1,0 +1,16 @@
+Title: Exiting reader on page 1 of a book results in book not being added to "Keep Reading"
+Link: https://github.com/Snd-R/Komelia/issues/105
+Opened: 2026-01-13
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+Viewing page 1 of a book does not add it to "Keep Reading".
+
+For example if I read volume one and continue to volume two, but stop at page 1, the book doesn't get added to "Keep Reading", but rather stays in "On Deck". In the Komga web ui, simply viewing page 1 is enough to add it to "Keep Reading". In Komelia, you need view at least page 2 for it to be added.
+
+To continue where I left off, I use the "Keep Reading" section rather than "On Deck", because "On Deck" includes series I dropped and I have no way to remove them. Ending on page 1 of a volume results in me having to find the series in search or "On Deck". While this is only a mild inconvenience, I'd be grateful if it could be fixed.
+
+Issue occurs on Android 11, 16, and linux .jar
+
+Komelia versions 1.17.0 and 0.18.1
+----------------------------------------------------------------
