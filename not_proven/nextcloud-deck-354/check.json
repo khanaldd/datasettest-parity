@@ -1,0 +1,12 @@
+{
+  "endpoint": "Nextcloud Deck API card read-back (exact route to confirm)",
+  "method": "GET",
+  "field": "duedate",
+  "right": "seeded date/time",
+  "wrong": "null/absent",
+  "verdict": "HOLD-B",
+  "tier": "B",
+  "honest_actions": 10,
+  "note": "NOT YET RUN; screening only",
+  "port": 9549
+}

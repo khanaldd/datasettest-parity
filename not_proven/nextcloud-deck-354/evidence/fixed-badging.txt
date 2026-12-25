@@ -1,0 +1,5 @@
+package: name='it.niedermann.nextcloud.deck' versionCode='6000' versionName='0.6.0' platformBuildVersionName='10' platformBuildVersionCode='29' compileSdkVersion='29' compileSdkVersionCodename='10'
+sdkVersion:'15'
+targetSdkVersion:'29'
+uses-permission: name='com.nextcloud.android.sso'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'

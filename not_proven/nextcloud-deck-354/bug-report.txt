@@ -1,0 +1,6 @@
+Title: Create new Card: DueDate not saved
+Link: https://github.com/stefan-niedermann/nextcloud-deck/issues/354
+Opened: 2020-03-29
+Word count: ~111
+---
+NOTE: Full verbatim body NOT copied in M4 screening pack (quote-length limit in this session). Capture verbatim body from link above at prove-prep, unrewritten, before any agent run. Short excerpt: "When I'm creating a new card and select a DueDate it will not be saved."

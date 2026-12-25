@@ -1,0 +1,35 @@
+{
+  "app_script": "harness/prove_nextclouddeck354.py",
+  "buggy_apk": {
+    "size_bytes": 5593873,
+    "url": "https://f-droid.org/archive/it.niedermann.nextcloud.deck_5002.apk",
+    "version": "0.5.2 vc5002 (reported)"
+  },
+  "case": "nextcloud-deck-354",
+  "companion_apk": {
+    "env": "COMPANION_APK",
+    "name": "Nextcloud Files SSO 3.10.1 (reported 30100190)",
+    "size_bytes": 16454013,
+    "url": "https://github.com/nextcloud/android/releases/download/stable-3.10.1/nextcloud-30100190.apk",
+    "version": "3.10.1"
+  },
+  "compose": "cases/nextcloud-deck-354/docker/compose.yml",
+  "fixed_apk": {
+    "size_bytes": 5603450,
+    "url": "https://f-droid.org/archive/it.niedermann.nextcloud.deck_6000.apk",
+    "version": "0.6.0 vc6000 (next release; no app fix exists, server fix PR1648 in Deck server 1.0.0)"
+  },
+  "health": "http://127.0.0.1:13354/status.php",
+  "note": "NOT_PROVEN run 51788260748: buggy Deck Android 0.5.2 duedate_time=null 3/3, next APK 0.6.0 also null 0/3 right, website (Deck web detail update path) right 09:30, second route (Stack B, time before date) null. Website kill-check passed 51785280862. Root cause is server-side: nextcloud/deck#1430 fixed by PR #1648 in Deck server 1.0.0; no app fix exists, so on pre-fix Deck server 0.8.3/NC17 both APKs lose duedate on card creation. Steps incl login ~27 (Files SSO login/grant, Deck choose account/OK/Allow, FAB, title, due date next-month/day/OK, due time 09:30/OK, Save).",
+  "port": 13354,
+  "right": {
+    "duedate_time": "09:30"
+  },
+  "status": "NOT_PROVEN",
+  "tier": "B-attempt (CONTINUE-3A despite server-label/no-app-fix gate; technical proof only)",
+  "verified_steps": 27,
+  "web_script": "harness/website_nextclouddeck354.py",
+  "wrong": {
+    "duedate_time": null
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "case": "nextcloud-deck-354",
+  "mode": "full",
+  "status": "NOT_PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "duedate_time": null
+      },
+      "after": {
+        "duedate_time": null
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "duedate_time": null
+      },
+      "after": {
+        "duedate_time": null
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "duedate_time": null
+      },
+      "after": {
+        "duedate_time": null
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "duedate_time": null
+      },
+      "after": {
+        "duedate_time": null
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "duedate_time": null
+      },
+      "after": {
+        "duedate_time": null
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "duedate_time": null
+      },
+      "after": {
+        "duedate_time": null
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "duedate_time": null
+      },
+      "after": {
+        "duedate_time": null
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "duedate_time": null
+      },
+      "after": {
+        "duedate_time": "09:30"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "0/3",
+    "website_right": true,
+    "second_route_after": {
+      "duedate_time": null
+    }
+  }
+}
