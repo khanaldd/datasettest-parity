@@ -2,15 +2,15 @@
 
 Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/ (18 cases).
 
-Total: **61 cases — 58 PROVEN + 3 ROUTE-DEPENDENT** (folder truth 2026-12-25: 41 above-15 + 20 15-or-below; some rows pending backfill) (lagrange-288, lissen-337, paperless-mobile-303).
+Total: **62 cases — 59 PROVEN + 3 ROUTE-DEPENDENT** (folder truth 2026-12-25: 41 above-15 + 20 15-or-below; some rows pending backfill) (lagrange-288, lissen-337, paperless-mobile-303).
 All: buggy wrong 3/3, fixed right 3/3, website right, second route checked.
 
 Step = one agent action in the app, login included (type username + type password + tap Login = 3, plus server entry/navigation/selector/confirm/scroll). Bands below use full-agent floor counts (CONTINUE-7 audit, 2026-12-25); exactly 15 goes in 15-or-below-steps.
 
 ## Folders
 - `above-15-steps/` — 40 cases (39 PROVEN + 1 ROUTE-DEPENDENT)
-- `15-or-below-steps/` — 20 cases (18 PROVEN + 2 ROUTE-DEPENDENT)
-- `10-or-above-steps/` — 56 cases with full-agent steps >=10 (APKs + config)
+- `15-or-below-steps/` — 21 cases (19 PROVEN + 2 ROUTE-DEPENDENT)
+- `10-or-above-steps/` — 57 cases with full-agent steps >=10 (APKs + config)
 
 ## above-15-steps (40)
 
@@ -56,7 +56,7 @@ Step = one agent action in the app, login included (type username + type passwor
 | tempus-969 | PROVEN | 3/3 | 3/3 | True | 16 | https://github.com/khanaldd/datasettest-parity/actions/runs/51368606682 |
 | simplecalendar-571 | PROVEN | 3/3 | 3/3 | True | 36 | https://github.com/khanaldd/datasettest-parity/actions/runs/51730293759 |
 
-## 15-or-below-steps (19)
+## 15-or-below-steps (20)
 
 | case | status | buggy wrong | fixed right | website right | full-agent steps | run |
 |---|---|---|---|---|---|---|
@@ -67,6 +67,7 @@ Step = one agent action in the app, login included (type username + type passwor
 | paperless-mobile-120 | PROVEN | 3/3 | 3/3 | True | 14 | https://github.com/khanaldd/datasettest-parity/actions/runs/51369677153 |
 | shiori-49 | PROVEN | 3/3 | 3/3 | True | 14 | https://github.com/khanaldd/datasettest-parity/actions/runs/51343132155 |
 | qbitcontroller-108 | PROVEN | 3/3 | 3/3 | True | 13 | https://github.com/khanaldd/datasettest-parity/actions/runs/51340119715 |
+| nextcloud-notes-1104 | PROVEN | 3/3 | 3/3 | True | 12 | https://github.com/khanaldd/datasettest-parity/actions/runs/51763154390 |
 | element-1757 | PROVEN | 3/3 | 3/3 | True | 11 | https://github.com/khanaldd/datasettest-parity/actions/runs/51356312125 |
 | kitshn-352 | PROVEN | 3/3 | 3/3 | True | 11 | https://github.com/khanaldd/datasettest-parity/actions/runs/51336637711 |
 | moememos-399 | PROVEN | 3/3 | 3/3 | True | 11 | https://github.com/khanaldd/datasettest-parity/actions/runs/51279531639 |
