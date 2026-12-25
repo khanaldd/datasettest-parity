@@ -22,10 +22,19 @@ selector (pick Parity Org Unit), Implementing partner ->
 Parity Partner A (registration and/or event form, wherever the app
 presents it; recorded), enrollment date if interposed, then the
 enroll/register/save action (exact labels Enroll/Register/Save and
-enroll/...). If the open form proves to be search (exact Search
-action, no enroll action), search, tap register on the results,
-refill any non-carried attributes, then org/partner/enroll as
-above. Then add event, accept date, fill 4 data elements,
+enroll/...). CI 51743408630: no such label exists -- the 4 filled
+attributes end at y=1019 on the 2400px screen, 14 swipes changed
+nothing, and texts() drops text/desc-less nodes, so the action is
+an icon-only FAB (search magnifier on the search form, checkmark
+on registration) invisible in the log. The scan therefore logs
+every clickable node and, once scrolling stops moving, taps the
+bottom-right/top-right icon FAB, then re-classifies the landing
+screen (dashboard = enrolled; Register/+ = register then refill;
+attribute form again = registration, refill and FAB again to
+enroll; identical screen = FAB no-op gate). If the open form
+proves to be search (exact Search action, no enroll action),
+search, tap register on the results, refill any non-carried
+attributes, then org/partner/enroll as above. Then add event, accept date, fill 4 data elements,
 Complete, sync. Verified count comes from the locked run's
 recorded steps, never an estimate here.
 Second route: same, but AOC selected AFTER filling data elements
@@ -392,7 +401,8 @@ def accept_if_present(tag, labels, step_name):
 ENROLL_LABELS = ("Enroll", "ENROLL", "Register", "REGISTER",
                  "Save and enroll", "Save enrollment", "Enroll now",
                  "Register now", "Create and enroll", "Save", "Create",
-                 "Done")
+                 "Done", "Confirm", "Check", "Submit", "Next",
+                 "Continue")
 REGISTER_LABELS = ("Register", "REGISTER", "Add new", "Create new",
                    "New registration", "Enroll new", "Register new",
                    "Add", "+")
@@ -416,6 +426,77 @@ def _exact_action(r, labels):
             cand.sort(key=lambda n: n.get("clickable") != "true")
             return lab, cand[0]
     return None, None
+
+
+def _bounds(n):
+    import re as _re
+    m = _re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",
+                  n.get("bounds") or "")
+    return tuple(map(int, m.groups())) if m else None
+
+
+def _clickables(r):
+    """Every clickable node, incl. text/desc-less icon buttons that
+    texts() filters out -- the 51743408630 blind spot: REG SCAN
+    showed only spinner+labels+inputs while the enroll/search FAB
+    sat unlogged below/right of the form."""
+    return [(n.get("text"), n.get("content-desc"),
+             n.get("resource-id"), n.get("class"), n.get("bounds"),
+             n.get("enabled"))
+            for n in nodes(r) if n.get("clickable") == "true"]
+
+
+_FAB_GOOD = ("fab", "enroll", "register", "save", "search", "done",
+             "check", "confirm", "submit", "create", "next",
+             "complete", "add")
+_FAB_BAD = ("back", "navigation", "menu", "more", "overflow",
+            "filter", "sort", "qr", "scan", "camera", "delete",
+            "clear", "close", "spinner", "label", "input")
+
+
+def _fab_action(r):
+    """Icon-only form action (search/enroll checkmark FAB or toolbar
+    check): small clickable (or fab-rid) node in the bottom area or
+    top-right corner, never spinner/label/input/container, never a
+    back/menu/filter/scan icon. Keyword rid/desc first, then the
+    most bottom-right candidate. Returns (desc-or-rid, node)."""
+    cand = []
+    for n in nodes(r):
+        rid = (n.get("resource-id") or "").lower()
+        desc = (n.get("content-desc") or "").strip().lower()
+        cls = n.get("class") or ""
+        if rid.endswith(("/spinner_text", "/label",
+                         "/input_edittext")):
+            continue
+        if "EditText" in cls or "AutoComplete" in cls:
+            continue
+        if any(k in rid or k in desc for k in _FAB_BAD):
+            continue
+        b = _bounds(n)
+        if b is None:
+            continue
+        x1, y1, x2, y2 = b
+        w, h = x2 - x1, y2 - y1
+        if not (60 <= w <= 420 and 60 <= h <= 420):
+            continue  # container/full-width bar, not an icon FAB
+        cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
+        if not ((1200 < cy <= 2250 and cx > 600)
+                or (cy < 350 and cx > 750)):
+            continue  # FAB: bottom-right above any bottom nav
+            # (nav items sit cy>2250), or toolbar top-right check
+        if n.get("enabled") == "false":
+            continue
+        good = any(k in rid or k in desc for k in _FAB_GOOD)
+        if n.get("clickable") != "true" and not good:
+            continue  # icon child only counts via a fab-ish rid/desc
+        cand.append((not good, n.get("clickable") != "true",
+                     -(cx + cy), n))
+    if not cand:
+        return None, None
+    cand.sort(key=lambda t: t[:3])
+    node = cand[0][3]
+    return (node.get("content-desc") or node.get("resource-id")
+            or node.get("class") or "fab"), node
 
 
 def _attr_input(r, label):
@@ -476,7 +557,12 @@ def _fill_attr(label, value, tag, step_name):
         _type_slow(str(value))
         r = dump(tag + f"-check{attempt}")
         node = _attr_input(r, label)
-        got = (node.get("text") or "").strip() if node else None
+        # `node is not None`, never truthiness: an Element's bool is
+        # its child count, so `if node` made got always None in
+        # 51743408630, every fill fell into the retry/'already' path
+        # and step() was never counted for the 4 attributes.
+        got = (node.get("text") or "").strip() \
+            if node is not None else None
         print("ATTR CHECK", label, "want", repr(str(value)),
               "got", repr(got), flush=True)
         _ensure_kb_hidden()
@@ -596,10 +682,12 @@ def do_task(tag, first_name, second=False):
     org_done = False
     partner_probes = 0
     prev_sig = None
-    for i in range(14):
+    fab_taps = 0
+    for i in range(20):
         r = dump(tag + f"-reg-scan{i}")
         r = dismiss_dialogs(r, tag)
         print("REG SCAN UI", i, texts(r), flush=True)
+        print("REG SCAN CLICKABLES", i, _clickables(r), flush=True)
         if not org_done and _select_org_unit(r, tag + "-reg"):
             org_done = True
             prev_sig = None
@@ -669,15 +757,91 @@ def do_task(tag, first_name, second=False):
             prev_sig = None
             partner_probes = 0
             continue
+        # Icon-only FAB (51743408630): no Enroll/Register/Save/
+        # Search label at all, form already fits (Village ends
+        # y=1019/2400) and swipes move nothing, so once the scan
+        # signature stops changing the bottom-right FAB is the
+        # form action -- search magnifier on the search form,
+        # checkmark enroll on registration. Only on the attribute
+        # form, capped, and the landing screen is re-classified
+        # below instead of assuming the tap enrolled.
+        fab_lab, fab_node = _fab_action(r)
+        if fab_node is not None and form_end and fab_taps < 4 \
+                and exact_nodes(r, "First name"):
+            pre_sig = sig
+            fab_taps += 1
+            print("REG FAB TAP", fab_taps, fab_lab,
+                  fab_node.get("bounds"), flush=True)
+            dump(tag + f"-before-fab{fab_taps}")
+            tap_node(fab_node)
+            step(f"tap form FAB {fab_lab} (search/enroll)")
+            time.sleep(4)
+            enrolled = False
+            refill = False
+            for k in range(3):
+                r = dump(tag + f"-post-fab{fab_taps}-{k}")
+                r = dismiss_dialogs(r, tag)
+                print("POST FAB UI", fab_taps, k, texts(r),
+                      flush=True)
+                print("POST FAB CLICKABLES", fab_taps, k,
+                      _clickables(r), flush=True)
+                if exact_nodes(r, seed_mod.STAGE_NAME) or \
+                        _exact_action(
+                            r, ("Add event", "New event",
+                                "Add new event"))[1] is not None:
+                    enrolled = True  # dashboard: FAB was enroll
+                    break
+                lab, node = _exact_action(r, REGISTER_LABELS)
+                if node is not None:
+                    # Search results / no-results: register, then
+                    # refill below (carry-over skipped, not counted).
+                    tap_node(node)
+                    step(f"tap {lab} (register after search)")
+                    time.sleep(3)
+                    _open_form(tag + "-post-fab-register")
+                    refill = True
+                    break
+                if exact_nodes(r, "First name"):
+                    if k == 0 and tuple(texts(r)) == pre_sig:
+                        raise RuntimeError(
+                            f"enroll gate: FAB {fab_lab!r} at "
+                            f"{fab_node.get('bounds')} was a no-op "
+                            f"(identical form after tap; validation "
+                            f"or wrong icon) ui={texts(r)} "
+                            f"clickables={_clickables(r)}")
+                    refill = True  # registration form: refill, rescan
+                    break
+                # No form/dashboard/register label: a register '+'
+                # FAB or an interposed dialog. Tap a further FAB
+                # if one exists; otherwise hand back to the scan
+                # loop (org/date/partner handling at its top).
+                fab2_lab, fab2_node = _fab_action(r)
+                if fab2_node is None or fab_taps >= 4:
+                    break
+                fab_taps += 1
+                print("REG FAB TAP", fab_taps, fab2_lab,
+                      fab2_node.get("bounds"), flush=True)
+                tap_node(fab2_node)
+                step(f"tap form FAB {fab2_lab} (register/add)")
+                time.sleep(4)
+            if enrolled:
+                break
+            if refill:
+                _fill_attributes(tag + f"-post-fab{fab_taps}",
+                                 first_name)
+                partner_probes = 0
+            prev_sig = None
+            continue
         # Nothing actionable yet: org/partner/date/enroll controls
         # are below the attributes in the scrolling form.
         adb("shell", "input", "swipe", "540", "1800", "540", "700",
             "300")
         time.sleep(1.2)
     else:
+        r = dump(tag + "-enroll-timeout")
         raise RuntimeError(
             f"enroll gate: no enroll/register/save action found "
-            f"ui={texts(dump(tag + '-enroll-timeout'))}")
+            f"ui={texts(r)} clickables={_clickables(r)}")
     # A date/org dialog may still interpose after the enroll tap.
     for i in range(3):
         r = dump(tag + f"-post-enroll{i}")

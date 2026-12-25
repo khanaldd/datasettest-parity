@@ -175,7 +175,29 @@ value switched Beta -> Alpha everywhere (app + website + case
 right value Y=ALPHA); option set stays Alpha/Beta/Gamma and
 HIDEOPTION still hides Gamma. Historical CI notes above keep
 Beta where they describe those runs; *_alpha names are the
-renamed former *_beta helpers."""
+renamed former *_beta helpers.
+Fix14 (tracker-primary): web Capture on 2.42.4 never clears Y
+required from an Alpha/Beta chip under BOTH seed variants A
+(HIDEOPTION in branch rules) and B (always-on R03), and on
+2.42.7.1 the Y input was absent entirely, so core is reverted
+to 2.42.4 (compose.yml + case.json) and the website oracle now
+tries legacy Tracker Capture (dhis-web-tracker-capture)
+PRIMARY: dashboard deep link for the seeded TEI/program/OU,
+Add new event in ParityStage77368, X=No, T/U/V/W/A1/A2,
+Complete must block on mandatory Y, fill Y=Alpha, Complete,
+server readback must be the right value. Web Capture below is
+only the FALLBACK, taken solely when the tracker route/form
+is unreachable AND no event was saved -- never after a tracker
+kill-check failure (COMPLETED without Y) or a mid-form tracker
+failure, which would muddy which oracle produced the result.
+CAVEAT logged at runtime: DHIS2 docs say Tracker Capture was
+removed in v42 (last bundled v41) and the old tracker API is
+unsupported in v42, so on stock 2.42.4 the route may 404 or
+load without working data; the probe records HTTP status,
+/api/apps entries and body markers so that outcome is explicit
+evidence, not a silent selector miss. If absent, the decision
+needed is a 2.41.x core (seed/APK compat unverified), which
+this arm does not take on its own."""
 import datetime
 import json
 import os
@@ -191,10 +213,19 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 before = seed()
 print("website before", before, flush=True)
 code, apps = client().json("GET", "/api/apps")
+TRACKER_LAUNCH = None
 for a in apps if isinstance(apps, list) else []:
     if "capture" in (a.get("name") or "").lower():
         print("capture app", a.get("name"), a.get("launchUrl"),
               flush=True)
+    if "tracker" in (a.get("name") or "").lower() \
+            or "tracker" in (a.get("launchUrl") or "").lower():
+        print("TRACKER app listed in /api/apps", a.get("name"),
+              a.get("launchUrl"), flush=True)
+        TRACKER_LAUNCH = a.get("launchUrl") or TRACKER_LAUNCH
+print("TRACKER /api/apps launchUrl:", TRACKER_LAUNCH,
+      "(None = not installed/listed; deep link still probed)",
+      flush=True)
 
 CTX = (f"enrollmentId={ENR}&orgUnitId={OU}&programId={PRG}"
        f"&teiId={TEI}")
@@ -212,6 +243,34 @@ ROUTES = [
     ("home-shellfalse",
      f"{BASE}/dhis-web-capture/index.html?shell=false{HOME}"),
 ]
+
+# Fix14 tracker-primary routes (legacy AngularJS Tracker Capture).
+# Dashboard deep link is the documented shape
+# (#/dashboard?tei=..&program=..&ou=..); the seeded enrollment is
+# the TEI's only enrollment in this program, so no enrollment
+# param is needed (variant with it is probed second in case this
+# build honours it). Home route is last: OU/program/TEI pickers.
+TRACKER_DASH = (f"#/dashboard?tei={TEI}&program={PRG}&ou={OU}")
+TRACKER_ROUTES = [
+    ("tracker-dashboard",
+     f"{BASE}/dhis-web-tracker-capture/index.html{TRACKER_DASH}"),
+    ("tracker-dashboard-enrollment",
+     f"{BASE}/dhis-web-tracker-capture/index.html{TRACKER_DASH}"
+     f"&enrollment={ENR}"),
+    ("tracker-home",
+     f"{BASE}/dhis-web-tracker-capture/index.html#/"),
+]
+if TRACKER_LAUNCH:
+    # Installed-app launch URL wins over the guessed path, but
+    # keep the dashboard hash route on it.
+    _launch = TRACKER_LAUNCH
+    if _launch.startswith("/"):
+        _launch = BASE + _launch
+    elif not _launch.startswith("http"):
+        _launch = BASE + "/" + _launch.lstrip("./")
+    TRACKER_ROUTES.insert(
+        0, ("tracker-apps-launch",
+            _launch.split("#")[0] + TRACKER_DASH))
 
 
 def frame_body(fr):
@@ -1694,6 +1753,733 @@ def open_event_form(pg):
     return None
 
 
+# ------------------------------------------------------------------
+# Fix14: Tracker Capture (legacy dhis-web-tracker-capture) PRIMARY.
+# AngularJS UI, unlike web Capture: dashboard widgets + timeline,
+# "Add new" -> stage/date -> data-entry form; boolean/option fields
+# may be native <select>, ui-select, or radio labels depending on
+# build/render settings, and field edits autosave (an ACTIVE event
+# on the server before Complete is expected, not a kill-check
+# failure -- only COMPLETED without Y is). Complete buttons live
+# in the data-entry widget; the Enrollment widget has its own
+# Complete/Cancel, which must never be clicked here.
+# ------------------------------------------------------------------
+
+
+class TrackerFormNotReached(RuntimeError):
+    """Tracker route/app/form unreachable before any event save.
+    Only this (with no server event) may fall back to web Capture."""
+
+
+def tracker_frame(pg):
+    for fr in pg.frames:
+        if "tracker-capture" in (fr.url or ""):
+            return fr
+    for fr in pg.frames:
+        body = frame_body(fr)
+        if "ParityStage77368" in body or "Parity Person 77368" in body:
+            return fr
+    return pg.main_frame
+
+
+def tracker_wait(pg, tag, markers, timeout_s=30):
+    t0 = time.time()
+    while time.time() - t0 < timeout_s:
+        fr = tracker_frame(pg)
+        body = frame_body(fr)
+        hit = [m for m in markers if m in body]
+        if hit:
+            print("tracker markers", tag, hit, "frame", fr.url,
+                  flush=True)
+            return fr
+        pg.wait_for_timeout(2000)
+    print("tracker markers NOT reached", tag, markers, "frames",
+          [fr.url for fr in pg.frames], flush=True)
+    dump_app(pg, tag + "-miss")
+    return None
+
+
+def tracker_mark_field(fr, label):
+    """Mark the control in the label's own row/box.
+
+    Tracker rows are label cell + control cell (or stacked divs);
+    walk up from the smallest label element but stop before an
+    ancestor spanning a second Parity77368 field, so a whole-form
+    ancestor can never hand back another field's control.
+    Control priority: native select > ui-select > text input."""
+    return fr.evaluate("""(label) => {
+      document.querySelectorAll(
+          '[data-parity-tracker],[data-parity-tracker-box]')
+        .forEach(e => { e.removeAttribute('data-parity-tracker');
+                        e.removeAttribute(
+                          'data-parity-tracker-box'); });
+      const norm = s => (s || '').replace(/\\s+/g, ' ').trim();
+      const visible = e => e.getClientRects().length > 0;
+      const cands = [...document.querySelectorAll(
+          'label,div,span,p,td,th')]
+        .filter(e => visible(e)
+          && norm(e.textContent).startsWith(label))
+        .sort((a, b) => a.querySelectorAll('*').length
+                        - b.querySelectorAll('*').length);
+      const fieldRe = /Parity77368 (X trigger|Y choice|[PQRS TUVW] note|A[12] note)/g;
+      for (const lab of cands) {
+        let box = lab;
+        for (let i = 0; i < 8 && box; i++, box = box.parentElement) {
+          const fields = new Set(norm(box.textContent)
+            .match(fieldRe) || []);
+          if (fields.size > 1) break;
+          const pick = sel => [...box.querySelectorAll(sel)]
+            .find(e => visible(e) || e.tagName === 'SELECT');
+          const el = pick('select')
+            || pick('.ui-select-container, [class*="ui-select"]')
+            || [...box.querySelectorAll('input,textarea')]
+                 .find(e => !['hidden','checkbox','radio','file',
+                              'submit','button'].includes(e.type)
+                       && (visible(e) || e.type === 'text'));
+          if (!el) continue;
+          el.setAttribute('data-parity-tracker', 'control');
+          box.setAttribute('data-parity-tracker-box', '1');
+          const selOpt = el.tagName === 'SELECT'
+            && el.selectedIndex >= 0
+            ? el.options[el.selectedIndex].text : '';
+          return {label, labelText: norm(lab.textContent),
+                  mandatory: norm(lab.textContent).includes('*')
+                    || norm(box.textContent)
+                         .startsWith(label + ' *')
+                    || norm(box.textContent)
+                         .startsWith(label + '*'),
+                  tag: el.tagName, id: el.id || '',
+                  cls: norm(el.className).slice(0, 120),
+                  type: el.type || '',
+                  value: el.value !== undefined
+                    ? String(el.value).slice(0, 60) : '',
+                  selectedText: norm(selOpt),
+                  text: norm(el.textContent).slice(0, 120),
+                  boxText: norm(box.textContent).slice(0, 200),
+                  options: el.tagName === 'SELECT'
+                    ? [...el.options].map(o => ({
+                        text: norm(o.text), value: o.value}))
+                    : []};
+        }
+      }
+      return null;
+    }""", label)
+
+
+def tracker_field_state(fr, label):
+    info = tracker_mark_field(fr, label)
+    print("tracker field", label, info, flush=True)
+    return info
+
+
+def tracker_choice_verified(info, choice):
+    if not info:
+        return False
+    vals = [info.get("selectedText") or "", info.get("text") or "",
+            info.get("value") or ""]
+    if choice == "No":
+        return any(v.strip() in ("No", "false", "False")
+                   for v in vals) \
+            or (info.get("boxText") or "").strip().endswith("No")
+    return any(v.strip() in (choice, choice.upper())
+               or v.strip().startswith(choice + " ")
+               for v in vals)
+
+
+def tracker_click_option(pg, fr, choice, tag):
+    """Click an exact choice in an open ui-select/dropdown menu."""
+    for sel in (".ui-select-choices-row", ".ui-select-choices li",
+                "[role='option']", ".dropdown-menu li",
+                ".dropdown-menu a", "li"):
+        loc = fr.locator(sel)
+        try:
+            n = loc.count()
+        except Exception:
+            continue
+        for i in range(min(n, 30)):
+            try:
+                el = loc.nth(i)
+                if not el.is_visible():
+                    continue
+                if (el.inner_text(timeout=1500) or "").strip() \
+                        != choice:
+                    continue
+                el.click(timeout=4000)
+                print("tracker option clicked", tag, sel, i,
+                      choice, flush=True)
+                pg.wait_for_timeout(1200)
+                return True
+            except Exception as e:
+                print("tracker option click fail", tag, sel, i,
+                      str(e).splitlines()[0][:200], flush=True)
+    print("tracker option not found", tag, choice, flush=True)
+    return False
+
+
+def tracker_choose(pg, fr, label, choice, tag):
+    """Set a boolean/option field to choice, verified by the
+    control actually reading choice afterwards (a click that did
+    not throw is not a pick -- the Capture chip lesson)."""
+    info = tracker_field_state(fr, label)
+    if not info:
+        raise RuntimeError(f"tracker field not found {label}")
+    if tracker_choice_verified(info, choice):
+        print("tracker already", tag, label, choice, flush=True)
+        return info
+    # 1) native <select>: label, then value spellings.
+    if info.get("tag") == "SELECT":
+        loc = fr.locator("[data-parity-tracker='control']").first
+        for kwargs in ({"label": choice},
+                       {"value": choice},
+                       {"value": choice.upper()},
+                       {"value": "false" if choice == "No"
+                        else "true"}):
+            try:
+                loc.select_option(timeout=4000, **kwargs)
+                print("tracker select_option", tag, kwargs,
+                      flush=True)
+                break
+            except Exception as e:
+                print("tracker select_option fail", tag, kwargs,
+                      str(e).splitlines()[0][:200], flush=True)
+        pg.wait_for_timeout(1200)
+    else:
+        # 2) radio/checkbox label inside the field box.
+        box = fr.locator("[data-parity-tracker-box='1']").first
+        clicked = False
+        try:
+            lab = box.get_by_text(choice, exact=True)
+            if lab.count() and lab.first.is_visible():
+                lab.first.click(timeout=3000)
+                clicked = True
+                print("tracker radio/label clicked", tag, choice,
+                      flush=True)
+                pg.wait_for_timeout(1200)
+        except Exception as e:
+            print("tracker label click fail", tag,
+                  str(e).splitlines()[0][:200], flush=True)
+        # 3) ui-select/custom dropdown: open control, click the
+        # exact menu option; type-to-filter only if no menu.
+        if not clicked or not tracker_choice_verified(
+                tracker_mark_field(fr, label), choice):
+            tracker_mark_field(fr, label)
+            loc = fr.locator(
+                "[data-parity-tracker='control']").first
+            try:
+                loc.scroll_into_view_if_needed(timeout=3000)
+                loc.click(timeout=4000)
+                print("tracker control opened", tag, label,
+                      flush=True)
+            except Exception as e:
+                print("tracker control click fail", tag,
+                      str(e)[:500], flush=True)
+            pg.wait_for_timeout(1200)
+            dump_app(pg, tag + "-menu")
+            if not tracker_click_option(pg, fr, choice, tag):
+                # Filter typing into the ui-select search input.
+                try:
+                    search = fr.locator(
+                        "input.ui-select-search:visible, "
+                        "[data-parity-tracker='control'] "
+                        "input:visible").first
+                    if search.count():
+                        search.fill(choice, timeout=3000)
+                        pg.wait_for_timeout(1000)
+                        tracker_click_option(pg, fr, choice,
+                                             tag + "-filter")
+                except Exception as e:
+                    print("tracker filter fail", tag,
+                          str(e).splitlines()[0][:200],
+                          flush=True)
+    for _ in range(10):  # rules/autosave re-render async
+        info = tracker_mark_field(fr, label)
+        if tracker_choice_verified(info, choice):
+            print("tracker choice verified", tag, label, choice,
+                  info, flush=True)
+            return info
+        pg.wait_for_timeout(1000)
+    dump_app(pg, tag + "-unverified")
+    raise RuntimeError(f"tracker gate: {label}={choice} not "
+                       f"verified, last state {info}")
+
+
+def tracker_fill(pg, fr, label, val, tag):
+    info = tracker_field_state(fr, label)
+    if not info:
+        raise RuntimeError(f"tracker field not found {label}")
+    if info.get("tag") == "SELECT" \
+            or "ui-select" in (info.get("cls") or ""):
+        return tracker_choose(pg, fr, label, val, tag)
+    loc = fr.locator("[data-parity-tracker='control']").first
+    loc.scroll_into_view_if_needed(timeout=3000)
+    loc.fill(val, timeout=4000)
+    loc.press("Tab", timeout=2000)  # blur: AngularJS save/validate
+    pg.wait_for_timeout(800)
+    got = loc.input_value(timeout=2000)
+    print("tracker filled", tag, label, "readback", repr(got),
+          flush=True)
+    if got != val:
+        raise RuntimeError(f"tracker field {label} readback "
+                           f"{got!r} != {val!r}")
+    return info
+
+
+def tracker_date(pg, fr, tag):
+    """Event/report date: keep a prefilled date, fill today into
+    an empty yyyy-mm-dd or Event/Report-date input. In Tracker
+    Capture specifying the date can create/autosave the event."""
+    fill_date_if_empty(fr, tag)
+    for label in ("Event date", "Report date", "Date of event"):
+        info = tracker_mark_field(fr, label)
+        if info and info.get("tag") in ("INPUT", "TEXTAREA") \
+                and not (info.get("value") or "").strip():
+            today = datetime.date.today().isoformat()
+            loc = fr.locator(
+                "[data-parity-tracker='control']").first
+            try:
+                loc.fill(today, timeout=4000)
+                loc.press("Tab", timeout=2000)
+                pg.wait_for_timeout(1000)
+                print("tracker date filled", tag, label, today,
+                      flush=True)
+            except Exception as e:
+                print("tracker date fill fail", tag, label,
+                      str(e).splitlines()[0][:200], flush=True)
+            return
+
+
+def tracker_x_no(pg, fr):
+    """X=No, then gate on Y visible (mandatory marker logged;
+    the binding mandatory gate is Complete blocking below)."""
+    state = x_no_state(fr)
+    print("tracker x-no radio probe", state, flush=True)
+    if state.get("found"):
+        try:
+            select_x_no(pg, fr)  # radio build: reuse Capture gate
+        except RuntimeError as e:
+            # Tracker mandatory marker may not read "Y choice *"
+            # the Capture way; No-checked + Y-visible below is
+            # enough here, Complete-block is the binding gate.
+            if not x_no_state(fr).get("noChecked"):
+                raise
+            print("tracker select_x_no gate miss but No is "
+                  "checked; continuing to Y check:", e,
+                  flush=True)
+    else:
+        tracker_choose(pg, fr, "Parity77368 X trigger", "No",
+                       "tracker-x")
+    for _ in range(15):
+        y = tracker_mark_field(fr, "Parity77368 Y choice")
+        print("tracker Y after X=No", y, flush=True)
+        if y:
+            if not y.get("mandatory"):
+                print("tracker WARNING: Y visible but no * "
+                      "mandatory marker detected; Complete-block "
+                      "check below is the binding gate",
+                      flush=True)
+            return y
+        pg.wait_for_timeout(1000)
+    dump_app(pg, "tracker-y-absent")
+    raise RuntimeError("tracker gate: Y field absent after X=No "
+                       "(same failure shape as web Capture "
+                       "2.42.7.1)")
+
+
+def tracker_complete(pg, fr, tag):
+    """Click the EVENT form's complete action, never the
+    Enrollment widget's Complete. Preference Complete and exit >
+    Complete > Save and complete > Complete event; plain Save is
+    not a complete attempt. Handles schedule-new-event (No) and
+    validation (OK/Close) modals."""
+    for scroll in (False, True):
+        if scroll:
+            try:
+                fr.evaluate(
+                    "() => window.scrollTo(0, "
+                    "document.body.scrollHeight)")
+                pg.wait_for_timeout(800)
+            except Exception:
+                pass
+        marked = fr.evaluate("""() => {
+          document.querySelectorAll('[data-parity-tracker-btn]')
+            .forEach(e => e.removeAttribute(
+              'data-parity-tracker-btn'));
+          const norm = s => (s || '').replace(/\\s+/g, ' ').trim();
+          const pref = ['Complete and exit', 'Complete',
+                        'Save and complete', 'Complete event',
+                        'Complete and save'];
+          const btns = [...document.querySelectorAll(
+              'button, a.btn, input[type=button], '
+              + 'input[type=submit], [role=button]')]
+            .filter(e => e.getClientRects().length
+              && pref.includes(norm(e.textContent || e.value)));
+          const inEnrollment = e => {
+            for (let b = e.parentElement, i = 0;
+                 b && i < 8; b = b.parentElement, i++) {
+              const idCls = (b.id || '') + ' '
+                + (typeof b.className === 'string'
+                   ? b.className : '');
+              if (/enrollment/i.test(idCls)) return true;
+              const t = norm(b.textContent);
+              if (/^Enrollment\\b/.test(t)
+                  && !t.includes('Parity77368 X trigger'))
+                return true;
+            }
+            return false;
+          };
+          const seen = btns.map(e => ({
+            text: norm(e.textContent || e.value),
+            enrollment: inEnrollment(e)}));
+          for (const want of pref) {
+            const el = btns.find(e =>
+              norm(e.textContent || e.value) === want
+              && !inEnrollment(e));
+            if (el) {
+              el.setAttribute('data-parity-tracker-btn', '1');
+              return {clicked: want, seen};
+            }
+          }
+          return {clicked: null, seen};
+        }""")
+        print("tracker complete probe", tag, marked, flush=True)
+        if marked.get("clicked"):
+            fr.locator("[data-parity-tracker-btn='1']").first \
+                .click(timeout=5000)
+            print("tracker complete clicked", tag,
+                  marked["clicked"], flush=True)
+            pg.wait_for_timeout(3500)
+            dump_app(pg, tag + "-after")
+            body = frame_body(tracker_frame(pg))
+            low = body.lower()
+            if "schedule" in low and "new event" in low:
+                # Post-complete prompt: do NOT create another.
+                click_exact(tracker_frame(pg), ["No"],
+                            tag + "-no-schedule")
+                pg.wait_for_timeout(2000)
+            elif any(s in low for s in
+                     ("mandatory", "required", "please fill",
+                      "validation")):
+                # Blocked-validation alert: dismiss, stay on form.
+                click_exact(tracker_frame(pg),
+                            ["OK", "Close", "Dismiss"],
+                            tag + "-validation-ok")
+                pg.wait_for_timeout(1500)
+            elif "are you sure" in low:
+                click_exact(tracker_frame(pg),
+                            ["Yes", "Complete", "OK"],
+                            tag + "-confirm")
+                pg.wait_for_timeout(3000)
+            dump_app(pg, tag + "-settled")
+            return marked["clicked"]
+    dump_app(pg, tag + "-miss")
+    raise RuntimeError(f"tracker gate: no event Complete button "
+                       f"({tag}); see complete probe/dumps")
+
+
+def tracker_new_event(pg, fr):
+    """Dashboard -> new ParityStage77368 event form (X trigger)."""
+    if "X trigger" in frame_body(fr):
+        return fr
+    clicked = click_exact(
+        fr, ["Add new", "Add New", "Add new event", "New event",
+         "Add event", "Add Event"],
+        "tracker-add-new")
+    if not clicked:
+        # Stage row first, then its Add new / plus control.
+        click_exact(fr, ["ParityStage77368"], "tracker-stage")
+        pg.wait_for_timeout(1500)
+        fr = tracker_frame(pg)
+        clicked = click_exact(
+            fr, ["Add new", "Add new event", "New event",
+                 "Add event", "+"], "tracker-add-new2")
+    if not clicked:
+        # Icon-only plus beside the stage (title/aria labelled).
+        marked = fr.evaluate("""() => {
+          const els = [...document.querySelectorAll(
+              'button, a, [role=button]')]
+            .filter(e => e.getClientRects().length
+              && /add|new/i.test((e.title || '') + ' '
+                + (e.getAttribute('aria-label') || '')));
+          if (!els.length) return null;
+          els[0].setAttribute('data-parity-tracker-btn', '1');
+          return {title: els[0].title || '',
+                  aria: els[0].getAttribute('aria-label') || '',
+                  text: (els[0].textContent || '').trim()};
+        }""")
+        print("tracker add-icon probe", marked, flush=True)
+        if marked:
+            fr.locator("[data-parity-tracker-btn='1']").first \
+                .click(timeout=4000)
+            clicked = "add-icon"
+    if not clicked:
+        dump_app(pg, "tracker-add-miss")
+        raise TrackerFormNotReached(
+            "tracker dashboard reached but no Add new / stage / "
+            "plus control for a new event; see DOM dumps")
+    # Add-new modal/flow: pick stage if asked, set date, Save.
+    for i in range(20):
+        pg.wait_for_timeout(1500)
+        fr = tracker_frame(pg)
+        body = frame_body(fr)
+        if "X trigger" in body:
+            print("tracker event form reached", flush=True)
+            dump_app(pg, "tracker-form")
+            tracker_date(pg, fr, "tracker-event-date")
+            return tracker_frame(pg)
+        # Stage picker: native select or exact stage option.
+        picked = fr.evaluate("""() => {
+          for (const s of document.querySelectorAll('select')) {
+            const o = [...s.options].find(o =>
+              o.text.trim() === 'ParityStage77368');
+            if (o && s.value !== o.value) {
+              s.value = o.value;
+              s.dispatchEvent(new Event('change',
+                {bubbles: true}));
+              return o.value;
+            }
+          }
+          return null;
+        }""")
+        if picked:
+            print("tracker stage select set", picked, flush=True)
+            continue
+        modal = any(s in body for s in
+                    ("New event", "Event date", "Add new event",
+                     "Schedule an event"))
+        if modal:
+            tracker_date(pg, fr, f"tracker-new-date-{i}")
+            # Sibling dhis2-58142 tracker modal order.
+            if click_exact(fr, ["Create", "OK", "Add",
+                                "Save"],
+                           f"tracker-new-save-{i}"):
+                continue
+            if click_exact(fr, ["ParityStage77368"],
+                           f"tracker-new-stage-{i}"):
+                continue
+    dump_app(pg, "tracker-form-miss")
+    raise TrackerFormNotReached(
+        "tracker Add new clicked but event form (X trigger) "
+        "never rendered; see DOM dumps")
+
+
+def open_tracker_form(pg):
+    """Probe tracker routes; return event-form frame or raise
+    TrackerFormNotReached with status/marker evidence."""
+    print("TRACKER PRIMARY: probing dhis-web-tracker-capture "
+          "(web Capture is fallback only)", flush=True)
+    errors = []
+    for name, url in TRACKER_ROUTES:
+        print("tracker route", name, url, flush=True)
+        status = None
+        try:
+            resp = pg.goto(url, wait_until="domcontentloaded",
+                           timeout=120000)
+            status = resp.status if resp else None
+        except Exception as e:
+            errors.append(f"{name}: goto {e}")
+            print("tracker goto fail", name,
+                  str(e).splitlines()[0][:300], flush=True)
+            continue
+        print("tracker route HTTP status", name, status,
+              "final URL", pg.url, flush=True)
+        if status and status >= 400:
+            dump_app(pg, name + "-http-error")
+            errors.append(f"{name}: HTTP {status}")
+            # App path itself absent (expected on stock v42 per
+            # DHIS2 docs): sibling routes share the path, stop.
+            break
+        fr = tracker_wait(
+            pg, name,
+            ["X trigger", "Parity Person 77368",
+             "ParityStage77368", "Parity77368"],
+            timeout_s=30)
+        if fr is None:
+            errors.append(f"{name}: no dashboard markers "
+                          f"(status {status})")
+            continue
+        if name == "tracker-home" \
+                and "Parity Person 77368" not in frame_body(fr):
+            # OU/program/TEI pickers on the search home page.
+            for lab in ("ParityOrg77368", "Parity77368",
+                        "Parity Person 77368"):
+                click_exact(tracker_frame(pg), [lab],
+                            "tracker-home-" + lab)
+                pg.wait_for_timeout(2000)
+            fr = tracker_wait(
+                pg, name + "-dashboard",
+                ["X trigger", "Parity Person 77368",
+                 "ParityStage77368"], timeout_s=30)
+            if fr is None:
+                errors.append("tracker-home: dashboard not "
+                              "reached via OU/program/TEI")
+                continue
+        dump_app(pg, name + "-dashboard")
+        return tracker_new_event(pg, fr)
+    raise TrackerFormNotReached(
+        "Tracker Capture unreachable: " + "; ".join(errors)
+        + " (DHIS2 docs: Tracker Capture removed in v42, last "
+          "bundled v41 -- stock 2.42.4 may not ship it)")
+
+
+def tracker_reopen_event(pg):
+    """Form exited uncompleted (ACTIVE autosave): reopen the
+    existing event from the dashboard, never Add new a second."""
+    print("tracker form exited uncompleted; reopening existing "
+          "event from dashboard", flush=True)
+    pg.goto(TRACKER_ROUTES[0][1], wait_until="domcontentloaded",
+            timeout=120000)
+    fr = tracker_wait(pg, "tracker-reopen",
+                      ["ParityStage77368", "Parity Person 77368"],
+                      timeout_s=30)
+    if fr is None:
+        raise RuntimeError("tracker gate: dashboard not reached "
+                           "to reopen uncompleted event")
+    for lab in ("ParityStage77368",):
+        click_exact(fr, [lab], "tracker-reopen-stage")
+        pg.wait_for_timeout(2000)
+        fr = tracker_wait(pg, "tracker-reopen-form",
+                          ["X trigger"], timeout_s=15)
+        if fr is not None:
+            return fr
+        fr = tracker_frame(pg)
+    dump_app(pg, "tracker-reopen-miss")
+    raise RuntimeError("tracker gate: could not reopen existing "
+                       "uncompleted event to fill Y")
+
+
+def run_tracker(pg):
+    """Tracker-primary oracle: same goal/kill-check as Capture.
+    X=No + T/U/V/W/A1/A2, Complete blocked on mandatory Y,
+    Y=Alpha, Complete, server readback = right value."""
+    print("=== WEBSITE ORACLE ROUTE: TRACKER CAPTURE PRIMARY ===",
+          flush=True)
+    fr = open_tracker_form(pg)
+    tracker_date(pg, fr, "tracker-date")
+    tracker_x_no(pg, fr)
+    pg.wait_for_timeout(1500)
+    dump_app(pg, "tracker-x-answered")
+    for _k, lab, val in FILL:
+        tracker_fill(pg, fr, lab, val, "tracker-" + lab)
+    dump_app(pg, "tracker-before-complete")
+    tracker_complete(pg, fr, "tracker-complete")
+    mid = get()
+    print("tracker after attempt without Y (must NOT be "
+          "COMPLETED with y=null; ACTIVE autosave is OK):", mid,
+          "validation", validation_lines(pg), flush=True)
+    json.dump({"mid": mid, "route": "tracker-capture"},
+              open(f"{EVID}/website-mid.json", "w"), indent=2)
+    if mid["status"] == "COMPLETED" and mid["y"] is None:
+        raise RuntimeError(
+            "WEBSITE KILL-CHECK FAILED (tracker): completed "
+            "without mandatory Y; no valid oracle on this shape")
+    if mid["status"] == "COMPLETED":
+        raise RuntimeError(
+            f"tracker gate: COMPLETED before Y was filled: {mid}")
+    fr = tracker_frame(pg)
+    if "X trigger" not in frame_body(fr):
+        fr = tracker_reopen_event(pg)
+    tracker_choose(pg, fr, "Parity77368 Y choice", "Alpha",
+                   "tracker-y")
+    pg.wait_for_timeout(1500)
+    dump_app(pg, "tracker-y-filled")
+    print("tracker server state after Y=Alpha (autosave may "
+          "already show y=ALPHA ACTIVE):", get(), flush=True)
+    right = {"x": False, "y": "ALPHA", "status": "COMPLETED",
+             **{k: v for k, _lab, v in FILL}}
+    last = None
+    for attempt in (1, 2):
+        tracker_complete(pg, tracker_frame(pg),
+                         f"tracker-complete2-{attempt}")
+        for _ in range(8):  # ~40s for the save to land
+            last = get()
+            print(f"tracker complete2 attempt {attempt} server",
+                  last, flush=True)
+            if last == right:
+                print("TRACKER ORACLE READBACK RIGHT:", last,
+                      flush=True)
+                return last
+            if last["status"] == "COMPLETED":
+                break
+            pg.wait_for_timeout(5000)
+        if last and last["status"] == "COMPLETED":
+            raise RuntimeError(
+                f"tracker gate: COMPLETED but readback != right "
+                f"{right}: {last}")
+        body = frame_body(tracker_frame(pg))
+        print(f"tracker complete2 attempt {attempt} not saved; "
+              "form_still_open", "X trigger" in body,
+              "validation", validation_lines(pg), flush=True)
+        if "X trigger" not in body:
+            break  # outer wait_event keeps polling server
+    print("tracker final poll before outer wait_event:", last,
+          "expected right", right, flush=True)
+    return last
+
+
+
+
+def run_capture(pg):
+    """Web Capture FALLBACK (Fix14): only when Tracker Capture
+    is unreachable before any event save. Known-broken on
+    2.42.4 (Alpha chip never clears Y required, variant A+B);
+    kept so a tracker-absent run still produces the Capture
+    evidence instead of no oracle attempt at all."""
+    print("=== WEBSITE ORACLE ROUTE: WEB CAPTURE FALLBACK ===",
+          flush=True)
+    fr = open_event_form(pg)
+    if fr is None:
+        raise RuntimeError(
+            "web gate: event form (X trigger) not reached via "
+            "shell=false event-new/dashboard/home routes; see "
+            "per-frame DOM dumps + console log")
+    fill_date_if_empty(fr, "event-date")
+    # X = No: Yes/No are radio labels, not buttons (CI
+    # 51721961255: form reached, "no exact No control").
+    # Click the No label/radio anchored to X trigger, gate on
+    # No checked + Y mandatory ("Y choice *").
+    select_x_no(pg, fr)
+    pg.wait_for_timeout(2000)
+    dump_app(pg, "x-answered")
+    for _k, lab, val in FILL:
+        fill_field(fr, lab, val, lab)
+    dump_app(pg, "before-complete")
+    # Complete attempt WITHOUT Y: web must block (kill-check).
+    complete_attempt(pg, fr, "complete")
+    mid = get()
+    print("website after attempt without Y (must NOT be "
+          "COMPLETED with y=null):", mid, flush=True)
+    json.dump({"mid": mid},
+              open(f"{EVID}/website-mid.json", "w"), indent=2)
+    if mid["status"] == "COMPLETED" and mid["y"] is None:
+        raise RuntimeError("WEBSITE KILL-CHECK FAILED: web Capture "
+                           "saved completed without mandatory Y; "
+                           "no valid oracle on this shape")
+    fr = app_frame(pg)
+    if "X trigger" not in frame_body(fr):
+        # Form exited without completing (e.g. saved ACTIVE):
+        # reopen via the dashboard route before filling Y.
+        print("form exited uncompleted; reopening", flush=True)
+        fr = open_event_form(pg)
+        if fr is None:
+            raise RuntimeError("web gate: could not reopen event "
+                               "form after complete attempt")
+    # Blocked as expected: fill Y=Alpha, complete again.
+    # CI 51722875438: plain click on input#DE_Y timed out, no
+    # Beta option ever rendered. pick_y_alpha logs the DOM
+    # around Y, opens the custom select via wrapper/force/
+    # focus-keyboard/filter-type/DOM-click, picks Alpha, and
+    # gates on Y actually reading Alpha before completing.
+    fr = app_frame(pg)
+    pick_y_alpha(pg, fr)
+    pg.wait_for_timeout(2000)
+    dump_app(pg, "y-filled")
+    # Fix8: judge Complete by server COMPLETED + validation
+    # lines, clear+repick+retry if mandatory-Y still blocks;
+    # never close the browser on an unsaved form and poll an
+    # empty readback (CI 51724055076).
+    complete_until_saved(pg)
+
+
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
     pg = b.new_page(viewport={"width": 1400, "height": 1000})
@@ -1711,7 +2497,11 @@ with sync_playwright() as p:
         # (CI 51724055076 had no network log, so 'events []' could
         # not be split into never-saved vs readback-filtered).
         try:
-            if "/api/tracker" in r.url and r.request.method != "GET":
+            if any(x in r.url for x in ("/api/tracker",
+                    "/api/events",
+                    "/api/trackedEntityInstances",
+                    "/api/enrollments")) \
+                    and r.request.method != "GET":
                 print("tracker POST", r.request.method,
                       r.url[:200], r.status,
                       r.text()[:1500], flush=True)
@@ -1736,59 +2526,38 @@ with sync_playwright() as p:
               "web-login-submit")
     pg.wait_for_timeout(5000)
     dump_app(pg, "after-login")
-    fr = open_event_form(pg)
-    if fr is None:
-        raise RuntimeError(
-            "web gate: event form (X trigger) not reached via "
-            "shell=false event-new/dashboard/home routes; see "
-            "per-frame DOM dumps + console log")
-    if MODE != "explore":
-        fill_date_if_empty(fr, "event-date")
-        # X = No: Yes/No are radio labels, not buttons (CI
-        # 51721961255: form reached, "no exact No control").
-        # Click the No label/radio anchored to X trigger, gate on
-        # No checked + Y mandatory ("Y choice *").
-        select_x_no(pg, fr)
-        pg.wait_for_timeout(2000)
-        dump_app(pg, "x-answered")
-        for _k, lab, val in FILL:
-            fill_field(fr, lab, val, lab)
-        dump_app(pg, "before-complete")
-        # Complete attempt WITHOUT Y: web must block (kill-check).
-        complete_attempt(pg, fr, "complete")
-        mid = get()
-        print("website after attempt without Y (must NOT be "
-              "COMPLETED with y=null):", mid, flush=True)
-        json.dump({"mid": mid},
-                  open(f"{EVID}/website-mid.json", "w"), indent=2)
-        if mid["status"] == "COMPLETED" and mid["y"] is None:
-            raise RuntimeError("WEBSITE KILL-CHECK FAILED: web Capture "
-                               "saved completed without mandatory Y; "
-                               "no valid oracle on this shape")
-        fr = app_frame(pg)
-        if "X trigger" not in frame_body(fr):
-            # Form exited without completing (e.g. saved ACTIVE):
-            # reopen via the dashboard route before filling Y.
-            print("form exited uncompleted; reopening", flush=True)
+    if MODE == "explore":
+        # Explore = tracker dashboard/form dump primary, Capture
+        # form dump only if tracker unreachable. No fills.
+        try:
+            open_tracker_form(pg)
+            dump_app(pg, "tracker-explore-form")
+        except TrackerFormNotReached as e:
+            print("TRACKER PRIMARY unreachable in explore:", e,
+                  "-- falling back to web Capture explore",
+                  flush=True)
             fr = open_event_form(pg)
             if fr is None:
-                raise RuntimeError("web gate: could not reopen event "
-                                   "form after complete attempt")
-        # Blocked as expected: fill Y=Alpha, complete again.
-        # CI 51722875438: plain click on input#DE_Y timed out, no
-        # Beta option ever rendered. pick_y_alpha logs the DOM
-        # around Y, opens the custom select via wrapper/force/
-        # focus-keyboard/filter-type/DOM-click, picks Alpha, and
-        # gates on Y actually reading Alpha before completing.
-        fr = app_frame(pg)
-        pick_y_alpha(pg, fr)
-        pg.wait_for_timeout(2000)
-        dump_app(pg, "y-filled")
-        # Fix8: judge Complete by server COMPLETED + validation
-        # lines, clear+repick+retry if mandatory-Y still blocks;
-        # never close the browser on an unsaved form and poll an
-        # empty readback (CI 51724055076).
-        complete_until_saved(pg)
+                raise RuntimeError(
+                    "web gate: neither tracker nor Capture event "
+                    "form reached in explore; see DOM dumps")
+    else:
+        try:
+            run_tracker(pg)
+        except TrackerFormNotReached as e:
+            state = get()
+            print("TRACKER PRIMARY unreachable before form:", e,
+                  "server state", state, flush=True)
+            if state["status"] is not None:
+                # An event exists: falling back would create a
+                # second event / mask the tracker outcome.
+                raise RuntimeError(
+                    "tracker form not reached but an event was "
+                    f"saved {state}; refusing Capture fallback")
+            print("FALLING BACK to web Capture (known 2.42.4 "
+                  "chip-never-clears-Y issue; tracker absence "
+                  "above is the new evidence)", flush=True)
+            run_capture(pg)
     b.close()
 
 after = wait_event("website", timeout=180) if MODE != "explore" else get()
