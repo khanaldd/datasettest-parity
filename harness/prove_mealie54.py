@@ -186,6 +186,11 @@ def do_task(tag, second=False):
     tap_xy(785, 1490, tag + "-save-plan", wait=5)
     r = dump(tag + "-after-save")
     print("MEALIE AFTER SAVE", texts(r), flush=True)
+    # sync trigger: back to home, open Meal Planner
+    back(); time.sleep(2); back(); time.sleep(2)
+    dump(tag + "-back-home")
+    tap_xy(790, 790, tag + "-planner-tile", wait=6)
+    dump(tag + "-planner")
 
 def _contains(r, sub):
     return [n for n in nodes(r)
