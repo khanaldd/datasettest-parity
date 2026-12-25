@@ -1,0 +1,8 @@
+Title: Temperature setpoint sends update in incorrect unit
+Link: https://github.com/openhab/openhab-android/issues/1107
+Opened: 2018-11-21
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+My temperature setpoint is in Fahrenheit units. When adjusting the setpoint, the selected number is interpreted as Celsius, resulting in the completely wrong temperature. For example, if I set 72 as the setpoint, the app sends 72 Celsius to the server, which is 161.6 Fahrenheit, which is what then shows in the app. The app properly displays the current and setpoint temperatures in Fahrenheit units. The issue is just with adjusting the setpoint. This issue does not occur in the web interface.
+----------------------------------------------------------------

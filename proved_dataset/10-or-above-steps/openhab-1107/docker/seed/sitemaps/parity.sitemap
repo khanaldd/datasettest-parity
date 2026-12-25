@@ -1,0 +1,5 @@
+sitemap parity label="Parity" {
+    Frame label="Parity" {
+        Setpoint item=Thermostat_Setpoint label="Setpoint" minValue=50 maxValue=90 step=1
+    }
+}

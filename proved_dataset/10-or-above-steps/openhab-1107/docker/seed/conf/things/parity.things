@@ -1,0 +1,3 @@
+Bridge nest:account:parity_account [ productId="parity-dummy-product", productSecret="parity-dummy-secret", accessToken="parity-dummy-token" ] {
+    thermostat parity_thermostat [ deviceId="parity-dummy-device" ]
+}

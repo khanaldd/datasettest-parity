@@ -1,0 +1,1 @@
+Number:Temperature Thermostat_Setpoint "Setpoint [%.0f %unit%]" { channel="nest:thermostat:parity_account:parity_thermostat:set_point", autoupdate="true" }

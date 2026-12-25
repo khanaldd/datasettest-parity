@@ -1,0 +1,12 @@
+{
+  "tag": "website",
+  "method": "basicui-setpoint-up-x2",
+  "before": {
+    "fahrenheit": 70.0
+  },
+  "before_raw": "21.111111 \u00b0C",
+  "after": {
+    "fahrenheit": 72.0
+  },
+  "after_raw": "22.2222221111111111111111111111111 \u00b0C"
+}

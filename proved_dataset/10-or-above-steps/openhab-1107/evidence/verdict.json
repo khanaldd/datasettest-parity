@@ -1,0 +1,111 @@
+{
+  "case": "openhab-1107",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "method": "typed",
+      "before": {
+        "fahrenheit": 70.0
+      },
+      "before_raw": "21.111111 \u00b0C",
+      "after": {
+        "fahrenheit": 161.6
+      },
+      "after_raw": "72.0 \u00b0C"
+    },
+    {
+      "tag": "buggy-2",
+      "method": "typed",
+      "before": {
+        "fahrenheit": 70.0
+      },
+      "before_raw": "21.111111 \u00b0C",
+      "after": {
+        "fahrenheit": 161.6
+      },
+      "after_raw": "72.0 \u00b0C"
+    },
+    {
+      "tag": "buggy-3",
+      "method": "typed",
+      "before": {
+        "fahrenheit": 70.0
+      },
+      "before_raw": "21.111111 \u00b0C",
+      "after": {
+        "fahrenheit": 161.6
+      },
+      "after_raw": "72.0 \u00b0C"
+    },
+    {
+      "tag": "fixed-1",
+      "method": "typed",
+      "before": {
+        "fahrenheit": 70.0
+      },
+      "before_raw": "21.111111 \u00b0C",
+      "after": {
+        "fahrenheit": 72.0
+      },
+      "after_raw": "22.2222222222222222222222222222222 \u00b0C"
+    },
+    {
+      "tag": "fixed-2",
+      "method": "typed",
+      "before": {
+        "fahrenheit": 70.0
+      },
+      "before_raw": "21.111111 \u00b0C",
+      "after": {
+        "fahrenheit": 72.0
+      },
+      "after_raw": "22.2222222222222222222222222222222 \u00b0C"
+    },
+    {
+      "tag": "fixed-3",
+      "method": "typed",
+      "before": {
+        "fahrenheit": 70.0
+      },
+      "before_raw": "21.111111 \u00b0C",
+      "after": {
+        "fahrenheit": 72.0
+      },
+      "after_raw": "22.2222222222222222222222222222222 \u00b0C"
+    },
+    {
+      "tag": "second-route",
+      "method": "increment(second-route)",
+      "before": {
+        "fahrenheit": 70.0
+      },
+      "before_raw": "21.111111 \u00b0C",
+      "after": {
+        "fahrenheit": 161.6
+      },
+      "after_raw": "72.0 \u00b0C"
+    },
+    {
+      "tag": "website",
+      "method": "basicui-setpoint-up-x2",
+      "before": {
+        "fahrenheit": 70.0
+      },
+      "before_raw": "21.111111 \u00b0C",
+      "after": {
+        "fahrenheit": 72.0
+      },
+      "after_raw": "22.2222221111111111111111111111111 \u00b0C"
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "fahrenheit": 161.6
+    }
+  }
+}
