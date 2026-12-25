@@ -70,23 +70,12 @@ def do_task(tag, second=False):
         try_strategy("keyboard-text", lambda: adb("shell","input","keyboard","text","Grüße.md"))
         try_strategy("cmd-input-text", lambda: adb("shell","cmd","input","text","Grüße.md"))
         def alt_u():
+            # 51785069624: ALT+U = dead-key diaeresis (Gr¨ße.md);
+            # compose with following u -> ü
             type_value("Gr")
             adb("shell","input","keycombination","57","49"); time.sleep(0.8)  # ALT+U
-            type_value("ße.md")
-        try_strategy("alt-u", alt_u)
-        def longpress_u():
-            type_value("Gr")
-            adb("shell","input","swipe","702","1725","702","1725","550"); time.sleep(1.5)
-            rr = dump(tag+"-u-popup"); print("U POPUP", texts(rr), flush=True)
-            if try_tap([], ["ü"], tag+"-u-umlaut"):
-                time.sleep(1); type_value("ße.md")
-            else:
-                # popup row sits above q-row; tap ü slot, then verify
-                adb("shell","input","tap","702","1560"); time.sleep(1)
-                dump(tag+"-u-popup-tap")
-                if field_val() and "ü" in field_val():
-                    type_value("ße.md")
-        try_strategy("longpress-u", longpress_u)
+            type_value("uße.md")
+        try_strategy("alt-compose-u", alt_u)
         def chunk():
             for c in ["Gr", "ü", "ß", "e.md"]:
                 type_value(c); time.sleep(0.8)
