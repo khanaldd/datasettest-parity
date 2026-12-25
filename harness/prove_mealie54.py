@@ -164,7 +164,15 @@ def do_task(tag, second=False):
             # first recipe card guess; screenshot locks exact card
             tap_xy(540, 650, tag + "-recipe-card", wait=5)
     r = dump(tag + "-recipe"); print("MEALIE RECIPE", texts(r), flush=True)
-    raise RuntimeError("mealie coordinate explore: inspect recipe shot")
+    # Servings + at ~(935,1375) recipe shot 51783828240
+    for i in range(4):
+        tap_xy(935, 1375, f"{tag}-serv-plus{i}", wait=2)
+    dump(tag + "-servings8")
+    # calendar icon top-right ~(880,210): add to meal plan
+    tap_xy(880, 210, tag + "-plan-icon", wait=4)
+    r = dump(tag + "-plan-dialog")
+    print("MEALIE PLAN DIALOG", texts(r), flush=True)
+    raise RuntimeError("mealie coordinate explore: inspect plan dialog shot")
 
 def _contains(r, sub):
     return [n for n in nodes(r)
