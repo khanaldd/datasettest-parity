@@ -80,6 +80,21 @@ def set_clipboard(tag):
     print("clipboard set", r.stdout, r.stderr, flush=True)
     dump(tag + "-clipboard-probe")
 
+def login_keepit(tag):
+    # 51737004908: generic set_field typed all values into first
+    # EditText (labels unassociated). Tap EditTexts in y order.
+    import re as _re
+    for i,(val,label) in enumerate([(APP_URL,"server"),(EMAIL,"email"),(KPASS,"pass")]):
+        r=dump(tag+f"-login-{label}")
+        edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
+        def _y(n):
+            m=_re.match(r"\[(\d+),(\d+)\]",n.get("bounds") or ""); return int(m.group(2)) if m else 0
+        edits.sort(key=_y); print("login edits",label,[(e.get("text"),e.get("bounds")) for e in edits],flush=True)
+        tap_node(edits[i]); time.sleep(1); clear_field(); type_value(val); time.sleep(1)
+        dump(tag+f"-login-{label}-typed")
+    hide_kb(); time.sleep(1)
+    tap_any([], ["Sign in"], tag+"-signin"); time.sleep(6); dump(tag+"-after-signin")
+
 def do_task(tag, second=False):
     set_clipboard(tag)
     tap_any(["fab", "add", "create"], ["New", "Add", "Create", "New checklist", "+"],
@@ -105,7 +120,7 @@ def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, "")
     launch(pkg, tag)
-    dismiss_anr(tag); setup_server_login(tag, APP_URL, user=EMAIL, password=KPASS); time.sleep(5); dump(tag + "-ready")
+    dismiss_anr(tag); login_keepit(tag); time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
