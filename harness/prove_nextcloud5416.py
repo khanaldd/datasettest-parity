@@ -14,6 +14,10 @@ def seed():
     c = nc_client(PORT, "parityadmin"); ensure_user(c, USER); cu = nc_client(PORT)
     try:
         print("enable text", enable_app(c, "text"), flush=True)
+        # Reporter created .xlsx too (richdocuments template); stock
+        # text directEditing rejects buggy gr??e.md 403 clean-block
+        # on 18.0.0/18.0.4. Enable richdocuments for xlsx route.
+        print("enable richdocuments", enable_app(c, "richdocuments"), flush=True)
     except Exception as e:
         print("enable text miss", e, flush=True)
     code, txt = dav(cu, "PROPFIND", f"/remote.php/dav/files/{USER}/", b"<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:getetag/></d:prop></d:propfind>", depth=1)
