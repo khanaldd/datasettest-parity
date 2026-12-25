@@ -88,6 +88,13 @@ def nc5416_setup(tag):
     # appeared. Fill server, tap desc node, then SSO chain.
     r = dump(tag+"-nc0"); print("NC SETUP UI", texts(r), flush=True)
     r = dismiss_dialogs(r, tag)
+    # 51741441693: What's-new screen, Log in button first; set_field
+    # wandered into Chrome. Tap login rid, then server form.
+    if find(r, rid="login") or exact_nodes(r, "Log in"):
+        try_tap(["login"], ["Log in"], tag+"-whatsnew-login"); time.sleep(4)
+        r = dump(tag+"-nc-after-whatsnew"); print("NC AFTER WHATSNEW", texts(r), flush=True)
+        if exact_nodes(r, "Accept & continue"):
+            try_tap([], ["Accept & continue"], tag+"-chrome-accept"); time.sleep(4)
     set_field(["server","url","host","address"],
               ["Server address","Server URL","Server","URL","Host","Address"],
               APP_URL, tag+"-server")
