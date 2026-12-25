@@ -55,6 +55,8 @@ def _menu(tag):
 def ensure_offline_calendar(tag):
     """Explore-lock: Etar calendar list / settings add offline cal."""
     r = dump(tag + "-home"); print("ETAR HOME", texts(r), flush=True)
+    if try_tap([], ["Deny"], tag + "-deny-bg"):
+        time.sleep(2); dump(tag + "-home-after-deny")
     # drawer / calendars entry
     if try_tap([], ["Calendars", "Manage calendars"], tag + "-cals"):
         time.sleep(2); dump(tag + "-cal-list")
