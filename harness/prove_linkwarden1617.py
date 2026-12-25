@@ -327,7 +327,8 @@ def arm(apk, tag, second=False):
     ui(tag + "-tagdone")
     # 13. Back from tag picker if still in it
     r = ui(tag + "-preback")
-    if find(r, substr="No tags match") or find(r, substr="Search tags"):
+    if find(r, substr="No tags match") or find(r, substr="Search tags") \
+            or (exact_nodes(r, "Back") and exact_nodes(r, "Tags")):
         # Picker has its own Back button; system back only hides the
         # keyboard (51724991703: description landed in tag search).
         if not try_tap([], ["Back"], tag + "-tagback"):
