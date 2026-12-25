@@ -28,22 +28,25 @@ def client():
     c.headers["Authorization"] = "Bearer " + tok  # memory only
     _client = c; return c
 def seed():
+    # 51744407368: PUT reset location -> 400, fixed-2 before stayed right.
+    # Fresh asset per arm: delete prior, upload unique.
     global _asset
     c = client()
-    if not _asset:
-        import base64, uuid
-        jpg = base64.b64decode("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==")
-        b = uuid.uuid4().hex; parts = []
-        for name, val in [("deviceAssetId","parity8670-1"),("deviceId","parity-device"),("fileCreatedAt","2026-03-10T10:00:00.000Z"),("fileModifiedAt","2026-03-10T10:00:00.000Z")]:
-            parts.append((f"--{b}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{val}\r\n").encode())
-        parts.append((f"--{b}\r\nContent-Disposition: form-data; name=\"assetData\"; filename=\"parity-location.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n").encode()+jpg+f"\r\n--{b}--\r\n".encode())
-        code, txt = c.req("POST", "/api/assets", b"".join(parts), {"Content-Type": f"multipart/form-data; boundary={b}"})
-        try: _asset = json.loads(txt).get("id")
-        except Exception: pass
-        print("upload", code, _asset, flush=True)
+    if _asset:
+        print("delete prior asset", c.json("DELETE", "/api/assets", {"ids": [_asset], "force": True})[0], flush=True)
+        _asset = None
+    import base64, uuid, datetime
+    jpg = base64.b64decode("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==")
+    b = uuid.uuid4().hex; parts = []
+    ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    for name, val in [("deviceAssetId","parity8670-"+uuid.uuid4().hex[:8]),("deviceId","parity-device"),("fileCreatedAt",ts),("fileModifiedAt",ts)]:
+        parts.append((f"--{b}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{val}\r\n").encode())
+    parts.append((f"--{b}\r\nContent-Disposition: form-data; name=\"assetData\"; filename=\"parity-location.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n").encode()+jpg+f"\r\n--{b}--\r\n".encode())
+    code, txt = c.req("POST", "/api/assets", b"".join(parts), {"Content-Type": f"multipart/form-data; boundary={b}"})
+    try: _asset = json.loads(txt).get("id")
+    except Exception: pass
+    print("upload", code, _asset, flush=True)
     if not _asset: raise RuntimeError("seed gate: asset upload failed")
-    # reset location to null (endpoint shape explore-lock; print raw)
-    print("reset location", c.json("PUT", f"/api/assets/{_asset}", {"latitude": None, "longitude": None})[0], flush=True)
     return get()
 def get():
     c = client(); code, a = c.json("GET", f"/api/assets/{_asset}")

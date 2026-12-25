@@ -108,14 +108,12 @@ def dismiss_gotit(tag):
     dump(tag+"-gotit-done")
 
 def reader_advance(tag, want):
-    # 51743600207: tap-right-low (950,1800) showed page 2 (after page-down
-    # hid UI, ambiguous). Test single deterministic tap-right-low.
-    adb("shell","input","tap","950","1800"); time.sleep(2)
+    # 51746474668: tap-right-low (950,1800) with UI hidden advanced
+    # p1->p2; center tap showed UI and later tap-right-low hit UI bar
+    # (stayed p2). Locked: single tap-right-low, no UI toggle.
+    adb("shell","input","tap","950","1800"); time.sleep(2.5)
     r=dump(tag+"-adv"); ts=[x[0] for x in texts(r)]
     print("ADVANCE TRY",tag,"tap-right-low",ts[:12],flush=True)
-    adb("shell","input","tap","540","1200"); time.sleep(1.5)
-    r=dump(tag+"-advui"); ts=[x[0] for x in texts(r)]
-    print("ADVANCE UI",tag,ts[:12],flush=True)
     return True
 
 def do_task(tag, second=False):
