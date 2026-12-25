@@ -26,7 +26,9 @@ with sync_playwright() as p:
         pg.get_by_text(TITLE, exact=True).first.click()
         pg.wait_for_timeout(3000); dump_dom(pg, "task-detail")
         print("DETAIL", pg.inner_text("body")[-2000:], flush=True)
-        # description: textarea or Add description / Notes area in detail pane
+        # description is under Notes tab in detail pane
+        try_click(pg, ["text=Notes"], "notes-tab"); pg.wait_for_timeout(2000); dump_dom(pg,"notes-tab")
+        print("NOTES TAB", pg.inner_text("body")[-1200:], flush=True)
         done=False
         for sel in ["textarea", "[contenteditable='true']"]:
             loc=pg.locator(sel)
@@ -40,7 +42,9 @@ with sync_playwright() as p:
             try_click(pg, ["text=Add description","text=Description","text=Add a description"], "desc-open")
             pg.wait_for_timeout(2000); dump_dom(pg,"desc-open")
             loc=pg.locator("textarea")
-            if loc.count(): loc.first.click(); pg.keyboard.type(DESC); done=True
+            for i in range(loc.count()):
+                if loc.nth(i).is_visible():
+                    loc.nth(i).click(); pg.keyboard.type(DESC); done=True; break
         print("desc typed",done,flush=True)
         dump_dom(pg, "before-save")
         pg.mouse.click(500, 400); pg.wait_for_timeout(5000); dump_dom(pg, "after-save")
