@@ -61,6 +61,15 @@ with sync_playwright() as p:
     dump_dom(pg, "after-login")
     # Plan view renders (screenshot 51722696742): red FAB bottom-right
     # is log-ingredient. Click via MUI Fab selector, else coordinates.
+    print("FABDOM", pg.evaluate("""() => {
+      const els=[...document.querySelectorAll('*')].filter(e=>
+        /fab|speeddial/i.test(e.className&&e.className.baseVal!==undefined
+          ? e.className.baseVal : (e.className||'')));
+      return els.slice(0,20).map(e=>({tag:e.tagName,
+        cls:(e.className.baseVal!==undefined?e.className.baseVal:e.className).slice(0,120),
+        aria:e.getAttribute('aria-label'),
+        rect:(()=>{const r=e.getBoundingClientRect();
+          return [r.x,r.y,r.width,r.height];})()})); }"""), flush=True)
     pg.evaluate("window.scrollTo(0, document.body.scrollHeight)")
     pg.wait_for_timeout(1500); dump_dom(pg, "plan-scrolled")
     clicked = pg.evaluate("""() => {
