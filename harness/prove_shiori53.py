@@ -91,7 +91,13 @@ def do_task(tag, second=False):
     comp = os.environ.get("COMPANION_APK", "")
     if not comp or not os.path.exists(comp):
         comp = resolve_firefox()
-    install_discover(comp, tag+"-firefox", "org.mozilla.firefox")
+    # 51768117762: reinstalling Firefox each arm reset onboarding and
+    # blank-UI relaunch hung to timeout. Install once, keep state.
+    r = adb("shell", "pm", "list", "packages", "org.mozilla.firefox")
+    if "org.mozilla.firefox" not in (r.stdout or ""):
+        install_discover(comp, tag+"-firefox", "org.mozilla.firefox")
+    else:
+        print("firefox already installed, keep onboarded state", flush=True)
     launch("org.mozilla.firefox", tag+"-ff"); time.sleep(4)
     for i in range(5):
         r = dump(tag+f"-ff-home{i}"); print("FF UI", texts(r), flush=True)
