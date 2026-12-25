@@ -172,6 +172,8 @@ def create_task(tag, title, desc, new_tag, second=False):
         print("BACK FORM", i, texts(r), flush=True)
         if exact_nodes(r, title):
             break
+        if exact_nodes(r, "Save") and exact_nodes(r, new_tag):
+            break  # form, title scrolled off (t2 desc scroll)
         if exact_nodes(r, "Keep editing"):
             tap_exact(tag + "-keep", ["Keep editing"]); continue
         if exact_nodes(r, "Done"):
@@ -180,6 +182,11 @@ def create_task(tag, title, desc, new_tag, second=False):
     r = dump(tag + "-before-save")
     print("TASKS BEFORE SAVE", texts(r), flush=True)
     if not exact_nodes(r, title):
+        swipe("down", tag + "-presave-top")
+        r = dump(tag + "-before-save2")
+        print("TASKS BEFORE SAVE2", texts(r), flush=True)
+    if not exact_nodes(r, title) and not (
+            exact_nodes(r, "Save") and exact_nodes(r, new_tag)):
         raise RuntimeError(f"tasks pre-save title gate ui={texts(r)}")
     dump(tag + "-before-save-shot")
     if not tap_exact(tag + "-save", ["Save"]):
