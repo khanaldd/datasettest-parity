@@ -1,3 +1,7 @@
+# dhis2-77368 — NOT PROVEN (website oracle invalid)
+
+NOT PROVEN: web Capture 2.42.4 Alpha/Beta chip requiredError persists (variant A+B), 2.42.7.1 Y absent, Tracker Capture 2.41 Y ng-hide ng-invalid-required. Runs 51733408479, 51735288685, 51738117707, 51742881628, 51756542129. See validation.md. Original screening/harness notes below.
+
 # dhis2-77368 — HIDEFIELD/mandatory rule ignored when DE also has HIDEOPTION action; value cleared (HOLD-A, screening only, NOT PROVEN)
 - Report: https://community.dhis2.org/t/77368 (2026-10-09, Matthew_Boddie, genuine user, verbatim in bug-report.txt). Buggy 3.4.2/3.4.1/3.3.1; web Capture correct per reporter; 2.8.2/2.9.1 correct.
 - Root cause/fix (app): team post #8: option-action refresh change introduced 3.1.0.1, fixed 3.5.1; commit 4305ef989 2026-11-02 "fix: [ANDROAPP-7937] Keep HIDEFIELD and other rule effects on fields with option rule actions (#5297)", in tag 3.5.1.

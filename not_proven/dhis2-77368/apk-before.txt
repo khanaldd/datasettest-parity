@@ -1,0 +1,3 @@
+3.4.2 dhis2-v3.4.2.apk 129432553B
+https://github.com/dhis2/dhis2-android-capture-app/releases/download/3.4.2/dhis2-v3.4.2.apk
+cleartext exact usesCleartextTraffic=true at tag 3.4.2; NOT downloaded

@@ -1,0 +1,17 @@
+{
+  "endpoint": "GET /api/tracker/events?program=Par77368PR1&fields=event,status,dataValues[dataElement,value]",
+  "field": "dataValues[Par77368YD1] (Y) + status + X/T/U/V/W/A1/A2 values",
+  "note": "NOT YET RUN. Goal-shape: complete without Y first; fill Y=Alpha only if blocked as mandatory. Website arm first as kill-check.",
+  "right": {
+    "status": "COMPLETED",
+    "x": false,
+    "y": "ALPHA"
+  },
+  "wrong": {
+    "status": "COMPLETED",
+    "x": false,
+    "y": null
+  },
+  "status": "NOT_PROVEN",
+  "verdict": "NOT_PROVEN (website oracle invalid; see validation.md). Runs 51733408479, 51735288685, 51738117707, 51742881628, 51756542129."
+}
