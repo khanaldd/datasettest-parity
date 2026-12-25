@@ -213,6 +213,10 @@ def koh100_setup(tag):
     # Back before connection settled -> HTTP 401 library
     # (51736932560/51736973665). Fill rows, tap OK node, Save,
     # wait for Library/series, no blind Back.
+    try:
+        koharia_onboarding(tag)
+    except Exception as e:
+        print("koh onboarding miss", e, flush=True)
     for step in range(16):
         r = dump(tag+f"-koh100-{step}"); r = dismiss_dialogs(r, tag)
         print("KOH100 UI", step, texts(r)[:14], flush=True)
