@@ -6,14 +6,14 @@
   "compose": "cases/piwigo-139/docker/compose.yml",
   "health": "http://127.0.0.1:12915/",
   "buggy_apk": {
-    "url": "https://github.com/Piwigo/piwigo-flutter-app/releases/download/v2.0.0-beta/app-release.apk",
-    "size_bytes": 24722663,
-    "version": "v2.0.0-beta"
+    "url": "https://github.com/Piwigo/piwigo-flutter-app/releases/download/v1.2.1/app-release.apk",
+    "size_bytes": 26241476,
+    "version": "v1.2.1"
   },
   "fixed_apk": {
-    "url": "https://github.com/Piwigo/piwigo-flutter-app/releases/download/v2.0.1-beta/app-release.apk",
-    "size_bytes": 25717018,
-    "version": "v2.0.1-beta"
+    "url": "https://github.com/Piwigo/piwigo-flutter-app/releases/download/v2.1.0/app-release.apk",
+    "size_bytes": 26697847,
+    "version": "v2.1.0"
   },
   "app_script": "harness/prove_piwigo139.py",
   "web_script": "harness/website_piwigo139.py",
@@ -24,5 +24,5 @@
     "tags": "all 3"
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "FLAG: exact beta asset URLs unresolved (url null); plugin-free seed determinism + linuxserver image gates."
+  "note": "Beta pair v2.0.0-beta/v2.0.1-beta keeps stopping on API33 emulator (51736883833); stable pair per pack: report says Stable and Beta, fix first in v2.0.1-beta and stable v2.1.0."
 }
