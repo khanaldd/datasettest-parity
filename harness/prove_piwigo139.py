@@ -443,6 +443,10 @@ def do_task(tag, second=False):
         adb("shell","input","tap","990","200")
     for wait_i in range(12):
         time.sleep(5); r=dump(tag+f"-after-save{wait_i}"); print("AFTER SAVE",wait_i,texts(r),flush=True)
+        if "No Wi-Fi" in _flat(r):
+            _up=[n for n in nodes(r) if (n.get("text") or "").strip()=="Upload" or (n.get("content-desc") or "").strip()=="Upload"]
+            print("wifi dialog confirm",[n.get("bounds") for n in _up],flush=True)
+            if _up: tap_node(_up[-1]); time.sleep(5)
         cur=get(); print("upload poll",wait_i,cur,flush=True)
         if cur.get("tags")=="all 3":
             break
@@ -456,7 +460,7 @@ def do_task(tag, second=False):
         r=dump(tag+"-after-save-retry"); print("AFTER SAVE RETRY",texts(r),flush=True)
 
     try:
-        _log=adb("logcat","-d","-t","3000").stdout.splitlines()
+        _log=adb("logcat","-d","-t","12000").stdout.splitlines()
         _hits=[ln for ln in _log if any(k in ln.lower() for k in ("flutter","piwigo","dioerror","upload"))]
         print("LOGCAT upload hits",len(_hits),flush=True)
         print("\n".join(_hits[-60:])[:6000],flush=True)
