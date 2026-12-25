@@ -74,8 +74,8 @@ def get():
         return v.get("name") if isinstance(v, dict) else v
     food, unit, amount = nm(e.get("food")), nm(e.get("unit")), e.get("amount")
     print("kitshn338 parsed", food, unit, amount, flush=True)
-    if food == "olive oil" and unit == "tbsp" and float(amount or 0) == 2:
-        return {"food": "olive oil", "unit": "tbsp", "amount": 2}
+    if food == "olive oil" and unit is None and float(amount or 0) == 2:
+        return {"food": "olive oil", "unit": None, "amount": 2}
     if food == "oil" and unit == "olive":
         return {"food_unit": "oil / olive (split)"}
     return {"food": food, "unit": unit, "amount": amount}
@@ -104,7 +104,7 @@ def _pick_unit(tag):
     print("UNIT PICKED UI", texts(r)[:20], flush=True)
     hide_kb()
 
-def do_task(tag, second=False, food='olive oil', amount='2', unit=True):
+def do_task(tag, second=False, food='olive oil', amount='2', unit=False):
     for i in range(6):  # welcome onboarding Next (desc) 51301687953
         r = dump(tag + f"-onboard{i}")
         if exact_nodes(r, "Shopping") or exact_nodes(r, "Shopping list"):

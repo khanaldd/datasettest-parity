@@ -22,9 +22,9 @@
   },
   "right": {
     "food": "olive oil",
-    "unit": "tbsp",
+    "unit": null,
     "amount": 2
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "FLAG: exact APK asset URLs/sizes unresolved (url null); cleartext 2.0.4/2.0.5 + first-fixed tag-date gates."
+  "note": "Route locked 51737104123 variant1: food+amount, NO unit triggers parser split (coconut milk->food milk unit coconut). With unit field filled buggy saves right (51734681895)."
 }

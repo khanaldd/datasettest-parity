@@ -27,7 +27,7 @@ with sync_playwright() as p:
         # Single free-text entry: "e.g. 100 g Potatoes"
         pg.evaluate("""() => { const el=[...document.querySelectorAll('input')]
           .find(e=>e.type=='text'); if (el) { el.focus();
-            el.value='2 tbsp olive oil';
+            el.value='2 olive oil';
             el.dispatchEvent(new Event('input',{bubbles:true}));
             el.dispatchEvent(new Event('change',{bubbles:true})); } }""")
         pg.wait_for_timeout(1500); dump_dom(pg, "typed")
