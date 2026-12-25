@@ -217,7 +217,7 @@ def do_task(tag, second=False):
             r = dump(tag + "-tech-back")
         tap_any([], ["OK"], tag + "-error-ok"); time.sleep(3)
         r = dump(tag + "-plan-detail-ok"); print("PLAN DETAIL OK", texts(r), flush=True)
-    if not exact_nodes(r, "Log ingredient to nutrition diary"):
+    if not exact_nodes(r, "Log ingredient to nutrition diary") and not find(r, substr="Other logs"):
         # 1.9.0 addPlan response-parse error vs server 2.3 leaves form
         # (POST was 201, 51724560860): back to list, open created plan.
         for _ in range(3):
@@ -233,8 +233,10 @@ def do_task(tag, second=False):
         if exact_nodes(r, "An Error Occurred!"):
             tap_any([], ["OK"], tag + "-error-ok2"); time.sleep(2)
             r = dump(tag + "-plans-reopen2")
-        hits = [n for n in exact_nodes(r, PLAN)
-                if "EditText" not in n.get("class", "")]
+        hits = [n for n in nodes(r)
+                if ((n.get("text") or "").startswith(PLAN)
+                    or (n.get("content-desc") or "").startswith(PLAN))
+                and "EditText" not in n.get("class", "")]
         if not hits:
             raise RuntimeError(f"plan {PLAN} not in list ui={texts(r)}")
         tap_node(hits[0]); time.sleep(4)
@@ -248,7 +250,13 @@ def do_task(tag, second=False):
         # alt route: back to plans list, open plan from list, then log
         back(); time.sleep(2)
         r = dump(tag + "-plans2"); print("PLANS2", texts(r), flush=True)
-        tap_any([], [PLAN], tag + "-open-plan"); time.sleep(3)
+        hits = [n for n in nodes(r)
+                if ((n.get("text") or "").startswith(PLAN)
+                    or (n.get("content-desc") or "").startswith(PLAN))
+                and "EditText" not in n.get("class", "")]
+        if not hits:
+            raise RuntimeError(f"plan {PLAN} not in list2 ui={texts(r)}")
+        tap_node(hits[0]); time.sleep(3)
         r = dump(tag + "-plan-detail2"); print("PLAN DETAIL2", texts(r), flush=True)
     if exact_nodes(r, "Log ingredient to nutrition diary"):
         tap_any([], ["Log ingredient to nutrition diary"], tag + "-log-ing")
