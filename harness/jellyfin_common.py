@@ -105,7 +105,10 @@ def generate_fixture(case, duration_s, subtitles=False):
     here = os.path.dirname(os.path.abspath(__file__))
     d = os.path.join(here, "..", "cases", case, "docker", "media")
     os.makedirs(d, exist_ok=True)
-    mp4 = os.path.join(d, "Parity Movie.mp4")
+    # CONT2B1 jellyfin-565: report file was .mkv; mp4/mov_text gave
+    # DirectPlay+correct resume in buggy (51759639291). MKV+SRT.
+    mp4 = os.path.join(d, "Parity Movie.mkv" if subtitles
+                       else "Parity Movie.mp4")
     if os.path.exists(mp4) and os.path.getsize(mp4) > 100000:
         print("fixture exists", mp4, os.path.getsize(mp4), flush=True)
         return mp4
@@ -119,7 +122,9 @@ def generate_fixture(case, duration_s, subtitles=False):
         cmd += ["-i", srt]
     cmd += ["-map", "0:v", "-map", "1:a"]
     if subtitles:
-        cmd += ["-map", "2:s", "-c:s", "mov_text"]
+        cmd += ["-map", "2:s", "-c:s", "srt",
+                "-metadata:s:s:0", "language=eng",
+                "-disposition:s:0", "default"]
     cmd += ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "35",
             "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", mp4]
     r = subprocess.run(cmd, capture_output=True, text=True)
