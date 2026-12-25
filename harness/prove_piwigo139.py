@@ -72,6 +72,13 @@ def ws(c, method, **kw):
     q = "&".join([f"method={method}"] + [f"{k}={v}" for k, v in kw.items()])
     code, d = c.json("GET", f"/ws.php?format=json&{q}")
     print("ws", method, code, str(d)[:700], flush=True); return d
+
+def _pwg_token(c):
+    d=ws(c,"pwg.session.getStatus")
+    return ((d.get("result") or {}).get("pwg_token")) if isinstance(d,dict) else None
+def delete_image(c,image_id):
+    tok=_pwg_token(c)
+    return ws_post(c,"pwg.images.delete",image_id=image_id,pwg_token=tok)
 def seed():
     c = client()
     cats = ws(c, "pwg.categories.getList")
@@ -98,7 +105,7 @@ def seed():
     print("seed categories after dummy", ws(c, "pwg.categories.getList"), flush=True)
     for im in _all_images(c):
         if im.get("name") != "Seed Dummy" and im.get("id"):
-            ws_post(c, "pwg.images.delete", image_id=im["id"])
+            delete_image(c, im["id"])
     ws_post(c,"pwg.images.emptyLounge")
     return get()
 def _all_images(c):
@@ -124,9 +131,10 @@ def api_upload_diag():
     cats=ws(c,"pwg.categories.getList")
     rows=((((cats.get("result") or {}).get("categories")) if isinstance(cats,dict) else None) or [])
     cid=next((r.get("id") for r in rows if isinstance(r,dict) and r.get("name")=="Parity Album"),1)
-    tags=ws(c,"pwg.tags.getList")
+    tags=ws(c,"pwg.tags.getAdminList")
     trows=((((tags.get("result") or {}).get("tags")) if isinstance(tags,dict) else None) or [])
-    tids=[str(r.get("id")) for r in trows if isinstance(r,dict) and r.get("name","").startswith("parity-tag-")]
+    tids=[str(r.get("id")) for r in trows if isinstance(r,dict) and str(r.get("name","")).startswith("parity-tag-")] or ["1","2","3"]
+    print("API DIAG tids",tids,flush=True)
     rgb=hashlib.md5(b"diag139").digest()[:3]
     def _chunk(t,d):
         cc=struct.pack(">I",len(d))+t+d; return cc+struct.pack(">I",zlib.crc32(t+d)&0xffffffff)
@@ -148,7 +156,7 @@ def api_upload_diag():
     print("API DIAG get",get(),flush=True)
     for im in _all_images(c):
         if im.get("name")!="Seed Dummy" and im.get("id"):
-            ws_post(c,"pwg.images.delete",image_id=im["id"])
+            delete_image(c,im["id"])
     ws_post(c,"pwg.images.emptyLounge")
 
 def get():
@@ -165,7 +173,7 @@ def get():
     # Uploaded image is the one named Parity Piwigo* (dummy is Seed Dummy)
     ups = [o for o in out if o["name"] != "Seed Dummy"]
     if not ups: return {"tags": "none"}
-    tags = ups[-1]["tags"]
+    tags = max(ups,key=lambda o:o["id"] or 0)["tags"]
     n = sum(1 for t in ("parity-tag-1","parity-tag-2","parity-tag-3") if t in tags)
     print("piwigo uploaded tags", tags, flush=True)
     return {"tags": "all 3" if n == 3 else f"only {n} of 3"}
@@ -341,13 +349,15 @@ def do_task(tag, second=False):
             if "\n" in (n.get("text") or ""):
                 m=re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",n.get("bounds",""))
                 if m:
-                    x1,y1,x2,y2=map(int,m.groups()); x,y=[(x1+150,y2-58),(x1+263,y2-58),(x1+80,y2-58)][min(_ta,2)]
+                    x1,y1,x2,y2=map(int,m.groups()); x,y=[(x1+150,y2-58),(x1+263,y2-58),(x1+118,y2-85)][min(_ta,2)]
             adb("shell","input","tap",str(x),str(y)); time.sleep(1.5)
             r=dump(tag+"-tag-state-"+t)
             print("tag pick",t,_ta,texts(r),flush=True)
             # selected if t appears in Selected section: check form later; here break if Not Selected no longer lists t alone
             flat=_flat(r)
-            if ("Not Selected" in flat and t not in flat.split("Not Selected")[-1]) or "Selected" in flat and flat.count(t)>=1 and _ta>=1:
+            if "Not Selected" in flat and t not in flat.split("Not Selected")[-1]:
+                break
+            if "Not Selected" not in flat:
                 break
     # Confirm: buggy = real bottom Button; fixed = full-screen sheet
     # semantics (51753852486 tapping it opened new-tag dialog) -> Back.
@@ -369,19 +379,36 @@ def do_task(tag, second=False):
     # and name/tags lost in every build (51769418013). Set Everyone explicitly.
     for _pa in range(4):
         r=dump(tag+f"-privacy-probe{_pa}"); print("PRIVACY PROBE",_pa,texts(r),flush=True)
-        if "Everyone" in _flat(r) and "Unchanged" not in _flat(r):
+        if "Everybody" in _flat(r) and "Unchanged" not in _flat(r):
             break
         dd=[n for n in nodes(r) if "Who can see" in ((n.get("text") or "")+(n.get("content-desc") or "")) or (n.get("text") or "").strip()=="Unchanged" or (n.get("content-desc") or "").strip()=="Unchanged"]
         print("privacy dropdown cands",[(n.get("text"),n.get("content-desc"),n.get("bounds")) for n in dd],flush=True)
         if dd:
-            tap_node(dd[0]); time.sleep(2)
+            _n=dd[0]; _m=re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",_n.get("bounds",""))
+            if _m and int(_m.group(4))-int(_m.group(2))<80:
+                # label only (buggy form): scroll dropdown into view, tap below label
+                adb("shell","input","swipe","540","1900","540","1100","300"); time.sleep(2)
+                r=dump(tag+f"-privacy-scrolled{_pa}"); print("PRIVACY SCROLLED",texts(r),flush=True)
+                dd2=[n for n in nodes(r) if "Who can see" in ((n.get("text") or "")+(n.get("content-desc") or "")) or (n.get("text") or "").strip()=="Unchanged" or (n.get("content-desc") or "").strip()=="Unchanged"]
+                print("privacy dropdown cands2",[(n.get("text"),n.get("content-desc"),n.get("bounds")) for n in dd2],flush=True)
+                if dd2:
+                    _n=dd2[0]; _m=re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",_n.get("bounds",""))
+                    if _m and int(_m.group(4))-int(_m.group(2))<80:
+                        adb("shell","input","tap","540",str(int(_m.group(4))+70))
+                    else:
+                        tap_node(_n)
+                else:
+                    adb("shell","input","tap","540","2050")
+                time.sleep(2)
+            else:
+                tap_node(_n); time.sleep(2)
             r=dump(tag+"-privacy-options"); print("PRIVACY OPTIONS",texts(r),flush=True)
-            ev=[n for n in nodes(r) if (n.get("text") or "").strip()=="Everyone" or (n.get("content-desc") or "").strip()=="Everyone"]
+            ev=[n for n in nodes(r) if (n.get("text") or "").strip() in ("Everybody","Everyone") or (n.get("content-desc") or "").strip() in ("Everybody","Everyone")]
             if ev:
                 tap_node(ev[0]); time.sleep(2)
-                print("privacy Everyone tapped",texts(dump(tag+"-privacy-set")),flush=True)
+                print("privacy Everybody tapped",texts(dump(tag+"-privacy-set")),flush=True)
                 break
-            adb("shell","input","keyevent","KEYCODE_BACK"); time.sleep(1)
+            print("privacy options no Everybody; not backing out",flush=True); break
         adb("shell","input","swipe","540","1900","540","900","300"); time.sleep(2)
     r=dump(tag+"-form-filled"); print("FORM FILLED",texts(r),flush=True)
     print("PRE-UPLOAD server",get(),flush=True)
