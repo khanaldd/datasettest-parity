@@ -1,1 +1,34 @@
-{"case":"nextcloud-deck-354","tier":"B-attempt (CONTINUE-3A despite server-label/no-app-fix gate; technical proof only)","port":13354,"compose":"cases/nextcloud-deck-354/docker/compose.yml","health":"http://127.0.0.1:13354/status.php","buggy_apk":{"url":"https://f-droid.org/archive/it.niedermann.nextcloud.deck_5002.apk","size_bytes":null,"version":"0.5.2 vc5002 (reported)"},"fixed_apk":{"url":"https://f-droid.org/archive/it.niedermann.nextcloud.deck_6000.apk","size_bytes":null,"version":"0.6.0 vc6000 (next release; no app fix exists, server fix PR1648 in Deck server 1.0.0)"},"companion_apk":{"name":"Nextcloud Files SSO 3.10.1 (reported 30100190)","url":"https://github.com/nextcloud/android/releases/download/stable-3.10.1/nextcloud-30100190.apk","size_bytes":16454013,"version":"3.10.1","env":"COMPANION_APK"},"app_script":"harness/prove_nextclouddeck354.py","web_script":"harness/website_nextclouddeck354.py","wrong":{"duedate_time":null},"right":{"duedate_time":"09:30"},"status":"HARNESS-BUILT NOT PROVEN - website kill-check first","note":"NC18.0.7 + Deck server 0.8.3 pre-fix tarball. Create card with due date+09:30 on create, save, sync. Website create+set due in detail. Steps incl SSO login est 18-22; verified from locked run."}
+{
+ "case": "nextcloud-deck-354",
+ "tier": "B-attempt (CONTINUE-3A despite server-label/no-app-fix gate; technical proof only)",
+ "port": 13354,
+ "compose": "cases/nextcloud-deck-354/docker/compose.yml",
+ "health": "http://127.0.0.1:13354/status.php",
+ "buggy_apk": {
+  "url": "https://f-droid.org/archive/it.niedermann.nextcloud.deck_5002.apk",
+  "size_bytes": 5593873,
+  "version": "0.5.2 vc5002 (reported)"
+ },
+ "fixed_apk": {
+  "url": "https://f-droid.org/archive/it.niedermann.nextcloud.deck_6000.apk",
+  "size_bytes": 5603450,
+  "version": "0.6.0 vc6000 (next release; no app fix exists, server fix PR1648 in Deck server 1.0.0)"
+ },
+ "companion_apk": {
+  "name": "Nextcloud Files SSO 3.10.1 (reported 30100190)",
+  "url": "https://github.com/nextcloud/android/releases/download/stable-3.10.1/nextcloud-30100190.apk",
+  "size_bytes": 16454013,
+  "version": "3.10.1",
+  "env": "COMPANION_APK"
+ },
+ "app_script": "harness/prove_nextclouddeck354.py",
+ "web_script": "harness/website_nextclouddeck354.py",
+ "wrong": {
+  "duedate_time": null
+ },
+ "right": {
+  "duedate_time": "09:30"
+ },
+ "status": "HARNESS-BUILT NOT PROVEN - website kill-check first",
+ "note": "NC17.0.10 + Deck server 0.8.3 pre-fix tarball (0.8.3 incompatible NC18, run 51770882929). Create card due 09:30 on create. Website create+set due detail."
+}

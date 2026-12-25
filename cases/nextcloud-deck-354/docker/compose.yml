@@ -1,7 +1,7 @@
-# CONTINUE-3A attempt. NC18.0.7 sqlite; Deck server 0.8.3 (pre-fix era) tarball at seed.
+# CONTINUE-3A attempt. NC17.0.10 sqlite; Deck server 0.8.3 (pre-fix era) tarball at seed.
 services:
   nextcloud:
-    image: nextcloud:18.0.7-apache
+    image: nextcloud:17.0.10-apache
     ports: ["127.0.0.1:13354:80"]
     environment:
       SQLITE_DATABASE: nextcloud

@@ -4,7 +4,7 @@ Report: Deck Android 0.5.2 create card with DueDate, save, sync ->
 duedate gone; editing afterwards works. Maintainer closed as server
 bug nextcloud/deck#1430, fixed server PR #1648 merged 2020-03-31,
 first in Deck server 1.0.0. No app fix exists. Technical attempt:
-era server NC18.0.7 + Deck server 0.8.3 (pre-fix) tarball, buggy APK
+era server NC17.0.10 + Deck server 0.8.3 (pre-fix) tarball, buggy APK
 0.5.2 (vc5002) vs next APK 0.6.0 (vc6000) on same server, website
 same task (create + set due in detail = update path). Honest verdict
 from CI: if fixed arm also loses duedate, NOT_PROVEN with evidence.
