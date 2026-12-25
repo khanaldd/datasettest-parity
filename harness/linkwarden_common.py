@@ -254,6 +254,13 @@ def share_via_chooser(url, tag):
     r = dump(tag + "-chooser")
     print("CHOOSER UI", texts(r), flush=True)
     tap_any([], ["Linkwarden"], tag + "-chooser-linkwarden")
+    time.sleep(1.5)
+    # Resolver shows Just once / Always after selecting (explore
+    # 51719200222 chooser UI); delivery needs Just once.
+    r = dump(tag + "-chooser-selected")
+    print("CHOOSER SELECTED UI", texts(r), flush=True)
+    if find(r, substr="Just once"):
+        tap_any([], ["Just once"], tag + "-chooser-just-once")
     for i in range(12):
         time.sleep(2)
         r = dump(tag + f"-incoming{i}")
