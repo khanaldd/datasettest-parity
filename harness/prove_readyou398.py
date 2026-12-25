@@ -152,10 +152,10 @@ def do_task(tag, second=False):
             time.sleep(6); break
         time.sleep(4)
     # Setup ends in account settings; back out to home feed list.
-    for _bi in range(4):
+    for _bi in range(7):
         r = dump(tag + "-nav-home")
         if [n for n in nodes(r) if (n.get("text") or "") in
-                ("Parity Feed", "All", "Unread")]:
+                ("Parity Feed",)]:
             break
         back(); time.sleep(2)
     if not try_tap([], ["Feeds", "Groups", "Subscriptions"], tag + "-feeds"):
