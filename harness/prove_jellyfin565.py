@@ -6,6 +6,25 @@ import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from jellyfin_common import auth, ensure_item, userdata, reset_userdata
+import common as _common
+_orig_dismiss = _common.dismiss_dialogs
+def _dismiss_anr(r, tag, rounds=5):
+    for _i in range(6):
+        title = " ".join((n.get("text") or "") for n in nodes(r)
+                         if (n.get("resource-id") or "").endswith("alertTitle"))
+        if "isn't responding" not in title and "keeps stopping" not in title:
+            break
+        rid = "aerr_close" if ("Launcher" in title or "System UI" in title
+                               or "keeps stopping" in title) else "aerr_wait"
+        hit = [n for n in nodes(r) if (n.get("resource-id") or "").endswith(rid)]
+        if not hit: break
+        print("dismissing ANR", title, rid, tag, flush=True)
+        tap_node(hit[0]); time.sleep(4); r = dump(tag + "-anr")
+    try: return _orig_dismiss(r, tag, rounds=rounds)
+    except Exception as e:
+        print("dismiss race ignored", e, flush=True); return r
+_common.dismiss_dialogs = _dismiss_anr
+dismiss_dialogs = _dismiss_anr
 
 PORT = 12803
 APP_URL = f"http://10.0.2.2:{PORT}"
