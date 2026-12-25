@@ -26,6 +26,7 @@ x-wger-env: &wger-env
     - "DJANGO_CACHE_LOCATION=redis://cache:6379/1"
     - "DJANGO_CACHE_TIMEOUT=1296000"
     - "DJANGO_CACHE_CLIENT_CLASS=django_redis.client.DefaultClient"
+    - "ACCESS_TOKEN_LIFETIME=240"
 services:
   web:
     <<: [*wger-build, *wger-env]

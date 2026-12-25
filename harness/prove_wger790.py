@@ -22,7 +22,7 @@ def client():
     return c
 
 def auth_client():
-    if not _state["token"]:
+    if True:  # fresh token each call: access lifetime is short
         c = client()
         print("register", c.json("POST", "/api/v2/register/",
               {"username": USER, "password": PASS,
@@ -32,7 +32,7 @@ def auth_client():
         print("token", code, list(out) if isinstance(out, dict) else type(out), flush=True)
         if isinstance(out, dict):
             _state["token"] = out.get("access") or out.get("token")
-        if not _state["token"]:
+        if True:  # fresh token each call: access lifetime is short
             raise RuntimeError("SEED GATE: wger token not obtained")
     c = client(); c.headers["Authorization"] = f"Bearer {_state['token']}"
     return c
