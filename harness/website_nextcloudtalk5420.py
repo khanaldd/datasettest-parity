@@ -39,12 +39,23 @@ with sync_playwright() as p:
         # menu; real flow is Add participants button -> picker search.
         click_any(pg, ["button:has-text('Add participants')"], "add-participants")
         pg.wait_for_timeout(2000); dump_dom(pg, "picker")
-        # Keyboard-type into focused/last visible text input.
-        pg.keyboard.type("bob"); pg.wait_for_timeout(2500)
-        dump_dom(pg, "bob-results")
-        click_any(pg, ["button:has-text('bob')", "text=bob",
-                       "[role=option]:has-text('bob')",
-                       "li:has-text('bob')"], "pick-bob")
+        # 51735494982 full: keyboard.type raced picker focus, bob
+        # never listed. Focus last visible text input explicitly,
+        # type slow, retry pick once after re-typing.
+        for attempt in range(2):
+            pg.evaluate("""() => { const els=[...document.querySelectorAll(
+              'input[type=text],input:not([type])')].filter(e =>
+              e.offsetParent !== null && !e.disabled);
+              const el = els[els.length-1]; if (el) { el.focus(); } }""")
+            pg.keyboard.type("bob", delay=120); pg.wait_for_timeout(3000)
+            dump_dom(pg, "bob-results")
+            if try_click(pg, ["text=bob", "[role=option]:has-text('bob')",
+                              "li:has-text('bob')",
+                              "button:has-text('bob')"], "pick-bob"):
+                break
+            pg.keyboard.press("Control+a"); pg.keyboard.press("Backspace")
+        else:
+            raise RuntimeError("harness gate: bob participant not listed")
         pg.wait_for_timeout(1000); dump_dom(pg, "bob-picked")
         try_click(pg, ["button:has-text('Done')", "button:has-text('Add')",
                        "button:has-text('OK')"], "picker-done")
