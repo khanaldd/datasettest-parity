@@ -42,7 +42,21 @@ def do_task(tag, second=False):
         # Try clipboard paste for the full name first, verify field,
         # fall back to chunk typing and print exactly what landed.
         pasted = False
+        for cmd in [["shell","input","keyboard","text","Grüße.md"],
+                    ["shell","cmd","input","text","Grüße.md"]]:
+            try:
+                clear_field()
+                rr = adb(*cmd)
+                print("unicode type try", cmd[1:3], rr.stdout, rr.stderr, flush=True)
+                time.sleep(1.5)
+                rr = dump(tag+"-unicode-try"); print("UNICODE TRY", texts(rr), flush=True)
+                if any((n.get("text") or "") == "Grüße.md" for n in nodes(rr)):
+                    pasted = True; break
+            except Exception as e:
+                print("unicode type miss", e, flush=True)
         try:
+            if pasted: raise RuntimeError("already typed")
+            clear_field()
             rr = adb("shell", "cmd", "clipboard", "set", "-t", "text/plain", "Grüße.md")
             print("clipboard set", rr.stdout, rr.stderr, flush=True)
             adb("shell", "input", "keyevent", "KEYCODE_PASTE"); time.sleep(1.5)
@@ -50,6 +64,8 @@ def do_task(tag, second=False):
             pasted = any((n.get("text") or "") == "Grüße.md" for n in nodes(rr))
         except Exception as e:
             print("clipboard paste miss", e, flush=True)
+            if pasted:
+                pass
         if not pasted:
             clear_field()
             for chunk in ["Gr", "ü", "ß", "e.md"]:
@@ -63,6 +79,8 @@ def do_task(tag, second=False):
     # 51322593631: tapping "Empty file" text + Enter created nothing.
     # Template row click is the create action: tap thumbnail/row centre.
     r = dump(tag+"-template-probe"); print("TEMPLATE UI", texts(r), flush=True)
+    hide_kb(); time.sleep(1.5)
+    r = dump(tag+"-template-fresh"); print("TEMPLATE FRESH", texts(r), flush=True)
     thumbs = find(r, rid="thumbnail")
     if thumbs:
         tap_node(thumbs[0])
