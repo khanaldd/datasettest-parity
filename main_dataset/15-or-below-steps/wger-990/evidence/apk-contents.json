@@ -1,0 +1,60 @@
+{
+  "buggy": {
+    "libs": [
+      "lib/arm64-v8a/libapp.so",
+      "lib/arm64-v8a/libdatastore_shared_counter.so",
+      "lib/arm64-v8a/libflutter.so",
+      "lib/arm64-v8a/libflutter_zxing.so",
+      "lib/arm64-v8a/libimage_processing_util_jni.so",
+      "lib/arm64-v8a/librive_text.so",
+      "lib/arm64-v8a/libsqlite3.so",
+      "lib/arm64-v8a/libsurface_util_jni.so",
+      "lib/armeabi-v7a/libapp.so",
+      "lib/armeabi-v7a/libdatastore_shared_counter.so",
+      "lib/armeabi-v7a/libflutter.so",
+      "lib/armeabi-v7a/libflutter_zxing.so",
+      "lib/armeabi-v7a/libimage_processing_util_jni.so",
+      "lib/armeabi-v7a/librive_text.so",
+      "lib/armeabi-v7a/libsqlite3.so",
+      "lib/armeabi-v7a/libsurface_util_jni.so",
+      "lib/x86_64/libapp.so",
+      "lib/x86_64/libdatastore_shared_counter.so",
+      "lib/x86_64/libflutter.so",
+      "lib/x86_64/libflutter_zxing.so",
+      "lib/x86_64/libimage_processing_util_jni.so",
+      "lib/x86_64/librive_text.so",
+      "lib/x86_64/libsqlite3.so",
+      "lib/x86_64/libsurface_util_jni.so"
+    ],
+    "has_manifest": true
+  },
+  "fixed": {
+    "libs": [
+      "lib/arm64-v8a/libapp.so",
+      "lib/arm64-v8a/libdatastore_shared_counter.so",
+      "lib/arm64-v8a/libflutter.so",
+      "lib/arm64-v8a/libflutter_zxing.so",
+      "lib/arm64-v8a/libimage_processing_util_jni.so",
+      "lib/arm64-v8a/librive_text.so",
+      "lib/arm64-v8a/libsqlite3.so",
+      "lib/arm64-v8a/libsurface_util_jni.so",
+      "lib/armeabi-v7a/libapp.so",
+      "lib/armeabi-v7a/libdatastore_shared_counter.so",
+      "lib/armeabi-v7a/libflutter.so",
+      "lib/armeabi-v7a/libflutter_zxing.so",
+      "lib/armeabi-v7a/libimage_processing_util_jni.so",
+      "lib/armeabi-v7a/librive_text.so",
+      "lib/armeabi-v7a/libsqlite3.so",
+      "lib/armeabi-v7a/libsurface_util_jni.so",
+      "lib/x86_64/libapp.so",
+      "lib/x86_64/libdatastore_shared_counter.so",
+      "lib/x86_64/libflutter.so",
+      "lib/x86_64/libflutter_zxing.so",
+      "lib/x86_64/libimage_processing_util_jni.so",
+      "lib/x86_64/librive_text.so",
+      "lib/x86_64/libsqlite3.so",
+      "lib/x86_64/libsurface_util_jni.so"
+    ],
+    "has_manifest": true
+  }
+}
