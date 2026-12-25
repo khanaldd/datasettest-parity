@@ -26,14 +26,19 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1500); dump_dom(pg, "add-item-dialog")
     try_click(pg, ["button.add-order-item", "text=Add product(s)", "text=Add product"], "add-product")
     pg.wait_for_timeout(1500); dump_dom(pg, "product-picker")
-    # select2 search
-    try_click(pg, [".select2-selection", ".wc-order-search", "input.select2-search__field"], "search-box")
-    pg.keyboard.type("Parity Tax Product"); pg.wait_for_timeout(2500)
+    # select2 search in backbone modal (coordinate fallback from screenshot)
+    pg.mouse.click(575, 520); pg.wait_for_timeout(800)
+    pg.keyboard.type("Parity Tax Product"); pg.wait_for_timeout(3000)
     dump_dom(pg, "search-results")
-    try_click(pg, [".select2-results__option:has-text('Parity Tax Product')",
-                   "li:has-text('Parity Tax Product')"], "pick-product")
-    pg.wait_for_timeout(1000); dump_dom(pg, "picked")
-    try_click(pg, ["#btn-ok", "button:has-text('Add')", ".wc-backbone-modal button.button-primary"], "confirm-add")
+    if not try_click(pg, [".select2-results__option:has-text('Parity Tax Product')",
+                   "li:has-text('Parity Tax Product')"], "pick-product"):
+        pg.keyboard.press("ArrowDown"); pg.keyboard.press("Enter"); pg.wait_for_timeout(1000)
+    dump_dom(pg, "picked")
+    # modal quantity = 2 (same product twice)
+    q = pg.query_selector(".wc-backbone-modal input[type=number], .wc-backbone-modal .quantity input")
+    print("modal qty", q, flush=True)
+    if q: q.click(); q.fill("2")
+    try_click(pg, ["#btn-ok", ".wc-backbone-modal button.button-primary", "button:has-text('Add')"], "confirm-add")
     pg.wait_for_timeout(3000); dump_dom(pg, "item-added")
     # quantity 2 (select same product twice == qty 2 on one line in admin)
     qty = pg.query_selector(".order_line_items .quantity input, input.quantity, .line_cost")
