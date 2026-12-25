@@ -11,9 +11,9 @@
     "version": "v1.2.1"
   },
   "fixed_apk": {
-    "url": "https://github.com/Piwigo/piwigo-flutter-app/releases/download/v2.1.0/app-release.apk",
-    "size_bytes": 26697847,
-    "version": "v2.1.0"
+    "url": "https://github.com/Piwigo/piwigo-flutter-app/releases/download/v2.0.1-beta/app-release.apk",
+    "size_bytes": 25717018,
+    "version": "v2.0.1-beta"
   },
   "app_script": "harness/prove_piwigo139.py",
   "web_script": "harness/website_piwigo139.py",
@@ -24,5 +24,5 @@
     "tags": "all 3"
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "Beta pair v2.0.0-beta/v2.0.1-beta keeps stopping on API33 emulator (51736883833); stable pair v1.2.1->v2.1.0. Report says only 1 tag saved; on server 13.3.0 stable buggy saves 0 of 3 (explores 51755917853, 51758027071, tags selected in UI). Fix f607a80 tag_ids list->join(','). Website all 3 (51751543568)."
+  "note": "Buggy stable v1.2.1 (report Stable and Beta) saves 0 of 3 tags on server 13.3.0 (51755917853, 51758027071); report says only 1. Fix f607a80 tag_ids list->join(',') first in v2.0.1-beta, reporter confirmed works. Later stable v2.1.0 also saves 0 of 3 + loses title on 13.3.0 (51760883137, 51762544093) so first-fixed beta is the fixed pin. Website all 3 (51751543568)."
 }
