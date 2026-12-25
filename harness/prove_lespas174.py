@@ -82,7 +82,23 @@ def do_task(tag, second=False):
             time.sleep(2); dump(tag+"-album-form")
             set_field(["name"], ["Album name", "Name", "To New Album"],
                       ALBUM, tag+"-album-name")
-            try_tap([], ["Remote album"], tag+"-remote-check")
+            # 51734009661: form reset to Copy + Remote unchecked;
+            # label tap did not toggle checkbox, file never uploaded.
+            r = dump(tag+"-album-form2")
+            mv = exact_nodes(r, "Move")
+            if mv:
+                x, y = center(mv[0])
+                adb("shell", "input", "tap", str(x), str(y)); time.sleep(1)
+                print("lespas174 tapped Move in form", x, y, flush=True)
+            r = dump(tag+"-album-move-form")
+            rem = [n for n in nodes(r)
+                   if "Remote album" in (n.get("text") or "")]
+            if rem:
+                x, y = center(rem[0])
+                # checkbox is left of label text
+                adb("shell", "input", "tap", "200", str(y)); time.sleep(1)
+                print("lespas174 tapped Remote checkbox", y, flush=True)
+            dump(tag+"-album-remote-form")
             hide_kb(); swipe("up", tag+"-album-form-scroll"); time.sleep(1.5)
             dump(tag+"-album-before-save")
             if not try_tap([], ["Create", "Confirm", "Done", "Save", "OK"],
@@ -99,7 +115,7 @@ def do_task(tag, second=False):
     time.sleep(6); dump(tag+"-after-save")
     # Preparing-photos dialog: tap to dismiss, then poll server upload
     adb("shell", "input", "tap", "540", "1200"); time.sleep(2)
-    for i in range(12):
+    for i in range(18):
         cur = get(); print("upload poll", i, cur, flush=True)
         if cur.get("getlastmodified"):
             break
