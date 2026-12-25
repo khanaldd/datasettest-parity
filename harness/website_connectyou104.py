@@ -93,7 +93,7 @@ def ensure_field(pg, patterns, val, prop_names, tag):
 
 NEW_CONTACT_SELS = ["button:has-text('New contact')",
                     "[aria-label='New contact']",
-                    "[aria-label*='new contact' i]",
+                    "[aria-label*='ew contact']",
                     "button:has-text('Create contact')",
                     "button:has-text('Create new contact')",
                     "a:has-text('New contact')",

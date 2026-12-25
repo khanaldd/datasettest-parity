@@ -77,15 +77,90 @@ def _ocs_ok(d):
     meta = (d.get("ocs") or {}).get("meta") or {}
     return meta.get("status") == "ok" or meta.get("statuscode") in (100, 200)
 
+def verify_app(c, app, attempts=1):
+    """True only on positive evidence the app is actually enabled.
+
+    connectyou-104 51717238489: legacy-settings enable returned
+    HTTP 200 {'data': {'update_required': False}} and the old check
+    accepted OCS app-info 'ok' with no 'enabled' flag as enabled,
+    so enable_app returned True and the occ fallback never ran.
+    An enable route's 200 / OCS-ok metadata is NOT proof: appstore
+    metadata can be readable for an app that is not enabled, and
+    /apps/{app}/ can still serve 'Page not found'.
+
+    Evidence, strongest first: app id in the OCS enabled-apps list
+    (GET /ocs/v1.php/cloud/apps?filter=enabled) or an explicit
+    enabled=true in app info; otherwise OCS-ok app info plus a
+    live UI route (GET /apps/{app}/ 200, not 'Page not found', not
+    the login page), with capabilities as tiebreaker when the UI
+    check is inconclusive (login redirect). A dead UI route
+    (404 / 'Page not found') overrides every other signal.
+    attempts>1 polls briefly for route registration lag after an
+    install/enable."""
+    for attempt in range(attempts):
+        code, d = c.json("GET",
+                         f"/ocs/v1.php/cloud/apps/{app}?format=json")
+        data = (d.get("ocs") or {}).get("data") \
+            if isinstance(d, dict) else None
+        if not isinstance(data, dict):
+            data = {}
+        ocs_ok = _ocs_ok(d)
+        enabled_flag = data.get("enabled", None)
+        print("app info", app, code, "ocs_ok", ocs_ok,
+              "id", data.get("id"), "enabled", enabled_flag,
+              flush=True)
+        # Enabled-apps list: explicit membership, or explicit absence.
+        in_enabled = None
+        code, d = c.json(
+            "GET", "/ocs/v1.php/cloud/apps?format=json&filter=enabled")
+        if _ocs_ok(d):
+            listed = (d.get("ocs") or {}).get("data") or []
+            ids = [x.get("id") if isinstance(x, dict) else x
+                   for x in listed] if isinstance(listed, list) else []
+            in_enabled = app in ids
+        print("app enabled-list", app, code, "in_enabled", in_enabled,
+              flush=True)
+        # Live UI route: dead route is a hard negative.
+        ucode, html = c.req("GET", f"/apps/{app}/")
+        html = html if isinstance(html, str) else ""
+        page_not_found = "Page not found" in html
+        login_page = bool(re.search(r"<title>\s*Login\b", html)) \
+            or 'id="login-form"' in html
+        ui_absent = ucode == 404 or page_not_found
+        ui_ok = ucode == 200 and not page_not_found and not login_page
+        print("app ui", app, ucode, "ui_ok", ui_ok,
+              "ui_absent", ui_absent, "login_page", login_page,
+              flush=True)
+        if ui_absent:
+            verdict = False
+        elif in_enabled or (ocs_ok and enabled_flag is True):
+            verdict = True
+        elif ocs_ok and enabled_flag is not False \
+                and in_enabled is not False and ui_ok:
+            verdict = True
+        elif ocs_ok and enabled_flag is not False \
+                and in_enabled is not False:
+            # UI inconclusive (e.g. login redirect): capabilities
+            # key presence is the remaining positive evidence.
+            code, d = c.json(
+                "GET", "/ocs/v1.php/cloud/capabilities?format=json")
+            caps = (((d.get("ocs") or {}).get("data") or {})
+                    .get("capabilities") or {}) \
+                if isinstance(d, dict) else {}
+            verdict = app in caps
+            print("app capabilities", app, code,
+                  "present", verdict, flush=True)
+        else:
+            verdict = False
+        print("verify_app", app, "attempt", attempt, verdict,
+              flush=True)
+        if verdict or attempt == attempts - 1:
+            return verdict
+        time.sleep(2)
+    return False
+
 def _app_enabled(c, app):
-    code, d = c.json("GET", f"/ocs/v1.php/cloud/apps/{app}?format=json")
-    print("app info", app, code, str(d)[:400], flush=True)
-    if not _ocs_ok(d):
-        return False
-    data = (d.get("ocs") or {}).get("data") or {}
-    if isinstance(data, dict) and "enabled" in data:
-        return bool(data["enabled"])
-    return True  # OCS ok and no enabled flag: app present/enabled
+    return verify_app(c, app)
 
 def _settings_token(c, fallback=""):
     code, html = c.req("GET", "/settings/apps")
@@ -123,15 +198,21 @@ def enable_app(c, app):
     app:install+app:enable in the container publishing the
     client's port (deck-204/notes/talk proven route; last resort
     so cases that enable over HTTP are unchanged).
-    Verified by re-reading app info; returns bool.
+    After EVERY route the result is verify_app() (enabled-list /
+    explicit enabled flag / live /apps/{app}/ route), never the
+    route's own HTTP 200: connectyou-104 51717238489 legacy-settings
+    enable returned 200 {'data': {'update_required': False}}, the
+    old OCS-ok-with-no-enabled-flag check read that as enabled, and
+    the occ fallback never ran. Unverified -> next rung, occ last;
+    still unverified after occ -> False (seed gate raises).
     connectyou-104 51715853152: contacts is not bundled in the
     NC26 apache image (OCS 998 'app was not found'), the OCS
     appstore path 404'd, and the settings route 403'd because
     _web_session logged in as the non-admin USER; no install
     step existed at all, so /apps/contacts/ served 'Page not
     found'. Install must precede enable for non-bundled apps."""
-    if _app_enabled(c, app):
-        print("enable_app already enabled", app, flush=True)
+    if verify_app(c, app):
+        print("enable_app already enabled (verified)", app, flush=True)
         return True
     attempts = [
         ("ocs-appstore", lambda: c.json(
@@ -143,8 +224,14 @@ def enable_app(c, app):
     for name, fn in attempts:
         code, d = fn()
         print("enable_app", app, name, code, str(d)[:400], flush=True)
-        if _ocs_ok(d) or _app_enabled(c, app):
+        # Route response alone proves nothing (200 + OCS 998 /
+        # update_required:false traps); only verify_app counts.
+        if verify_app(c, app, attempts=3):
+            print("enable_app", app, "via", name, "(verified)",
+                  flush=True)
             return True
+        print("enable_app", app, name,
+              "unverified; falling through", flush=True)
     # Legacy settings routes with a real (admin) web session:
     # install from the appstore first, then enable. Enable alone
     # cannot conjure a non-bundled app (contacts on NC26).
@@ -170,15 +257,26 @@ def enable_app(c, app):
                              headers={"requesttoken": token})
             print("enable_app", app, "legacy-install", code,
                   str(d)[:400], flush=True)
-            if _app_enabled(c, app):
+            if verify_app(c, app, attempts=3):
+                print("enable_app", app,
+                      "via legacy-install (verified)", flush=True)
                 return True
             code, d = c.json("POST", "/index.php/settings/apps/enable",
                              {"appIds": [app], "groups": []},
                              headers={"requesttoken": token})
             print("enable_app", app, "legacy-settings", code,
                   str(d)[:400], flush=True)
-            if _app_enabled(c, app):
+            # 51717238489: this returned 200
+            # {'data': {'update_required': False}}; that body is not
+            # evidence. Unverified here -> password-confirm retry,
+            # then occ app:install+enable below.
+            if verify_app(c, app, attempts=3):
+                print("enable_app", app,
+                      "via legacy-settings (verified)", flush=True)
                 return True
+            print("enable_app", app,
+                  "legacy-settings unverified; falling through",
+                  flush=True)
     except Exception as e:
         print("enable_app legacy-settings error", app, e, flush=True)
     # occ last resort (runner host only; no-op failure locally).
@@ -189,11 +287,13 @@ def enable_app(c, app):
     if port:
         occ(port, "app:install", app)
         occ(port, "app:enable", app)
-        if _app_enabled(c, app):
-            print("enable_app", app, "via occ", flush=True)
+        if verify_app(c, app, attempts=3):
+            print("enable_app", app, "via occ (verified)", flush=True)
             return True
+        print("enable_app", app, "occ unverified", flush=True)
     print("enable_app FAILED", app,
-          "(appstore unreachable or app incompatible; seed gate)", flush=True)
+          "(no route verified enabled; appstore unreachable or "
+          "app incompatible; seed gate)", flush=True)
     return False
 
 def dav(c, method, path, body=None, depth=None, ctype="application/xml"):

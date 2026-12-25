@@ -24,8 +24,8 @@ Made-up account/contact only."""
 import os, sys, time, re
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
-from nc_common import (nc_client, ensure_user, enable_app, dav, hrefs,
-                       ensure_trusted_and_app)
+from nc_common import (nc_client, ensure_user, enable_app, verify_app,
+                       dav, hrefs, ensure_trusted_and_app)
 from davx5_common import setup_davx5, davx5_sync
 
 PORT = 11020
@@ -104,22 +104,33 @@ def get():
 
 def seed(require_contacts=False):
     c = nc_client(PORT, "parityadmin"); ensure_user(c, USER)
+    # enable_app verifies after every route (enabled-list / explicit
+    # enabled flag / live GET /apps/contacts/ not 'Page not found')
+    # and itself falls through to occ app:install+enable; a route's
+    # HTTP 200 alone (51717238489 legacy-settings
+    # {'update_required': False}) no longer counts as enabled.
     if not enable_app(c, "contacts"):
         # 51715853152: contacts is not bundled in nextcloud:26.0.2-
         # apache and every HTTP enable route failed, so the website
         # arm hit 'Page not found' at /apps/contacts/. occ install+
-        # enable (deck-204/notes pattern), then re-verify as admin.
-        print("contacts API enable failed; occ install/enable fallback",
+        # enable again at seed level (deck-204/notes pattern), then
+        # verify again as admin before proceeding.
+        print("contacts enable unverified; occ install/enable fallback",
               flush=True)
         ensure_trusted_and_app(PORT, "contacts")
-        if not enable_app(nc_client(PORT, "parityadmin"), "contacts"):
+        if not verify_app(nc_client(PORT, "parityadmin"), "contacts",
+                          attempts=3):
             if require_contacts:
                 raise RuntimeError(
-                    "seed gate: NC Contacts app not installed/enabled "
-                    "after API + occ routes; website oracle impossible "
-                    "(see enable_app/occ log above)")
+                    "seed gate: NC Contacts app not verified enabled "
+                    "after API + occ routes (enabled-list/app-info/"
+                    "GET /apps/contacts/ check failed); website "
+                    "oracle impossible (see verify_app/occ log above)")
             print("WARN contacts app enable unconfirmed; CardDAV may "
                   "still work (dav app), website arm will gate",
+                  flush=True)
+        else:
+            print("contacts verified enabled via seed occ fallback",
                   flush=True)
     cu = nc_client(PORT)
     for h, vcf in list(_vcards(cu)):
