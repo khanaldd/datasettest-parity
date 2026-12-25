@@ -62,46 +62,44 @@ def drawer(tag):
     r = dump(tag + "-drawer"); print("INV DRAWER", texts(r), flush=True)
 
 def do_task(tag, second=False):
-    # Details mapped from explore 51324885905: Vendor row y~562,
-    # Amount y~1355, Currency (main) below Amount, Frequency Monthly
-    # and Start Date defaulted. Convert currency is on Settings tab.
     drawer(tag)
-    tap_any([], ["Recurring Expenses"], tag + "-recurring"); time.sleep(3)
-    dump(tag + "-list")
-    adb("shell", "input", "tap", "963", "2205")  # FAB +
-    time.sleep(3); dump(tag + "-form")
-    adb("shell", "input", "tap", "540", "562"); time.sleep(2)
-    dump(tag + "-vendor-picker")
-    tap_any([], ["Parity Vendor"], tag + "-pick-vendor"); time.sleep(2)
-    dump(tag + "-vendor-picked")
-    set_field(["amount"], ["Amount"], "120", tag + "-amount")
-    hide_kb(); time.sleep(1); dump(tag + "-amount-done")
-    adb("shell", "input", "tap", "900", "338")  # Settings tab
-    time.sleep(3); dump(tag + "-settings")
-    toggle_near("Convert currency", True, tag + "-convert-on")
-    time.sleep(2); dump(tag + "-convert-on-form")
-    if second:
-        # Second route: leave the shown default currency untouched.
-        dump(tag + "-before-save")
-    else:
-        # Reporter route: delete the default value, add US Dollar back.
-        # Tap the convert-currency field (shows US Dollar), clear it,
-        # type US Dollar; fixed shows a list to pick from, buggy none.
-        if not try_tap([], ["US Dollar"], tag + "-currency-field"):
-            print("currency field text tap miss; screenshot maps it",
-                  flush=True)
-        time.sleep(2); dump(tag + "-currency-open")
-        clear_field(); time.sleep(1)
-        type_value("US Dollar"); time.sleep(2)
-        dump(tag + "-currency-typed")
-        # Fixed: option list appears (exact US Dollar row). Buggy: the
-        # only US Dollar text is the typed field itself; tapping it is
-        # harmless and keeps the typed text in place.
-        try_tap([], ["US Dollar"], tag + "-pick-usd")
-        time.sleep(2); hide_kb(); time.sleep(1)
-        dump(tag + "-before-save")
-    tap_any(["save"], ["Save"], tag + "-save")
-    time.sleep(5); dump(tag + "-after-save")
+    tap_any([], ["Recurring Expenses"], tag+"-recurring"); time.sleep(3)
+    adb("shell", "input", "tap", "955", "2225"); time.sleep(3)
+    dump(tag+"-form")
+    adb("shell", "input", "tap", "540", "560"); time.sleep(2)
+    dump(tag+"-vendor-picker")
+    tap_any([], ["Parity Vendor"], tag+"-pick-vendor"); time.sleep(2)
+    dump(tag+"-vendor-picked")
+    adb("shell", "input", "tap", "540", "1355"); time.sleep(1)
+    clear_field(); type_value("120"); hide_kb(); dump(tag+"-amount")
+    # Convert currency lives on Settings tab (expense_edit_settings.dart)
+    adb("shell", "input", "tap", "900", "338"); time.sleep(3)
+    r=dump(tag+"-settings"); print("SETTINGS UI", texts(r), flush=True)
+    if not try_tap([], ["Convert currency","Convert Currency"], tag+"-convert"):
+        swipe("up", tag+"-settings-scroll"); time.sleep(1)
+        r=dump(tag+"-settings2"); print("SETTINGS2 UI", texts(r), flush=True)
+        try_tap([], ["Convert currency","Convert Currency"], tag+"-convert2")
+    time.sleep(2); r=dump(tag+"-convert-after"); print("CONVERT AFTER", texts(r), flush=True)
+    if not second:
+        # Report route: delete default "US Dollar", retype it (no list
+        # pops up in buggy; fixed resolves to USD id).
+        edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
+        print("settings edits", [(n.get("text"),n.get("content-desc"),n.get("bounds")) for n in edits], flush=True)
+        target=None
+        for n in edits:
+            if "Dollar" in (n.get("text") or "") or "USD" in (n.get("text") or ""):
+                target=n; break
+        if target is None and edits:
+            target=edits[-1]
+        if target is not None:
+            tap_node(target); time.sleep(1); clear_field(); time.sleep(1)
+            type_value("US Dollar"); time.sleep(2)
+            r=dump(tag+"-currency-typed"); print("CURRENCY TYPED", texts(r), flush=True)
+            try_tap([], ["US Dollar"], tag+"-usd-pick")
+            hide_kb()
+    dump(tag+"-before-save")
+    adb("shell", "input", "tap", "838", "200"); time.sleep(4)
+    dump(tag+"-after-save")
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:900], flush=True)
