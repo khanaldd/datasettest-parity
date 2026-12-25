@@ -77,31 +77,28 @@ def do_task(tag, second=False):
     else:
         # Primary (reporter): seeded VTODO syncs down, open task, edit, save.
         # Loss may occur on sync-down parse/writeback or on save; check after.
+        # Opening detail crashes buggy 1.2.4 (51777758294: tap title -> DAVx5
+        # foreground, no dialog). Mark-complete from list triggers save path.
+        done=False
         for attempt in range(12):
             r=dump(tag+f"-open{attempt}"); print("OPEN",attempt,texts(r)[:16],flush=True)
             flat=[(n.get("text") or "") for n in nodes(r)]
-            if any((n.get("resource-id") or "").endswith("edit_task") for n in nodes(r)): break
             if any("keeps stopping" in t for t in flat):
-                print("CRASH DIALOG",attempt,flush=True)
                 try_tap([], ["Close app"], tag+f"-close{attempt}"); time.sleep(2)
                 launch(PKG, tag+f"-relaunch{attempt}"); time.sleep(4); continue
+            if "CalDAV" in flat or "Synchronization" in flat:
+                launch(PKG, tag+f"-relaunch{attempt}"); time.sleep(4); continue
             if TITLE in flat:
-                try_tap([], [TITLE], tag+f"-open-task{attempt}"); time.sleep(3); continue
+                hit=[n for n in nodes(r) if (n.get("text") or "")==TITLE][0]
+                cy=center(hit)[1]
+                print("CHECKBOX TAP",90,cy,hit.get("bounds"),flush=True)
+                adb("shell","input","tap","90",str(cy)); time.sleep(3)
+                dump(tag+"-after-complete"); done=True; break
             if "Parity975" in flat:
                 try_tap([], ["Parity975"], tag+f"-open-list{attempt}"); time.sleep(3); continue
-            if "CalDAV" in flat:
-                launch(PKG, tag+f"-relaunch{attempt}"); time.sleep(4); continue
             swipe("down", tag+f"-refresh{attempt}"); time.sleep(4)
-        dump(tag+"-detail")
-        if try_tap(["edit_task"], ["Edit task"], tag+"-edit"):
-            time.sleep(2); r=dump(tag+"-edit-form"); print("EDIT FORM", texts(r), flush=True)
-            dump(tag+"-before-save"); hide_kb(); time.sleep(1)
-            if not try_tap(["editor_action_save"], ["SAVE","Save"], tag+"-save"):
-                back(); time.sleep(2)
-            time.sleep(3); dump(tag+"-after-save")
-        else:
-            print("NO EDIT BUTTON (crash/no task); sync+check anyway",flush=True)
-            dump(tag+"-before-save")
+        print("complete-tapped",done,flush=True)
+        dump(tag+"-before-save")
     davx5_sync(tag+"-sync")
     for i in range(6):
         time.sleep(5)
