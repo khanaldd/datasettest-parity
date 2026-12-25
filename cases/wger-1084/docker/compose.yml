@@ -3,7 +3,7 @@
 services:
   web:
     image: wger/server:2.4@sha256:fd2302524d6fd7c2ddd647d1aa90d6848b98fe1e712906d49feab5ec88f3aaa9
-    environment: ["SECRET_KEY=${WGER_SECRET_KEY:-parity-madeup-secret-key-0123456789}", "SITE_URL=http://127.0.0.1:12604", "CSRF_TRUSTED_ORIGINS=http://127.0.0.1:12604,http://10.0.2.2:12604"]
+    environment: ["SECRET_KEY=${WGER_SECRET_KEY:-parity-madeup-secret-key-0123456789}", "SITE_URL=http://127.0.0.1:12604", "CSRF_TRUSTED_ORIGINS=http://127.0.0.1:12604,http://10.0.2.2:12604", "DJANGO_DEBUG=False"]
     volumes: [static:/home/wger/static, media:/home/wger/media]
     depends_on: [db, cache]
     restart: "no"
