@@ -143,7 +143,13 @@ def wger_setup(tag):
     r = dump(tag + "-after-setup"); print("WGER AFTER SETUP", texts(r), flush=True)
     r = dismiss_dialogs(r, tag)
     if find(r, substr="Couldn't connect to server"):
-        # App synced exercises then showed this (51302814988); OK -> home.
+        # CONT2F-RETRY: capture technical details (sync chain breaks
+        # before routine fetch in 1.9.1 AND 1.9.2, runs 51785079168/
+        # 51787304239), then OK -> home.
+        if try_tap([], ["Technical details"], tag + "-tech"):
+            time.sleep(2); r = dump(tag + "-tech-detail")
+            print("WGER TECH DETAIL", texts(r), flush=True)
+            adb("shell","input","keyevent","KEYCODE_BACK"); time.sleep(2)
         try_tap([], ["OK"], tag + "-conn-ok"); time.sleep(4)
         r = dump(tag + "-after-ok"); print("WGER AFTER OK", texts(r), flush=True)
     if find(r, substr="Use custom server") or find(r, substr="password is too short"):
@@ -228,10 +234,17 @@ def do_task(tag, second=False):
     time.sleep(4); dump(tag + "-after-save")
 
 def arm(apk, tag, second=False):
-    before = seed(); print(tag, "before", str(before)[:800], flush=True)
+    # CONT2F-RETRY: seed AFTER login + relaunch (routine seeded
+    # before login never syncs on era alpha2 server, both APKs)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
     wger_setup(tag); time.sleep(5); dump(tag + "-ready")
+    before = seed(); print(tag, "before", str(before)[:800], flush=True)
+    adb("shell","am","force-stop",PKG); time.sleep(2)
+    launch(PKG, tag + "-seeded-relaunch"); time.sleep(12)
+    r = dump(tag + "-seeded-probe")
+    if find(r, substr="Couldn't connect"):
+        try_tap([], ["OK"], tag + "-seeded-ok"); time.sleep(6)
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", str(after)[:800], flush=True)
     return {"tag": tag, "before": before, "after": after}
