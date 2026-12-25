@@ -79,8 +79,15 @@ with sync_playwright() as p:
                 filled_ing = True; break
         print("filled", filled_ing, filled_step, flush=True)
         dump_dom(pg, "before-save")
-        click_any(pg, ["button:has-text('Save')",
-                       "button:has-text('Update')"], "save")
+        saved = pg.evaluate("""() => { const e = [...document
+          .querySelectorAll('button')].filter(x =>
+          ['Save','Update'].includes((x.innerText||'').trim()))
+          .sort((a,b)=>b.getBoundingClientRect().y-
+                       a.getBoundingClientRect().y)[0];
+          if (e) { e.click(); return e.innerText; } return null; }""")
+        print("save evaluate", saved, flush=True)
+        if not saved:
+            raise RuntimeError("website gate: no Save button")
         pg.wait_for_timeout(6000); dump_dom(pg, "after-save")
     b.close()
 after = get()
