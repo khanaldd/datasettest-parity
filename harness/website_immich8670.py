@@ -1,28 +1,60 @@
 #!/usr/bin/env python3
-"""immich-8670 web location website (LOCAL PREP ONLY, not run, NOT PROVEN).
-Explore: DOM dumps only. before-save/after-save dumps around save."""
+"""immich-8670 web: set typed lat/long on seeded photo. Website arm early
+51733765036 blocked by onboarding; direct /photos route + Acknowledge."""
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
-from prove_immich8670 import seed, get, PORT
-from common import USER, PASS
+import prove_immich8670 as P
+from prove_immich8670 import seed, get, PORT, EMAIL
+from common import PASS
 from web_common import *  # noqa: F401,F403
 from playwright.sync_api import sync_playwright
-WEB = f"http://127.0.0.1:{PORT}/"
-before = seed(); print("website before", str(before)[:900], flush=True)
+WEB = f"http://127.0.0.1:{PORT}"
+before = seed(); print("website before", before, "asset", P._asset, flush=True)
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
     pg = b.new_page(viewport={"width": 1280, "height": 900})
-    pg.goto(WEB, wait_until="networkidle", timeout=90000)
+    pg.goto(WEB + "/auth/login", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); dump_dom(pg, "landing")
-    try: login_generic(pg, "parity@example.invalid", PASS, "web-login")
-    except Exception as e: print("login miss (explore)", e, flush=True)
+    login_generic(pg, EMAIL, PASS, "web-login")
+    pg.wait_for_timeout(2000)
+    try_click(pg, ["button:has-text('Acknowledge')"], "ack")
     if MODE != "explore":
-        try_click(pg, ["text=parity-location.jpg", "img"], "photo"); pg.wait_for_timeout(3000); dump_dom(pg, "photo")
-        try_click(pg, ["[aria-label*='Info' i]", "[aria-label*='Details' i]"], "info"); dump_dom(pg, "info")
-        try_click(pg, ["text=Edit location", "[aria-label*='location' i]"], "edit-loc"); dump_dom(pg, "loc-form")
-        fill_by_label(pg, "lat", "45.4642", "lat"); fill_by_label(pg, "lon|lng", "9.1900", "lon")
-        dump_dom(pg, "before-save")
-        try_click(pg, ["button:has-text('Update')", "button:has-text('Save')", "button:has-text('Confirm')"], "update")
-        pg.wait_for_timeout(3000); dump_dom(pg, "after-save")
+        pg.goto(WEB + "/photos", wait_until="networkidle", timeout=90000)
+        pg.wait_for_timeout(5000); dump_dom(pg, "photos")
+        # open seeded photo thumbnail (first asset tile)
+        try_click(pg, ["img"], "photo")
+        pg.wait_for_timeout(3000); dump_dom(pg, "photo")
+        try_click(pg, ["[aria-label*='Info' i]", "[aria-label*='Details' i]",
+                       "button:has-text('Info')"], "info")
+        pg.wait_for_timeout(2500); dump_dom(pg, "info")
+        # location row / edit affordances vary; try text then aria
+        for sels, tag in [(["text=/add location/i", "text=/edit location/i",
+                            "[aria-label*='location' i]"], "edit-loc"),
+                          (["text=/location/i"], "loc-row")]:
+            if try_click(pg, sels, tag):
+                pg.wait_for_timeout(2000); dump_dom(pg, tag + "-open")
+                if pg.evaluate("() => document.querySelectorAll('input').length"):
+                    break
+        dump_dom(pg, "loc-form")
+        # Fill lat/lon: labelled inputs first, else first two dialog inputs
+        filled = pg.evaluate("""() => {
+          const els=[...document.querySelectorAll('input')].filter(e=>!['hidden','checkbox','radio','file'].includes(e.type));
+          const info=els.map(e=>({id:e.id,name:e.name,type:e.type,ph:e.placeholder||'',
+            label:(e.labels&&e.labels[0]?e.labels[0].textContent:''),
+            aria:e.getAttribute('aria-label')||''}));
+          function set(el,v){ if(!el) return false; el.focus();
+            const s=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;
+            s.call(el,v); el.dispatchEvent(new Event('input',{bubbles:true}));
+            el.dispatchEvent(new Event('change',{bubbles:true})); return true; }
+          const by=re=>els.find(e=>re.test(e.id+' '+e.name+' '+(e.placeholder||'')+' '+(e.getAttribute('aria-label')||'')+' '+(e.labels&&e.labels[0]?e.labels[0].textContent:'')));
+          let lat=by(/lat/i), lon=by(/lon|lng/i);
+          if(!lat && els.length>=2){ lat=els[els.length-2]; lon=els[els.length-1]; }
+          return {info, lat:set(lat,'45.4642'), lon:set(lon,'9.1900')};
+        }""")
+        print("filled loc", filled, flush=True)
+        pg.wait_for_timeout(1000); dump_dom(pg, "before-save")
+        try_click(pg, ["button:has-text('Update')", "button:has-text('Save')",
+                       "button:has-text('Confirm')", "button[type=submit]"], "update")
+        pg.wait_for_timeout(4000); dump_dom(pg, "after-save")
     b.close()
 after = get(); write_result(before, after)
