@@ -254,9 +254,24 @@ def do_task(tag, second=False):
         if any("add tag" in ((n.get("text") or "")+(n.get("content-desc") or "")).lower() for n in nodes(r)):
             break
         adb("shell","input","swipe","540","1900","540","800","300"); time.sleep(2)
-    if not try_tap([], ["Add Tag","Select a Tag","Tags","Add tags"], tag+"-tags"):
-        r=dump(tag+"-tags-probe"); print("TAGS PROBE",texts(r),flush=True)
-    time.sleep(2); r=dump(tag+"-tags-picker"); print("TAGS PICKER",texts(r),flush=True)
+    # Tags entry (51753843156: tapping "Add Tag" label did nothing;
+    # buggy entry is the "Select a Tag" button, fixed is Add Tag row/+)
+    for a in range(4):
+        r=dump(tag+f"-tags-entry{a}"); print("TAGS ENTRY",a,texts(r),flush=True)
+        if "Not Selected" in _flat(r) or ("Selected" in _flat(r) and "parity-tag-1" in _flat(r)):
+            break
+        sel=[n for n in nodes(r) if (n.get("content-desc") or "").strip()=="Select a Tag" or (n.get("text") or "").strip()=="Select a Tag"]
+        add=[n for n in nodes(r) if (n.get("content-desc") or "").strip()=="Add Tag" or (n.get("text") or "").strip()=="Add Tag"]
+        if sel:
+            tap_node(sel[0])
+        elif add:
+            x,y=center(add[0]); adb("shell","input","tap","990",str(y)) if a%2==0 else tap_node(add[0])
+        else:
+            adb("shell","input","swipe","540","1900","540","900","300")
+        time.sleep(2)
+    r=dump(tag+"-tags-picker"); print("TAGS PICKER",texts(r),flush=True)
+    if "parity-tag-1" not in _flat(r):
+        raise RuntimeError("tags gate: picker not reached ui="+str(texts(r)))
     for t in ['parity-tag-1','parity-tag-2','parity-tag-3']:
         ok=try_tap([], [t], tag+"-pick-"+t); time.sleep(1)
         print("tag pick",t,ok,texts(dump(tag+"-tag-state-"+t)),flush=True)
@@ -273,12 +288,15 @@ def do_task(tag, second=False):
     else:
         print("upload icon tap 990,200",flush=True)
         adb("shell","input","tap","990","200")
-    time.sleep(12); r=dump(tag+"-after-save"); print("AFTER SAVE",texts(r),flush=True)
-    if _form(r):
-        print("still on form after upload tap; retry",flush=True)
-        try_tap([], ["Upload","OK","Confirm","Yes"], tag+"-upload-confirm")
+    for wait_i in range(6):
+        time.sleep(5); r=dump(tag+f"-after-save{wait_i}"); print("AFTER SAVE",wait_i,texts(r),flush=True)
+        cur=get(); print("upload poll",wait_i,cur,flush=True)
+        if cur.get("tags")!="none":
+            break
+    else:
+        print("no upload on server; retry upload tap",flush=True)
         adb("shell","input","tap","990","200"); time.sleep(12)
-        r=dump(tag+"-after-save2"); print("AFTER SAVE2",texts(r),flush=True)
+        r=dump(tag+"-after-save-retry"); print("AFTER SAVE RETRY",texts(r),flush=True)
 
 def piwigo_setup(tag):
     r=dump(tag+"-login-probe"); print("LOGIN UI",texts(r),flush=True)
