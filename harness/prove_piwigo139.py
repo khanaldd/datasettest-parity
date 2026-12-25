@@ -168,7 +168,7 @@ def do_task(tag, second=False):
     def _flat(r):
         return " | ".join((n.get("text") or "")+" "+(n.get("content-desc") or "") for n in nodes(r))
     def _form(r):
-        f=_flat(r); return "Edit Photos to Upload" in f or ("Upload Photos" in f and "Title" in f)
+        f=_flat(r); return "Upload Photos" in f and ("Add Tag" in f or "Edit Photos to Upload" in f)
     def _picker(r):
         return any("documentsui" in (n.get("resource-id") or "") for n in nodes(r)) or "Recent files" in _flat(r) or "Recent images" in _flat(r)
     time.sleep(3)
@@ -213,47 +213,72 @@ def do_task(tag, second=False):
     # Form fields by position (Title, Description, ...). common.set_field
     # exact-verify false-failed 51749901659: Title held the value but
     # verify read the Description placeholder. Verify by substring.
-    def _set_pos(idx,val,nm):
+    def _set_pos(idx,val,nm,coord_y=None):
         for a in range(3):
             r=dump(tag+f"-{nm}-probe{a}"); print("FORM",nm,texts(r),flush=True)
             edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
             edits.sort(key=lambda n:center(n)[1])
             print("form edits",nm,[((n.get("text") or "")[:40],n.get("bounds")) for n in edits],flush=True)
-            if len(edits)<=idx:
+            if len(edits)<=idx and coord_y is None:
                 adb("shell","input","swipe","540","1800","540","900","300"); time.sleep(2); continue
-            tap_node(edits[idx]); time.sleep(0.8); clear_field(); type_value(val); time.sleep(0.8)
+            if len(edits)>idx and coord_y is None:
+                tap_node(edits[idx])
+            else:
+                adb("shell","input","tap","540",str(coord_y))
+            time.sleep(0.8); clear_field(); type_value(val); time.sleep(0.8)
             r=dump(tag+f"-{nm}-check")
             if val in _flat(r):
                 print("form field ok",nm,flush=True); return
+            if coord_y is not None and not [n for n in nodes(r) if "EditText" in n.get("class","")]:
+                print("form field typed unverified (no semantics)",nm,flush=True); return
             print("form field retry",nm,texts(r),flush=True)
         raise RuntimeError(f"form field gate {nm}={val!r} ui="+str(texts(r)))
-    _set_pos(0,"Parity Piwigo 12915","name"); hide_kb()
-    try:
-        _set_pos(1,"Parity description","desc"); hide_kb()
-    except Exception as e:
-        print("desc miss",e,flush=True)
-    # Scroll form to reveal Tags / privacy / upload controls
+    r=dump(tag+"-form-kind"); fixed_form = "Edit Photos to Upload" not in _flat(r)
+    print("FORM KIND fixed_form",fixed_form,texts(r),flush=True)
+    if fixed_form:
+        # v2.1.0 semantics expose no EditText nodes (51752045806);
+        # tap field coordinates from that run's screenshot.
+        _set_pos(0,"Parity Piwigo 12915","name",coord_y=655); hide_kb()
+        try:
+            _set_pos(2,"Parity description","desc",coord_y=1330); hide_kb()
+        except Exception as e:
+            print("desc miss",e,flush=True)
+    else:
+        _set_pos(0,"Parity Piwigo 12915","name"); hide_kb()
+        try:
+            _set_pos(1,"Parity description","desc"); hide_kb()
+        except Exception as e:
+            print("desc miss",e,flush=True)
     for i in range(4):
         r=dump(tag+f"-form-scroll{i}"); print("FORM SCROLL",i,texts(r),flush=True)
-        if any("tag" in ((n.get("text") or "")+(n.get("content-desc") or "")).lower() for n in nodes(r)):
+        if any("add tag" in ((n.get("text") or "")+(n.get("content-desc") or "")).lower() for n in nodes(r)):
             break
         adb("shell","input","swipe","540","1900","540","800","300"); time.sleep(2)
-    if not try_tap([], ["Tags","Add tags","Select tags","Tag"], tag+"-tags"):
+    if not try_tap([], ["Add Tag","Select a Tag","Tags","Add tags"], tag+"-tags"):
         r=dump(tag+"-tags-probe"); print("TAGS PROBE",texts(r),flush=True)
     time.sleep(2); r=dump(tag+"-tags-picker"); print("TAGS PICKER",texts(r),flush=True)
     for t in ['parity-tag-1','parity-tag-2','parity-tag-3']:
         ok=try_tap([], [t], tag+"-pick-"+t); time.sleep(1)
         print("tag pick",t,ok,texts(dump(tag+"-tag-state-"+t)),flush=True)
     try_tap([], ["Confirm","Done","OK","Save","Apply"], tag+"-tags-confirm"); time.sleep(2)
+    hide_kb()
     r=dump(tag+"-form-filled"); print("FORM FILLED",texts(r),flush=True)
     dump(tag+"-before-save")
-    if not try_tap(["upload","save"], ["Upload","Save","Submit","Upload Photos"], tag+"-upload"):
-        # Top-right orange upload icon (buggy form screenshot)
-        print("upload label miss, tapping top-right icon",flush=True)
-        adb("shell","input","tap","990","195"); time.sleep(2)
-        r=dump(tag+"-upload-icon"); print("UPLOAD ICON",texts(r),flush=True)
+    # Upload: fixed has exact Upload button; buggy v1.2.1 only the
+    # top-right orange icon (51752035616: label tap hit the header).
+    r=dump(tag+"-upload-probe")
+    up=[n for n in nodes(r) if ((n.get("text") or "").strip()=="Upload" or (n.get("content-desc") or "").strip()=="Upload") and "Button" in n.get("class","")]
+    if up:
+        print("upload button",up[0].get("bounds"),flush=True); tap_node(up[0])
+    else:
+        print("upload icon tap 990,200",flush=True)
+        adb("shell","input","tap","990","200")
+    time.sleep(12); r=dump(tag+"-after-save"); print("AFTER SAVE",texts(r),flush=True)
+    if _form(r):
+        print("still on form after upload tap; retry",flush=True)
         try_tap([], ["Upload","OK","Confirm","Yes"], tag+"-upload-confirm")
-    time.sleep(10); r=dump(tag+"-after-save"); print("AFTER SAVE",texts(r),flush=True)
+        adb("shell","input","tap","990","200"); time.sleep(12)
+        r=dump(tag+"-after-save2"); print("AFTER SAVE2",texts(r),flush=True)
 
 def piwigo_setup(tag):
     r=dump(tag+"-login-probe"); print("LOGIN UI",texts(r),flush=True)
