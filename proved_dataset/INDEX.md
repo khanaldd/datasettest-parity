@@ -2,15 +2,15 @@
 
 Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/ (9 cases).
 
-Total: **54 cases — 51 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
+Total: **55 cases — 52 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
 All: buggy wrong 3/3, fixed right 3/3, website right, second route checked.
 
 Step = one agent action in the app, login included (type username + type password + tap Login = 3, plus server entry/navigation/selector/confirm/scroll). Bands below use full-agent floor counts (CONTINUE-7 audit, 2026-12-25); exactly 15 goes in 15-or-below-steps.
 
 ## Folders
 - `above-15-steps/` — 36 cases (35 PROVEN + 1 ROUTE-DEPENDENT)
-- `15-or-below-steps/` — 18 cases (16 PROVEN + 2 ROUTE-DEPENDENT)
-- `10-or-above-steps/` — 50 cases with full-agent steps >=10 (APKs + config)
+- `15-or-below-steps/` — 19 cases (17 PROVEN + 2 ROUTE-DEPENDENT)
+- `10-or-above-steps/` — 51 cases with full-agent steps >=10 (APKs + config)
 
 ## above-15-steps (36)
 
@@ -53,13 +53,14 @@ Step = one agent action in the app, login included (type username + type passwor
 | tempus-969 | PROVEN | 3/3 | 3/3 | True | 16 | https://github.com/khanaldd/datasettest-parity/actions/runs/51368606682 |
 | simplecalendar-571 | PROVEN | 3/3 | 3/3 | True | 36 | https://github.com/khanaldd/datasettest-parity/actions/runs/51730293759 |
 
-## 15-or-below-steps (18)
+## 15-or-below-steps (19)
 
 | case | status | buggy wrong | fixed right | website right | full-agent steps | run |
 |---|---|---|---|---|---|---|
 | docspell-31 | PROVEN | 3/3 | 3/3 | True | 8 | https://github.com/khanaldd/datasettest-parity/actions/runs/51754209832 |
 | capy-983 | PROVEN | 3/3 | 3/3 | True | 15 | https://github.com/khanaldd/datasettest-parity/actions/runs/51444142418 |
 | lagrange-288 | ROUTE-DEPENDENT | 3/3 | 3/3 | True | 15 | https://github.com/khanaldd/datasettest-parity/actions/runs/51471787056 |
+| openhab-1107 | PROVEN | 3/3 | 3/3 | True | 14 | https://github.com/khanaldd/datasettest-parity/actions/runs/51758633652 |
 | paperless-mobile-120 | PROVEN | 3/3 | 3/3 | True | 14 | https://github.com/khanaldd/datasettest-parity/actions/runs/51369677153 |
 | shiori-49 | PROVEN | 3/3 | 3/3 | True | 14 | https://github.com/khanaldd/datasettest-parity/actions/runs/51343132155 |
 | qbitcontroller-108 | PROVEN | 3/3 | 3/3 | True | 13 | https://github.com/khanaldd/datasettest-parity/actions/runs/51340119715 |
