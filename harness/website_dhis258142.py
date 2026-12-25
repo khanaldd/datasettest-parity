@@ -38,6 +38,17 @@ Escape-close any picker/dropdown that fails to resolve, proximity
 label fills (Capture React inputs have no id/name/placeholder/label
 association, so fill_by_label cannot find them), and the real
 search submit ("Search by attributes"; top "Search" is the tab).
+
+CI 51717299130 post-mortem: search worked, but exact "New" only
+opens a menu -- buttons "New parity person in Parity Tracker 58142"
+and "New..." over the still-visible search form. The harness treated
+that as the registration form: attribute fills landed in the search
+fields (same labels), partner was absent, and enroll-save missed.
+So after "New", click the menu item (falling back to the search
+results' "Create new" if no menu appears) and wait for a real
+registration form -- attribute fields plus a save/enrollment-date/
+partner discriminator, with "Search by attributes" gone -- before
+any partner/date/attribute fill.
 """
 import datetime
 import json
@@ -235,6 +246,105 @@ def fill_date_if_empty(pg, labels, tag):
     return False
 
 
+# Exact menu item "New" opens in bundled 2.40 Capture (CI
+# 51717299130 DOM); "New..." beside it is not the program route.
+REGISTER_MENU_ITEM = f"New parity person in {seed_mod.PROGRAM_NAME}"
+
+
+def _reg_form_probe(pg):
+    """Snapshot distinguishing search form / New menu / reg form.
+
+    The search and registration forms share the attribute labels
+    (First name, Last name, ...), so labels alone cannot prove the
+    registration form is up -- that was the CI 51717299130 trap.
+    A real registration form additionally carries a save/enroll
+    button, an enrollment date, or the partner selector, and the
+    search-only "Search by attributes" submit is gone."""
+    try:
+        return pg.evaluate("""(names) => {
+          const norm = s => (s || '').replace(/\\s+/g, ' ').trim();
+          const visible = e => {
+            const r = e.getBoundingClientRect();
+            const st = getComputedStyle(e);
+            return r.width > 0 && r.height > 0
+              && st.display !== 'none' && st.visibility !== 'hidden';
+          };
+          const buttons = [...document.querySelectorAll(
+              'button,a,[role=button],input[type=button],'
+              + 'input[type=submit]')]
+            .filter(visible)
+            .map(e => norm(e.textContent || e.value || ''));
+          const body = norm(document.body.innerText || '');
+          return {
+            url: location.href,
+            buttons: buttons.filter(t => t).slice(0, 40),
+            menu_item: buttons.includes(names.menu_item),
+            create_new: buttons.includes('Create new'),
+            search_submit: buttons.includes('Search by attributes'),
+            save: buttons.some(t => /^(save|enroll)\\b/i.test(t)
+              && !/^create saved/i.test(t)),
+            first_name: body.includes('First name'),
+            last_name: body.includes('Last name'),
+            enrollment_date: /enrollment date|date of enrollment|registration date/i
+              .test(body),
+            partner: body.includes(names.category)
+              || body.includes(names.partner),
+          };
+        }""", {"menu_item": REGISTER_MENU_ITEM,
+               "category": seed_mod.CATEGORY_NAME,
+               "partner": seed_mod.PARTNER_A})
+    except Exception as e:
+        print("reg-form probe fail", str(e).splitlines()[0][:300],
+              flush=True)
+        return {}
+
+
+def _reg_form_ready(probe):
+    return bool(probe.get("first_name") and probe.get("last_name")
+                and not probe.get("search_submit")
+                and (probe.get("save")
+                     or probe.get("enrollment_date")
+                     or probe.get("partner")))
+
+
+def open_registration_form(pg):
+    """After the initial register click, get to the real form.
+
+    Exact "New" opens a menu, not the form (CI 51717299130): click
+    "New parity person in Parity Tracker 58142". If no menu appears
+    and the search-results "Create new" is still there, click that
+    instead. Then wait for registration-form fields (see
+    _reg_form_probe) before returning -- never fill on the search
+    form or under the open menu. Partner is a ready discriminator
+    but not required: if AOC is unsupported the form still has
+    save/enrollment-date, and the partner_seen kill-check at the
+    end reports the absent selector."""
+    menu_clicked = False
+    menu_attempts = 0
+    create_attempts = 0
+    for attempt in range(30):
+        probe = _reg_form_probe(pg)
+        print("reg-form probe", attempt, probe, flush=True)
+        if _reg_form_ready(probe):
+            dump_dom(pg, "reg-form")
+            return True
+        if probe.get("menu_item") and menu_attempts < 3:
+            menu_attempts += 1
+            if click_text(pg, [REGISTER_MENU_ITEM,
+                               "New parity person"],
+                          "register-menu"):
+                menu_clicked = True
+                continue
+        elif (attempt >= 5 and not menu_clicked
+              and create_attempts < 2 and probe.get("create_new")):
+            create_attempts += 1
+            if click_text(pg, ["Create new"], "register-create-new"):
+                continue
+        pg.wait_for_timeout(1000)
+    dump_dom(pg, "reg-form-miss")
+    return False
+
+
 def select_partner(pg, where):
     """Partner selector in web Capture may be a <select>, a dropdown
     button, or radio/option list. Try select-by-option, then click
@@ -375,15 +485,22 @@ with sync_playwright() as p:
         else:
             print("search-first fill failed; proceeding to New",
                   flush=True)
-        # Exact "New" is the registration button in bundled 2.40
-        # Capture (CI DOM); newer Capture labels it
-        # "Create new <tracked entity type>".
-        if not click_text(pg, ["New", "Create new parity person",
-                               "Create new person", "Create new",
-                               "Register", "Add new"], "register"):
-            kill("no register/create action in web Capture")
-        pg.wait_for_timeout(3000)
-        dump_dom(pg, "reg-form")
+        # Exact "New" in bundled 2.40 Capture only opens a menu
+        # ("New parity person in Parity Tracker 58142" / "New...",
+        # CI 51717299130) over the search form; newer Capture may
+        # label the direct action "Create new <tracked entity
+        # type>". Either way, open_registration_form clicks the
+        # menu item (or "Create new") and waits for the real
+        # registration form before any fill below.
+        if not click_text(pg, ["New"], "register"):
+            if not click_text(pg, ["Create new parity person",
+                                   "Create new person", "Create new",
+                                   "Register", "Add new"], "register"):
+                kill("no register/create action in web Capture")
+        if not open_registration_form(pg):
+            kill("registration form did not appear after New -> "
+                 f"{REGISTER_MENU_ITEM!r} (or Create new); "
+                 "search form/menu still up, fills not attempted")
         select_partner(pg, "registration")
         fill_date_if_empty(pg, ["Enrollment date", "Date of enrollment",
                                 "Registration date"], "enrollment-date")
