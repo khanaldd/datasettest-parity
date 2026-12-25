@@ -77,8 +77,11 @@ with sync_playwright() as p:
         # 51736170774: hidden folder not in list; row-actions opened
         # the details sidebar for .ParityTrip. Rename is under the
         # sidebar ... menu (top right).
-        if not try_click(pg, ["text=Rename", "a:has-text('Rename')",
-                              "[data-action='Rename']"], "rename"):
+        pg.mouse.click(443, 376)  # Rename in context menu screenshot
+        pg.wait_for_timeout(1500); dump_dom(pg, "rename-clicked")
+        if "Rename" in pg.inner_text("body") and not pg.evaluate(
+                "() => [...document.querySelectorAll('input')].some(e=>e.value.includes('ParityTrip'))"):
+            try_click(pg, ["text=Rename"], "rename")
             # Fallback: click row then F2
             try_click(pg, ["text=.ParityTrip"], "hidden-folder")
             pg.keyboard.press("F2")
