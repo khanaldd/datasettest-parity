@@ -11,7 +11,7 @@
   },
   "fixed_apk": {
     "url": "https://ftp.agdsn.de/fdroid/archive/org.tasks_130003.apk",
-    "size_bytes": null,
+    "size_bytes": 28265485,
     "version": "13.0.1"
   },
   "app_script": "harness/prove_tasks1407.py",

@@ -127,6 +127,18 @@ def do_task(tag, second=False):
             adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(2); continue
         adb("shell", "input", "tap", "75", "2260"); time.sleep(2)
     time.sleep(3); dump(tag + "-nav-end")  # allow sync
+    # 51754059300 (13.0.1): My Tasks empty, drawer lists off-screen,
+    # parent not synced yet. Poll with pull-refresh until parent shows.
+    for i in range(15):
+        r = dump(tag + f"-syncwait{i}")
+        print("TASKS SYNCWAIT", i, texts(r)[:8], flush=True)
+        if exact_nodes(r, "Parity parent"):
+            break
+        if exact_nodes(r, "List 1") and not exact_nodes(r, "My Tasks"):
+            try_tap([], ["List 1"], tag + "-open-list1"); time.sleep(3); continue
+        adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(1)
+        adb("shell", "input", "swipe", "540", "600", "540", "1600", "500")
+        time.sleep(5)
     # Open List 1, long-press parent -> Copy; long-press copy -> Move.
     r = dump(tag + "-list-probe")
     if not exact_nodes(r, "Parity parent"):
