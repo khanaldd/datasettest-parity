@@ -11,7 +11,7 @@ MODE=explore: one buggy run with dumps. MODE=full: buggy x3, fixed x3, second.
 """
 import json, os, sys, time, hashlib, urllib.request, urllib.parse, urllib.error
 sys.path.insert(0, os.path.dirname(__file__))
-from ui import adb, dump, texts, find, tap_node, tap_text, back, set_field_by_label, center
+from ui import adb, dump, texts, find, tap_node, tap_text, back, set_field_by_rid, center
 
 EVID = os.environ.get("EVIDENCE_DIR", "evidence"); os.makedirs(EVID, exist_ok=True)
 MODE = os.environ.get("MODE", "explore")
@@ -120,9 +120,11 @@ def login(tag):
     if find(r, substr="Other Seafile Server"):
         tap_text("Other Seafile Server", tag + "-other"); time.sleep(2)
     r = dump(tag + "-login"); print("UI login", texts(r), flush=True)
-    set_field_by_label("Server address", EMU, tag + "-server")
-    set_field_by_label("Email", USER, tag + "-email")
-    set_field_by_label("Password", PASS, tag + "-pass")
+    # server_url prefilled "http://"; bare host:port is the expected form
+    # (email field is AutoCompleteTextView, label matching misses it)
+    set_field_by_rid("server_url", "10.0.2.2:12951", tag + "-server")
+    set_field_by_rid("email_address", USER, tag + "-email")
+    set_field_by_rid("password", PASS, tag + "-pass")
     back()  # hide keyboard
     tap_text("Log In", tag + "-loginbtn")
     wait_text(LIB, tag + "-libs", timeout=90)
