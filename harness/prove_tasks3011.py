@@ -153,6 +153,16 @@ def create_task(tag, title, desc, new_tag, second=False):
     if not tap_exact(tag + "-add", ["Create new task"]):
         adb("shell", "input", "tap", "955", "2225"); time.sleep(2)
     r = dump(tag + "-form"); print("TASKS FORM", texts(r), flush=True)
+    if not exact_nodes(r, COLL):
+        # Default-list flake (explore 51753368651): select parity3011
+        if tap_exact(tag + "-list-row", ["Default list"]):
+            r = dump(tag + "-list-picker")
+            print("TASKS LIST PICKER", texts(r), flush=True)
+            tap_exact(tag + "-list-pick", [COLL])
+            r = dump(tag + "-form2")
+            print("TASKS FORM2", texts(r), flush=True)
+    if not exact_nodes(dump(tag + "-form-gate"), COLL):
+        raise RuntimeError(f"tasks list gate {COLL} not selected")
     hit = [n for n in exact_nodes(r, "Task name")
            if "EditText" in n.get("class", "")]
     if hit:
