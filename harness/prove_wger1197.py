@@ -408,8 +408,15 @@ def do_task(tag, second=False):
                 if tgt is not None:
                     step(f"type protein={new_val}")
                     tap_node(tgt); time.sleep(0.8)
-                    adb("shell", "input", "keycombination", "113", "29")
-                    time.sleep(0.4); type_value(new_val); hide_kb()
+                    if "fixed" in tag:
+                        # ctrl-a select-all does not replace in 2.0 form
+                        # (150160 appended, explore-fixed 51729980625)
+                        clear_field()
+                    else:
+                        # buggy form crashes on empty parse; select+type
+                        adb("shell", "input", "keycombination", "113", "29")
+                        time.sleep(0.4)
+                    type_value(new_val); hide_kb()
                     time.sleep(0.8)
                     break
                 swipe("up", tag + f"-edit-scroll-r{round_no}")
