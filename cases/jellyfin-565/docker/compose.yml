@@ -1,7 +1,7 @@
 # batch8 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
 services:
   jellyfin:
-    image: jellyfin/jellyfin:10.7.7
+    image: jellyfin/jellyfin:10.8.13
     ports: ["127.0.0.1:12803:8096"]
     environment:
       JELLYFIN_PublishedServerUrl: "http://10.0.2.2:12803"
