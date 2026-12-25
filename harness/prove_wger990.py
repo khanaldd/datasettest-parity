@@ -213,7 +213,7 @@ def do_task(tag, second=False):
         r = dump(f"{tag}-gympage{pg}"); print("WGER990 GYM PAGE", texts(r), flush=True)
         for n in nodes(r):
             d = (n.get("content-desc") or "").strip()
-            if _re.fullmatch(r"8 \u00d7 40 kg\n\d{1,2}/\d{1,2}/\d{4}", d) \
+            if _re.fullmatch(r"8 \u00d7 40 kg[^\n]*\n\d{1,2}/\d{1,2}/\d{4}", d) \
                     and "Button" in n.get("class", ""):
                 print("wger990 copy previous log", repr(d), n.get("bounds"), flush=True)
                 tap_node(n); time.sleep(2.5); copied = True; break
