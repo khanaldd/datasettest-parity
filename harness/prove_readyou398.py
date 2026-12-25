@@ -145,6 +145,12 @@ def get():
     return {"entries": f"Parity statuses {st}"}
 
 def do_task(tag, second=False):
+    for _ci in range(6):  # late account Name dialog
+        r = dump(tag + "-pre-task")
+        if [n for n in nodes(r) if (n.get("text") or "") == "Confirm"]:
+            tap_any([], ["Confirm"], tag + "-name-confirm2")
+            time.sleep(6); break
+        time.sleep(4)
     if not try_tap([], ["Feeds", "Groups", "Subscriptions"], tag + "-feeds"):
         dump(tag + "-home")
     time.sleep(2); dump(tag + "-feeds-open")
