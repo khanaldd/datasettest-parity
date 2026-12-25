@@ -136,7 +136,7 @@ def do_task(tag, second=False):
     for i in range(3):
         if exact_nodes(r, "Parity Routine 990") or find(r, substr="Parity Routine"):
             break
-        try_tap([], ["Workout"], tag+"-workout-tab"); time.sleep(6)
+        adb("shell","input","tap","324","2263"); time.sleep(6)  # Workout tab bounds [216,2190][432,2337]
         r = dump(tag+f"-workout{i}"); print("WGER990 WORKOUT", i, texts(r), flush=True)
         swipe("down", tag+"-workout-refresh"); time.sleep(6)
         r = dump(tag+f"-workout-refresh{i}"); print("WGER990 WORKOUT R", i, texts(r), flush=True)
