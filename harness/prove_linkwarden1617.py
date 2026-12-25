@@ -178,13 +178,55 @@ def tap_labels(labels, tag):
     time.sleep(2)
     return ui(tag + "-after")
 
+def login(tag):
+    """Explore 51715777078: Welcome -> Get Started -> Login (cloud
+    default) with 'Change server' link, Email-or-Username + Password
+    EditTexts (placeholder as text), Login button."""
+    steps = []
+    if try_tap([], ["Get Started", "Get started"], tag + "-getstarted"):
+        steps.append("tap Get Started")
+    time.sleep(2); ui(tag + "-loginform")
+    if try_tap([], ["Change server"], tag + "-changeserver"):
+        steps.append("tap Change server")
+    time.sleep(2); r = ui(tag + "-serverform")
+    # server field: EditText showing cloud URL / placeholder
+    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    print("server edits", [(n.get("text"), n.get("bounds")) for n in edits],
+          flush=True)
+    if edits:
+        tap_node(edits[0]); time.sleep(0.8)
+        clear_field(); type_value(APP_URL)
+        steps += ["tap server field", "type server URL"]
+    else:
+        set_field([], ["Server", "URL", "Instance"], APP_URL, tag + "-server")
+        steps += ["tap server field", "type server URL"]
+    hide_kb(); ui(tag + "-servertyped")
+    tap_labels(["Save", "Continue", "Done", "Confirm", "Connect", "OK"],
+               tag + "-serversave")
+    steps.append("tap Save (server)")
+    time.sleep(3); ui(tag + "-backtologin")
+    set_field([], ["Email or Username", "Username", "Email"], LW_USER,
+              tag + "-user")
+    steps += ["tap username field", "type username"]
+    set_field([], ["Password"], PASS, tag + "-pass")
+    steps += ["tap password field", "type password"]
+    hide_kb(); ui(tag + "-loginfilled")
+    tap_labels(["Login", "Sign in", "Log in"], tag + "-loginbtn")
+    steps.append("tap Login")
+    time.sleep(6)
+    r = ui(tag + "-afterlogin")
+    if find(r, substr="Invalid credentials"):
+        raise RuntimeError(f"login gate: Invalid credentials ui={texts(r)}")
+    print("LOGIN STEPS", steps, flush=True)
+    return steps
+
+
 def arm(apk, tag, second=False):
     before = seed()
     install(PKG, apk)
     launch(PKG, tag)
     ui(tag + "-login0")
-    # Login: server + username + password (generic adaptive setup).
-    setup_server_login(tag, APP_URL, user=LW_USER, password=PASS)
+    login_steps = login(tag)
     time.sleep(4)
     ui(tag + "-home")
     steps = []
@@ -303,7 +345,8 @@ def arm(apk, tag, second=False):
     ui(tag + "-saved")
     after = get()
     print("RESULT", tag, json.dumps(after), "steps", steps, flush=True)
-    return {"tag": tag, "before": before, "after": after, "steps": steps}
+    return {"tag": tag, "before": before, "after": after,
+            "login_steps": login_steps, "steps": steps}
 
 def arm_safe(apk, tag, second=False):
     try:
