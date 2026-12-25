@@ -1,0 +1,86 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "name": "Parity Tracker 78",
+      "status": 0,
+      "trackers": []
+    },
+    "after": {
+      "trackers": [
+        "http://udp://tracker.example.invalid:6969/announce"
+      ]
+    },
+    "route": "torrent-details"
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "name": "Parity Tracker 78",
+      "status": 0,
+      "trackers": []
+    },
+    "after": {
+      "trackers": [
+        "http://udp://tracker.example.invalid:6969/announce"
+      ]
+    },
+    "route": "torrent-details"
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "name": "Parity Tracker 78",
+      "status": 0,
+      "trackers": []
+    },
+    "after": {
+      "trackers": [
+        "http://udp://tracker.example.invalid:6969/announce"
+      ]
+    },
+    "route": "torrent-details"
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "name": "Parity Tracker 78",
+      "status": 0,
+      "trackers": []
+    },
+    "after": {
+      "trackers": [
+        "udp://tracker.example.invalid:6969/announce"
+      ]
+    },
+    "route": "torrent-details"
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "name": "Parity Tracker 78",
+      "status": 0,
+      "trackers": []
+    },
+    "after": {
+      "trackers": [
+        "udp://tracker.example.invalid:6969/announce"
+      ]
+    },
+    "route": "torrent-details"
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "name": "Parity Tracker 78",
+      "status": 0,
+      "trackers": []
+    },
+    "after": {
+      "trackers": [
+        "udp://tracker.example.invalid:6969/announce"
+      ]
+    },
+    "route": "torrent-details"
+  }
+]
