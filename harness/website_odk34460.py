@@ -16,7 +16,11 @@ with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
     pg = b.new_page(viewport={"width": 1280, "height": 1200})
     pg.goto(url, wait_until="domcontentloaded", timeout=120000)
-    pg.wait_for_timeout(15000)
+    for i in range(18):
+        pg.wait_for_timeout(5000)
+        if pg.locator("label:has-text('Monitoring')").count():
+            break
+        print("waiting enketo form", i, flush=True)
     dump_dom(pg, "enketo-form")
     # group1 selects (radio labels), integers, then ratings Good
     for label in ["Monitoring", "Distribution point",

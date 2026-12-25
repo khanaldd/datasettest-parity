@@ -165,9 +165,9 @@ def client():
     _c = c
     return c
 
-def docker_exec_service(*args):
+def docker_exec_service(*args, service="service"):
     r = subprocess.run(["docker", "ps", "-q", "--filter",
-                        "label=com.docker.compose.service=service"],
+                        f"label=com.docker.compose.service={service}"],
                        capture_output=True, text=True)
     cid = r.stdout.strip().splitlines()
     if not cid:
@@ -280,6 +280,10 @@ def seed():
                 print("public-link assignment", sysname, code,
                       str(d)[:200], flush=True)
                 break
+        docker_exec_service("sh", "-c",
+            "getent hosts 10.0.2.2; wget -qO- -T 5 http://10.0.2.2:9915/; "
+            "echo wget_rc=$?; wget -qO- -T 5 http://service:8383/v1/projects; "
+            "echo svc_rc=$?", service="enketo")
         _state = {"project_id": pid, "enketo_id": enketo_id,
                   "app_token": token, "public_token": link["token"]}
         os.makedirs(EVID, exist_ok=True)
