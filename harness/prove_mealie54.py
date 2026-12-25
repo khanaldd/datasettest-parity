@@ -223,6 +223,10 @@ def login_mealie(tag):
                 if hit:
                     tap_node(hit[-1]); time.sleep(4); break
             continue
+        if _contains(r, "All set!"):
+            hit = _contains(r, "Let's go")
+            if hit: tap_node(hit[0]); time.sleep(5)
+            continue
         if _contains(r, "AI recipe import"):
             hit = _contains(r, "Same as app language")
             if hit: tap_node(hit[0]); time.sleep(2)
