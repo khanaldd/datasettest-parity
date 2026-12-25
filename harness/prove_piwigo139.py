@@ -92,9 +92,10 @@ def seed():
         _rows=((((_cats.get("result") or {}).get("categories")) if isinstance(_cats,dict) else None) or [])
         _cid=next((r.get("id") for r in _rows if isinstance(r,dict) and r.get("name")=="Parity Album"),1)
         _b="----parityseed"
-        _body=(f"--{_b}\r\nContent-Disposition: form-data; name=\"method\"\r\n\r\npwg.images.addSimple\r\n--{_b}\r\nContent-Disposition: form-data; name=\"category\"\r\n\r\n{_cid}\r\n--{_b}\r\nContent-Disposition: form-data; name=\"name\"\r\n\r\nSeed Dummy\r\n--{_b}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"seed.png\"\r\nContent-Type: image/png\r\n\r\n").encode()+_jpg+(f"\r\n--{_b}--\r\n").encode()
+        _body=(f"--{_b}\r\nContent-Disposition: form-data; name=\"method\"\r\n\r\npwg.images.addSimple\r\n--{_b}\r\nContent-Disposition: form-data; name=\"category[]\"\r\n\r\n{_cid}\r\n--{_b}\r\nContent-Disposition: form-data; name=\"name\"\r\n\r\nSeed Dummy\r\n--{_b}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"seed.png\"\r\nContent-Type: image/png\r\n\r\n").encode()+_jpg+(f"\r\n--{_b}--\r\n").encode()
         _code,_out=c.req("POST","/ws.php?format=json",_body,{"Content-Type":f"multipart/form-data; boundary={_b}"}); print("seed dummy image",_code,str(_out)[:600],flush=True)
     except Exception as e: print("seed dummy miss",e,flush=True)
+    print("seed categories after dummy", ws(c, "pwg.categories.getList"), flush=True)
     d = ws(c, "pwg.images.search", query="Parity")
     imgs = (((d.get("result") or {}).get("images")) if isinstance(d, dict) else None) or []
     for im in imgs:
@@ -103,17 +104,6 @@ def seed():
     return get()
 def get():
     c = client()
-    # Empty album hidden in app (51313936451): seed dummy image in album
-    try:
-        import base64 as _b64
-        _jpg=_b64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=")
-        _cats=ws(c,"pwg.categories.getList")
-        _rows=((((_cats.get("result") or {}).get("categories")) if isinstance(_cats,dict) else None) or [])
-        _cid=next((r.get("id") for r in _rows if isinstance(r,dict) and r.get("name")=="Parity Album"),1)
-        _b="----parityseed"
-        _body=(f"--{_b}\r\nContent-Disposition: form-data; name=\"method\"\r\n\r\npwg.images.addSimple\r\n--{_b}\r\nContent-Disposition: form-data; name=\"category\"\r\n\r\n{_cid}\r\n--{_b}\r\nContent-Disposition: form-data; name=\"name\"\r\n\r\nSeed Dummy\r\n--{_b}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"seed.png\"\r\nContent-Type: image/png\r\n\r\n").encode()+_jpg+(f"\r\n--{_b}--\r\n").encode()
-        _code,_out=c.req("POST","/ws.php?format=json",_body,{"Content-Type":f"multipart/form-data; boundary={_b}"}); print("seed dummy image",_code,str(_out)[:600],flush=True)
-    except Exception as e: print("seed dummy miss",e,flush=True)
     d = ws(c, "pwg.images.search", query="Parity")
     imgs = (((d.get("result") or {}).get("images")) if isinstance(d, dict) else None) or []
     out = []
@@ -131,6 +121,8 @@ def do_task(tag, second=False):
     fn = "parity-piwigo.jpg"
     tmp = os.path.join(tempfile.gettempdir(), fn); open(tmp, "wb").write(jpg)
     print("push fixture", adb("push", tmp, f"/sdcard/DCIM/{fn}").stdout, flush=True)
+    adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d",f"file:///sdcard/DCIM/{fn}")
+    adb("shell","content","call","--uri","content://media","--method","scan_volume","--arg","external_primary")
     print("FIXTURE GATE: plain seeded JPEG", flush=True)
     for _i in range(3):
         r = dump(tag + f"-albums-probe{_i}"); print("ALBUMS UI", texts(r), flush=True)
@@ -140,15 +132,22 @@ def do_task(tag, second=False):
     r=dump(tag+"-albums-final"); print("ALBUMS FINAL",texts(r),flush=True)
     if any("Parity Album" in ((n.get("text") or "")+(n.get("content-desc") or "")) for n in nodes(r)):
         tap_any([], ["Parity Album"], tag+"-album"); time.sleep(3); dump(tag+"-album-open")
-    if not try_tap(["add","fab","upload"], ["Upload", "Add photo", "+"], tag+"-upload-entry"):
-        # 51313936451: Albums screen has gear + overflow (top-right);
-        # upload/create-album lives in overflow menu.
-        adb("shell","input","tap","1010","200"); time.sleep(2)
-        r=dump(tag+"-overflow"); print("OVERFLOW",texts(r),flush=True)
-        tap_any([], ["Upload","Add photos","Add photo","Create album","New album","Add album"], tag+"-overflow-pick")
+    # Upload entry inside album (FAB, icon-only). Overflow on Albums
+    # only offers Uploads Queue (51340184149) - never tap that.
+    r=dump(tag+"-album-screen"); print("ALBUM SCREEN",texts(r),flush=True)
+    if not try_tap(["add","fab","upload"], ["Upload photos","Add photos","Add photo"], tag+"-upload-entry"):
+        adb("shell","input","tap","950","2150"); time.sleep(2)
+        r=dump(tag+"-fab-probe"); print("FAB PROBE",texts(r),flush=True)
     time.sleep(2); dump(tag+"-upload-menu")
-    tap_any([], ["Upload from gallery", "Gallery", "Choose photo"], tag+"-gallery"); time.sleep(3); dump(tag+"-picker")
-    tap_any([], [fn, "parity-piwigo"], tag+"-pick-photo"); time.sleep(3); dump(tag+"-upload-form")
+    if not try_tap([], ["Upload from gallery", "Gallery", "Choose photo","From gallery"], tag+"-gallery"):
+        r=dump(tag+"-gallery-probe"); print("GALLERY PROBE",texts(r),flush=True)
+    time.sleep(3); r=dump(tag+"-picker"); print("PICKER",texts(r),flush=True)
+    if not try_tap([], [fn, "parity-piwigo"], tag+"-pick-photo"):
+        # system photo picker grid: first thumbnail top-left
+        adb("shell","input","tap","180","600"); time.sleep(3)
+        r=dump(tag+"-pick-thumb"); print("PICK THUMB",texts(r),flush=True)
+        try_tap([], ["Done","Select","Add","OK","Confirm"], tag+"-pick-confirm")
+    time.sleep(3); r=dump(tag+"-upload-form"); print("UPLOAD FORM",texts(r),flush=True)
     set_field(["name","title"], ["Name", "Title"], "Parity Piwigo 12915", tag+"-name")
     pass
     try: set_field(["description"], ["Description"], "Parity description", tag+"-desc"); hide_kb()
@@ -198,7 +197,14 @@ def piwigo_setup(tag):
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:900], flush=True)
     pkg = install_discover(apk, tag, PKG)
-    launch(pkg, tag)
+    try:
+        launch(pkg, tag)
+    except RuntimeError as e:
+        print("launch retry explicit", e, flush=True)
+        adb("shell","am","start","-n",pkg+"/.MainActivity"); time.sleep(6)
+        r=dump(tag+"-launch-explicit"); print("LAUNCH EXPLICIT",texts(r),flush=True)
+        if not texts(r) or any("Gmail" in (n.get("text") or "") for n in nodes(r)):
+            raise
     r = dump(tag + "-post-launch")
     if any("keeps stopping" in (n.get("text") or "") for n in nodes(r)):
         log = adb("logcat", "-d", "-t", "500").stdout
