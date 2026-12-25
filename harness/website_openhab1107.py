@@ -11,10 +11,18 @@ def act(pg, dom):
     ups = [b for b in dom["buttons"] if "setpoint--up" in b["cls"]]
     print("setpoint up buttons", ups, flush=True)
     if ups:
+        # JS .click() sent no command (51754714100: state unchanged).
+        # Use real Playwright clicks + log item REST traffic.
+        pg.on("request", lambda r: print("WEBREQ", r.method, r.url,
+              (r.post_data or "")[:200], flush=True)
+              if "/rest/items" in r.url else None)
+        pg.on("response", lambda r: print("WEBRESP", r.status, r.url, flush=True)
+              if "/rest/items" in r.url else None)
         for i in range(2):
-            pg.evaluate("""() => { const b=document.querySelector(
-              '.mdl-form__setpoint--up'); if(b) b.click(); }""")
-            pg.wait_for_timeout(1500)
+            pg.click(".mdl-form__setpoint--up")
+            pg.wait_for_timeout(2500)
+            print("web body after up", i,
+                  pg.evaluate("() => document.body.innerText")[:300], flush=True)
             pg.screenshot(path=f"{os.environ.get('EVIDENCE_DIR','evidence')}/web-plus{i}.png")
         return "basicui-setpoint-up-x2"
     plus = [b for b in dom["buttons"] if b["t"] == "+"]
