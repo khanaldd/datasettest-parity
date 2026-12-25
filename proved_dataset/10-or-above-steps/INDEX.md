@@ -25,6 +25,7 @@ Total: **56 cases — 53 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337,
 | tempus-800 | PROVEN | 22 |
 | nextcloud-deck-1887 | PROVEN | 22 |
 | waterfly-779 | PROVEN | 22 |
+| tasks-1407 | PROVEN | 22 |
 | grocy-731 | PROVEN | 21 |
 | nextcloud-7925 | PROVEN | 21 |
 | nextcloud-talk-4248 | PROVEN | 21 |

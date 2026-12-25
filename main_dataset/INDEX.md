@@ -5,7 +5,7 @@ Each case is a separate dataset (own app/report/pack/server/verdict). All: buggy
 Source of truth for verdicts: ../proved_dataset/INDEX.md.
 
 Total: **60 cases — 57 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
-Bands by full-agent steps (login included): 39 above-15-steps, 21 15-or-below-steps. 56 cases in ../proved_dataset/10-or-above-steps/.
+Bands by full-agent steps (login included): 40 above-15-steps, 20 15-or-below-steps (folder truth; some rows pending backfill). 56 cases in ../proved_dataset/10-or-above-steps/.
 
 Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (actual APK binaries, Samarg approved 2026-12-23; companion.apk where the case needs one) plus docker config, check.json, bug report, evidence and screenshots. 96 logical APKs (92 .apk files + linkwarden-1621/1617 before/after as 64 MiB parts), ~2797 MB total in main_dataset/.
 
@@ -30,6 +30,7 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 | tempus-800 | PROVEN | 22 | above-15-steps | 10.1 MB | 10.6 MB | — |
 | nextcloud-deck-1887 | PROVEN | 22 | above-15-steps | 19.9 MB | 20.0 MB | 39.5 MB |
 | waterfly-779 | PROVEN | 22 | above-15-steps | 34.8 MB | 35.3 MB | — |
+| tasks-1407 | PROVEN | 22 | above-15-steps | 26.1 MB | 27.0 MB | — |
 | grocy-731 | PROVEN | 21 | above-15-steps | 18.2 MB | 18.4 MB | — |
 | nextcloud-7925 | PROVEN | 21 | above-15-steps | 18.1 MB | 18.2 MB | — |
 | nextcloud-talk-4248 | PROVEN | 21 | above-15-steps | 94.5 MB | 94.9 MB | — |
