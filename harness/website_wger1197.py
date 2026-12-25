@@ -164,6 +164,29 @@ with sync_playwright() as p:
                 flush=True)
             inventory(f"edit-form-r{round_no}")
             if not pg.query_selector("input[name=goalProtein]"):
+                # Direct edit-page navigation (settings click is a no-op
+                # in headless runs; probe edit routes from detail URL)
+                cur = pg.url
+                for cand in [cur.replace("/view/", "/edit/"),
+                             cur.rstrip("/") + "/edit/",
+                             cur.replace("/view/", "/")]:
+                    if cand == cur:
+                        continue
+                    try:
+                        resp = pg.goto(cand, wait_until="networkidle",
+                                       timeout=60000)
+                        pg.wait_for_timeout(3000)
+                        print("EDIT URL PROBE", cand,
+                              resp.status if resp else None, pg.url,
+                              bool(pg.query_selector(
+                                  "input[name=goalProtein]")), flush=True)
+                        inventory("edit-url-probe")
+                        if pg.query_selector("input[name=goalProtein]"):
+                            break
+                    except Exception as e:
+                        print("edit url probe miss", cand, str(e)[:200],
+                              flush=True)
+            if not pg.query_selector("input[name=goalProtein]"):
                 # FAB speed-dial may carry edit actions
                 try:
                     pg.locator("button[aria-label='add']").first.click(
