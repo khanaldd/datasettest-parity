@@ -146,7 +146,7 @@ def do_task(tag,second=False):
     time.sleep(2); r=dump(tag+"-upload-menu"); print("UPLOAD MENU",texts(r),flush=True)
     # permission dialogs for gallery
     r=_common.dismiss_dialogs(r,tag)
-    if not try_tap([],["Upload from gallery","Gallery","Choose photo","From gallery"],tag+"-gallery"):
+    if not try_tap([],["Upload Photos","Upload from gallery","Gallery","Choose photo","From gallery"],tag+"-gallery"):
         print("no gallery entry; assuming picker/menu already",flush=True)
     time.sleep(3); r=dump(tag+"-picker"); print("PICKER",texts(r),flush=True)
     r=_common.dismiss_dialogs(r,tag)
@@ -156,7 +156,7 @@ def do_task(tag,second=False):
         adb("shell","input","tap","270","600"); time.sleep(3)
     r=dump(tag+"-upload-form"); print("UPLOAD FORM",texts(r),flush=True)
     # album selector if present and not already in album (second route)
-    if try_tap([],["Select album","Choose album","Album"],tag+"-album-select"):
+    if second and try_tap([],["Select album","Choose album"],tag+"-album-select"):
         time.sleep(2); r=dump(tag+"-album-picker"); print("ALBUM PICKER",texts(r),flush=True)
         try_tap([],["Parity Album"],tag+"-album-pick"); time.sleep(2); dump(tag+"-form-album")
     set_field(["name","title"],["Name","Title"],"Parity Piwigo 12916",tag+"-name")
