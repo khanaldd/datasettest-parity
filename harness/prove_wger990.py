@@ -236,6 +236,7 @@ def do_task(tag, second=False):
 def arm(apk, tag, second=False):
     # CONT2F-RETRY: seed AFTER login + relaunch (routine seeded
     # before login never syncs on era alpha2 server, both APKs)
+    auth_client()  # register made-up user so app login can succeed
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
     wger_setup(tag); time.sleep(5); dump(tag + "-ready")
