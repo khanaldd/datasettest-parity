@@ -51,7 +51,7 @@ def open_list(tag):
         raise RuntimeError("gate: Parity975 list not in OpenTasks")
 def do_task(tag, second=False):
     open_list(tag)
-    if second:
+    if True:  # create-in-app primary (seeded edit crashes buggy list render)
         tap_any(["floating_action_button","quick_add_task"], [], tag+"-new"); time.sleep(2); dump(tag+"-form")
         set_field(["title","name"], ["Title","Name","Task"], TITLE, tag+"-title")
         # list pick if spinner present
@@ -113,7 +113,7 @@ def scroll_desc(tag):
             try_tap([], ["Description","Add description"], tag+"-desc-open2"); return
         swipe("up", tag+f"-desc-swipe{i}"); time.sleep(1)
 def arm(apk, tag, second=False):
-    before = seed(seed_task=not second); print(tag, "before", before, flush=True)
+    before = seed(seed_task=False); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG)
     for perm in ("org.dmfs.permission.READ_TASKS","org.dmfs.permission.WRITE_TASKS"):
         adb("shell","pm","grant",pkg,perm)
