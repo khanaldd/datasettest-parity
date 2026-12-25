@@ -127,10 +127,16 @@ with sync_playwright() as p:
         inventory("plan-detail")
         # Edit twice: protein 150->160 save, then 160->170 save
         for round_no, val in [(1, "160"), (2, "170")]:
+            pg.wait_for_timeout(5000)
             try:
-                pg.locator("button[aria-label='settings']").first.click(
-                    timeout=5000)
-                print("settings clicked", round_no, flush=True)
+                box = pg.locator(
+                    "button[aria-label='settings']").first.bounding_box()
+                print("settings box", box, flush=True)
+                pg.mouse.click(box["x"] + box["width"] / 2,
+                               box["y"] + box["height"] / 2)
+                print("settings mouse clicked", round_no, flush=True)
+            except Exception as e:
+                print("settings mouse miss", str(e)[:200], flush=True)
             except Exception as e:
                 print("settings click miss", round_no, str(e)[:200],
                       flush=True)
@@ -157,6 +163,24 @@ with sync_playwright() as p:
                 .filter(x=>!/Englisch|Spanisch|Franz|Deutsch \/|Bulgar|Katalan|Tschech|Griech|Italien|Korean|Mazedon|Niederl|Norweg|Polnisch|Portug|Rumän|Russisch|Slowak|Slowen|Serbisch|Schwed|Tamil|Thai|Türkisch|Ukrain|Chinese|Traditionell|Übersetze/.test(x))})"""),
                 flush=True)
             inventory(f"edit-form-r{round_no}")
+            if not pg.query_selector("input[name=goalProtein]"):
+                # FAB speed-dial may carry edit actions
+                try:
+                    pg.locator("button[aria-label='add']").first.click(
+                        timeout=5000)
+                    print("fab add clicked", round_no, flush=True)
+                except Exception as e:
+                    print("fab add miss", str(e)[:200], flush=True)
+                pg.wait_for_timeout(2500)
+                print("FAB MENU", pg.evaluate("""() =>
+                  [...document.querySelectorAll('button,a,[role=menuitem]')]
+                  .map(e=>(e.getAttribute('aria-label')||'')+'|'+
+                    (e.textContent||'').trim().slice(0,50))
+                  .filter(x=>x.length>1)"""), flush=True)
+                try_click(pg, ["button:has-text('Bearbeiten')",
+                               "[role=menuitem]:has-text('Bearbeiten')",
+                               "a:has-text('Bearbeiten')"], "fab-edit")
+                pg.wait_for_timeout(3000)
             filled = False
             for sel in ["input[name=goalProtein]", "#goalProtein"]:
                 try:
