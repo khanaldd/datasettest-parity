@@ -133,12 +133,38 @@ with sync_playwright() as p:
             print("EDIT BUTTON INVENTORY", inv, flush=True)
         pg.wait_for_timeout(3000); dump_dom(pg, "edit-form")
         inventory("edit-form")
-        try:
-            pg.get_by_label(re.compile(r"Eiwei|Protein"), exact=False).first.fill(
-                "160", timeout=3000)
-            print("protein filled 160", flush=True)
-        except Exception as e:
-            print("protein fill miss", str(e)[:200], flush=True)
+        # Settings may open a menu; click Bearbeiten/Edit menu item, or retry
+        for attempt in range(3):
+            if pg.query_selector("#description"):
+                break
+            mi = pg.evaluate("""() => [...document.querySelectorAll(
+              '[role=menuitem],li,button,a')]
+              .map(e=>(e.textContent||'').trim().slice(0,60))
+              .filter(x=>/bearbeiten|edit|löschen|delete|einstellung/i.test(x))""")
+            print("EDIT MENU ITEMS", attempt, mi, flush=True)
+            if not try_click(pg, ["[role=menuitem]:has-text('Bearbeiten')",
+                                  "li:has-text('Bearbeiten')",
+                                  "button:has-text('Bearbeiten')",
+                                  "[role=menuitem]:has-text('Edit')"],
+                             "edit-menu-item"):
+                pg.evaluate("""() => {const b=document.querySelector(
+                  "button[aria-label='settings']"); if(b) b.click();}""")
+                print("settings re-click via JS", flush=True)
+            pg.wait_for_timeout(3000); inventory(f"edit-form-{attempt}")
+        filled = False
+        for sel in ["input[name=goalProtein]", "#goalProtein"]:
+            try:
+                pg.fill(sel, "160", timeout=3000)
+                print("protein filled 160", sel, flush=True); filled = True
+                break
+            except Exception as e:
+                print("protein fill miss", sel, str(e)[:150], flush=True)
+        if not filled:
+            try:
+                pg.locator("input").filter(
+                    has=pg.locator("xpath=..")).first.fill("160", timeout=1000)
+            except Exception:
+                pass
         inventory("before-edit-save")
         dump_dom(pg, "before-edit-save")
         try_click(pg, ["button:has-text('Speichern')", "button:has-text('Save')",
