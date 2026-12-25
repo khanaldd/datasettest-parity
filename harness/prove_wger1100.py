@@ -44,6 +44,10 @@ def set_profile_lb_web():
     print("web login",code,flush=True)
     code,html=w.req("GET","/en/user/preferences")
     print("preferences page",code,len(html),flush=True)
+    # only the form containing weight_unit (page has other forms)
+    forms=re.findall(r"<form.*?</form>",html,re.S)
+    print("pref forms",len(forms),[("weight_unit" in f) for f in forms],flush=True)
+    html=next((f for f in forms if "weight_unit" in f),html)
     fields={}
     for m in re.finditer(r'<input[^>]*name="([^"]+)"[^>]*>',html):
         tag=m.group(0); val=re.search(r'value="([^"]*)"',tag)
@@ -59,7 +63,8 @@ def set_profile_lb_web():
                 if "lb" in t.lower() or "pound" in t.lower() or v=="lb": fields[m.group(1)]=v
     print("pref fields",{k:v for k,v in fields.items() if "weight" in k or "unit" in k},flush=True)
     code,html=w.req("POST","/en/user/preferences",fields,form=True,headers={"Referer":BASE+"/en/user/preferences"})
-    print("preferences POST",code,html[:500],flush=True)
+    print("preferences POST",code,html[:500],"errors",re.findall(r"errorlist.*?</ul>",html,re.S)[:3],flush=True)
+    print("pref submitted",fields,flush=True)
 def seed():
     c=auth(); um=units(c)
     # profile lbs: server 2.4 profile weight_unit is string "kg"
