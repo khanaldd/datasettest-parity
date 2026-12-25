@@ -81,3 +81,4 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 | piwigo-139 | PROVEN | 19 | above-15-steps | 26.2 MB | 25.7 MB | — |
 | koharia-100 | PROVEN | 10 |
 | lespas-40 | PROVEN | 12 |
+| wger-990 | PROVEN | 11 | 15-or-below-steps | 98.4 MB (parts) | 100.2 MB (parts) | — |
