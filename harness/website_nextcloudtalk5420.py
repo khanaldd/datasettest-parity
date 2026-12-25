@@ -20,8 +20,11 @@ with sync_playwright() as p:
     if MODE != "explore":
         # 51721760976: What's-new modal overlays; entry button reads
         # 'Create a new conversation', not 'New conversation'.
-        try_click(pg, ["button[aria-label='Close']",
-                       "button:has-text('Close')"], "close-modal")
+        # 51731736070: aria Close clicked but What's-new wizard stayed
+        # and intercepted the create button. Exact-text Close + Escape.
+        for _ in range(3):
+            try_click(pg, ["button:text-is('Close')"], "close-modal")
+            pg.keyboard.press("Escape"); pg.wait_for_timeout(800)
         pg.wait_for_timeout(1500); dump_dom(pg, "spreed-after-close")
         click_any(pg, ["button:has-text('Create a new conversation')",
                        "button:has-text('New conversation')",
