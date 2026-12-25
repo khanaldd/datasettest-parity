@@ -126,6 +126,19 @@ with sync_playwright() as p:
         pg.wait_for_timeout(4000); dump_dom(pg, "after-create")
         inventory("after-create")
         print("after create api", get(), flush=True)
+        # Overview card actions probe (hover reveals edit/settings?)
+        inventory("overview-after-create")
+        try:
+            pg.hover(f"text={DESC}", timeout=5000)
+            pg.wait_for_timeout(2000); inventory("overview-hover")
+            print("OVERVIEW BUTTONS", pg.evaluate("""() =>
+              [...document.querySelectorAll('button,a')]
+              .map(e=>(e.getAttribute('aria-label')||'')+'|'+
+                (e.textContent||'').trim().slice(0,50)+'|'+
+                (e.getAttribute('href')||''))
+              .filter(x=>x.length>2)"""), flush=True)
+        except Exception as e:
+            print("overview hover miss", str(e)[:200], flush=True)
         # Open plan detail
         try_click(pg, [f"a:has-text('{DESC}')", f"text={DESC}"], "open-plan")
         pg.wait_for_timeout(3000); dump_dom(pg, "plan-detail")
