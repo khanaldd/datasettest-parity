@@ -21,10 +21,12 @@ with sync_playwright() as p:
     pg.wait_for_timeout(2000); dump_dom(pg,"add-card-form")
     # title input (autofocused in deck web)
     try:
-        pg.keyboard.type(CARD,delay=40); print("typed title via keyboard",flush=True)
-    except Exception as e: print("title type miss",e,flush=True)
+        pg.fill("#new-stack-input-main",CARD); print("filled new card input",flush=True)
+    except Exception as e:
+        print("fill miss",e,flush=True)
+        pg.click("input[placeholder='Add a new card']"); pg.keyboard.type(CARD,delay=40)
     dump_dom(pg,"title-typed"); dump_dom(pg,"before-save")
-    try_click(pg,["button:has-text('Add card')","input[type=submit]","button[type=submit]","text=Add"],"submit-card")
+    pg.keyboard.press("Enter"); print("pressed Enter to create card",flush=True)
     pg.wait_for_timeout(3000); dump_dom(pg,"after-create")
     # open card
     try_click(pg,[f"text={CARD}"],"open-card"); pg.wait_for_timeout(3000); dump_dom(pg,"card-detail")
