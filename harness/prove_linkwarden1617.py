@@ -310,7 +310,16 @@ def arm(apk, tag, second=False):
     add_labels = [f'Add tag "{TAG}"', f"Add tag '{TAG}'", f"Add {TAG}",
                   "Create tag", "Add tag"]
     if any(find(r, substr=lab) for lab in add_labels):
-        tap_labels(add_labels, tag + "-addtag")
+        # First tap can land on the keyboard edge and only dismiss it
+        # (explore-fixed 51728341551); retry until the affordance is
+        # gone / tag selected. Counts as one agent action.
+        for attempt in range(3):
+            tap_labels(add_labels, tag + f"-addtag{attempt}")
+            time.sleep(2)
+            r = ui(tag + f"-addtag{attempt}-check")
+            if not any(find(r, substr=lab) for lab in add_labels):
+                break
+            print("add tag still present, retry", attempt, flush=True)
         steps.append('tap Add tag "Nature"')
     else:
         print("BUG STEP: no Add-tag affordance; ui=", texts(r), flush=True)
