@@ -1,0 +1,5 @@
+package: name='com.fsck.k9' versionCode='23090' versionName='5.109' platformBuildVersionName='6.0-2704002' platformBuildVersionCode='23'
+sdkVersion:'15'
+targetSdkVersion:'22'
+uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'
+uses-permission: name='android.permission.READ_CONTACTS'

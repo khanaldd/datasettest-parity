@@ -1,0 +1,3 @@
+APK BEFORE — k9-1250: com.fsck.k9 5.108 (versionCode 23080, targetSdk 22)
+k9-5.108-release.apk 4030110B https://github.com/thunderbird/thunderbird-android/releases/download/5.108/k9-5.108-release.apk
+SHA-256: 9a29fe7713e0f308cbf027733db51d14cf401158bffdf2a93e7bd9f0172a7e93 (verified in prove run)

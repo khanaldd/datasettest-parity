@@ -2,17 +2,17 @@
 
 Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/ (9 cases).
 
-Total: **40 cases — 38 PROVEN + 2 ROUTE-DEPENDENT** (lagrange-288, paperless-mobile-303).
+Total: **41 cases — 39 PROVEN + 2 ROUTE-DEPENDENT** (lagrange-288, paperless-mobile-303).
 All: buggy wrong 3/3, fixed right 3/3, website right, second route checked.
 
 Step = one agent action in the app, login included (type username + type password + tap Login = 3, plus server entry/navigation/selector/confirm/scroll). Bands below use full-agent floor counts (CONTINUE-7 audit, 2026-12-25); exactly 15 goes in 15-or-below-steps.
 
 ## Folders
-- `above-15-steps/` — 27 cases (26 PROVEN + 1 ROUTE-DEPENDENT)
+- `above-15-steps/` — 28 cases (27 PROVEN + 1 ROUTE-DEPENDENT)
 - `15-or-below-steps/` — 13 cases (12 PROVEN + 1 ROUTE-DEPENDENT)
-- `10-or-above-steps/` — 37 cases with full-agent steps >=10 (APKs + config)
+- `10-or-above-steps/` — 38 cases with full-agent steps >=10 (APKs + config)
 
-## above-15-steps (27)
+## above-15-steps (28)
 
 | case | status | buggy wrong | fixed right | website right | full-agent steps | run |
 |---|---|---|---|---|---|---|
@@ -36,6 +36,7 @@ Step = one agent action in the app, login included (type username + type passwor
 | kashcal-292 | PROVEN | 3/3 | 3/3 | True | 19 | https://github.com/khanaldd/datasettest-parity/actions/runs/51435904119 |
 | nextcloud-talk-2280 | PROVEN | 3/3 | 3/3 | True | 19 | https://github.com/khanaldd/datasettest-parity/actions/runs/51508351917 |
 | qbitcontroller-254 | PROVEN | 3/3 | 3/3 | True | 19 | https://github.com/khanaldd/datasettest-parity/actions/runs/51415056531 |
+| k9-1250 | PROVEN | 3/3 | 3/3 | True | 17-21 floor | https://github.com/khanaldd/datasettest-parity/actions/runs/51734402313 |
 | jtx-1583 | PROVEN | 3/3 | 3/3 | True | ~18 (no locked enumeration in folder) | https://github.com/khanaldd/datasettest-parity/actions/runs/51609151829 |
 | invoiceninja-663 | PROVEN | 3/3 | 3/3 | True | 18 | https://github.com/khanaldd/datasettest-parity/actions/runs/51725399245 |
 | lespas-105 | PROVEN | 3/3 | 3/3 | True | 18 | https://github.com/khanaldd/datasettest-parity/actions/runs/51493641388 |

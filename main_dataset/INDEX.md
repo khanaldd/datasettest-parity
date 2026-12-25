@@ -4,10 +4,10 @@ All PROVEN / ROUTE-DEPENDENT datasets combined. Samarg direction 2026-12-23.
 Each case is a separate dataset (own app/report/pack/server/verdict). All: buggy wrong 3/3, fixed right 3/3, website right.
 Source of truth for verdicts: ../proved_dataset/INDEX.md.
 
-Total: **40 cases — 38 PROVEN + 2 ROUTE-DEPENDENT** (lagrange-288, paperless-mobile-303).
-Bands by full-agent steps (login included): 27 above-15-steps, 13 15-or-below-steps. 37 cases in ../proved_dataset/10-or-above-steps/.
+Total: **41 cases — 39 PROVEN + 2 ROUTE-DEPENDENT** (lagrange-288, paperless-mobile-303).
+Bands by full-agent steps (login included): 28 above-15-steps, 13 15-or-below-steps. 38 cases in ../proved_dataset/10-or-above-steps/.
 
-Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (actual APK binaries, Samarg approved 2026-12-23; companion.apk where the case needs one) plus docker config, check.json, bug report, evidence and screenshots. 86 logical APKs (82 .apk files + linkwarden-1621/1617 before/after as 64 MiB parts), ~2499 MB total in main_dataset/.
+Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (actual APK binaries, Samarg approved 2026-12-23; companion.apk where the case needs one) plus docker config, check.json, bug report, evidence and screenshots. 88 logical APKs (84 .apk files + linkwarden-1621/1617 before/after as 64 MiB parts), ~2507 MB total in main_dataset/.
 
 | Case | Status | Full-agent steps | Band | APK before | APK after | Companion |
 |---|---|---|---|---|---|---|
@@ -31,6 +31,7 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 | kashcal-292 | PROVEN | 19 | above-15-steps | 10.3 MB | 10.3 MB | — |
 | nextcloud-talk-2280 | PROVEN | 19 | above-15-steps | 55.7 MB | 56.2 MB | 32.8 MB |
 | qbitcontroller-254 | PROVEN | 19 | above-15-steps | 5.7 MB | 6.0 MB | — |
+| k9-1250 | PROVEN | 17-21 floor | above-15-steps | 3.8 MB | 4.2 MB | — |
 | jtx-1583 | PROVEN | ~18 (no locked enumeration in folder) | above-15-steps | 10.5 MB | 11.0 MB | 15.6 MB |
 | invoiceninja-663 | PROVEN | 18 | above-15-steps | 48.3 MB | 48.5 MB | — |
 | lespas-105 | PROVEN | 18 | above-15-steps | 41.2 MB | 41.4 MB | — |

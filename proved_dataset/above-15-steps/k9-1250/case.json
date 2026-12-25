@@ -1,0 +1,31 @@
+{
+  "case": "k9-1250",
+  "tier": "B",
+  "port": 12910,
+  "extra_ports": [
+    12911,
+    12912
+  ],
+  "compose": "cases/k9-1250/docker/compose.yml",
+  "health": "http://127.0.0.1:12911/",
+  "buggy_apk": {
+    "url": "https://github.com/thunderbird/thunderbird-android/releases/download/5.108/k9-5.108-release.apk",
+    "size_bytes": 4030110,
+    "version": "5.108"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/thunderbird/thunderbird-android/releases/download/5.109/k9-5.109-release.apk",
+    "size_bytes": 4389063,
+    "version": "5.109"
+  },
+  "app_script": "harness/prove_k91250.py",
+  "web_script": "harness/website_k91250.py",
+  "wrong": {
+    "answered_flag": "absent"
+  },
+  "right": {
+    "answered_flag": "present"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "Ports IMAP/web/SMTP. Gate: Dovecot plain-auth config + Roundcube Answered-on-reply; old K-9 account-setup labels explore-lock."
+}

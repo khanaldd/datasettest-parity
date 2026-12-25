@@ -3,7 +3,7 @@
 PROVEN / ROUTE-DEPENDENT only (buggy wrong 3/3, fixed right 3/3, website right), full-agent steps >=10 (login included). Samarg direction 2026-12-23.
 Each case folder: apk/before.apk + apk/after.apk (companion.apk where needed; linkwarden-1621/1617 as 64 MiB parts), docker config, check.json, bug report, evidence, screenshots.
 
-Total: **37 cases — 36 PROVEN + 1 ROUTE-DEPENDENT** (lagrange-288).
+Total: **38 cases — 37 PROVEN + 1 ROUTE-DEPENDENT** (lagrange-288).
 
 | Case | Status | Full-agent steps |
 |---|---|---|
@@ -27,6 +27,7 @@ Total: **37 cases — 36 PROVEN + 1 ROUTE-DEPENDENT** (lagrange-288).
 | kashcal-292 | PROVEN | 19 |
 | nextcloud-talk-2280 | PROVEN | 19 |
 | qbitcontroller-254 | PROVEN | 19 |
+| k9-1250 | PROVEN | 17-21 floor |
 | jtx-1583 | PROVEN | ~18 (no locked enumeration in folder) |
 | invoiceninja-663 | PROVEN | 18 |
 | lespas-105 | PROVEN | 18 |

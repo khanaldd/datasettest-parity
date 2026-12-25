@@ -1,0 +1,65 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "answered_flag": "absent"
+    },
+    "after": {
+      "answered_flag": "absent"
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "answered_flag": "absent"
+    },
+    "after": {
+      "answered_flag": "absent"
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "answered_flag": "absent"
+    },
+    "after": {
+      "answered_flag": "absent"
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "answered_flag": "absent"
+    },
+    "after": {
+      "answered_flag": "present"
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "answered_flag": "absent"
+    },
+    "after": {
+      "answered_flag": "present"
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "answered_flag": "absent"
+    },
+    "after": {
+      "answered_flag": "present"
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "answered_flag": "absent"
+    },
+    "after": {
+      "answered_flag": "absent"
+    }
+  }
+]
