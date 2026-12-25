@@ -1,0 +1,16 @@
+# Pack port 9602 -> 12110 (unique in batch).
+# Image linuxserver/transmission:3.00-r8-ls151 pinned to the amd64
+# manifest digest published for the same release alias version-3.00-r8
+# (Docker Hub layer page, checked at prep).
+# CONT2F-RETRY: also tested Transmission 4.0.6 WebUI (run 51785116820)
+# for the website arm; neither 3.00 nor 4.0.6 WebUI implements
+# add-tracker (bundle probes empty), so website same-task is
+# oracle-impossible. App arms proved on this 3.00 pin.
+services:
+  transmission:
+    image: linuxserver/transmission:3.00-r8-ls151@sha256:c8e8b02a4c051b332fe8f5b59e18eba38ea86600809fff0756ade325294d11c0
+    ports: ["127.0.0.1:12110:9091"]
+    environment: ["TZ=Etc/UTC", "PUID=1000", "PGID=1000"]
+    volumes: ["trans78-config:/config", "trans78-downloads:/downloads"]
+    restart: "no"
+volumes: {trans78-config: {}, trans78-downloads: {}}
