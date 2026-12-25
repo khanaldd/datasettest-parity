@@ -14,18 +14,24 @@ BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 ALBUM, FN = "ParityAlbum174", "IMG_2024-06-08-12-10-00.jpg"
 def seed():
     c = nc_client(PORT, "parityadmin"); ensure_user(c, USER); cu = nc_client(PORT)
-    print("mkcol album", dav(cu, "MKCOL", f"/remote.php/dav/files/{USER}/{ALBUM}/")[0], flush=True)
+    # LesPas remote albums live under /lespas/<album>/ (lespas-105).
+    print("mkcol lespas", dav(cu, "MKCOL", f"/remote.php/dav/files/{USER}/lespas/")[0], flush=True)
+    print("delete prior album", cu.req("DELETE", f"/remote.php/dav/files/{USER}/lespas/{ALBUM}/")[0], flush=True)
+    print("mkcol album", dav(cu, "MKCOL", f"/remote.php/dav/files/{USER}/lespas/{ALBUM}/")[0], flush=True)
+    print("mkcol root album (web parity)", dav(cu, "MKCOL", f"/remote.php/dav/files/{USER}/{ALBUM}/")[0], flush=True)
     print("delete prior", cu.req("DELETE", f"/remote.php/dav/files/{USER}/{ALBUM}/{FN}")[0], flush=True)
     print("SEED GATE: LesPas remote root/album mapping + EXIF-absent fixture; web mtime preservation confirm", flush=True)
     return get()
 def get():
     cu = nc_client(PORT)
-    code, txt = dav(cu, "PROPFIND", f"/remote.php/dav/files/{USER}/{ALBUM}/", b"<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:getlastmodified/><d:getetag/></d:prop></d:propfind>", depth=1)
-    if FN not in txt:  # in-app remote album may live under Photos/
-        code2, txt2 = dav(cu, "PROPFIND", f"/remote.php/dav/files/{USER}/Photos/{ALBUM}/", b"<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:getlastmodified/><d:getetag/></d:prop></d:propfind>", depth=1)
-        print("album Photos/ probe", code2, hrefs(txt2), flush=True)
-        if FN in txt2:
-            code, txt = code2, txt2
+    code, txt = dav(cu, "PROPFIND", f"/remote.php/dav/files/{USER}/lespas/{ALBUM}/", b"<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:getlastmodified/><d:getetag/></d:prop></d:propfind>", depth=1)
+    if FN not in txt:
+        for alt in (f"/remote.php/dav/files/{USER}/{ALBUM}/",
+                    f"/remote.php/dav/files/{USER}/Photos/{ALBUM}/"):
+            code2, txt2 = dav(cu, "PROPFIND", alt, b"<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:getlastmodified/><d:getetag/></d:prop></d:propfind>", depth=1)
+            print("album alt probe", alt, code2, hrefs(txt2), flush=True)
+            if FN in txt2:
+                code, txt = code2, txt2; break
     mods = re.findall(r"<d:getlastmodified>([^<]*)</d:getlastmodified>", txt)
     print("album", code, hrefs(txt), mods, flush=True)
     # file mod is last (album dir first); parse to minute
@@ -91,6 +97,13 @@ def do_task(tag, second=False):
                     adb("shell", "input", "keyevent", "KEYCODE_ENTER")
                     time.sleep(3); dump(tag+"-album-enter2")
     time.sleep(6); dump(tag+"-after-save")
+    # Preparing-photos dialog: tap to dismiss, then poll server upload
+    adb("shell", "input", "tap", "540", "1200"); time.sleep(2)
+    for i in range(12):
+        cur = get(); print("upload poll", i, cur, flush=True)
+        if cur.get("getlastmodified"):
+            break
+        time.sleep(10); dump(f"{tag}-upload-wait{i}")
     swipe("down", tag+"-refresh"); time.sleep(5); dump(tag+"-synced")
 
 def arm(apk, tag, second=False):

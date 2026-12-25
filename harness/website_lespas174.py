@@ -17,7 +17,7 @@ with sync_playwright() as p:
     pg.goto(WEB + "/login", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
     dismiss_nc_wizard(pg)
-    pg.goto(WEB + "/apps/files/?dir=/ParityAlbum174", wait_until="networkidle", timeout=90000)
+    pg.goto(WEB + "/apps/files/?dir=/lespas/ParityAlbum174", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(5000)
     for i in range(4):
         body = pg.inner_text("body")
