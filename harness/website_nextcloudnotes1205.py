@@ -43,12 +43,19 @@ with sync_playwright() as p:
                       ce:e.getAttribute('contenteditable')}))""")
         print("editor candidates", info, flush=True)
         clicked = None
-        for sel in ["textarea", "[contenteditable='true']", ".CodeMirror",
-                    "#notes_editor", ".note-editor", "div[role=textbox]"]:
+        for sel in [".CodeMirror-code", ".CodeMirror", "textarea",
+                    "[contenteditable='true']", "#notes_editor"]:
             try:
-                pg.click(sel, timeout=3000); clicked = sel; break
+                pg.click(sel, timeout=3000, force=True); clicked = sel; break
             except Exception as e:
                 print("editor click miss", sel, str(e)[:120], flush=True)
+        if not clicked:
+            print("js editor focus", pg.evaluate("""() => {
+                const e=document.querySelector('.CodeMirror-code') ||
+                        document.querySelector('.CodeMirror');
+                if(e){ e.click(); e.focus && e.focus();
+                       return e.className; } return null; }"""), flush=True)
+            clicked = "js-focus"
         if not clicked:
             pg.mouse.click(700, 300); clicked = "coords700,300"
         print("editor clicked", clicked, flush=True)

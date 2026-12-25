@@ -37,9 +37,9 @@ with sync_playwright() as p:
             .filter(x=>/older|day|mark/i.test(x.t))""")
         print("mark menu items", links, flush=True)
         dump_dom(pg, "before-save")
-        clicked = pg.evaluate("""() => { const els=[...document.querySelectorAll('a,button,li')];
-            const m=els.find(e=>/older than (one|a|1) day/i.test(e.textContent||''));
-            if(m){ m.click(); return (m.textContent||'').trim(); } return null; }""")
+        clicked = pg.evaluate("""() => { const els=[...document.querySelectorAll('button')];
+            const m=els.find(e=>(e.textContent||'').trim()==='Older than one day');
+            if(m){ m.click(); return m.tagName+' '+(m.textContent||'').trim(); } return null; }""")
         print("older-than-day clicked", clicked, flush=True)
         if not clicked:
             click_any(pg, ["text=older than one day",
