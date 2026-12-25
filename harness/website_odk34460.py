@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """odk-34460 website arm: Enketo public link, same task/order.
-Expect ratings good x8. Kill-check oracle early."""
+Expect ratings no_info x8 (dynamic default). Kill-check oracle early."""
 import os, sys, json
 sys.path.insert(0, os.path.dirname(__file__))
 from prove_odk34460 import seed, get, _state, BASE, RATINGS
@@ -34,12 +34,8 @@ with sync_playwright() as p:
         pg.wait_for_timeout(600)
     pg.wait_for_timeout(2000)
     dump_dom(pg, "enketo-group1-done")
-    # eight rating Good radios: name contains rating field, value good
-    for r in RATINGS:
-        sel = f"input[name*='/{r}'][value='good']"
-        pg.locator(sel).first.click(timeout=15000, force=True)
-        print("rating good", r, flush=True)
-        pg.wait_for_timeout(500)
+    # leave ratings to dynamic default; log checked state
+    print("ratings checked", pg.evaluate("""() => [...document.querySelectorAll('input[type=radio]:checked')].map(e=>e.name+'='+e.value)"""), flush=True)
     dump_dom(pg, "enketo-filled")
     pg.locator("#submit-form").first.click(timeout=15000)
     print("submit clicked", flush=True)

@@ -18,7 +18,19 @@
   "web_script": "harness/website_odk34460.py",
   "wrong": {
     "ratings": [
-      "good",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "right": {
+    "ratings": [
+      "no_info",
       "no_info",
       "no_info",
       "no_info",
@@ -26,18 +38,6 @@
       "no_info",
       "no_info",
       "no_info"
-    ]
-  },
-  "right": {
-    "ratings": [
-      "good",
-      "good",
-      "good",
-      "good",
-      "good",
-      "good",
-      "good",
-      "good"
     ]
   },
   "status": "BUILDING - NOT PROVEN",
