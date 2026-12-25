@@ -1,0 +1,87 @@
+{
+  "case": "invoiceninja-596",
+  "mode": "full",
+  "status": "NOT_PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "invoice_currency_kind": null
+      },
+      "after": {
+        "invoice_currency_kind": "USD"
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "invoice_currency_kind": null
+      },
+      "after": {
+        "invoice_currency_kind": "USD"
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "invoice_currency_kind": null
+      },
+      "after": {
+        "invoice_currency_kind": "USD"
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "invoice_currency_kind": null
+      },
+      "after": {
+        "invoice_currency_kind": "USD"
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "invoice_currency_kind": null
+      },
+      "after": {
+        "invoice_currency_kind": "USD"
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "invoice_currency_kind": null
+      },
+      "after": {
+        "invoice_currency_kind": "USD"
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "invoice_currency_kind": null
+      },
+      "after": {
+        "invoice_currency_kind": "USD"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "invoice_currency_kind": null
+      },
+      "after": {
+        "invoice_currency_kind": "empty"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "0/3",
+    "fixed_right": "3/3",
+    "website_right": false,
+    "second_route_after": {
+      "invoice_currency_kind": "USD"
+    }
+  }
+}

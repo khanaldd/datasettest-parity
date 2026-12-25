@@ -1,0 +1,65 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "invoice_currency_kind": null
+    },
+    "after": {
+      "invoice_currency_kind": "USD"
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "invoice_currency_kind": null
+    },
+    "after": {
+      "invoice_currency_kind": "USD"
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "invoice_currency_kind": null
+    },
+    "after": {
+      "invoice_currency_kind": "USD"
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "invoice_currency_kind": null
+    },
+    "after": {
+      "invoice_currency_kind": "USD"
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "invoice_currency_kind": null
+    },
+    "after": {
+      "invoice_currency_kind": "USD"
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "invoice_currency_kind": null
+    },
+    "after": {
+      "invoice_currency_kind": "USD"
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "invoice_currency_kind": null
+    },
+    "after": {
+      "invoice_currency_kind": "USD"
+    }
+  }
+]

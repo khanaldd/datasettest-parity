@@ -1,0 +1,5 @@
+package: name='com.invoiceninja.app' versionCode='123' versionName='5.0.123' platformBuildVersionName='13' platformBuildVersionCode='33' compileSdkVersion='33' compileSdkVersionCodename='13'
+sdkVersion:'19'
+targetSdkVersion:'31'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.USE_BIOMETRIC'

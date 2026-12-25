@@ -1,0 +1,9 @@
+{
+  "tag": "website",
+  "before": {
+    "invoice_currency_kind": null
+  },
+  "after": {
+    "invoice_currency_kind": "empty"
+  }
+}
