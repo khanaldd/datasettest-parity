@@ -16,8 +16,8 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={"width": 1280, "height": 900})
     pg.goto(BASE + "/login", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
-    pg.goto(BASE + "/apps/calendar/", wait_until="networkidle",
-            timeout=90000)
+    pg.goto(BASE + "/apps/calendar/dayGridMonth/2026-08-20",
+            wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(6000); dump_dom(pg, "calendar")
     close_wizard(pg); dump_dom(pg, "calendar2")
     if MODE != "explore":

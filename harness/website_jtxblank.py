@@ -15,7 +15,9 @@ with sync_playwright() as p:
     pg.goto(BASE + "/login", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
     pg.goto(BASE + "/apps/tasks/", wait_until="networkidle", timeout=90000)
-    pg.wait_for_timeout(6000); dump_dom(pg, "tasks")
+    pg.wait_for_timeout(10000); dump_dom(pg, "tasks")
+    pg.reload(wait_until="networkidle", timeout=90000)
+    pg.wait_for_timeout(8000); dump_dom(pg, "tasks2")
     if MODE != "explore":
         click_any(pg, [f"text={DST}"], "dst")
         pg.wait_for_timeout(3000); dump_dom(pg, "dst")
