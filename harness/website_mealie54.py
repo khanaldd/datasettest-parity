@@ -41,55 +41,62 @@ with sync_playwright() as p:
     pg.wait_for_timeout(4000); dump_dom(pg, "recipe")
     print("RECIPE BODY", pg.inner_text("body")[:3000].replace("\n", " | "),
           flush=True)
-    # Servings chip "Serves 4" (screenshot 51735084480 at ~435,492) opens
-    # scale/servings editor; "As written" chip is the scale selector.
-    for chip in ["As written", "Serves 4"]:
-        try:
-            pg.get_by_text(chip, exact=True).first.click(timeout=5000)
-            print("clicked chip", chip, flush=True); break
-        except Exception as e:
-            print("chip miss", chip, str(e)[:200], flush=True)
-    pg.wait_for_timeout(2000); dump_dom(pg, "servings-editor")
-    print("EDITOR BODY", pg.inner_text("body")[:3000].replace("\n", " | "),
-          flush=True)
-    # editor options: input for servings/scale, or 2x / 8 options, or + btn
+    # Scale chips "As written"/"Serves 4": inspect + click chip element
+    chipinfo = pg.evaluate("""() => {
+      const els=[...document.querySelectorAll('*')].filter(e=>
+        e.children.length==0 && /As written|Serves 4/.test(e.textContent||''));
+      return els.map(e=>{let p=e; for(let i=0;i<4&&p.parentElement;i++)p=p.parentElement;
+        return {t:e.textContent.trim(), cls:e.className,
+          parent:p.outerHTML.slice(0,800)};});}""")
+    print("CHIP INFO", json.dumps(chipinfo)[:5000], flush=True)
+    for attempt in range(3):
+        clicked = pg.evaluate("""(attempt) => {
+          const els=[...document.querySelectorAll('.v-chip,button,[role=button]')]
+            .filter(e=>/As written|Serves/.test(e.textContent||''));
+          const info=els.map(e=>({t:e.textContent.trim(), cls:e.className}));
+          const target=els[attempt % Math.max(els.length,1)];
+          if(target){target.click(); return {clicked:target.textContent.trim(), info};}
+          return {clicked:null, info};}""", attempt)
+        print("chip click", attempt, json.dumps(clicked)[:2000], flush=True)
+        pg.wait_for_timeout(2000); dump_dom(pg, f"chip{attempt}")
+        print("CHIP BODY", pg.inner_text("body")[:2500].replace("\n", " | "),
+              flush=True)
+        body = pg.inner_text("body")
+        if any(k in body for k in ["2x", "Scale", "Servings", "1/2"]):
+            break
+    # scale options / input after chip click
     acted = pg.evaluate("""() => {
       const els=[...document.querySelectorAll(
-        'button,[role=option],[role=menuitem],.v-list-item,.v-chip')];
-      const info=els.map(e=>({t:(e.textContent||'').trim().slice(0,60),
-        cls:e.className})).filter(x=>x.t);
-      const inputs=[...document.querySelectorAll('input')].map(e=>(
-        {type:e.type, val:e.value, ph:e.placeholder,
-         label:e.labels&&e.labels[0]?e.labels[0].textContent.trim():''}));
+        'button,[role=option],[role=menuitem],.v-list-item,.v-chip')]
+        .filter(e=>e.offsetParent);
+      const info=els.map(e=>(e.textContent||'').trim().slice(0,60)).filter(Boolean);
+      const inputs=[...document.querySelectorAll('input')].filter(e=>e.offsetParent)
+        .map(e=>({type:e.type, val:e.value, ph:e.placeholder,
+          label:e.labels&&e.labels[0]?e.labels[0].textContent.trim():''}));
       return {info, inputs};}""")
-    print("EDITOR CONTROLS", json.dumps(acted)[:5000], flush=True)
-    # try fill a servings/scale input with 8 (or 2 for scale)
+    print("SCALE CONTROLS", json.dumps(acted)[:5000], flush=True)
     filled = pg.evaluate("""() => {
       const inputs=[...document.querySelectorAll('input')].filter(e=>
-        ['text','number',''].includes(e.type) && e.offsetParent);
+        e.offsetParent && ['text','number',''].includes(e.type));
       for(const e of inputs){
         const lab=((e.labels&&e.labels[0]?e.labels[0].textContent:'')
           +' '+e.placeholder).toLowerCase();
         if(/serv|scale|yield/.test(lab) || e.value=='4' || e.value=='1'){
-          e.focus(); e.select();
-          document.execCommand('selectAll', false, null);
-          return {lab, val:e.value};}}
+          e.focus(); e.select(); return {lab, val:e.value};}}
       return null;}""")
     print("servings input", filled, flush=True)
     if filled:
-        pg.keyboard.type("8"); pg.wait_for_timeout(800)
+        pg.keyboard.type("8"); pg.wait_for_timeout(1000)
         dump_dom(pg, "servings-typed")
         pg.keyboard.press("Enter"); pg.wait_for_timeout(1500)
     else:
-        for opt in ["2x", "2 x", "8", "Double"]:
+        for opt in ["2x", "2 x", "Double", "8"]:
             if try_click(pg, [f"text={opt}"], "scale-opt"):
                 break
         pg.wait_for_timeout(1500)
     dump_dom(pg, "servings-set")
     print("SERVINGS BODY", pg.inner_text("body")[:2000].replace("\n", " | "),
           flush=True)
-    # Add to meal plan: blue icon row right (heart/list/edit/dots at
-    # y~426); dots overflow at x~1235, list icon x~1145 (screenshot).
     pg.evaluate("window.scrollTo(0,0)"); pg.wait_for_timeout(1000)
     dump_dom(pg, "recipe-top")
     opened = try_click(pg, ["text=Add to Meal Plan", "text=Add to meal plan"],
