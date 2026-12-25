@@ -78,10 +78,11 @@ def play_stop(tag, seek_label):
     time.sleep(3)
     # MPV OSD: tap centre shows controls; seekbar along bottom.
     # 51737604274 seek label never existed, position stayed 0.
-    adb("shell", "input", "tap", "1200", "540"); time.sleep(1)
-    dump(tag + "-controls")
+    adb("shell", "input", "tap", "1200", "540"); time.sleep(0.5)
     sx = int(150 + 2100 * frac)
-    adb("shell", "input", "tap", str(sx), "1010"); time.sleep(2)
+    # drag seekbar thumb to target (OSD fades before dump in 51746981676)
+    adb("shell", "input", "swipe", "200", "960", str(sx), "960", "600")
+    time.sleep(2)
     dump(tag + "-seeked")
     print("JF SEEK tap", sx, frac, flush=True)
     # resume if seek paused, play a few seconds, then back/stop
