@@ -1,0 +1,9 @@
+{
+  "tag": "website",
+  "before": {
+    "book2_readProgress": "absent/page 0-1"
+  },
+  "after": {
+    "book2_readProgress_page": 4
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "case": "koharia-100",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "book2_readProgress": "absent/page 0-1"
+      },
+      "after": {
+        "book2_readProgress": "absent/page 0-1"
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "book2_readProgress": "absent/page 0-1"
+      },
+      "after": {
+        "book2_readProgress": "absent/page 0-1"
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "book2_readProgress": "absent/page 0-1"
+      },
+      "after": {
+        "book2_readProgress": "absent/page 0-1"
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "book2_readProgress": "absent/page 0-1"
+      },
+      "after": {
+        "book2_readProgress_page": 4
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "book2_readProgress": "absent/page 0-1"
+      },
+      "after": {
+        "book2_readProgress_page": 4
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "book2_readProgress": "absent/page 0-1"
+      },
+      "after": {
+        "book2_readProgress_page": 4
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "book2_readProgress": "absent/page 0-1"
+      },
+      "after": {
+        "book2_readProgress": "absent/page 0-1"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "book2_readProgress": "absent/page 0-1"
+      },
+      "after": {
+        "book2_readProgress_page": 4
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "book2_readProgress": "absent/page 0-1"
+    }
+  }
+}
