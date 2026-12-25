@@ -38,7 +38,7 @@ def _dismiss_anr(r, tag, rounds=5):
 _common.dismiss_dialogs = _dismiss_anr
 import nc_common as _nc
 from nc_common import (nc_client, enable_app, mkcalendar, all_ics,
-                       delete_matching, ics_field, companion_login)
+                       delete_matching, ics_field, companion_login, dav, cal_path)
 
 PORT, PKG = 12606, "org.dmfs.tasks"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
