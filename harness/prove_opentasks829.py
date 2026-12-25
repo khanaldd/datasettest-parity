@@ -154,10 +154,15 @@ def do_task(tag, second=False):
     try_tap(["save", "done"], ["Save", "Done", "OK"], tag + "-save")
     time.sleep(3); dump(tag + "-after-save")
     sync_davx5(tag + "-post")
-    for i in range(12):
-        if get()["task_in"]:
+    # 51753274203 buggy right immediately after post sync; report says
+    # old copy restored ~1min later (deleted vs marked-deleted). Wait +
+    # resync cycles, poll for duplicate end-state.
+    for i in range(3):
+        time.sleep(45)
+        sync_davx5(tag + f"-post{i+2}")
+        g = get(); print("829 restore poll", i, g, flush=True)
+        if len(g["task_in"]) >= 2:
             break
-        time.sleep(5)
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
