@@ -63,6 +63,59 @@ def keyboard_delete(tag):
     dump(tag + "-after-kb-tap")
     return "tap"
 
+def vikunja_setup(tag):
+    """Explore 51738009725: server field -> Continue -> 'Connect without
+    encryption?' Connect -> Server found -> Continue to sign-in ->
+    browser sign-in page. IME is LatinIME (AOSP keyboard)."""
+    r = dump(tag + "-setup0"); print("SETUP UI", texts(r), flush=True)
+    dismiss_dialogs(r, tag)
+    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    if edits:
+        tap_node(edits[0]); time.sleep(1)
+    adb("shell", "input", "text", APP_URL); time.sleep(1)
+    r = dump(tag + "-server-typed"); print("SERVER TYPED", texts(r), flush=True)
+    hide_kb(); time.sleep(1)
+    tap_any([], ["Continue"], tag + "-continue"); time.sleep(3)
+    r = dump(tag + "-http-dialog"); print("HTTP DIALOG", texts(r), flush=True)
+    if exact_nodes(r, "Connect"):
+        tap_any([], ["Connect"], tag + "-connect-http"); time.sleep(4)
+    r = dump(tag + "-server-found"); print("SERVER FOUND", texts(r), flush=True)
+    if exact_nodes(r, "Continue to sign-in"):
+        tap_any([], ["Continue to sign-in"], tag + "-to-signin"); time.sleep(5)
+    r = dump(tag + "-signin"); print("SIGNIN UI", texts(r), flush=True)
+    dismiss_dialogs(r, tag)
+    # browser sign-in form: username/password EditTexts
+    for attempt in range(3):
+        r = dump(tag + f"-signin-probe{attempt}")
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        print("signin edits", [(n.get("text"), n.get("bounds")) for n in edits], texts(r), flush=True)
+        if len(edits) >= 2:
+            break
+        time.sleep(3)
+    if len(edits) >= 2:
+        tap_node(edits[0]); time.sleep(1); adb("shell", "input", "text", USER); time.sleep(0.5)
+        r = dump(tag + "-user-typed"); print("USER TYPED", texts(r), flush=True)
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        if len(edits) >= 2:
+            tap_node(edits[1]); time.sleep(1)
+        # password has no spaces; type directly
+        adb("shell", "input", "text", PASS); time.sleep(1)
+        dump(tag + "-pass-typed")
+    else:
+        # fallback generic field setters
+        set_field(["username"], ["Username"], USER, tag + "-user")
+        set_field(["password"], ["Password"], PASS, tag + "-pass")
+    hide_kb(); time.sleep(1)
+    r = dump(tag + "-signin-filled"); print("SIGNIN FILLED", texts(r), flush=True)
+    tap_any([], ["Login", "Log in", "Sign in"], tag + "-login"); time.sleep(6)
+    r = dump(tag + "-after-login"); print("AFTER LOGIN", texts(r), flush=True)
+    dismiss_dialogs(r, tag)
+    for lab in ["Grant access", "Allow", "Continue", "OK", "Skip", "Not now"]:
+        rr = dump(tag + "-post-probe")
+        if exact_nodes(rr, lab):
+            try_tap([], [lab], tag + "-post"); time.sleep(3)
+    r = dump(tag + "-ready"); print("READY UI", texts(r), flush=True)
+
 def do_task(tag, second=False):
     r = dump(tag + "-home"); print("HOME", texts(r), flush=True)
     dismiss_dialogs(r, tag)
@@ -134,7 +187,7 @@ def arm(apk, tag, second=False):
     pkg = install_discover(apk, tag, "")
     adb("shell", "setprop", "persist.sys.locale", "en-US")
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL)
+    vikunja_setup(tag)
     do_task(tag, second=second)
     time.sleep(3)
     after = get(); print(tag, "after", after, flush=True)
