@@ -312,8 +312,14 @@ def arm(apk, tag, second=False):
     if not texts(r):
         print("empty after onboarding, wait", flush=True)
         time.sleep(25); dump(tag + "-ready2")
-    do_task(tag, second=second); time.sleep(3)
-    after = get(); print(tag, "after", after, flush=True)
+    do_task(tag, second=second)
+    after = get()
+    for i in range(12):
+        print(tag, "poll", i, after, flush=True)
+        if after.get("recipe_scale") is not None:
+            break
+        time.sleep(10); after = get()
+    print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
 
 if __name__ == "__main__":
