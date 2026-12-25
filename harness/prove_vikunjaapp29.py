@@ -82,6 +82,20 @@ def vikunja_setup(tag):
     browser sign-in page. IME is LatinIME (AOSP keyboard)."""
     r = dump(tag + "-setup0"); print("SETUP UI", texts(r), flush=True)
     dismiss_dialogs(r, tag)
+    # full1: later arms keep app data, already signed in; crash dialog too
+    for _ in range(3):
+        r = dump(tag + "-setup-probe"); print("SETUP PROBE", texts(r), flush=True)
+        if exact_nodes(r, "No thanks"):
+            tap_any([], ["No thanks"], tag + "-crash-no"); time.sleep(2); continue
+        break
+    if any("signed in as" in (n.get("content-desc") or "") for n in nodes(r)) \
+            or exact_nodes(r, "New task"):
+        print("already signed in, skip login", flush=True)
+        for lab in ["Not now", "Skip", "OK"]:
+            rr = dump(tag + "-post-probe")
+            if exact_nodes(rr, lab):
+                try_tap([], [lab], tag + "-post"); time.sleep(2)
+        return
     edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
     if edits:
         tap_node(edits[0]); time.sleep(1)
