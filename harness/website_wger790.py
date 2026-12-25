@@ -51,6 +51,8 @@ with sync_playwright() as p:
           }
           return 'no-btn'; }""")
         print("day icon click", out, flush=True)
+        if out in ("no-day", "no-btn"):
+            pg.mouse.click(875, 225); print("day icon coord click", flush=True)
         pg.wait_for_timeout(3500); dump_dom(pg, "after-day-icon")
         # navigate toward day/session form
         for n, lab in enumerate(["Add session", "Session", "Log",
