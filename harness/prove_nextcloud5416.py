@@ -27,6 +27,9 @@ def get():
     cand = [n for n in (names + href_names) if n.lower().startswith("gr") and n.lower().endswith((".md", ".txt"))]
     return {"filename": cand[0].lower() if cand else None}
 def do_task(tag, second=False):
+    if second:
+        # second sensible route: same template create inside Documents
+        tap_any([], ["Documents"], tag+"-docs"); time.sleep(3); dump(tag+"-in-docs")
     tap_any(["fab","add"], ["New", "Add", "+"], tag+"-fab"); time.sleep(2)
     r = dump(tag+"-create-menu")
     # 51755012937: FAB triggered media permission, dismiss closed
@@ -42,41 +45,54 @@ def do_task(tag, second=False):
     # generic set_field checked a different field ("Filename").
     r = dump(tag+"-name-form2"); print("NAME FORM", texts(r), flush=True)
     hits = find(r, rid="filename")
+    def field_val():
+        rr = dump(tag+"-field-check")
+        for n in nodes(rr):
+            if "filename" in (n.get("resource-id") or ""):
+                return n.get("text") or ""
+        return None
     if hits:
-        tap_node(hits[0]); time.sleep(1.5); clear_field()
-        # 51322593631: adb input text dropped ü (ß worked) -> Grße.md.
-        # Try clipboard paste for the full name first, verify field,
-        # fall back to chunk typing and print exactly what landed.
-        pasted = False
-        for cmd in [["shell","input","keyboard","text","Grüße.md"],
-                    ["shell","cmd","input","text","Grüße.md"]]:
-            try:
-                clear_field()
-                rr = adb(*cmd)
-                print("unicode type try", cmd[1:3], rr.stdout, rr.stderr, flush=True)
-                time.sleep(1.5)
-                rr = dump(tag+"-unicode-try"); print("UNICODE TRY", texts(rr), flush=True)
-                if any((n.get("text") or "") == "Grüße.md" for n in nodes(rr)):
-                    pasted = True; break
-            except Exception as e:
-                print("unicode type miss", e, flush=True)
-        try:
-            if pasted: raise RuntimeError("already typed")
-            clear_field()
-            rr = adb("shell", "cmd", "clipboard", "set", "-t", "text/plain", "Grüße.md")
-            print("clipboard set", rr.stdout, rr.stderr, flush=True)
-            adb("shell", "input", "keyevent", "KEYCODE_PASTE"); time.sleep(1.5)
-            rr = dump(tag+"-pasted"); print("PASTED", texts(rr), flush=True)
-            pasted = any((n.get("text") or "") == "Grüße.md" for n in nodes(rr))
-        except Exception as e:
-            print("clipboard paste miss", e, flush=True)
-            if pasted:
-                pass
-        if not pasted:
-            clear_field()
-            for chunk in ["Gr", "ü", "ß", "e.md"]:
-                type_value(chunk); time.sleep(1)
-                rr = dump(tag+"-chunk"); print("CHUNK", chunk, texts(rr), flush=True)
+        tap_node(hits[0]); time.sleep(1.5)
+        # CONT2F-RETRY: ü dropped by adb input text (51322593631 Grße),
+        # long-press u typed "7" then gear opened Gboard Settings
+        # (51780036338). Try strategies, verify exact field, never
+        # create with a wrong name.
+        ok = False
+        strategies = []
+        def try_strategy(name, fn):
+            nonlocal ok
+            if ok: return
+            clear_field(); fn(); time.sleep(1.2)
+            v = field_val(); print("unicode strategy", name, repr(v), flush=True)
+            strategies.append((name, v))
+            if v == "Grüße.md": ok = True
+        try_strategy("input-text", lambda: type_value("Grüße.md"))
+        try_strategy("keyboard-text", lambda: adb("shell","input","keyboard","text","Grüße.md"))
+        try_strategy("cmd-input-text", lambda: adb("shell","cmd","input","text","Grüße.md"))
+        def alt_u():
+            type_value("Gr")
+            adb("shell","input","keycombination","57","49"); time.sleep(0.8)  # ALT+U
+            type_value("ße.md")
+        try_strategy("alt-u", alt_u)
+        def longpress_u():
+            type_value("Gr")
+            adb("shell","input","swipe","702","1725","702","1725","550"); time.sleep(1.5)
+            rr = dump(tag+"-u-popup"); print("U POPUP", texts(rr), flush=True)
+            if try_tap([], ["ü"], tag+"-u-umlaut"):
+                time.sleep(1); type_value("ße.md")
+            else:
+                # popup row sits above q-row; tap ü slot, then verify
+                adb("shell","input","tap","702","1560"); time.sleep(1)
+                dump(tag+"-u-popup-tap")
+                if field_val() and "ü" in field_val():
+                    type_value("ße.md")
+        try_strategy("longpress-u", longpress_u)
+        def chunk():
+            for c in ["Gr", "ü", "ß", "e.md"]:
+                type_value(c); time.sleep(0.8)
+        try_strategy("chunk", chunk)
+        if not ok:
+            raise RuntimeError(f"unicode gate: filename field never Grüße.md, tries={strategies}")
     else:
         set_field(["filename"], ["Filename"], "Grüße.md", tag+"-name")
     r = dump(tag+"-name-typed2"); print("NAME TYPED", texts(r), flush=True)
