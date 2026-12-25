@@ -211,12 +211,24 @@ def do_task(tag, second=False):
     if not exact_nodes(r, "Log ingredient to nutrition diary"):
         # 1.9.0 addPlan response-parse error vs server 2.3 leaves form
         # (POST was 201, 51724560860): back to list, open created plan.
-        back(); time.sleep(3)
+        for _ in range(3):
+            r = dump(tag + "-reopen-back")
+            if exact_nodes(r, "Nutritional plans"):
+                break
+            if exact_nodes(r, "Back"):
+                tap_any([], ["Back"], tag + "-back-btn")
+            else:
+                back()
+            time.sleep(3)
         r = dump(tag + "-plans-reopen"); print("PLANS REOPEN", texts(r), flush=True)
         if exact_nodes(r, "An Error Occurred!"):
             tap_any([], ["OK"], tag + "-error-ok2"); time.sleep(2)
             r = dump(tag + "-plans-reopen2")
-        tap_any([], [PLAN], tag + "-reopen-plan"); time.sleep(4)
+        hits = [n for n in exact_nodes(r, PLAN)
+                if "EditText" not in n.get("class", "")]
+        if not hits:
+            raise RuntimeError(f"plan {PLAN} not in list ui={texts(r)}")
+        tap_node(hits[0]); time.sleep(4)
         r = dump(tag + "-plan-detail-reopen")
         print("PLAN DETAIL REOPEN", texts(r), flush=True)
         if exact_nodes(r, "An Error Occurred!"):

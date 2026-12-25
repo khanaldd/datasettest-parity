@@ -62,14 +62,12 @@ with sync_playwright() as p:
     # Plan view renders (screenshot 51722696742): red FAB bottom-right
     # is log-ingredient. Click via MUI Fab selector, else coordinates.
     print("FABDOM", pg.evaluate("""() => {
-      const els=[...document.querySelectorAll('*')].filter(e=>
-        /fab|speeddial/i.test(e.className&&e.className.baseVal!==undefined
-          ? e.className.baseVal : (e.className||'')));
-      return els.slice(0,20).map(e=>({tag:e.tagName,
-        cls:(e.className.baseVal!==undefined?e.className.baseVal:e.className).slice(0,120),
-        aria:e.getAttribute('aria-label'),
-        rect:(()=>{const r=e.getBoundingClientRect();
-          return [r.x,r.y,r.width,r.height];})()})); }"""), flush=True)
+      return [...document.querySelectorAll('button')].map(b=>{
+        const r=b.getBoundingClientRect();
+        return {t:b.textContent.trim().slice(0,40),
+          cls:(b.className||'').slice(0,100), aria:b.getAttribute('aria-label'),
+          rect:[r.x,r.y,r.width,r.height]};})
+        .filter(o=>o.rect[2]>0 && o.rect[1]>300); }"""), flush=True)
     pg.evaluate("window.scrollTo(0, document.body.scrollHeight)")
     pg.wait_for_timeout(1500); dump_dom(pg, "plan-scrolled")
     clicked = pg.evaluate("""() => {
