@@ -62,3 +62,4 @@ Total: **57 cases — 54 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337,
 | etar-1686 | PROVEN | 27 |
 | avocook-129 | PROVEN | 15 |
 | nextcloud-talk-5420 | PROVEN | 21 |
+| piwigo-166 | ROUTE-DEPENDENT | 23 |
