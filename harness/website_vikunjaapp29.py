@@ -23,8 +23,8 @@ with sync_playwright() as p:
         pg.wait_for_timeout(2000); dump_dom(pg, "project")
         # add task input
         filled = False
-        for sel in ["input[placeholder*='task' i]", "input[placeholder*='Add' i]",
-                    "input[type=text]"]:
+        for sel in ["textarea[placeholder*='task' i]", "input[placeholder*='task' i]",
+                    "textarea", "input[type=text]"]:
             try:
                 pg.fill(sel, TITLE, timeout=4000); filled = True
                 print("title filled", sel, flush=True); break
