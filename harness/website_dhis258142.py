@@ -86,6 +86,20 @@ date) that must pass before any partner/DE verdict, full-body
 (not 2500-char-truncated dump) partner-absence checks, and the
 gated Tracker Capture fallback above if the truly-reached
 event form still has no partner selector.
+CI 51721951664 post-mortem: the Fix5 blur-readback gate PASSED
+(date attempt fill readback '2026-12-25', verify prefilled
+readback '2026-12-25') yet Complete still failed with the sole
+error 'Report date * A value is required' and the header still
+read 'Report date -' in de-filled (calendar still open). So a
+typed/filled value can survive blur in the DOM input without
+ever entering Capture React state -- input readback is not a
+commit test at all. Fix6: calendar picker FIRST (Today button,
+then today's date cell), typed fill/type only as last resorts,
+and acceptance requires the header 'Report date' to change
+from '-' to the date (state proof), not just DOM readback.
+The prefilled/verify path applies the same header check, so a
+DOM-only value is recommitted via the calendar instead of
+being waved through to Complete.
 """
 import datetime
 import json
@@ -286,15 +300,38 @@ def fill_label(pg, label, value, tag):
         return False
 
 
-def _date_readback(pg, loc):
-    """Blur, then read the date input back. A controlled Capture
-    input whose React state never took the typed value reverts
-    to '' on blur -- that revert, not the DOM value right after
-    fill(), is the commit test (CI 51720725075: fill+Tab logged
-    'date filled', calendar still open in de-filled DOM, header
-    'Report date -', Complete then failed with the sole error
-    'Report date * A value is required' while partner + all 4
-    DEs validated clean; no event was saved)."""
+def _header_report_date(pg):
+    """Header 'Report date' value: '' if header shows '-'
+    (React state empty), the ISO date if committed, None if
+    this page has no such header (registration form, Tracker
+    Capture -- there readback is the only signal). The header
+    renders as body lines 'Report date' / '-' or the date;
+    the form label is 'Report date *' and must not match."""
+    try:
+        val = pg.evaluate("""() => {
+          const lines = (document.body.innerText || '')
+            .split('\\n').map(x => x.trim()).filter(Boolean);
+          for (let i = 0; i < lines.length; i++) {
+            if (lines[i] === 'Report date')
+              return lines[i + 1] || '';
+            const m = lines[i].match(
+              /^Report date\\s*(\\d{4}-\\d{2}-\\d{2}|-)$/);
+            if (m) return m[1];
+          }
+          return null;
+        }""")
+    except Exception as e:
+        print("header report-date probe fail",
+              str(e).splitlines()[0][:200], flush=True)
+        return None
+    return "" if val == "-" else val
+
+
+def _date_state(pg, loc):
+    """(input readback after blur, header Report date).
+    CI 51721951664: readback '2026-12-25' with header '-' --
+    DOM value present, React state empty, Complete rejected.
+    Both must agree before a date counts as committed."""
     try:
         pg.evaluate("document.activeElement && "
                     "document.activeElement.blur()")
@@ -302,15 +339,189 @@ def _date_readback(pg, loc):
         pass
     pg.wait_for_timeout(600)
     try:
-        return loc.input_value(timeout=2000)
+        got = loc.input_value(timeout=2000)
     except Exception:
-        return None
+        got = None
+    return got, _header_report_date(pg)
+
+
+def _calendar_today_visible(pg):
+    try:
+        return bool(pg.evaluate("""() => {
+          const norm = x => (x || '').replace(/\\s+/g, ' ').trim();
+          return [...document.querySelectorAll(
+              'button,[role=button],td,div,span')]
+            .some(e => {
+              const r = e.getBoundingClientRect();
+              return r.width > 0 && r.height > 0
+                && norm(e.textContent) === 'Today';
+            });
+        }"""))
+    except Exception:
+        return False
+
+
+def _open_calendar(pg, loc, tag):
+    """Open the date picker unless already open (clicking the
+    input toggles: de-filled in CI 51721951664 still had the
+    calendar up, a blind click would close it)."""
+    if _calendar_today_visible(pg):
+        print("calendar already open", tag, flush=True)
+        return True
+    loc.scroll_into_view_if_needed(timeout=3000)
+    loc.click(timeout=3000)
+    pg.wait_for_timeout(1000)
+    dump_dom(pg, tag + "-calendar")
+    opened = _calendar_today_visible(pg)
+    print("calendar opened", tag, opened, flush=True)
+    return opened
+
+
+def _click_calendar_marked(pg, tag, what):
+    loc = pg.locator("[data-parity-cal='1']")
+    loc.scroll_into_view_if_needed(timeout=3000)
+    loc.click(timeout=4000)
+    print("clicked calendar", tag, what, flush=True)
+    pg.wait_for_timeout(1000)
+    if _calendar_today_visible(pg):
+        # Picker stayed up after the pick; close it so it
+        # cannot intercept DE/Complete clicks.
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(600)
+        print("calendar Escape-closed after pick", tag, what,
+              "still_open", _calendar_today_visible(pg),
+              flush=True)
+    dump_dom(pg, tag + "-calendar-picked")
+
+
+def _pick_calendar_today(pg, tag):
+    """Mark + click the picker's Today control. Prefer a real
+    <button>/role=button over a bare label span; smallest such
+    element (a span inside the button bubbles the click)."""
+    info = pg.evaluate("""() => {
+      document.querySelectorAll('[data-parity-cal]')
+        .forEach(e => e.removeAttribute('data-parity-cal'));
+      const norm = x => (x || '').replace(/\\s+/g, ' ').trim();
+      const vis = e => {
+        const r = e.getBoundingClientRect();
+        const st = getComputedStyle(e);
+        return r.width > 0 && r.height > 0
+          && st.display !== 'none' && st.visibility !== 'hidden';
+      };
+      const cands = [...document.querySelectorAll(
+          'button,[role=button],td,div,span')]
+        .filter(e => vis(e) && norm(e.textContent) === 'Today')
+        .map(e => {
+          const r = e.getBoundingClientRect();
+          return {e, tag: e.tagName,
+                  role: e.getAttribute('role') || '',
+                  cls: (e.className || '').toString().slice(0, 80),
+                  aria: e.getAttribute('aria-label') || '',
+                  area: r.width * r.height};
+        })
+        .sort((a, b) =>
+          ((a.tag === 'BUTTON' || a.role === 'button') ? 0 : 1)
+          - ((b.tag === 'BUTTON' || b.role === 'button') ? 0 : 1)
+          || a.area - b.area);
+      if (!cands.length) return {marked: null, cands: []};
+      cands[0].e.setAttribute('data-parity-cal', '1');
+      return {marked: {tag: cands[0].tag, cls: cands[0].cls,
+                       aria: cands[0].aria},
+              cands: cands.slice(0, 6).map(
+                c => ({tag: c.tag, cls: c.cls, aria: c.aria}))};
+    }""")
+    print("calendar Today candidates", tag, info, flush=True)
+    if not info or not info.get("marked"):
+        raise RuntimeError("no Today control in calendar")
+    _click_calendar_marked(pg, tag, "Today")
+
+
+def _pick_calendar_day(pg, tag, day):
+    """Mark + click today's date cell. The picker shows several
+    months at once (CI de-filled: Oct..Mar), so a bare day
+    number matches many cells: score aria/title/data-date and
+    today/current classes first, then distance to the Today
+    marker (which sits in the current month's grid). A wrong
+    month pick is caught by the header/readback acceptance
+    check, never waved through."""
+    info = pg.evaluate("""(a) => {
+      document.querySelectorAll('[data-parity-cal]')
+        .forEach(e => e.removeAttribute('data-parity-cal'));
+      const norm = x => (x || '').replace(/\\s+/g, ' ').trim();
+      const vis = e => {
+        const r = e.getBoundingClientRect();
+        const st = getComputedStyle(e);
+        return r.width > 0 && r.height > 0
+          && st.display !== 'none' && st.visibility !== 'hidden';
+      };
+      const todays = [...document.querySelectorAll(
+          'button,[role=button],td,div,span')]
+        .filter(e => vis(e) && norm(e.textContent) === 'Today')
+        .sort((x, y) => {
+          const rx = x.getBoundingClientRect();
+          const ry = y.getBoundingClientRect();
+          return rx.width * rx.height - ry.width * ry.height;
+        });
+      let tc = null;
+      if (todays.length) {
+        const r = todays[0].getBoundingClientRect();
+        tc = {x: r.x + r.width / 2, y: r.y + r.height / 2};
+      }
+      const dayTexts = [a.day, 'Today ' + a.day, a.day + ' Today'];
+      const cands = [...document.querySelectorAll(
+          'button,[role=button],[role=gridcell],td,div,span')]
+        .filter(e => vis(e) && dayTexts.includes(norm(e.textContent)))
+        .map(e => {
+          const r = e.getBoundingClientRect();
+          const cls = (e.className || '').toString();
+          const meta = [e.getAttribute('aria-label') || '',
+                        e.getAttribute('title') || '',
+                        e.getAttribute('data-date') || ''].join(' ');
+          let score = 0;
+          if (meta.includes(a.iso)) score += 10;
+          if (meta.toLowerCase().includes(a.month.toLowerCase()))
+            score += 5;
+          if (/today|current|selected/i.test(cls)) score += 5;
+          if (e.tagName === 'BUTTON' || e.tagName === 'TD'
+              || ['button', 'gridcell'].includes(
+                   e.getAttribute('role'))) score += 2;
+          const dist = tc ? Math.hypot(
+            r.x + r.width / 2 - tc.x, r.y + r.height / 2 - tc.y)
+            : 9999;
+          return {e, tag: e.tagName, cls: cls.slice(0, 80),
+                  aria: e.getAttribute('aria-label') || '',
+                  text: norm(e.textContent), score, dist,
+                  area: r.width * r.height};
+        })
+        .sort((x, y) => y.score - x.score || x.dist - y.dist
+                        || x.area - y.area);
+      if (!cands.length) return {marked: null, cands: []};
+      cands[0].e.setAttribute('data-parity-cal', '1');
+      const brief = c => ({tag: c.tag, text: c.text, cls: c.cls,
+                           aria: c.aria, score: c.score,
+                           dist: Math.round(c.dist)});
+      return {marked: brief(cands[0]),
+              cands: cands.slice(0, 8).map(brief)};
+    }""", {"day": str(day.day), "iso": day.isoformat(),
+           "month": day.strftime("%B")})
+    print("calendar day-cell candidates", tag, info, flush=True)
+    if not info or not info.get("marked"):
+        raise RuntimeError("no date cell for today in calendar")
+    _click_calendar_marked(pg, tag, f"day-cell {day.day}")
 
 
 def _commit_date(pg, loc, today, tag):
-    """Try, in order, fill+Enter, sequential typing+Enter, and
-    the calendar's Today button; accept only a value that
-    survives blur. Returns True iff committed."""
+    """Commit today into React state, calendar picker FIRST:
+    Today button, then today's date cell; typed fill/type are
+    last resorts only (CI 51721951664: typed value read back
+    fine but state stayed empty). Acceptance: input readback
+    == today AND header Report date changed to today (header
+    absent on registration/Tracker Capture pages: readback
+    alone decides there). Returns True iff committed."""
+    day = datetime.date.fromisoformat(today)
+    header_before = _header_report_date(pg)
+    print("date commit start", tag, "today", today,
+          "header_before", repr(header_before), flush=True)
     attempts = []
 
     def attempt(name, fn):
@@ -319,21 +530,37 @@ def _commit_date(pg, loc, today, tag):
         except Exception as e:
             print("date attempt fail", tag, name,
                   str(e).splitlines()[0][:200], flush=True)
-            attempts.append((name, None))
+            attempts.append((name, None, None))
             return False
-        got = _date_readback(pg, loc)
+        pg.wait_for_timeout(800)
+        got, header = _date_state(pg, loc)
+        ok = got == today and (header is None or header == today)
         print("date attempt", tag, name, "readback", repr(got),
-              flush=True)
-        attempts.append((name, got))
-        return got == today
+              "header", repr(header), "ok", ok, flush=True)
+        attempts.append((name, got, header))
+        return ok
+
+    def by_calendar_today():
+        if not _open_calendar(pg, loc, tag):
+            raise RuntimeError("calendar did not open")
+        _pick_calendar_today(pg, tag)
+
+    def by_calendar_day():
+        if not _open_calendar(pg, loc, tag):
+            raise RuntimeError("calendar did not open")
+        _pick_calendar_day(pg, tag, day)
 
     def by_fill():
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(600)
         loc.scroll_into_view_if_needed(timeout=3000)
         loc.fill(today, timeout=4000)
         loc.press("Enter", timeout=2000)
         loc.press("Tab", timeout=2000)
 
     def by_type():
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(600)
         loc.scroll_into_view_if_needed(timeout=3000)
         loc.click(timeout=3000)
         loc.press("Control+a", timeout=2000)
@@ -341,27 +568,13 @@ def _commit_date(pg, loc, today, tag):
         loc.press("Enter", timeout=2000)
         loc.press("Tab", timeout=2000)
 
-    def by_today():
-        loc.scroll_into_view_if_needed(timeout=3000)
-        loc.click(timeout=3000)
-        pg.wait_for_timeout(800)
-        cands = pg.get_by_text("Today", exact=True)
-        clicked = False
-        for i in range(cands.count() - 1, -1, -1):
-            try:
-                cands.nth(i).click(timeout=2000)
-                clicked = True
-                break
-            except Exception:
-                continue
-        if not clicked:
-            raise RuntimeError("no clickable Today in calendar")
-        loc.press("Tab", timeout=2000)
-
-    for name, fn in (("fill", by_fill), ("type", by_type),
-                     ("today", by_today)):
+    for name, fn in (("calendar-today", by_calendar_today),
+                     ("calendar-day", by_calendar_day),
+                     ("fill", by_fill), ("type", by_type)):
         if attempt(name, fn):
-            print("date committed", tag, name, today, flush=True)
+            print("date committed", tag, name, today,
+                  "header", repr(_header_report_date(pg)),
+                  flush=True)
             return True
     print("date NOT committed", tag, "attempts", attempts,
           flush=True)
@@ -369,10 +582,11 @@ def _commit_date(pg, loc, today, tag):
 
 
 def fill_date_if_empty(pg, labels, tag):
-    """Enrollment/event date fields: leave a prefilled date alone,
-    fill today only if the field is present and empty. A present
-    value is blur-verified first: DOM value alone proved nothing
-    in CI 51720725075. Returns False only when a present date
+    """Enrollment/event date fields: leave a prefilled date alone
+    only if it is in state (header agrees); otherwise commit
+    today via the calendar picker (see _commit_date). DOM
+    value alone proved nothing in CI 51720725075/51721951664.
+    Returns False only when a present date
     field could not be committed -- callers must not Complete
     past that (Complete just re-fails validation, unsaved)."""
     today = datetime.date.today().isoformat()
@@ -413,12 +627,16 @@ def fill_date_if_empty(pg, labels, tag):
             continue
         loc = pg.locator("[data-parity-fill='1']")
         if marked.get("value"):
-            got = _date_readback(pg, loc)
+            got, header = _date_state(pg, loc)
             print("date prefilled readback", tag, label,
-                  repr(got), flush=True)
-            if got:
+                  repr(got), "header", repr(header), flush=True)
+            if got and header in (None, got):
                 return True
-            # DOM value reverted on blur: state was empty.
+            # DOM value with header '-' (CI 51721951664 verify
+            # path) or reverted on blur: state is empty, so
+            # recommit via the calendar instead of returning.
+            print("date prefilled NOT in state; recommitting",
+                  tag, label, flush=True)
         return _commit_date(pg, loc, today, tag)
     # Label wording differs by app/version ("Report date" in
     # Capture, "Event date" in Tracker Capture, stage-configured
@@ -440,8 +658,14 @@ def fill_date_if_empty(pg, labels, tag):
     if not marked:
         return False
     loc = pg.locator("[data-parity-fill='1']")
-    if marked.get("value") and _date_readback(pg, loc):
-        return True
+    if marked.get("value"):
+        got, header = _date_state(pg, loc)
+        print("date prefilled readback", tag, "placeholder",
+              repr(got), "header", repr(header), flush=True)
+        if got and header in (None, got):
+            return True
+        print("date prefilled NOT in state; recommitting",
+              tag, "placeholder", flush=True)
     return _commit_date(pg, loc, today, tag)
 
 # Exact menu item "New" opens in bundled 2.40 Capture (CI
@@ -1262,7 +1486,9 @@ with sync_playwright() as p:
                     "event-date"):
                 dump_dom(pg, "event-date-uncommitted")
                 kill("Report date present on event form but no "
-                     "fill/type/Today attempt survived blur "
+                     "calendar Today/date-cell (or typed "
+                     "fallback) attempt put it into React "
+                     "state / header Report date unchanged "
                      "(see date attempt readbacks); not "
                      "Completing past a known validation failure")
             missed = fill_event_des(pg, "de-")
