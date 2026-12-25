@@ -88,8 +88,12 @@ def do_task(tag, second=False):
     clear_field(); time.sleep(1)
     type_value("US Dollar"); time.sleep(2)
     dump(tag + "-currency-typed")
-    adb("shell", "input", "tap", "300", "360")  # US Dollar option row
-    dump(tag + "-pick-usd")
+    adb("shell", "input", "tap", "540", "360")  # US Dollar option row
+    time.sleep(2); r = dump(tag + "-pick-usd")
+    print("PICK USD", texts(r), flush=True)
+    if any("US Dollar" == (n.get("text") or "") and "EditText" in n.get("class","") for n in nodes(r)):
+        adb("shell", "input", "tap", "540", "360"); time.sleep(2)
+        dump(tag + "-pick-usd2")
     time.sleep(2); hide_kb(); time.sleep(1)
     dump(tag + "-before-save")
     tap_any(["save"], ["Save"], tag + "-save")
