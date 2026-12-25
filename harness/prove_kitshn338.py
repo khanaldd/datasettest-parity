@@ -104,7 +104,7 @@ def _pick_unit(tag):
     print("UNIT PICKED UI", texts(r)[:20], flush=True)
     hide_kb()
 
-def do_task(tag, second=False):
+def do_task(tag, second=False, food='olive oil', amount='2', unit=True):
     for i in range(6):  # welcome onboarding Next (desc) 51301687953
         r = dump(tag + f"-onboard{i}")
         if exact_nodes(r, "Shopping") or exact_nodes(r, "Shopping list"):
@@ -119,22 +119,23 @@ def do_task(tag, second=False):
     # Primary order food->amount->unit; second route amount->unit->food.
     def _food():
         set_field(["food","ingredient","name"],
-                  ["Food", "Ingredient", "Name"], "olive oil", tag+"-food")
+                  ["Food", "Ingredient", "Name"], food, tag+"-food")
         time.sleep(2); dump(tag+"-suggestions")
         # Tap suggestion only if it is a create/parse row distinct from
         # field; with no seeded food there may be none.
         try:
-            tap_any([], ["olive oil"], tag+"-pick-suggestion")
+            tap_any([], [food], tag+"-pick-suggestion")
         except Exception as e:
             print("no food suggestion (create-new)", e, flush=True)
         time.sleep(2); dump(tag+"-after-pick"); hide_kb()
     if second:
-        set_field(["amount"], ["Amount"], "2", tag+"-amount"); hide_kb()
-        _pick_unit(tag); _food()
+        if amount: set_field(["amount"], ["Amount"], amount, tag+"-amount"); hide_kb()
+        if unit: _pick_unit(tag)
+        _food()
     else:
         _food()
-        set_field(["amount"], ["Amount"], "2", tag+"-amount"); hide_kb()
-        _pick_unit(tag)
+        if amount: set_field(["amount"], ["Amount"], amount, tag+"-amount"); hide_kb()
+        if unit: _pick_unit(tag)
     dump(tag+"-before-save")
     tap_any(["save","add"], ["Save", "Add", "Confirm"], tag+"-save"); time.sleep(5); dump(tag+"-after-save")
 
@@ -146,7 +147,19 @@ def arm(apk, tag, second=False):
     time.sleep(5); r = dump(tag + "-ready"); print("READY UI", texts(r), flush=True)
     if find(r, substr="Login failed"):
         raise RuntimeError(f"setup gate: kitshn login failed ui={texts(r)}")
-    do_task(tag, second=second); time.sleep(4)
+    if os.environ.get("MODE") == "explore":
+        # Parser-trigger hunt (51353762479 full: separate fields saved
+        # right 3/3; report: selecting ingredient splits name).
+        for i,(food,amount,unit) in enumerate([
+                ("olive oil", None, False),      # food only
+                ("coconut milk", "2", False),    # food+amount, no unit
+                ("brown sugar", None, True)]):   # food+unit, no amount
+            do_task(f"{tag}-v{i}", food=food, amount=amount, unit=unit)
+            time.sleep(4)
+            print("VARIANT", i, food, amount, unit,
+                  json.dumps(_list(client(), "/api/shopping-list-entry/"))[:2000], flush=True)
+    else:
+        do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", str(after)[:900], flush=True)
     return {"tag": tag, "before": before, "after": after}
 if __name__ == "__main__":

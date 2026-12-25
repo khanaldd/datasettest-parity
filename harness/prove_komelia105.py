@@ -89,6 +89,17 @@ def get():
         return {"book2_read_progress": {"page": 1, "status": "IN_PROGRESS"}}
     return {"book2_read_progress": {"page": page, "status": rp.get("status") or ("COMPLETED" if rp.get("completed") else "IN_PROGRESS")}}
 
+def dismiss_gotit(tag):
+    # Immersive "Viewing full screen / Got it" overlay (51392249255:
+    # home-card branch never dismissed it, swipes hit overlay, fixed
+    # also null). Tap Got it coords, dump to verify overlay gone.
+    for i in range(3):
+        r=dump(tag+f"-gotit{i}")
+        if not find(r, substr="Got it") and not find(r, substr="Viewing full screen"):
+            print("gotit gone",i,flush=True); return
+        adb("shell","input","tap","860","660"); time.sleep(2)
+    dump(tag+"-gotit-done")
+
 def do_task(tag, second=False):
     r = dump(tag + "-home-probe")
     print("KOMELIA HOME", texts(r)[:20], flush=True)
@@ -97,13 +108,15 @@ def do_task(tag, second=False):
         dump(tag + "-book1-detail")
         tap_any([], ["Read", "Continue reading", "Start reading"],
                 tag + "-read"); time.sleep(3); dump(tag + "-reader-p1")
-        swipe("left", tag + "-next-p2"); time.sleep(2)
-        swipe("left", tag + "-next-book2p1"); time.sleep(3)
+        dismiss_gotit(tag)
+        swipe("left", tag + "-next-p2"); time.sleep(2); dismiss_gotit(tag+"-p2")
+        swipe("left", tag + "-next-book2p1"); time.sleep(3); dismiss_gotit(tag+"-b2")
         dump(tag + "-reader-book2")
         if second:
             adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(2)
         else:
-            try_tap([], ["Close", "Exit", "Back"], tag + "-exit-reader")
+            if not try_tap([], ["Close", "Exit", "Back"], tag + "-exit-reader"):
+                adb("shell","input","keyevent","KEYCODE_BACK"); time.sleep(2)
         time.sleep(3); dump(tag + "-after-save"); return
     if try_tap([], ["Libraries"], tag + "-libraries-tab"):
         time.sleep(2); r = dump(tag + "-libraries-open")
@@ -133,17 +146,17 @@ def do_task(tag, second=False):
     time.sleep(3); dump(tag + "-reader-p1")
     # Immersive "Got it" overlay blocks page turns (51381712651:
     # fixed also null). Dismiss before swiping.
-    adb("shell","input","swipe","540","0","540","700","300"); time.sleep(1); adb("shell","input","tap","860","660"); time.sleep(2)  # Got it coords
-    dump(tag + "-before-save")
+    dismiss_gotit(tag); dump(tag + "-before-save")
     swipe("left", tag + "-next-p2"); time.sleep(2)       # book1 page 2
-    adb("shell","input","swipe","540","0","540","700","300"); time.sleep(1); adb("shell","input","tap","860","660"); time.sleep(1)
+    dismiss_gotit(tag+"-p2")
     swipe("left", tag + "-next-book2p1"); time.sleep(3)  # switches book2 p1 (bug)
-    adb("shell","input","swipe","540","0","540","700","300"); time.sleep(1); adb("shell","input","tap","860","660"); time.sleep(1)
+    dismiss_gotit(tag+"-b2")
     dump(tag + "-reader-book2")
     if second:  # alt: exit via back twice instead of reader close control
         adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(2)
     else:
-        try_tap([], ["Close", "Exit", "Back"], tag + "-exit-reader")
+        if not try_tap([], ["Close", "Exit", "Back"], tag + "-exit-reader"):
+            adb("shell","input","keyevent","KEYCODE_BACK"); time.sleep(2)
     time.sleep(3); dump(tag + "-after-save")
     try_tap([], ["Home"], tag + "-home"); time.sleep(3); dump(tag + "-home-done")
 
