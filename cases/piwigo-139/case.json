@@ -18,11 +18,11 @@
   "app_script": "harness/prove_piwigo139.py",
   "web_script": "harness/website_piwigo139.py",
   "wrong": {
-    "tags": "only 0 of 3"
+    "tags": "only 1 of 3"
   },
   "right": {
     "tags": "all 3"
   },
-  "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "Buggy stable v1.2.1 (report Stable and Beta) saves 0 of 3 tags on server 13.3.0 (51755917853, 51758027071); report says only 1. Fix f607a80 tag_ids list->join(',') first in v2.0.1-beta, reporter confirmed works. Later stable v2.1.0 also saves 0 of 3 + loses title on 13.3.0 (51760883137, 51762544093) so first-fixed beta is the fixed pin. Website all 3 (51751543568)."
+  "status": "EXPLORE LOCKED NOT PROVEN",
+  "note": "Buggy v1.2.1 sends tag_ids as 3 repeated multipart fields (PHP keeps last) -> only parity-tag-3 saved (explore 51785762543, proxy-logged). Fixed v2.0.1-beta (fix f607a80 tag_ids join(','), reporter confirmed) sends tag_ids=1,2,3 -> all 3 (explore-fixed 51784139476). Direct 10.0.2.2 connection lost name/tags both arms; harness logging proxy 12917->12915 (Host 127.0.0.1) restores correct server save, journey unchanged. Website all 3 (51747017241). Server 13.3.0, 4th unused tag seeded so tag picker chips stay unmerged."
 }
