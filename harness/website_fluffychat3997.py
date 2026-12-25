@@ -45,11 +45,10 @@ with sync_playwright() as p:
         click_any(pg, ["text=Forward"], "step3-forward")
         pg.wait_for_timeout(2500); dump_dom(pg, "step3-dialog")
         dump_dom(pg, "before-save")
-        click_any(pg, ["[aria-label='Open room Parity 3997']",
-                       "text=Parity 3997"], "step4-room")
-        pg.wait_for_timeout(2000); dump_dom(pg, "step4-picked")
-        try_click(pg, ["button:has-text('Forward')",
-                       "button:has-text('Send')"], "step5-send")
+        # 51738529679 dialog: room row + Send button
+        # id=mx_ForwardDialog_entry_<room>_send; no separate room pick
+        click_any(pg, ["[id^='mx_ForwardDialog_entry']",
+                       "button:has-text('Send')"], "step4-send")
         pg.wait_for_timeout(4000); dump_dom(pg, "after-save")
     b.close()
 after = get(); write_result(before, after)
