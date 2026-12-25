@@ -103,7 +103,7 @@ def seed():
     print("day",code,day,flush=True); did=day.get("id")
     code,slot=c.json("POST","/api/v2/slot/",{"day":did,"order":1,"comment":""})
     sid=slot.get("id"); print("slot",code,slot,flush=True)
-    code,entry=c.json("POST","/api/v2/slot-entry/",{"slot":sid,"exercise":ex,"order":1,"type":"normal","comment":""})
+    code,entry=c.json("POST","/api/v2/slot-entry/",{"slot":sid,"exercise":ex,"order":1,"type":"normal","comment":"","weight_unit":2,"repetition_unit":1})
     eid=entry.get("id"); print("entry",code,entry,flush=True)
     for route,val in [("sets-config",1),("repetitions-config",5),("weight-config",100)]:
         print(route,c.json("POST",f"/api/v2/{route}/",{"slot_entry":eid,"iteration":1,"value":val}),flush=True)
