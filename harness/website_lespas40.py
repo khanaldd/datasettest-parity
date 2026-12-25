@@ -44,6 +44,12 @@ with sync_playwright() as p:
           return 'contextmenu'; }""")
         print("row actions", opened, flush=True)
         pg.wait_for_timeout(1500); dump_dom(pg, "row-menu")
+        # 51736170774: hidden folder not in list; row-actions opened
+        # the details sidebar for .ParityTrip. Rename is under the
+        # sidebar ... menu (top right).
+        pg.mouse.click(1215, 72); pg.wait_for_timeout(1500)
+        dump_dom(pg, "sidebar-menu")
+        print("sidebar menu body", pg.inner_text("body")[:1500], flush=True)
         if not try_click(pg, ["text=Rename", "a:has-text('Rename')",
                               "[data-action='Rename']"], "rename"):
             # Fallback: click row then F2
