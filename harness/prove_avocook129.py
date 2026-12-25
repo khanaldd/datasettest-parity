@@ -64,9 +64,19 @@ def get():
 
 def do_task(tag, second=False):
     # login/setup flow unknown (Expo): dump-driven generic setup
-    r = dump(tag + "-home"); print("AVO HOME", texts(r), flush=True)
+    for i in range(4):
+        r = dump(tag + "-home"); print("AVO HOME", texts(r), flush=True)
+        if exact_nodes(r, "Wait"):
+            try_tap([], ["Wait"], tag + f"-anr-wait{i}"); time.sleep(4)
+            continue
+        break
     if try_tap([], ["Connect Nextcloud account"], tag + "-connect"):
-        time.sleep(3); dump(tag + "-connect-form")
+        time.sleep(3); r = dump(tag + "-connect-form")
+        print("CONNECT UI", texts(r), flush=True)
+        if exact_nodes(r, "Wait"):
+            try_tap([], ["Wait"], tag + "-anr-wait2"); time.sleep(5)
+            r = dump(tag + "-connect-form2")
+            print("CONNECT2 UI", texts(r), flush=True)
     try:
         setup_server_login(tag + "-login", APP_URL)
     except Exception as e:
