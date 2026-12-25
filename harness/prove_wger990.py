@@ -148,6 +148,8 @@ def do_task(tag, second=False):
     # Gym-mode route as wger-1084 (51344829698): dashboard routine ->
     # Day 1 -> Start -> exercise detail -> next-arrow log page -> copy
     # previous set -> save. Dumps at every page for label locking.
+    time.sleep(30)  # exercise/routine sync (app never GET routine)
+    swipe("down", tag+"-dash-refresh"); time.sleep(10)
     # Restart app to force routine sync (51750438412 empty Routines)
     adb("shell","am","force-stop",PKG); time.sleep(2)
     launch(PKG, tag+"-relaunch"); time.sleep(10)
