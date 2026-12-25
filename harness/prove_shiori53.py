@@ -109,12 +109,12 @@ def do_task(tag, second=False):
     tap_any(["menu"], ["Menu", "More options"], tag+"-ff-menu"); time.sleep(2); dump(tag+"-ff-menu-open")
     tap_any([], ["Share"], tag+"-ff-share"); time.sleep(3); dump(tag+"-share-sheet")
     tap_any([], ["Shiori"], tag+"-pick-shiori"); time.sleep(4); dump(tag+"-shiori-editor")  # BUG STEP title extraction
-    for t in ["parity", "reading"]:
+    for t in (["reading", "parity"] if second else ["parity", "reading"]):
         try:
             set_field(["tag"], ["Tags", "Add tag"], t, tag+"-tag-"+t)
             try_tap([], ["Add", "Confirm", t], tag+"-tag-confirm-"+t); time.sleep(1.5); dump(tag+"-tagged-"+t)
         except Exception as e: print("tag miss", t, e, flush=True)
-    for lab in ["Create archive", "Archive", "Make public", "Public"]:
+    for lab in (["Make public", "Public", "Create archive", "Archive"] if second else ["Create archive", "Archive", "Make public", "Public"]):
         try: toggle_near(lab, True, tag+"-"+lab.lower().replace(" ","-"))
         except Exception as e: print("toggle miss", lab, e, flush=True)
     hide_kb(); time.sleep(1)
