@@ -154,9 +154,11 @@ def do_task(tag, second=False):
     # Setup ends in account settings; back out to home feed list.
     for _bi in range(7):
         r = dump(tag + "-nav-home")
-        if [n for n in nodes(r) if (n.get("text") or "") in
-                ("Parity Feed",)]:
+        txts = [(n.get("text") or "") for n in nodes(r)]
+        if "Parity Feed" in txts or "Parity" in txts:
             break
+        if "Accounts" in txts and "Add accounts" in txts:
+            back(); time.sleep(2); back(); time.sleep(2); break
         back(); time.sleep(2)
     r = dump(tag + "-nav-check")
     if [n for n in nodes(r) if "nexuslauncher" in (n.get("resource-id") or "")]:
