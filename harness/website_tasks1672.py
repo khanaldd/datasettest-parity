@@ -98,11 +98,28 @@ with sync_playwright() as p:
     except Exception as e:
         print("tag rightclick miss", str(e)[:200], flush=True)
         findings["surfaces"]["tag-rightclick"] = {"error": str(e)[:200]}
-    # Task detail overflow menu
-    try_click(pg, ["button[aria-label*='Actions' i]"], "detail-actions")
+    # List overflow menu (calendar Edit/Copy/Export/Delete)
+    try_click(pg, ["button[aria-label*='Actions' i]"], "list-actions")
     pg.wait_for_timeout(2000)
+    surface(pg, "list-menu")
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(1000)
+    # Filter funnel icon in header (tags filter surface)
+    pg.mouse.click(864, 75); pg.wait_for_timeout(2000)
+    surface(pg, "filter-icon")
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(1000)
+    # Task row overflow menu
+    pg.mouse.click(865, 128); pg.wait_for_timeout(2000)
+    surface(pg, "row-menu")
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(1000)
+    # Task detail overflow menu (top-right of sidebar)
+    pg.mouse.click(1215, 75); pg.wait_for_timeout(2000)
     surface(pg, "detail-menu")
     pg.keyboard.press("Escape"); pg.wait_for_timeout(1000)
+    # Tasks settings surface
+    if try_click(pg, ["text=Tasks settings"], "tasks-settings"):
+        pg.wait_for_timeout(2000)
+        surface(pg, "tasks-settings")
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(1000)
     # Global search for any rename control anywhere in DOM
     all_text = pg.evaluate(
         "() => [...document.querySelectorAll('button,a,[role=menuitem],"
