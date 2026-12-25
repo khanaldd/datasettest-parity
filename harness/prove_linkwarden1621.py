@@ -9,7 +9,7 @@ import os, sys, time, json
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from linkwarden_common import (PKG, URL_A, URL_B, seed, get, wait_counts,
-                               login_app, share_from_chrome, home_and_kill,
+                               login_app, share_from_chrome, share_via_chooser, home_and_kill,
                                organise_b)
 
 
@@ -30,36 +30,26 @@ def setup_with_a(apk, tag):
 
 
 def arm(apk, tag, second=False):
-    """Main route: kill (task kept) -> share B; second share only if B
-    absent (reporter-prescribed). Second-route: kill -> relaunch app from
-    launcher (restored original share) -> share B once. Then organise B."""
+    """Main route: kill (task kept) -> share B from Chrome; second share
+    only if B absent (reporter-prescribed). Second-route: same kill, but
+    B shared via system share sheet (as from any app). Then organise B.
+    (Explore 51716758056: main route A=2/B=0 then B=1; launcher-relaunch
+    route did not duplicate, so it is not the second route.)"""
     before = setup_with_a(apk, tag)
     home_and_kill(tag)
-    if second:
-        adb("shell", "am", "start", "-a", "android.intent.action.MAIN",
-            "-c", "android.intent.category.LAUNCHER", "-p", PKG)
-        time.sleep(6)
-        r = dump(tag + "-relaunched")
-        print("RELAUNCHED UI", texts(r), flush=True)
-        stage = wait_counts(tag + "-after-relaunch",
-                            lambda c: c["A_count"] >= 2, timeout=25)
-        print(tag, "stage after relaunch", stage, flush=True)
-        share_from_chrome(URL_B, tag + "-share-b")
-        stage = wait_counts(tag + "-after-b",
+    share = share_via_chooser if second else share_from_chrome
+    share(URL_B, tag + "-share-b1")
+    stage = wait_counts(tag + "-after-b1",
+                        lambda c: c["A_count"] >= 2 or c["B_count"] >= 1,
+                        timeout=40)
+    print(tag, "stage after first B share", stage, flush=True)
+    if stage["B_count"] == 0:
+        print(tag, "B absent after first share; sharing B a second time",
+              flush=True)
+        share(URL_B, tag + "-share-b2")
+        stage = wait_counts(tag + "-after-b2",
                             lambda c: c["B_count"] >= 1, timeout=40)
-    else:
-        share_from_chrome(URL_B, tag + "-share-b1")
-        stage = wait_counts(tag + "-after-b1",
-                            lambda c: c["A_count"] >= 2 or c["B_count"] >= 1,
-                            timeout=40)
-        print(tag, "stage after first B share", stage, flush=True)
-        if stage["B_count"] == 0:
-            print(tag, "B absent after first share; sharing B a second time",
-                  flush=True)
-            share_from_chrome(URL_B, tag + "-share-b2")
-            stage = wait_counts(tag + "-after-b2",
-                                lambda c: c["B_count"] >= 1, timeout=40)
-            print(tag, "stage after second B share", stage, flush=True)
+        print(tag, "stage after second B share", stage, flush=True)
     if stage["B_count"] == 0:
         after = get()
         print(tag, "B never saved; after", after, flush=True)
@@ -82,7 +72,7 @@ def explore(apk, label):
     each fresh seed+install. Counts printed per stage; organise in V1."""
     results = []
     for variant, second in (("v1-share-after-kill", False),
-                            ("v2-relaunch-after-kill", True)):
+                            ("v2-chooser-after-kill", True)):
         tag = f"explore-{label}-{variant}"
         try:
             results.append(arm(apk, tag, second=second))

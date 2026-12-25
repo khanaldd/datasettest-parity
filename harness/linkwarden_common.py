@@ -245,6 +245,25 @@ def share_from_chrome(url, tag):
     dump(tag + "-after-save")
 
 
+def share_via_chooser(url, tag):
+    """Second route: system share sheet (as from any app) instead of
+    Chrome's menu. SEND text/plain chooser -> tap Linkwarden."""
+    adb("shell", "am", "start", "-a", "android.intent.action.SEND",
+        "-t", "text/plain", "--es", "android.intent.extra.TEXT", url)
+    time.sleep(3)
+    r = dump(tag + "-chooser")
+    print("CHOOSER UI", texts(r), flush=True)
+    tap_any([], ["Linkwarden"], tag + "-chooser-linkwarden")
+    for i in range(12):
+        time.sleep(2)
+        r = dump(tag + f"-incoming{i}")
+        print("INCOMING UI", i, texts(r), flush=True)
+        t = " ".join((n.get("text") or "") for n in nodes(r))
+        if "Link Saved" in t or "Dashboard" in t or "Error" in t:
+            break
+    dump(tag + "-after-save")
+
+
 def home_and_kill(tag):
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
     time.sleep(2)
