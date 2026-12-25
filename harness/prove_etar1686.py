@@ -133,8 +133,8 @@ def do_task(tag, second=False):
         if not try_tap([], ["REPEAT YEARLY", "Yearly", "Every year"],
                        tag + "-yearly"):
             # spinner showing current frequency
-            try_tap(["spinner_item"], ["REPEAT WEEKLY", "REPEAT DAILY",
-                    "REPEAT MONTHLY"], tag + "-repeat-spinner")
+            adb("shell", "input", "tap", "900", "876"); time.sleep(2)
+            dump(tag + "-repeat-spinner")
             time.sleep(2); r = dump(tag + "-repeat-spinner-open")
             print("REPEAT SPINNER", texts(r), flush=True)
             try_tap([], ["REPEAT YEARLY", "Yearly"], tag + "-yearly2")
