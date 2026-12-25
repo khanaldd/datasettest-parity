@@ -43,8 +43,7 @@ with sync_playwright() as p:
             print("more-details miss", e, flush=True)
         print("EDITOR INPUTS", pg.evaluate("""() =>
           [...document.querySelectorAll('input,textarea')]
-            .filter(e => e.getBoundingClientRect().x >= 320)
-            .map(e => ({id:e.id,name:e.name,type:e.type,ph:e.placeholder,
+            .map(e => ({x:Math.round(e.getBoundingClientRect().x),y:Math.round(e.getBoundingClientRect().y),id:e.id,name:e.name,type:e.type,ph:e.placeholder,
               aria:e.getAttribute('aria-label'),
               label:e.labels&&e.labels[0]?e.labels[0].textContent:''}))"""),
               flush=True)
@@ -54,7 +53,7 @@ with sync_playwright() as p:
             .map(e => e.textContent.trim()).filter(Boolean)"""), flush=True)
         # attendee search input in editor
         try:
-            fill_by_label(pg, "attendee|invite|search|email|contact",
+            fill_by_label(pg, "attendee|invite",
                           ATTENDEE, "attendee")
         except Exception as e:
             print("attendee fill miss", e, flush=True)
@@ -64,12 +63,11 @@ with sync_playwright() as p:
             pg.wait_for_timeout(2000); editor_dump(pg, "attendee-form")
             print("EDITOR INPUTS2", pg.evaluate("""() =>
               [...document.querySelectorAll('input,textarea')]
-                .filter(e => e.getBoundingClientRect().x >= 320)
-                .map(e => ({id:e.id,name:e.name,type:e.type,
+                .map(e => ({x:Math.round(e.getBoundingClientRect().x),y:Math.round(e.getBoundingClientRect().y),id:e.id,name:e.name,type:e.type,
                   ph:e.placeholder,aria:e.getAttribute('aria-label'),
                   label:e.labels&&e.labels[0]
                     ?e.labels[0].textContent:''}))"""), flush=True)
-            fill_by_label(pg, "attendee|invite|email|search|contact",
+            fill_by_label(pg, "attendee|invite",
                           ATTENDEE, "attendee2")
         pg.wait_for_timeout(2500); editor_dump(pg, "attendee-suggest")
         try_click(pg, [f"text={ATTENDEE}"], "attendee-pick")
