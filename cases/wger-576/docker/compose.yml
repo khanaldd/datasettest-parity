@@ -7,13 +7,16 @@
 # (MissingRequiredKeysException, explore-fixed 51729520952); 2.4
 # (2026-01-18) MIN_APP_VERSION 1.10.0 blocks buggy 1.8.4 with
 # "Update needed" (explore 51717943328). No intermediate Hub tag
-# exists, so build from pinned source commit (wger-790 precedent).
+# exists, so build from pinned source commit (wger-790 precedent);
+# local Dockerfile = upstream production Dockerfile with wger and
+# react both pinned to 2025-09-11 commits (upstream react master.zip
+# is unpinned and no longer builds, runs 51731258748/51731269399).
 # TIME_ZONE=Europe/Berlin pinned (wger docker default).
 # Made-up env defaults only.
 x-wger-build: &wger-build
   build:
-    context: https://github.com/wger-project/wger.git#fc05154c1a0ce1af8908694afc47f6366dfab9bc
-    dockerfile: extras/docker/production/Dockerfile
+    context: .
+    dockerfile: Dockerfile
 x-wger-env: &wger-env
   environment:
     - "SECRET_KEY=${WGER_SECRET_KEY:-parity-madeup-secret-key-5765765765}"
