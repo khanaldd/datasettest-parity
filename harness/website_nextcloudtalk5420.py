@@ -57,7 +57,9 @@ with sync_playwright() as p:
                        "input[placeholder*='message' i]"], "msg-box")
         pg.keyboard.type("@"); pg.wait_for_timeout(2500)
         dump_dom(pg, "mention-suggest")
-        click_any(pg, ["text=bob"], "mention-bob")
+        # 51735134245 screenshot: bob suggestion highlighted, but
+        # text=bob clicked the participants sidebar. Enter selects.
+        pg.keyboard.press("Enter"); print("mention select Enter", flush=True)
         pg.wait_for_timeout(2500); dump_dom(pg, "mention-inserted")
         # 51734125655: fast typing raced chip rendering, stored
         # '@heck the timetable'. Slow type with delays.
