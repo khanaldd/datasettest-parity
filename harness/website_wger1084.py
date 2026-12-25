@@ -27,6 +27,8 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: print("PAGEERROR", str(e)[:300], flush=True))
     pg.on("response", lambda r: print("RESP", r.status, r.url, flush=True)
           if "/api/" in r.url else None)
+    pg.on("request", lambda r: print("REQ", r.method, r.url, (r.post_data or "")[:500], flush=True)
+          if "/api/" in r.url and r.method != "GET" else None)
     pg.goto(BASE + "/en/user/login", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(2000); dump_dom(pg, "login")
     pg.fill("input[name=username]", USER)
