@@ -31,7 +31,12 @@ every clickable node and, once scrolling stops moving, taps the
 bottom-right/top-right icon FAB, then re-classifies the landing
 screen (dashboard = enrolled; Register/+ = register then refill;
 attribute form again = registration, refill and FAB again to
-enroll; identical screen = FAB no-op gate). If the open form
+enroll; identical screen = FAB no-op gate). CI 51746341599: that
+FAB was search, 'Create new' on no-results opened the Enrollment
+date picker (clear/Accept, no OK/Cancel) before the registration
+form and _open_form gated on it; _open_form now confirms the
+picker with Accept (never clear) and continues to the attribute
+form refill, then enroll/event as above. If the open form
 proves to be search (exact Search action, no enroll action),
 search, tap register on the results, refill any non-carried
 attributes, then org/partner/enroll as above. Then add event, accept date, fill 4 data elements,
@@ -636,6 +641,41 @@ def _select_org_unit(r, tag):
     return True
 
 
+def _confirm_date_picker(r, tag):
+    """Confirm an interposed date picker, True if one was confirmed.
+    CI 51746341599: search FAB -> no results -> 'Create new' opens an
+    'Enrollment date' picker (android:id/alertTitle +
+    date_picker_header_*) BEFORE the registration attribute form,
+    with 'clear' (com.dhis2:id/clearBtn) and 'Accept'
+    (com.dhis2:id/acceptBtn) -- no OK/Cancel. _open_form looped on
+    it for all 20 rounds and gated. Confirm with Accept (exact rid
+    first, exact Accept/OK label fallback); NEVER clear/Cancel,
+    which would drop the enrollment date / abort registration.
+    Detection requires picker structure (acceptBtn rid or
+    date_picker_header), so a stray 'Accept' elsewhere is untouched."""
+    accept = _exact_rid_node(r, "acceptBtn")
+    is_picker = accept is not None or any(
+        "date_picker_header" in (n.get("resource-id") or "")
+        for n in nodes(r))
+    if not is_picker:
+        return False
+    if accept is None:
+        _lab, accept = _exact_action(r, ("Accept", "OK"))
+    if accept is None:
+        raise RuntimeError(
+            f"date picker gate: picker present but no Accept/OK "
+            f"action ui={texts(r)} clickables={_clickables(r)}")
+    title = [n.get("text") for n in nodes(r)
+             if (n.get("resource-id") or "").endswith("/alertTitle")]
+    print("DATE PICKER confirm", title, accept.get("text"),
+          accept.get("resource-id"), accept.get("bounds"), flush=True)
+    dump(tag + "-before-date-accept")
+    tap_node(accept)
+    step("confirm enrollment date (Accept)")
+    time.sleep(3)
+    return True
+
+
 def _open_form(tag):
     """Get to the attribute form without ever tapping spinner_text.
     CI 51738127346: after login+analytics-No the form is ALREADY open
@@ -643,7 +683,10 @@ def _open_form(tag):
     pairs below) -- tapping the program name there only opens the
     All Parity Person / Parity Tracker dropdown. Fallbacks for other
     landings: register action on a TEI list, or a non-spinner program
-    card on a home list."""
+    card on a home list. CI 51746341599: 'Create new' after search
+    interposes the Enrollment date picker before the form; confirm
+    it (Accept) and keep looping to the attribute form, after which
+    the caller refills attributes and continues to enroll/event."""
     for i in range(20):
         r = dump(tag + f"-open{i}")
         r = dismiss_dialogs(r, tag)
@@ -653,6 +696,8 @@ def _open_form(tag):
             print("FORM ALREADY OPEN (attributes on screen)",
                   flush=True)
             return r
+        if _confirm_date_picker(r, tag + f"-open{i}"):
+            continue
         cards = [n for n in exact_nodes(r, seed_mod.PROGRAM_NAME)
                  if not (n.get("resource-id") or "").endswith(
                      "/spinner_text")]
