@@ -252,31 +252,29 @@ def arm(apk, tag, second=False):
           if n.get("clickable") == "true"], flush=True)
     opened = False
     if second:
+        # Second route: long-press the card -> Edit.
         try:
             long_press_text("example.com", tag + "-lp")
-            steps.append("long-press link")
+            steps.append("long-press link card")
+            ui(tag + "-lpmenu")
             if try_tap([], ["Edit", "Edit link"], tag + "-lpedit"):
                 steps.append("tap Edit (long-press menu)")
                 opened = True
         except Exception as e:
             print("second-route long-press miss", e, flush=True)
     if not opened:
-        # overflow/more icon on the card first (tap card may open
-        # the original URL in a browser: linksRouteTo=ORIGINAL)
-        if try_tap([], ["More options", "More", "Options"], tag + "-overflow"):
-            steps.append("tap link overflow")
-            ui(tag + "-menu")
-            if try_tap([], ["Edit", "Edit link"], tag + "-menuedit"):
-                steps.append("tap Edit")
-                opened = True
-    if not opened:
+        # Primary: tap card -> reader -> "..." overflow (top-right,
+        # 51723713661 screenshot) -> Edit.
         r = ui(tag + "-list")
         hit = find(r, substr="example.com") or find(r, substr="Example")
         if hit:
             tap_node(hit[0]); time.sleep(3)
             steps.append("tap link card")
         ui(tag + "-detail")
-        if try_tap([], ["Edit", "Edit link"], tag + "-edit"):
+        adb("shell", "input", "tap", "1010", "200"); time.sleep(2)
+        steps.append("tap reader overflow")
+        ui(tag + "-menu")
+        if try_tap([], ["Edit", "Edit link"], tag + "-menuedit"):
             steps.append("tap Edit")
             opened = True
     time.sleep(2)
