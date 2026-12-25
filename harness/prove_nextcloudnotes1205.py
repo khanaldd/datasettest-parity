@@ -11,15 +11,48 @@ PORT, PKG = 12906, "it.niedermann.owncloud.notes"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 
 TITLE = '# Test'
+def pin_notes_server():
+    """Pin Notes server app 4.0.4 (reported pin). occ app:install
+    pulled 4.3.1 (51735847148) which strips # server-side, masking
+    the buggy app title. Download official v4.0.4 tarball, docker cp
+    into custom_apps, enable, verify version in app:list."""
+    import subprocess, urllib.request
+    ps = subprocess.run(["docker","ps","--filter",f"publish={PORT}",
+                         "--format","{{.Names}}"],capture_output=True,text=True)
+    names=[n for n in ps.stdout.split() if n]
+    print("pin notes containers",names,flush=True)
+    if not names: return
+    cname=names[0]
+    code,out=occ(PORT,"app:list")
+    if "notes: 4.0.4" in out:
+        print("notes server already 4.0.4",flush=True); return
+    url="https://github.com/nextcloud/notes/releases/download/v4.0.4/notes.tar.gz"
+    urllib.request.urlretrieve(url,"/tmp/notes-4.0.4.tar.gz")
+    print("downloaded notes tarball",os.path.getsize("/tmp/notes-4.0.4.tar.gz"),flush=True)
+    occ(PORT,"app:disable","notes")
+    subprocess.run(["docker","exec",cname,"rm","-rf",
+                    "/var/www/html/custom_apps/notes","/var/www/html/apps/notes"],
+                   capture_output=True,text=True)
+    subprocess.run(["docker","cp","/tmp/notes-4.0.4.tar.gz",
+                    f"{cname}:/tmp/notes.tar.gz"],capture_output=True,text=True)
+    r=subprocess.run(["docker","exec",cname,"sh","-c",
+        "mkdir -p /var/www/html/custom_apps && tar xzf /tmp/notes.tar.gz -C /var/www/html/custom_apps && chown -R www-data:www-data /var/www/html/custom_apps/notes"],
+        capture_output=True,text=True)
+    print("extract notes",r.returncode,r.stdout[-300:],r.stderr[-300:],flush=True)
+    print("occ enable pinned",occ(PORT,"app:enable","notes"),flush=True)
+    code,out=occ(PORT,"app:list")
+    print("notes version pinned?", "notes: 4.0.4" in out,flush=True)
+
 def seed():
     c = nc_client(PORT, "parityadmin"); ensure_user(c, USER)
+    pin_notes_server()
     if not enable_app(nc_client(PORT, "parityadmin"), "notes"):
         print("SEED GATE: install Notes server Notes 4.0.4 via occ, occ app:list verify, abort if different", flush=True)
     ensure_trusted_and_app(PORT, "notes")
     print("occ suffix", occ(PORT, "config:app:set", "notes", "file_suffix", "--value", ".md"), flush=True)
     print("occ suffix get", occ(PORT, "config:app:get", "notes", "file_suffix"), flush=True)
-    print("occ user suffix", occ(PORT, "config:user:set", USER, "notes", "file_suffix", ".md"), flush=True)
-    print("occ user suffix get", occ(PORT, "config:user:get", USER, "notes", "file_suffix"), flush=True)
+    print("occ user suffix", occ(PORT, "user:setting", USER, "notes", "file_suffix", ".md"), flush=True)
+    print("occ user suffix get", occ(PORT, "user:setting", USER, "notes", "file_suffix"), flush=True)
     cu = nc_client(PORT)
     code, notes = cu.json("GET", "/index.php/apps/notes/api/v1/notes")
     for n in notes if isinstance(notes, list) else []:

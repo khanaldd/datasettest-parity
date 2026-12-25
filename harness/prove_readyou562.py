@@ -154,11 +154,11 @@ def readyou_setup(tag, url, user, password):
                 print("readyou onboarding via", lab, flush=True)
                 if lab not in ("FreshRSS","Fever","Google Reader","Add accounts","Add account"): tap_node(hit[0])
                 else:
-                    _x,_y=center(hit[0]); adb("shell","input","tap","540",str(_y))
+                    _x,_y=center(hit[0]); adb("shell","input","tap",str(_x),str(_y))
                 time.sleep(2.5); acted = True; break
         if not acted:
             break
-    setup_server_login(tag, url, user=user, password=password)
+    compose_account_setup(tag, url, user, password)
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
