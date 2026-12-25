@@ -40,7 +40,7 @@ with sync_playwright() as p:
             pg.wait_for_timeout(2000); dump_dom(pg,f"picked-{lab}")
         except Exception as e: print("tag miss",lab,str(e)[:300],flush=True)
     def edit_desc(text,tag):
-        try_click(pg,["button:has-text('Edit description')","text=Edit description"],tag+"-edit")
+        try_click(pg,["[aria-label='Edit description']","button:has-text('Edit description')"],tag+"-edit")
         pg.wait_for_timeout(2000); dump_dom(pg,tag+"-editor")
         # textarea / contenteditable
         tas=pg.locator("textarea"); print(tag,"textareas",tas.count(),flush=True)
@@ -54,7 +54,9 @@ with sync_playwright() as p:
         if not done:
             ce=pg.locator("[contenteditable='true']")
             print(tag,"contenteditable",ce.count(),flush=True)
-            if ce.count(): ce.last.click(); pg.keyboard.type(text,delay=30)
+            if ce.count():
+                try: ce.last.click(timeout=5000); pg.keyboard.type(text,delay=30)
+                except Exception as e: print(tag,'ce miss',str(e)[:200],flush=True)
         dump_dom(pg,"before-save-"+tag)
         try_click(pg,["button:has-text('Save')","text=Save"],tag+"-save")
         pg.wait_for_timeout(3000); dump_dom(pg,tag+"-after-save")
