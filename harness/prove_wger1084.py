@@ -89,7 +89,19 @@ def seed():
                                          {"slot": sid, "exercise": ex, "order": 1,
                                           "type": "normal", "comment": ""})
                     print("slot-entry", code, entry, flush=True)
-                    entry_ids.append(entry.get("id") if isinstance(entry, dict) else None)
+                    eid = entry.get("id") if isinstance(entry, dict) else None
+                    entry_ids.append(eid)
+                    # Planned-set configs: without them web add-logs
+                    # rows exist but Submit posts only the session
+                    # (51723828894/51724404273, configs [] in structure)
+                    if eid:
+                        for route, val in [("sets-config", 1),
+                                           ("repetitions-config", 8),
+                                           ("weight-config", 40)]:
+                            code, out = c.json("POST", f"/api/v2/{route}/",
+                                               {"slot_entry": eid, "iteration": 1,
+                                                "value": val})
+                            print(route, eid, code, out, flush=True)
     # prior-date entries to copy from, linked to routine + slot_entry
     for ex, eid in zip(ex_ids, entry_ids):
         code, out = c.json("POST", "/api/v2/workoutlog/",
