@@ -80,7 +80,9 @@ with sync_playwright() as p:
         # Message box: click then keyboard-type @ to trigger suggestions.
         click_any(pg, ["textarea", "[contenteditable='true']",
                        "input[placeholder*='message' i]"], "msg-box")
-        pg.keyboard.type("@"); pg.wait_for_timeout(2500)
+        # 51752366927: "@"+Enter picked parity (self), not bob.
+        # Type @bob so suggestions filter to bob before Enter.
+        pg.keyboard.type("@bob", delay=120); pg.wait_for_timeout(2500)
         dump_dom(pg, "mention-suggest")
         # 51735134245 screenshot: bob suggestion highlighted, but
         # text=bob clicked the participants sidebar. Enter selects.
