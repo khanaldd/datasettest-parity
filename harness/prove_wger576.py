@@ -8,7 +8,6 @@ import os, sys, time, datetime
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from api import Client, wait_health
-from prove_wger990 import wger_setup
 from zoneinfo import ZoneInfo
 
 PORT = 12950
@@ -140,6 +139,50 @@ def tap_fab(r, tag, rightmost=True):
         raise RuntimeError(f"no FAB found ui={texts(r)}")
     fab.sort(key=lambda n: xy(n)[0], reverse=rightmost)
     tap_node(fab[0]); time.sleep(2.5)
+
+def wger_setup(tag):
+    """51300843003: generic setup spliced server/user/pass across the
+    Flutter login (desc-only buttons, server field https://wger.de).
+    Drive by EditText order + desc taps, verify each field."""
+    r = dump(tag + "-setup0"); print("WGER SETUP UI", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag)
+    if exact_nodes(r, "Use custom server"):
+        tap_any([], ["Use custom server"], tag + "-custom"); time.sleep(2)
+    # Fill EditTexts in order as they appear: username, password, server
+    # (server prefilled https://wger.de). Identify server by its value.
+    for attempt in range(4):
+        r = dump(tag + f"-form{attempt}"); print("WGER FORM", texts(r), flush=True)
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        vals = [(n.get("text") or "") for n in edits]
+        print("wger edits", vals, flush=True)
+        server_i = next((i for i, v in enumerate(vals) if "wger.de" in v or v.startswith("http")), None)
+        if server_i is not None and vals[server_i] != APP_URL:
+            tap_node(edits[server_i]); time.sleep(0.8); clear_field(); type_value(APP_URL); hide_kb(); continue
+        others = [i for i in range(len(edits)) if i != server_i]
+        # username = first other not containing pass/masked; password = next
+        done_user = any(v == USER for v in vals)
+        done_pass = any(v and set(v) <= {"\u2022", "*"} for v in vals)
+        if not done_user and others:
+            tap_node(edits[others[0]]); time.sleep(0.8); clear_field(); type_value(USER); hide_kb(); continue
+        if not done_pass and len(others) > 1:
+            tap_node(edits[others[1]]); time.sleep(0.8); clear_field(); type_value(PASS); hide_kb(); continue
+        if not done_pass:
+            swipe("up", tag + "-form-scroll"); continue
+        break
+    hide_kb(); r = dump(tag + "-setup-filled"); print("WGER FILLED", texts(r), flush=True)
+    # Log in button is desc-only; tap lowest exact desc.
+    cands = [n for n in nodes(r) if (n.get("content-desc") or "").strip() == "Log in"]
+    if not cands: raise RuntimeError(f"wger setup: no Log in button ui={texts(r)}")
+    cands.sort(key=lambda n: center(n)[1]); tap_node(cands[-1]); time.sleep(7)
+    r = dump(tag + "-after-setup"); print("WGER AFTER SETUP", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag)
+    if find(r, substr="Couldn't connect to server"):
+        # App synced exercises then showed this (51302814988); OK -> home.
+        try_tap([], ["OK"], tag + "-conn-ok"); time.sleep(4)
+        r = dump(tag + "-after-ok"); print("WGER AFTER OK", texts(r), flush=True)
+    if find(r, substr="Use custom server") or find(r, substr="password is too short"):
+        raise RuntimeError(f"wger setup gate: still on login ui={texts(r)}")
+
 
 def do_task(tag, second=False):
     global _goal
