@@ -1,0 +1,59 @@
+name: publish-apks-split
+on:
+  workflow_dispatch:
+    inputs:
+      case:
+        type: string
+        required: true
+      band:
+        type: string
+        default: above-15-steps
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download APKs and split into <100MB parts
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, hashlib
+          case = "${{ inputs.case }}"; band = "${{ inputs.band }}"
+          c = json.load(open(f"cases/{case}/case.json"))
+          dests = [f"main_dataset/{band}/{case}/apk",
+                   f"proved_dataset/10-or-above-steps/{case}/apk"]
+          PART = 64 * 1024 * 1024
+          readme = ["# APK parts", "",
+                    "These APKs exceed GitHub's 100 MB per-file limit, so each",
+                    "is stored as 64 MiB parts. Reassemble and verify:", ""]
+          for key, name in [("buggy_apk", "before.apk"), ("fixed_apk", "after.apk")]:
+              tmp = f"/tmp/{name}"
+              urllib.request.urlretrieve(c[key]["url"], tmp)
+              data = open(tmp, "rb").read()
+              assert len(data) == c[key]["size_bytes"], (name, len(data))
+              sha = hashlib.sha256(data).hexdigest()
+              print(name, len(data), sha)
+              parts = [data[i:i+PART] for i in range(0, len(data), PART)]
+              for d in dests:
+                  os.makedirs(d, exist_ok=True)
+                  for i, part in enumerate(parts, 1):
+                      open(os.path.join(d, f"{name}.part{i}"), "wb").write(part)
+              readme += [f"    cat {name}.part* > {name}",
+                         f"    # sha256 {sha}  ({len(data)} bytes)", ""]
+          for d in dests:
+              open(os.path.join(d, "README.md"), "w").write("\n".join(readme))
+          PY
+      - name: Commit and push
+        run: |
+          git config user.name "parity-prove"
+          git config user.email "parity-prove@users.noreply.github.com"
+          git add "main_dataset/${{ inputs.band }}/${{ inputs.case }}/apk" "proved_dataset/10-or-above-steps/${{ inputs.case }}/apk"
+          git diff --cached --stat
+          git commit -m "proved ${{ inputs.case }} APK parts (main+10-or-above, >100MB split)" || echo "nothing to commit"
+          for i in 1 2 3 4 5; do
+            if git push; then break; fi
+            git pull --rebase origin main; sleep 5
+          done
+          git status --porcelain
+          git log --oneline -1
