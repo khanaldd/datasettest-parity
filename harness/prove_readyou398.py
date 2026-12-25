@@ -62,8 +62,11 @@ def seed():
         raise RuntimeError(f"miniflux auth gate {code}")
     # Fever integration: try user update shapes; explore gate if rejected
     uid = me.get("id")
-    for body in ({"fever_username": FEVER_USER},
-                 {"integrations": {"fever_enabled": True}}):
+    for body in ({"fever_username": FEVER_USER,
+                  "fever_password": FEVER_PASS},
+                 {"integrations": {"fever_enabled": True,
+                                   "fever_username": FEVER_USER,
+                                   "fever_password": FEVER_PASS}}):
         print("fever enable try", list(body),
               c.json("PUT", f"/v1/users/{uid}", body)[0], flush=True)
     code, cats = c.json("GET", "/v1/categories")
