@@ -128,9 +128,18 @@ def do_task(tag, second=False):
     time.sleep(1); dump(tag + "-allday-set")
     if try_tap([], ["Does not repeat", "Repeat", "Recurrence"],
                tag + "-repeat"):
-        time.sleep(2); dump(tag + "-repeat-choices")
-        try_tap([], ["Yearly", "Every year"], tag + "-yearly")
-        time.sleep(1); try_tap([], ["OK", "Done"], tag + "-repeat-ok")
+        time.sleep(2); r = dump(tag + "-repeat-choices")
+        print("REPEAT CHOICES", texts(r), flush=True)
+        if not try_tap([], ["REPEAT YEARLY", "Yearly", "Every year"],
+                       tag + "-yearly"):
+            # spinner showing current frequency
+            try_tap(["spinner_item"], ["REPEAT WEEKLY", "REPEAT DAILY",
+                    "REPEAT MONTHLY"], tag + "-repeat-spinner")
+            time.sleep(2); r = dump(tag + "-repeat-spinner-open")
+            print("REPEAT SPINNER", texts(r), flush=True)
+            try_tap([], ["REPEAT YEARLY", "Yearly"], tag + "-yearly2")
+        time.sleep(1); dump(tag + "-repeat-set")
+        try_tap([], ["OK", "Done"], tag + "-repeat-ok")
     dump(tag + "-before-save-create")
     tap_any(["save", "done", "action_done"], ["DONE", "Save", "Done"], tag + "-save-create")
     time.sleep(3); dump(tag + "-after-save-create")
