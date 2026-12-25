@@ -1,0 +1,1 @@
+Harness built locally only. Nothing downloaded/run/emulated/Docker-started/posted/pushed/dispatched. NOT PROVEN. Syntax/yaml checks in parent report. First dispatch must be mode=website (kill-check), then explore, then full.

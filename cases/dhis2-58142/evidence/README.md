@@ -1,0 +1,1 @@
+Evidence lands in the CI artifact (evidence/ at repo root): UI dumps/screenshots per screen, app-results.json, website-result.json, kill-check.json if the website arm kills, verdict.json. Nothing here yet — NOT RUN, NOT PROVEN.

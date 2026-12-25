@@ -1,0 +1,18 @@
+: Capture App (v2.9.1) not storing attribute option combination after event completion
+https://community.dhis2.org/t/58142 2024-04-15 ACoetzer1988
+
+Hello all,
+
+We have had recent complaints from users of the DHIS2 Capture App (V2.9.1) not being able to sync saved records. Upon closer investigation we found that the attribute option combination (Implementing partner) is not saved with the record and the sync process thus fails. We figured this out using the error message that users receive: ‘Valid attribute option combo must be specified since program does not have the default category combo’.
+
+We have tried rolling back to V2.9.0 of the DHIS2 Capture App and the data syncs correctly without any problems so we know the issue is associated with V2.9.1 of the capture app.
+
+We are, however, not sure whether this is a compatibility issue with our instance (Currently on 2.33.10-SNAPSHOT, but will be upgrading soon) or what might be causing the problem?
+
+If the issue is with compatibility with our instance, is there any way to overcome this while the instance upgrade is scheduled and undertaken?
+
+Thanks in advance for any assistance.
+
+Kind regards,
+
+Andre
