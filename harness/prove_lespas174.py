@@ -56,9 +56,9 @@ def do_task(tag, second=False):
     tmp = os.path.join(tempfile.gettempdir(), FN); open(tmp, "wb").write(jpg)
     adb("shell","rm","-f","/sdcard/Pictures/IMG_2024-06-08-12-10-00.jpg")
     print("push fixture", adb("push", tmp, f"/sdcard/Pictures/{FN}").stdout, flush=True)
-    # report picture had old timestamp on phone; set device mtime old
-    print("touch fixture", adb("shell", "touch", "-t", "202406081210.00",
-          f"/sdcard/Pictures/{FN}").stdout, flush=True)
+    # CONT2B1: do NOT touch old - DocumentsUI Recent hides 2024 file
+    # (51754146546 No items). Device mtime now is fine: buggy falls
+    # back to now, fixed parses filename date.
     adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", f"file:///sdcard/Pictures/{FN}")
     adb("shell", "content", "call", "--uri", "content://media",
         "--method", "scan_volume", "--arg", "external_primary")
