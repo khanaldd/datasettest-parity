@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""jtx-blank website kill-check: NC Tasks web create titled task in
+parity-dst; expect blank 0, titled_in_dst 1."""
+import os, sys, time
+sys.path.insert(0, os.path.dirname(__file__))
+from prove_jtxblank import seed, get, BASE, DST, TITLE
+from common import USER, PASS
+from web_common import *  # noqa: F401,F403
+from playwright.sync_api import sync_playwright
+
+before = seed(); print("website before", before, flush=True)
+with sync_playwright() as p:
+    b = p.chromium.launch(headless=True)
+    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    pg.goto(BASE + "/login", wait_until="networkidle", timeout=90000)
+    pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
+    pg.goto(BASE + "/apps/tasks/", wait_until="networkidle", timeout=90000)
+    pg.wait_for_timeout(6000); dump_dom(pg, "tasks")
+    if MODE != "explore":
+        click_any(pg, [f"text={DST}"], "dst")
+        pg.wait_for_timeout(3000); dump_dom(pg, "dst")
+        # add-task input in list view
+        filled = False
+        for sel in ["input[placeholder*='Add a task' i]",
+                    "input[placeholder*='task' i]"]:
+            try:
+                pg.fill(sel, TITLE, timeout=5000); filled = True; break
+            except Exception as e:
+                print("fill miss", sel, e, flush=True)
+        if not filled:
+            click_any(pg, ["button:has-text('Add')",
+                           "[aria-label*='Add' i]"], "add")
+            pg.wait_for_timeout(2000); dump_dom(pg, "add-form")
+            fill_any(pg, ["input[placeholder*='title' i]",
+                          "input[placeholder*='task' i]"], TITLE, "title")
+        dump_dom(pg, "before-save")
+        pg.keyboard.press("Enter")
+        pg.wait_for_timeout(5000); dump_dom(pg, "after-save")
+    b.close()
+after = get()
+for _ in range(5):
+    if after["titled_in_dst"]:
+        break
+    time.sleep(3); after = get()
+write_result(before, after)

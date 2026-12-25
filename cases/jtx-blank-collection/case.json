@@ -1,0 +1,36 @@
+{
+  "case": "jtx-blank-collection",
+  "tier": "B-attempt (CONTINUE-3C despite no-report/changelog-only; steps incl DAVx5 login)",
+  "port": 13033,
+  "compose": "cases/jtx-blank-collection/docker/compose.yml",
+  "health": "http://127.0.0.1:13033/status.php",
+  "buggy_apk": {
+    "url": "https://github.com/TechbeeAT/jtxBoard/releases/download/v2.17.03/jtxBoard-v2.17.03.apk",
+    "size_bytes": 8724249,
+    "version": "2.17.03"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/TechbeeAT/jtxBoard/releases/download/v2.17.04/jtxBoard-v2.17.04.apk",
+    "size_bytes": 8654926,
+    "version": "2.17.04"
+  },
+  "app_script": "harness/prove_jtxblank.py",
+  "web_script": "harness/website_jtxblank.py",
+  "wrong": {
+    "blank_entries": 1,
+    "titled_in_dst": 1
+  },
+  "right": {
+    "blank_entries": 0,
+    "titled_in_dst": 1
+  },
+  "status": "ATTEMPT NOT PROVEN - website kill-check first, then explore",
+  "note": "2.17.04 notes: fixed blank entry left behind changing collection of new entry. Official GitHub APK pair (F-Droid ose vc 404). Blank may be local-only: server count decides. DAVx5 companion.",
+  "companion_apk": {
+    "name": "DAVx5",
+    "url": "https://github.com/bitfireAT/davx5-ose/releases/download/v4.4.3.2-ose/davx5-ose-4.4.3.2-ose-release.apk",
+    "size_bytes": 16308448,
+    "version": "4.4.3.2-ose",
+    "env": "COMPANION_APK"
+  }
+}

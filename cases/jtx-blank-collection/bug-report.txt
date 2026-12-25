@@ -1,0 +1,8 @@
+Title: jtx Board 2.17.04 changelog (verbatim, NOT user report)
+Link: https://f-droid.org/packages/at.techbee.jtx/
+
+THE REPORT (F-Droid What's new, 2.17.04.ose)
+----------------------------------------------------------------
+- Fixed a blank entry after changing the collection of a new entry
+----------------------------------------------------------------
+BLOCKER: no verbatim user report/issue number retrieved in screening.

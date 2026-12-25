@@ -1,0 +1,1 @@
+etar-1686 fixed_apk: 1.0.47 https://f-droid.org/archive/ws.xsoh.etar_47.apk size_bytes=7512763 (official source, verified in workflow download)

@@ -1,0 +1,1 @@
+etar-1686 buggy_apk: 1.0.46 https://f-droid.org/archive/ws.xsoh.etar_46.apk size_bytes=7463268 (official source, verified in workflow download)

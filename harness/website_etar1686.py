@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""etar-1686 website kill-check: NC Calendar web edit yearly all-day
+event in Personal + save; preserved = still in Personal. (Web has no
+offline calendar; shape labelled in case.json.)"""
+import os, sys, time
+sys.path.insert(0, os.path.dirname(__file__))
+from prove_etar1686 import seed_web, get_web, BASE, TITLE, PORT
+from common import USER, PASS
+from web_common import *  # noqa: F401,F403
+from nc_cal_b2 import close_wizard, editor_dump, click_button
+from playwright.sync_api import sync_playwright
+
+before = seed_web(); print("website before", before, flush=True)
+with sync_playwright() as p:
+    b = p.chromium.launch(headless=True)
+    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    pg.goto(BASE + "/login", wait_until="networkidle", timeout=90000)
+    pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
+    pg.goto(BASE + "/apps/calendar/", wait_until="networkidle",
+            timeout=90000)
+    pg.wait_for_timeout(6000); dump_dom(pg, "calendar")
+    close_wizard(pg); dump_dom(pg, "calendar2")
+    if MODE != "explore":
+        # navigate to Aug 2026 event via search if present, else date nav
+        try:
+            pg.fill("input[placeholder*='Search' i]", TITLE, timeout=5000)
+            pg.wait_for_timeout(3000); dump_dom(pg, "search")
+        except Exception as e:
+            print("search miss", e, flush=True)
+        click_any(pg, [f"text={TITLE}"], "event")
+        pg.wait_for_timeout(3000); editor_dump(pg, "event-open")
+        try_click(pg, ["button:has-text('Edit')",
+                       "[aria-label*='Edit' i]"], "edit")
+        pg.wait_for_timeout(3000); editor_dump(pg, "editor")
+        # recurring scope dialog if shown
+        try_click(pg, ["button:has-text('All events')",
+                       "button:has-text('This and all future')",
+                       "button:has-text('Update')"], "scope")
+        pg.wait_for_timeout(2000); editor_dump(pg, "before-save")
+        click_button(pg, ["Save", "Update"], "save")
+        pg.wait_for_timeout(6000); dump_dom(pg, "after-save")
+    b.close()
+after = get_web(); write_result(before, after)

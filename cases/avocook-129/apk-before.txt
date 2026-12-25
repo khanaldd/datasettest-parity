@@ -1,0 +1,1 @@
+avocook-129 buggy_apk: 5.0.0 https://github.com/Logarex/AvoCook/releases/download/v5.0.0/AvoCook.apk size_bytes=134457479 (official source, verified in workflow download)
