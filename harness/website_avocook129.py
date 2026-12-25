@@ -64,14 +64,15 @@ with sync_playwright() as p:
           .filter(x => x.t === 'Add')""")
         print("ADD BUTTONS", adds, flush=True)
         for a in adds:
-            pg.locator("button").nth(a["i"]).click(timeout=5000)
+            pg.evaluate("(i) => document.querySelectorAll('button')[i].click()", a["i"])
             pg.wait_for_timeout(1500)
             fields2 = pg.evaluate("""() => [...document.querySelectorAll(
               'input,textarea')].map((e,i) => ({i, tag:e.tagName,
               value:e.value, ph:e.placeholder||''}))""")
             print("FIELDS2", fields2, flush=True)
             empties = [f for f in fields2 if f["tag"] == "INPUT"
-                       and not f["value"] and not f["ph"]]
+                       and not f["value"] and not f["ph"]
+                       and f["i"] > 20]
             if empties:
                 pg.locator("input,textarea").nth(
                     empties[-1]["i"]).fill("2 " + ING2, timeout=5000)
