@@ -19,3 +19,5 @@
 | website | {"A_count": 1, "B_count": 0, "B_name": null, "B_collection": null, "B_tags": null, "B_description": null} | {"A_count": 1, "B_count": 1, "B_name": "Parity Linkwarden 1621", "B_collection": "Reading Parity", "B_tags": ["Nature"], "B_description": "Share target check"} |
 
 Evidence: verdict.json in this folder; screenshots in evidence/screenshots/; full UI dumps in the workflow artifact linked from the run.
+
+APK storage: before/after APKs are 127.35 MB each, over GitHub's 100 MB per-file limit, so apk/ holds 64 MiB parts (before.apk.part1/part2, after.apk.part1/part2) with reassembly + sha256 in apk/README.md (publish-apks-split workflow). Parts sum to exact APK sizes.
