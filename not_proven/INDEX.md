@@ -2,7 +2,7 @@
 
 Completed proof attempts that did NOT prove. Not counted as proved.
 
-Total: **8 cases**.
+Total: **9 cases**.
 
 | case | status | buggy wrong | fixed right | website right | verified steps | run |
 |---|---|---|---|---|---|---|
@@ -14,3 +14,4 @@ Total: **8 cases**.
 | simplecalendar-2103 | NOT_PROVEN | — | — | False | 20-24 | website kill-check failed at 3 Nextcloud pins; APK arms not run |
 | waterfly-795 | NOT_PROVEN | 0/3 | 3/3 | True | 15 | https://github.com/khanaldd/datasettest-parity/actions/runs/51618346031 |
 | tasks-1672 | NOT_PROVEN (oracle-impossible: NC Tasks 0.18.1 has no global tag rename) | — | — | False | — | https://github.com/khanaldd/datasettest-parity/actions/runs/51716688725 |
+| paperless-mobile-634 | NOT_PROVEN (missing-save: buggy PATCH Bad Request, nothing saves) | — | 1/1 explore | True | 19-21 claimed, not verified (class failed first) | https://github.com/khanaldd/datasettest-parity/actions/runs/51720713891 |

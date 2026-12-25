@@ -1,0 +1,32 @@
+{
+  "app_script": "harness/prove_paperlessmobile634.py",
+  "buggy_apk": {
+    "size_bytes": 105592067,
+    "url": "https://github.com/astubenbord/paperless-mobile/releases/download/v4.4.0/app-x86_64-release.apk",
+    "version": "4.4.0"
+  },
+  "case": "paperless-mobile-634",
+  "compose": "cases/paperless-mobile-634/docker/compose.yml",
+  "fixed_apk": {
+    "size_bytes": 105592487,
+    "url": "https://github.com/astubenbord/paperless-mobile/releases/download/v4.5.0/app-x86_64-release.apk",
+    "version": "4.5.0"
+  },
+  "health": "http://127.0.0.1:12930/",
+  "port": 12930,
+  "right": {
+    "correspondent": "Harbour Cranes Ltd",
+    "document_type": "Invoice",
+    "status": "Paid(id)",
+    "title": "Harbour crane invoice March"
+  },
+  "status": "NOT_PROVEN missing-save: buggy PATCH Bad Request, nothing saves (run 51720713891); fixed+website right (51722171134, 51717318819). See validation.md",
+  "tier": "A-attempt (REJECT label display-only/missing-save ambiguity; parent-directed attempt, gates must actually work)",
+  "web_script": "harness/website_paperlessmobile634.py",
+  "wrong": {
+    "correspondent": "Harbour Cranes Ltd",
+    "document_type": "Invoice",
+    "status": "Unpaid(id)",
+    "title": "Harbour crane invoice March"
+  }
+}
