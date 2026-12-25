@@ -1,0 +1,87 @@
+{
+  "case": "owncloud-1842",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "share_password_auth": "no share"
+      },
+      "after": {
+        "share_password_auth": "Hello accepted, Hello&World rejected"
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "share_password_auth": "no share"
+      },
+      "after": {
+        "share_password_auth": "Hello accepted, Hello&World rejected"
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "share_password_auth": "no share"
+      },
+      "after": {
+        "share_password_auth": "Hello accepted, Hello&World rejected"
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "share_password_auth": "no share"
+      },
+      "after": {
+        "share_password_auth": "Hello&World accepted, Hello rejected"
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "share_password_auth": "no share"
+      },
+      "after": {
+        "share_password_auth": "Hello&World accepted, Hello rejected"
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "share_password_auth": "no share"
+      },
+      "after": {
+        "share_password_auth": "Hello&World accepted, Hello rejected"
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "share_password_auth": "full=True trunc=True"
+      },
+      "after": {
+        "share_password_auth": "Hello accepted, Hello&World rejected"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "share_password_auth": "no share"
+      },
+      "after": {
+        "share_password_auth": "Hello&World accepted, Hello rejected"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "share_password_auth": "Hello accepted, Hello&World rejected"
+    }
+  }
+}

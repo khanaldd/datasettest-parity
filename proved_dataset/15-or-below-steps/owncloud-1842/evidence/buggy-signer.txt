@@ -1,0 +1,9 @@
+V1 Signer: certificate DN: CN=FDroid, OU=FDroid, O=fdroid.org, L=ORG, ST=ORG, C=UK
+V1 Signer: certificate SHA-256 digest: 60b7e27a9569535ade18d4a9cccec08c262e44e1aab1c04de052892ab82e31eb
+V1 Signer: certificate SHA-1 digest: de01792db40bc15c616504e75a28d7cd23280970
+V1 Signer: certificate MD5 digest: fc852e4d9e40e5e997d9aea1316ee9b0
+WARNING: META-INF/services/org.apache.commons.logging.LogFactory not protected by signature. Unauthorized modifications to this JAR entry will not be detected. Delete or move the entry outside of META-INF/.
+WARNING: META-INF/DEPENDENCIES not protected by signature. Unauthorized modifications to this JAR entry will not be detected. Delete or move the entry outside of META-INF/.
+WARNING: META-INF/README.txt not protected by signature. Unauthorized modifications to this JAR entry will not be detected. Delete or move the entry outside of META-INF/.
+WARNING: META-INF/buildserverid not protected by signature. Unauthorized modifications to this JAR entry will not be detected. Delete or move the entry outside of META-INF/.
+WARNING: META-INF/fdroidserverid not protected by signature. Unauthorized modifications to this JAR entry will not be detected. Delete or move the entry outside of META-INF/.

@@ -1,0 +1,9 @@
+{
+  "tag": "website",
+  "before": {
+    "share_password_auth": "no share"
+  },
+  "after": {
+    "share_password_auth": "Hello&World accepted, Hello rejected"
+  }
+}

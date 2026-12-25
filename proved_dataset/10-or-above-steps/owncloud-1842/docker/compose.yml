@@ -1,0 +1,11 @@
+# batch7 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
+# owncloud-1842 staging X1. 127.0.0.1 only; emulator http://10.0.2.2:12709
+# Parent renumber at merge (merged pack was 9569). Internal port/env verify at seed.
+services:
+  owncloud:
+    image: owncloud/server:9.1.1
+    ports: ['127.0.0.1:12709:80']
+    environment:
+      OWNCLOUD_ADMIN_USERNAME: ${OC_ADMIN_USER:-parity}
+      OWNCLOUD_ADMIN_PASSWORD: ${OC_ADMIN_PASSWORD:-parity-madeup-pass-123}
+      OWNCLOUD_TRUSTED_DOMAINS: "127.0.0.1,10.0.2.2"

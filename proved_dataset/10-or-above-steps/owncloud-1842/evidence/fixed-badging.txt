@@ -1,0 +1,5 @@
+package: name='com.owncloud.android' versionCode='20300000' versionName='2.3.0' platformBuildVersionCode='24'
+sdkVersion:'14'
+targetSdkVersion:'24'
+uses-permission: name='android.permission.GET_ACCOUNTS'
+uses-permission: name='android.permission.USE_CREDENTIALS'

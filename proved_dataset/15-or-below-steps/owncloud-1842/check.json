@@ -1,0 +1,23 @@
+{
+  "case": "owncloud-1842",
+  "status": "READY-B ready-to-prove NOT PROVEN - batch7 prep",
+  "tier": "B",
+  "actions": 8,
+  "actions_floor": 7,
+  "report_words": 176,
+  "field": "public-link share password",
+  "expected": "Hello&World authenticates only",
+  "buggy": "Hello authenticates",
+  "port_loopback": 9620,
+  "server": "owncloud/server:9.1.1",
+  "apk_before": "com.owncloud.android 2.1.2 vc20100200 F-Droid archive",
+  "apk_after": "com.owncloud.android 2.3.0 vc20300000 F-Droid archive first-fixed",
+  "cleartext": "exact tags targetSdk24 no NSC both arms",
+  "website": "core v9.1.1 shareitemmodel $.ajax data-object encoding",
+  "prove_gates": [
+    "APK size/sha/signer/ABI at approved download",
+    "docker internal port/env/seed verify",
+    "web arm full-password-only at seed"
+  ],
+  "port": 12709
+}
