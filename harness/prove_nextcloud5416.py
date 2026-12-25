@@ -73,18 +73,6 @@ def do_task(tag, second=False):
             if pasted:
                 pass
         if not pasted:
-            # Long-press U on Gboard for ü popup
-            clear_field(); type_value("Gr"); time.sleep(1)
-            adb("shell","input","swipe","702","1725","702","1725","900"); time.sleep(2)
-            rr = dump(tag+"-u-longpress"); print("U LONGPRESS", texts(rr), flush=True)
-            if not try_tap([], ["ü"], tag+"-u-umlaut"):
-                print("no ü popup node, tap above u key", flush=True)
-                adb("shell","input","tap","702","1600")
-            time.sleep(1.5)
-            rr = dump(tag+"-u-after"); print("U AFTER", texts(rr), flush=True)
-            if any("Grü" in (n.get("text") or "") for n in nodes(rr)):
-                type_value("ße.md"); pasted = True
-        if not pasted:
             clear_field()
             for chunk in ["Gr", "ü", "ß", "e.md"]:
                 type_value(chunk); time.sleep(1)
