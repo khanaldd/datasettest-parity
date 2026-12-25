@@ -86,32 +86,51 @@ def resolve_firefox():
     raise RuntimeError("companion gate: Firefox x86_64 APK not resolvable from Mozilla archive listing")
 
 
-def fix_login(tag):
-    # 51794284688 fixed UI: password typed into Server field ("gopher",
-    # Invalid url) after Server-reachable row shifted fields. Redo by
-    # EditText y-order if still on login screen.
+def _edits(r):
     import re as _re
+    edits = [n for n in nodes(r) if "EditText" in n.get("class","")]
+    def _y(n):
+        m=_re.match(r"\[(\d+),(\d+)\]", n.get("bounds") or ""); return int(m.group(2)) if m else 0
+    edits.sort(key=_y); return edits
+
+def fix_login(tag):
+    # 51800515127: generic label login typed password into Server field
+    # on fixed UI ("Server reachable" row shifts fields; floating labels
+    # mislead set_field_by_label), and stale-bounds redo shifted again
+    # under the keyboard. Custom login: re-dump before EVERY field,
+    # tap by current y-order, hide keyboard between fields, verify
+    # visible server/user values before submit.
     for attempt in range(3):
         r = dump(tag+f"-login-check{attempt}")
         ts = [x[0] for x in texts(r)]
-        if not any(t in ts for t in ("Sign in", "Log in")):
+        if len(_edits(r)) < 3 and not any(t in ts for t in ("Sign in", "Log in")):
             print("login ok", ts[:8], flush=True); return
-        edits = [n for n in nodes(r) if "EditText" in n.get("class","")]
-        def _y(n):
-            m=_re.match(r"\[(\d+),(\d+)\]", n.get("bounds") or ""); return int(m.group(2)) if m else 0
-        edits.sort(key=_y)
-        print("login redo edits", [(e.get("text"), e.get("bounds")) for e in edits], flush=True)
-        if len(edits) < 3: return
-        for node, val in zip(edits[:3], [APP_URL, APP_USER, APP_PASS]):
-            tap_node(node); time.sleep(1); clear_field(); type_value(val); time.sleep(1)
-        hide_kb(); time.sleep(1)
+        for i, val in enumerate([APP_URL, APP_USER, APP_PASS]):
+            for retry in range(2):
+                r = dump(tag+f"-login-f{i}-{retry}")
+                edits = _edits(r)
+                print("login field", i, [(e.get("text"), e.get("bounds")) for e in edits], flush=True)
+                if len(edits) < 3: break
+                tap_node(edits[i]); time.sleep(1)
+                clear_field(); type_value(val); time.sleep(1)
+                hide_kb(); time.sleep(1)
+                r = dump(tag+f"-login-f{i}-verify")
+                vals = [e.get("text") for e in _edits(r)]
+                print("login vals", vals, flush=True)
+                if i == 2 or (len(vals) > i and vals[i] == val): break
         if not try_tap([], ["Sign in", "Log in"], tag+f"-login-submit{attempt}"):
             return
-        time.sleep(5)
+        time.sleep(6)
+        r = dump(tag+f"-login-after{attempt}")
+        ts = [x[0] for x in texts(r)]
+        print("login after", ts[:8], flush=True)
+        if not any(t in ts for t in ("Sign in", "Log in")):
+            return
+    raise RuntimeError("login gate: still on login screen after custom login")
 
 def do_task(tag, second=False):
     # sign in to Shiori first (setup), then Firefox share flow is the task
-    setup_server_login(tag+"-shiori", APP_URL, user=APP_USER, password=APP_PASS); time.sleep(4); fix_login(tag); dump(tag+"-shiori-ready")
+    fix_login(tag); dump(tag+"-shiori-ready")
     comp = os.environ.get("COMPANION_APK", "")
     if not comp or not os.path.exists(comp):
         comp = resolve_firefox()
