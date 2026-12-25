@@ -45,33 +45,37 @@ with sync_playwright() as p:
           ||e.name||'').trim().slice(0,60)).filter(x => x.length > 2)""")
         print("EDITOR CONTROLS", btns, flush=True)
         pg.wait_for_timeout(4000); dump_dom(pg, "editor")
-        # ingredients textarea / inputs: append second ingredient
-        filled_ing = False
-        for sel in ["textarea[name*='ingredient' i]",
-                    "textarea[placeholder*='ingredient' i]"]:
-            try:
-                cur = pg.input_value(sel, timeout=3000)
-                pg.fill(sel, cur.rstrip() + "\n2 " + ING2, timeout=5000)
-                filled_ing = True; break
-            except Exception as e:
-                print("ing textarea miss", sel, e, flush=True)
-        if not filled_ing:
-            try_click(pg, ["button:has-text('Add ingredient')",
-                           "button:has-text('Add Ingredient')"], "add-ing")
-            pg.wait_for_timeout(2000); dump_dom(pg, "ing-form")
-            fill_any(pg, ["input[placeholder*='ingredient' i]"],
-                     "2 " + ING2, "ing2")
-        # instructions: append newline + second line
+        fields = pg.evaluate("""() => [...document.querySelectorAll(
+          'input,textarea')].map((e,i) => ({i, tag:e.tagName,
+          value:e.value, ph:e.placeholder||'', id:e.id||'',
+          name:e.name||''}))""")
+        print("FIELDS", fields, flush=True)
+        # instructions textarea containing first line
         filled_step = False
-        for sel in ["textarea[name*='instruction' i]",
-                    "textarea[placeholder*='instruction' i]",
-                    "textarea[name*='step' i]"]:
-            try:
-                cur = pg.input_value(sel, timeout=3000)
-                pg.fill(sel, cur.rstrip() + "\n" + LINE2, timeout=5000)
+        for f in fields:
+            if f["tag"] == "TEXTAREA" and "ParityFirstLine" in f["value"]:
+                pg.locator("input,textarea").nth(f["i"]).fill(
+                    f["value"].rstrip() + "\n" + LINE2, timeout=5000)
                 filled_step = True; break
-            except Exception as e:
-                print("step textarea miss", sel, e, flush=True)
+        # ingredient: click Add after first-ingredient input, fill new
+        filled_ing = False
+        adds = pg.evaluate("""() => [...document.querySelectorAll('button')]
+          .map((e,i) => ({i, t:(e.innerText||'').trim()}))
+          .filter(x => x.t === 'Add')""")
+        print("ADD BUTTONS", adds, flush=True)
+        for a in adds:
+            pg.locator("button").nth(a["i"]).click(timeout=5000)
+            pg.wait_for_timeout(1500)
+            fields2 = pg.evaluate("""() => [...document.querySelectorAll(
+              'input,textarea')].map((e,i) => ({i, tag:e.tagName,
+              value:e.value, ph:e.placeholder||''}))""")
+            print("FIELDS2", fields2, flush=True)
+            empties = [f for f in fields2 if f["tag"] == "INPUT"
+                       and not f["value"] and not f["ph"]]
+            if empties:
+                pg.locator("input,textarea").nth(
+                    empties[-1]["i"]).fill("2 " + ING2, timeout=5000)
+                filled_ing = True; break
         print("filled", filled_ing, filled_step, flush=True)
         dump_dom(pg, "before-save")
         click_any(pg, ["button:has-text('Save')",
