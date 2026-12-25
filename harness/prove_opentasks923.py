@@ -200,13 +200,34 @@ def do_task(tag, second=False):
     pick_tz(tag)
     set_date(tag+"-start","START")
     set_time(tag+"-start","START",19,0)
-    # COMPLETED in same create editor (report: beginning+ending, save).
-    # Reopen route crashed buggy app "keeps stopping" 51721558246.
-    set_date(tag+"-completed","COMPLETED")
-    set_time(tag+"-completed","COMPLETED",20,0)
     dump(tag + "-before-save")
     tap_any(["editor_action_save"], ["SAVE"], tag + "-save")
     time.sleep(3); dump(tag + "-after-save")
+    # Reporter route (issue comments): save beginning, edit, add ending
+    # (completed) 20:00, save -> overview/server 22:00 on buggy.
+    # Create-all-at-once gave right value (51723348429/51728086008).
+    for attempt in range(4):
+        r=dump(tag+f"-open{attempt}"); print("OPEN",attempt,texts(r)[:10],flush=True)
+        flat=" ".join((n.get("text") or "") for n in nodes(r))
+        if "keeps stopping" in flat or "CalDAV" in flat or TITLE not in flat:
+            print("relaunch OpenTasks",attempt,flush=True)
+            launch(PKG,tag+f"-relaunch{attempt}"); time.sleep(3)
+            try_tap([],["Parity923"],tag+f"-reopen-list{attempt}"); time.sleep(2)
+            continue
+        if any((n.get("resource-id") or "").endswith("edit_task") for n in nodes(r)):
+            break
+        if try_tap([], [TITLE], tag+f"-open-task{attempt}"):
+            time.sleep(2); continue
+        break
+    dump(tag+"-detail")
+    tap_any(["edit_task"], ["Edit task"], tag + "-edit"); time.sleep(2)
+    dump(tag + "-edit-form")
+    pick_tz(tag+"-edit")
+    set_date(tag+"-completed","COMPLETED")
+    set_time(tag+"-completed","COMPLETED",20,0)
+    dump(tag + "-before-save2")
+    tap_any(["editor_action_save"], ["SAVE"], tag + "-save2")
+    time.sleep(3); dump(tag + "-after-save2")
     sync_davx5(tag)
 
 def sync_davx5(tag):
