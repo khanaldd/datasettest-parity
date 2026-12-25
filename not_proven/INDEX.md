@@ -2,7 +2,7 @@
 
 Completed proof attempts that did NOT prove. Not counted as proved.
 
-Total: **17 cases** (folder truth; some older rows pending backfill).
+Total: **19 cases** (folder truth; some older rows pending backfill).
 
 | case | status | buggy wrong | fixed right | website right | verified steps | run |
 |---|---|---|---|---|---|---|
@@ -19,3 +19,5 @@ Total: **17 cases** (folder truth; some older rows pending backfill).
 | invoiceninja-596 | NOT_PROVEN (buggy saves USD 3/3; React oracle cannot set invoice_currency_id) | 0/3 | 3/3 | False | 18 | https://github.com/khanaldd/datasettest-parity/actions/runs/51752270768 |
 | jtx-blank-collection | NOT_PROVEN (blank entry local-only, no blank VTODO syncs) | 0/2 explore | — | True | ~16 claimed | https://github.com/khanaldd/datasettest-parity/actions/runs/51741932638 |
 | opentasks-829 | NOT_PROVEN (buggy 1.1.20 right; beta/companion gate) | 0/4 explore | — | True | ~20 claimed | https://github.com/khanaldd/datasettest-parity/actions/runs/51760321127 |
+| lespas-174 | NOT_PROVEN (CONT2B1: buggy wrong, fixed also ~now on add-photos + gallery Moving routes) | 3/3 full + explore | 0/3 | True | 14-16 claimed, not verified (fixed failed) | https://github.com/khanaldd/datasettest-parity/actions/runs/51771791705 |
+| jellyfin-565 | NOT_PROVEN (CONT2B1: buggy saves right 6min with subtitles x5 explores + server 10.8.13) | 0/6 explore | — | True | 13-16 claimed, not verified (buggy right) | https://github.com/khanaldd/datasettest-parity/actions/runs/51763073942 |

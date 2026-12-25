@@ -23,8 +23,8 @@
   "right": {
     "resume_bucket": "6min"
   },
-  "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "Libre-release asset URLs resolved by official naming pattern jellyfin-android-v<ver>-libre-release.apk (evidenced v2.5.2); CI size verify vs pinned 7662424/19512913 confirms or rejects. HARD gate: subtitle-bearing fixture (without subtitles 2.4.4 already has PR566). MPV companion 2022-07-30 x86_64 17641685B via COMPANION_APK (URL still unpinned).",
+  "status": "NOT_PROVEN",
+  "note": "CONT2B1 2026-12-25 NOT_PROVEN: buggy 2.4.4 libre saved RIGHT resume (6min, mid ~318-320s after ~377-378s) in explores 51756057940, 51758143951, 51759639291, 51761301242, 51763073942 (MP4 mov_text / MKV SRT eng default, SubtitleMode Always, explicit subtitle select, server 10.7.7) and 51766656303 server 10.8.13 (mid 412s after 466s, absolute not sum). Website right 51734960192. Fixed arm not run (buggy class failed first). Steps claimed 13-16 full incl login, not verified.",
   "companion_note": "MPV F-Droid archive vc45 universal, size 53392443 sha256 48f94e97... verified in 51304702393 download step.",
   "companion_apk": {
     "name": "MPV",

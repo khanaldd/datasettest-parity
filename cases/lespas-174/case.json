@@ -23,6 +23,6 @@
   "right": {
     "getlastmodified": "2024-06-08T12:10"
   },
-  "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "FLAG: exact F-Droid asset URLs unresolved (url null); EXIF-absent IMG_2024-06-08-12-10-00.jpg fixture + picker route gates."
+  "status": "NOT_PROVEN",
+  "note": "CONT2B1 2026-12-25 NOT_PROVEN: buggy 2.9.10 wrong (~now) explore 51756539421 + full 51741379949 buggy wrong 3/3; fixed 2.9.11 also ~now 0/3 in full and in explores 51760338990 (add-photos), 51769793544 + 51771791705 (gallery Moving route, filename-start fixture, old device mtime). Website right 51734932341. Fixture renamed IMG_2024-06-08-12-10-00.jpg -> 2024-06-08-12-10-00.jpg because fix aPattern has no leading .* (matches() anchors at filename start). Steps claimed 14-16 full incl login, not verified (class failed first)."
 }

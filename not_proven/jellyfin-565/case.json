@@ -1,0 +1,36 @@
+{
+  "case": "jellyfin-565",
+  "tier": "B",
+  "port": 12803,
+  "extra_ports": [],
+  "compose": "cases/jellyfin-565/docker/compose.yml",
+  "health": "http://127.0.0.1:12803/",
+  "buggy_apk": {
+    "url": "https://github.com/jellyfin/jellyfin-android/releases/download/v2.4.4/jellyfin-android-v2.4.4-libre-release.apk",
+    "size_bytes": 7662424,
+    "version": "2.4.4 libre"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/jellyfin/jellyfin-android/releases/download/v2.5.0/jellyfin-android-v2.5.0-libre-release.apk",
+    "size_bytes": 19512913,
+    "version": "2.5.0 libre"
+  },
+  "app_script": "harness/prove_jellyfin565.py",
+  "web_script": "harness/website_jellyfin565.py",
+  "wrong": {
+    "resume_bucket": "sum-11min"
+  },
+  "right": {
+    "resume_bucket": "6min"
+  },
+  "status": "NOT_PROVEN",
+  "note": "CONT2B1 2026-12-25 NOT_PROVEN: buggy 2.4.4 libre saved RIGHT resume (6min, mid ~318-320s after ~377-378s) in explores 51756057940, 51758143951, 51759639291, 51761301242, 51763073942 (MP4 mov_text / MKV SRT eng default, SubtitleMode Always, explicit subtitle select, server 10.7.7) and 51766656303 server 10.8.13 (mid 412s after 466s, absolute not sum). Website right 51734960192. Fixed arm not run (buggy class failed first). Steps claimed 13-16 full incl login, not verified.",
+  "companion_note": "MPV F-Droid archive vc45 universal, size 53392443 sha256 48f94e97... verified in 51304702393 download step.",
+  "companion_apk": {
+    "name": "MPV",
+    "url": "https://f-droid.org/archive/is.xyz.mpv_45.apk",
+    "size_bytes": 53392443,
+    "version": "2026-03-22-release (F-Droid archive vc45 universal; size to pin from explore)",
+    "env": "COMPANION_APK"
+  }
+}
