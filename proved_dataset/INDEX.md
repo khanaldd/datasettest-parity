@@ -82,3 +82,4 @@ Integrity audit (CONTINUE-7R, 2026-12-25): all 39 verdict.json show buggy wrong 
 | etar-1686 | PROVEN | 3/3 | 3/3 | True | 27 | https://github.com/khanaldd/datasettest-parity/actions/runs/51757114764 |
 | avocook-129 | PROVEN | 3/3 | 3/3 | True | 15 | https://github.com/khanaldd/datasettest-parity/actions/runs/51750221600 |
 | nextcloud-talk-5420 | PROVEN | 3/3 | 3/3 | True | 21 | https://github.com/khanaldd/datasettest-parity/actions/runs/51762453320 |
+| piwigo-166 | ROUTE-DEPENDENT | 3/3 | 3/3 | True | 23 | https://github.com/khanaldd/datasettest-parity/actions/runs/51762165552 |
