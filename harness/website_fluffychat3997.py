@@ -23,7 +23,7 @@ with sync_playwright() as p:
             if pg.locator("[aria-label='Open room Parity 3997 website']").count():
                 break
             try_click(pg, ["button:has-text('Not now')", "text=Not now",
-                           ':text-is("Skip")', "text=Skip"], "dismiss-skip")
+                           ':text-is("Skip")', "text=Skip", "text=Can't confirm?"], "dismiss-skip")
             pg.wait_for_timeout(2500)
         dump_dom(pg, "post-login")
         pg.wait_for_timeout(1500)
