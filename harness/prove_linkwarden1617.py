@@ -229,10 +229,18 @@ def arm(apk, tag, second=False):
     time.sleep(4)
     ui(tag + "-home")
     steps = []
-    # 1. Add link (+)
-    if not try_tap([], ["Add link", "New Link", "New link", "+"], tag + "-add"):
-        print("add: no label, tapping FAB coords", flush=True)
-        adb("shell", "input", "tap", "950", "2050"); time.sleep(2)
+    # 1. Links tab (Dashboard has no +; explore 51718329226), then +
+    tap_labels(["Links"], tag + "-linkstab")
+    steps.append("tap Links tab")
+    time.sleep(2); ui(tag + "-links")
+    if not try_tap([], ["Add link", "New Link", "New link", "Add", "+"],
+                   tag + "-add"):
+        for (x, y) in [(950, 2050), (950, 1900), (540, 2050)]:
+            print("add: no label, tapping FAB coords", x, y, flush=True)
+            adb("shell", "input", "tap", str(x), str(y)); time.sleep(2)
+            r = ui(tag + "-addtry")
+            if [n for n in nodes(r) if "EditText" in n.get("class", "")]:
+                break
     steps.append("tap +/add")
     ui(tag + "-addform")
     # 2-3. URL field + type
