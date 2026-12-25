@@ -128,23 +128,31 @@ def get():
             else "absent"}
 def do_task(tag, second=False):
     mail_setup(tag, second)
-    try_tap([], ["INBOX", "Inbox"], tag+"-inbox"); time.sleep(4); dump(tag+"-inbox-open")
-    tap_any([], [SUBJ], tag+"-open-msg"); time.sleep(3); dump(tag+"-msg-open")
     if second:
-        # Second route: reply-options icon (single_message_options)
-        # -> Reply in its menu (51724636101: overflow menu has no
-        # Reply; main route compose icon opened Reply-all composer
-        # and buggy 3/3 absent / fixed 3/3 present).
-        tap_rid_exact("single_message_options", tag+"-reply-options")
-        time.sleep(2); dump(tag+"-reply-menu")
-        if not try_tap([], ["Reply"], tag+"-reply-menu-reply"):
-            if not try_tap([], ["Reply all"], tag+"-reply-menu-replyall"):
-                back(); time.sleep(2)
-                tap_rid_exact("compose", tag+"-reply-fallback")
+        # Second route navigation: Accounts -> Unified Inbox.
+        back(); time.sleep(3); dump(tag+"-accounts2")
+        tap_any([], ["Unified Inbox"], tag+"-unified"); time.sleep(4)
+        dump(tag+"-unified-open")
     else:
-        # Main route: compose icon in message view = Reply all.
-        tap_rid_exact("compose", tag+"-reply")
-    time.sleep(3); dump(tag+"-composer")
+        try_tap([], ["INBOX", "Inbox"], tag+"-inbox"); time.sleep(4)
+        dump(tag+"-inbox-open")
+    tap_any([], [SUBJ], tag+"-open-msg"); time.sleep(3); dump(tag+"-msg-open")
+    # Reply-options icon (double arrow). 51731025948: compose icon
+    # is NEW compose, not reply; 51724636101 accidental shortcut
+    # route reached Reply-all composer, buggy absent/fixed present.
+    tap_rid_exact("single_message_options", tag+"-reply-options")
+    time.sleep(3); r = dump(tag+"-reply-menu")
+    print("REPLY MENU", texts(r)[:14], flush=True)
+    if not _exact_rid(r, "message_content"):
+        want = ["Reply", "Reply all"] if second else ["Reply all", "Reply"]
+        done = False
+        for lab in want:
+            if try_tap([], [lab], tag+"-reply-choice"):
+                done = True; break
+        if not done:
+            raise RuntimeError(f"k9 gate: no reply choice ui={texts(r)}")
+        time.sleep(3)
+    dump(tag+"-composer")
     fill_rid_exact("message_content", "Parity reply 1250", tag+"-body")
     dump(tag+"-before-save")
     tap_rid_exact("send", tag+"-send"); time.sleep(6); dump(tag+"-after-save")
