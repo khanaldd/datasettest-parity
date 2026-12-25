@@ -17,7 +17,7 @@ def _jpg():
 def _clean(cu):
     for folder in [".ParityTrip", "ParityTrip"]:
         print("delete prior", folder, dav(cu, "DELETE", _davroot(cu)+folder+"/")[0], flush=True)
-def seed():
+def seed_visible_only():
     # 51340162424: hide-first then externally seed visible B: B never
     # entered the app album list (refresh list empty), so fixed
     # 2.4.6 same-name check (mAdapter.currentList) could not see it
@@ -30,6 +30,8 @@ def seed():
     print("mkcol ParityTrip", dav(cu,"MKCOL",_davroot(cu)+"ParityTrip/")[0], flush=True)
     print("put photo-B", dav(cu,"PUT",_davroot(cu)+"ParityTrip/photo-B.jpg",_jpg()+b"PARITY-B",ctype="image/jpeg")[0], flush=True)
     return get()
+def seed():  # both folders pre-launch: 51741517922 Unhide greyed when hidden seeded mid-task (not synced/recognised)
+    return seed_web()
 def seed_web():
     # Website oracle: both folders exist, rename .ParityTrip ->
     # ParityTrip must conflict and preserve both photos.
@@ -125,14 +127,6 @@ def lespas_setup(tag):
 def do_task(tag, second=False):
     time.sleep(6); r = dump(tag+"-albums")
     print("ALBUMS BEFORE HIDDEN SEED", texts(r), flush=True)
-    # Visible ParityTrip (photo B) must be in album list; open it once
-    # so the app writes/reads its album meta, then back.
-    if try_tap([], ["ParityTrip"], tag+"-open-visible"):
-        time.sleep(4); dump(tag+"-visible-open"); back(); time.sleep(3)
-    swipe("down", tag+"-refresh0"); time.sleep(6); dump(tag+"-albums0")
-    _seed_hidden_a()
-    swipe("down", tag+"-refresh1"); time.sleep(6)
-    r = dump(tag+"-albums2"); print("ALBUMS AFTER HIDDEN SEED", texts(r), flush=True)
     try_tap([], ["More options"], tag+"-more"); time.sleep(2)
     r = dump(tag+"-menu"); print("MENU", texts(r), flush=True)
     tap_any([], ["Unhide"], tag+"-unhide-menu"); time.sleep(3)
