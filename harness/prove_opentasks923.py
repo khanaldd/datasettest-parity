@@ -226,9 +226,15 @@ def arm(apk, tag, second=False):
     pkg = install_discover(apk, tag, PKG)
     if not companion_login(tag, PORT, pkg="at.bitfire.davdroid"):
         print("COMPANION GATE: DAVx5 COMPANION_APK required", flush=True)
+    # Device TZ must really be Berlin (reporter condition; task-TZ
+    # spinner alone gave right value on buggy 51723348429).
+    # setprop alone stayed Etc/UTC; IAlarmManager.setTimeZone via
+    # service call alarm 3 is the platform route.
+    print("tz set", adb("shell","service","call","alarm","3","s16","Europe/Berlin").stdout, flush=True)
     adb("shell", "settings", "put", "global", "time_zone", "Europe/Berlin")
     adb("shell", "setprop", "persist.sys.timezone", "Europe/Berlin")
     adb("shell", "am", "broadcast", "-a", "android.intent.action.TIMEZONE_CHANGED")
+    time.sleep(2)
     print("device tz", adb("shell","getprop","persist.sys.timezone").stdout,
           adb("shell","date").stdout, flush=True)
     # Permissions already granted via pm grant in setup (51715142340:

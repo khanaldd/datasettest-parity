@@ -69,12 +69,14 @@ with sync_playwright() as p:
                 val = locs.nth(idx).input_value()
                 print("pane input", idx, box, repr(val), flush=True)
                 if filled == 0:
-                    locs.nth(idx).click()
-                    locs.nth(idx).fill(date_val)
+                    locs.nth(idx).click(); pg.keyboard.press("Control+A")
+                    pg.keyboard.type(date_val, delay=60)
+                    pg.keyboard.press("Tab"); pg.wait_for_timeout(800)
                     filled = 1
                 elif filled == 1:
-                    locs.nth(idx).click()
-                    locs.nth(idx).fill(time_val)
+                    locs.nth(idx).click(); pg.keyboard.press("Control+A")
+                    pg.keyboard.type(time_val, delay=60)
+                    pg.keyboard.press("Tab"); pg.wait_for_timeout(800)
                     filled = 2
                     break
             pg.keyboard.press("Enter"); pg.wait_for_timeout(1500)
@@ -94,11 +96,11 @@ with sync_playwright() as p:
         inputs(pg, "status-set")
         body = pg.inner_text("body")
         print("BODY after status tail", body[-1800:], flush=True)
-        for label in ["Set completion date", "Completion date",
-                      "Completed on", "Set completed date"]:
-            if label in body:
-                set_datetime_row(label, "Jul 15, 2026", "8:00 PM", "completed")
-                break
+        # Blue "Completed today at ..." row opens completion editor
+        pg.locator("text=/Completed today at/").last.click()
+        pg.wait_for_timeout(2500); dump_dom(pg, "completed-open")
+        inputs(pg, "completed-open")
+        set_datetime_row("Completed", "Jul 15, 2026", "8:00 PM", "completed")
         dump_dom(pg, "before-save"); inputs(pg, "before-save")
         pg.mouse.click(500, 400); pg.wait_for_timeout(4000)
         dump_dom(pg, "after-save")
