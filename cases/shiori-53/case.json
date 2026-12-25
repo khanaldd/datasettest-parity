@@ -26,5 +26,10 @@
   "status": "LOCAL PREP ONLY NOT PROVEN",
   "note": "FLAG: exact GitHub asset URLs unresolved (url null, asset names in apk txt); Firefox companion via COMPANION_APK + example.com egress gates.",
   "companion_apk_env": "COMPANION_APK",
-  "companion_note": "Firefox companion required for share flow; exact x86_64 APK URL/size NOT verified, do not guess. Harness raises companion gate until pinned."
+  "companion_note": "Firefox companion required for share flow; exact x86_64 APK URL/size NOT verified, do not guess. Harness raises companion gate until pinned.",
+  "companion_apk": {
+    "url": "https://archive.mozilla.org/pub/fenix/releases/162.0.2/android/fenix-162.0.2-android-x86_64/fenix-162.0.2.multi.android-x86_64.apk",
+    "size_bytes": 144650335,
+    "version": "162.0.2"
+  }
 }

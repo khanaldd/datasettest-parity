@@ -61,6 +61,9 @@ def resolve_firefox():
     """Download Firefox x86_64 APK in-runner from Mozilla archive listing
     (companion not pinned in case.json). Prints listing candidates."""
     import urllib.request, urllib.parse
+    if os.path.exists("/tmp/firefox-x86_64.apk") and os.path.getsize("/tmp/firefox-x86_64.apk")>100000000:
+        print("firefox cached", os.path.getsize("/tmp/firefox-x86_64.apk"), flush=True)
+        return "/tmp/firefox-x86_64.apk"
     bases = ["https://archive.mozilla.org/pub/fenix/releases/162.0.2/android/fenix-162.0.2-android-x86_64/",
              "https://archive.mozilla.org/pub/fenix/releases/162.0.2/android/"]
     for base in bases:
