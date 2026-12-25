@@ -45,7 +45,12 @@ def do_task(tag, second=False):
     tap_any([], ["Parity 3997"], tag + "-fwd-room"); time.sleep(2)
     dump(tag + "-fwd-preview")
     tap_any(["send"], ["Send", "Forward", "Next", "Done"], tag + "-send")
-    time.sleep(4); dump(tag + "-after-save")
+    time.sleep(3); r = dump(tag + "-fwd-confirm")
+    # 51746518981: "Forward one message?" dialog needs Forward tap
+    if exact_nodes(r, "Forward one message?") or exact_nodes(r, "Forward"):
+        try_tap([], ["Forward"], tag + "-fwd-confirm-tap")
+        time.sleep(4)
+    dump(tag + "-after-save")
 
 def setup_fluffy(tag):
     """51736268063: setup_matrix refilled homeserver forever; Fluffy
