@@ -228,8 +228,11 @@ def wger_setup(tag, use_api_token=False):
         r = dump(tag + f"-form{attempt}"); print("WGER FORM", texts(r), flush=True)
         if "Es ist ein Fehler aufgetreten" in str(texts(r)):
             print("form error dialog, tapping OK", attempt, flush=True)
-            try_tap([], ["OK"], tag + f"-form-error-ok{attempt}")
-            time.sleep(3); continue
+            adb("shell", "input", "tap", "824", "1653"); time.sleep(2)
+            r2 = dump(tag + f"-form-error-after{attempt}")
+            if "Es ist ein Fehler aufgetreten" in str(texts(r2)):
+                adb("shell", "input", "keyevent", "4"); time.sleep(2)
+            continue
         edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
         vals = [(n.get("text") or "") for n in edits]
         print("wger edits", vals,
