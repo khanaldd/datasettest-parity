@@ -98,7 +98,8 @@ def nc5416_setup(tag):
     set_field(["server","url","host","address"],
               ["Server address","Server URL","Server","URL","Host","Address"],
               APP_URL, tag+"-server")
-    hide_kb(); time.sleep(1.5)
+    # no hide_kb: Back navigates to What's-new (51744536558)
+    time.sleep(1.5)
     r = dump(tag+"-nc-server-filled"); print("NC SERVER FILLED", texts(r), flush=True)
     tapped = False
     for n in nodes(r):
