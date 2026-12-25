@@ -89,8 +89,10 @@ def play_stop(tag, seek_label):
             f.write(_sp.run(["adb","exec-out","screencap","-p"],capture_output=True).stdout)
     adb("shell", "input", "tap", "1200", "540"); time.sleep(0.8)
     shot(tag + "-osd")
-    sx = int(150 + 2100 * frac)
-    for sy in (900, 950, 1000, 1030):
+    # 51751988184 OSD shot: seekbar y~820, x 340..2220, time labels
+    # 00:11 / 19:59. Earlier rows 900+ hit buttons row, no seek.
+    sx = int(340 + 1880 * frac)
+    for sy in (820, 820):
         adb("shell", "input", "tap", "1200", "540"); time.sleep(0.6)
         adb("shell", "input", "tap", str(sx), str(sy)); time.sleep(1.2)
         shot(f"{tag}-seek-{sy}")
