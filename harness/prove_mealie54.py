@@ -228,6 +228,11 @@ def login_mealie(tag):
             if hit: tap_node(hit[0]); time.sleep(2)
             r = dump(tag + "-login-ai-after")
             print("MEALIE AI AFTER", texts(r), flush=True)
+            if _contains(r, "Language for OCR"):
+                hit = _contains(r, "Same as app language")
+                if hit: tap_node(hit[0]); time.sleep(3)
+                r = dump(tag + "-login-ai-after2")
+                print("MEALIE AI AFTER2", texts(r), flush=True)
             for lab in ["Continue", "Save", "Done", "Finish", "Next",
                         "Skip"]:
                 hit = _contains(r, lab)
