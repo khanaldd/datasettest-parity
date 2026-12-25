@@ -49,13 +49,13 @@ def _sheet(rows):
     out.append("</sheetData></worksheet>")
     return "".join(out)
 
-_XLSX_B64 = """UEsDBBQAAAAIAIkcmV1GWsEMggAAALEAAAAQAAAAZG9jUHJvcHMvYXBwLnhtbE2OTQvCMBBE/0rp3W5V8CAxINSj4Ml7SDc2kGRD
+_XLSX_B64 = """UEsDBBQAAAAIALMqmV1GWsEMggAAALEAAAAQAAAAZG9jUHJvcHMvYXBwLnhtbE2OTQvCMBBE/0rp3W5V8CAxINSj4Ml7SDc2kGRD
 doX8fFPBj9s83jCMuhXKWMQjdzWGxKd+EclHALYLRsND06kZRyUaaVgeQM55ixPZZ8QksBvHA2AVTDPOm/wd7LU65xy8NeIp6au3
-hZicdJdqMSj4l2vzjoXXvB+2b/lhBb+T+gVQSwMEFAAAAAgAiRyZXde88jjzAAAANwIAABEAAABkb2NQcm9wcy9jb3JlLnhtbM2S
-wUrEMBCGX0VylXaSFouEbi+KJwXBBcVbSGZ3g00TkpF239607nYRfQCPmfnzzTcwrQ5S+4jP0QeMZDFdTa4fktRhww5EQQIkfUCn
-UpkTQ27ufHSK8jPuISj9ofYIFecNOCRlFCmYgUVYiaxrjZY6oiIfT3ijV3z4jP0CMxqwR4cDJRClANbNE8Nx6lu4AGYYYXTpu4Bm
-JS7VP7FLB9gpOSW7psZxLMd6yeUdBLw9Pb4s6xZ2SKQGjflXspKOATfsPPm1vrvfPrCu4lVTiKqobra8lnUjxe0155Lz99n4h+VF
-23ljd/bfe581uxZ+3Uj3BVBLAwQUAAAACACJHJldmVycIxAGAACcJwAAEwAAAHhsL3RoZW1lL3RoZW1lMS54bWztWltz2jgUfu+v
+hZicdJdqMSj4l2vzjoXXvB+2b/lhBb+T+gVQSwMEFAAAAAgAsyqZXZGmfkLzAAAANwIAABEAAABkb2NQcm9wcy9jb3JlLnhtbM2S
+UUvDMBDHv4rkVdpLUjYwdH1RfFIQHCi+heS2hTVNSE7afXvbunWIfgAfc/fP734HV5uoTEj4kkLERA7zzeDbLisTN+xAFBVANgf0
+Opdjohubu5C8pvGZ9hC1Oeo9guR8DR5JW00aJmARFyJramuUSagppDPemgUfP1M7w6wBbNFjRxlEKYA108R4GtoaroAJRph8/i6g
+XYhz9U/s3AF2Tg7ZLam+78u+mnPjDgLen59e53UL12XSncHxV3aKThE37DL5rbp/2D6yRnK5LoQs5GrLV0oKVd3dcq44/5iMf1he
+tX2wbuf+vfdFs6nh1400X1BLAwQUAAAACACzKpldmVycIxAGAACcJwAAEwAAAHhsL3RoZW1lL3RoZW1lMS54bWztWltz2jgUfu+v
 0Hhn9m0LxjaBtrQTc2l227SZhO1OH4URWI1seWSRhH+/RzYQy5YN7ZJNups8BCzp+85FR+foOHnz7i5i6IaIlPJ4YNkv29a7ty/e
 4FcyJBFBMBmnr/DACqVMXrVaaQDDOH3JExLD3IKLCEt4FMvWXOBbGi8j1uq0291WhGlsoRhHZGB9XixoQNBUUVpvXyC05R8z+BXL
 VI1lowETV0EmuYi08vlsxfza3j5lz+k6HTKBbjAbWCB/zm+n5E5aiOFUwsTAamc/VmvH0dJIgILJfZQFukn2o9MVCDINOzqdWM52
@@ -76,71 +76,72 @@ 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
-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"""
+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"""
 
 def xlsx_bytes():
     # XLSForm generated with openpyxl mirroring the reported structure
@@ -438,24 +439,63 @@ FIELDS = [("Visit type", "select", "Monitoring"),
          [(f"Rating {i} {r.replace('_', ' ')}", "select", "Good")
           for i, r in enumerate(RATINGS, 1)]
 
+def scroll_find(tag, substr, tries=8):
+    for i in range(tries):
+        r = dump(f"{tag}-scroll{i}")
+        if find(r, substr=substr):
+            return r
+        adb("shell", "input", "swipe", "540", "1800", "540", "700", "300")
+        time.sleep(1.2)
+        step("scroll")
+    raise RuntimeError(f"scroll_find {substr} ui={texts(r)}")
+
+def tap_choice_below(tag, label, choice):
+    """Tap choice radio below a specific question label (field-list:
+    many identical 'Good' labels on one screen)."""
+    r = scroll_find(tag, label)
+    labs = [n for n in nodes(r) if label.lower() in
+            (n.get("text") or "").lower()]
+    ly = center(labs[0])[1]
+    cands = [n for n in nodes(r)
+             if (n.get("text") or "").strip() == choice
+             and center(n)[1] > ly]
+    if not cands:
+        # choice may be just below fold
+        adb("shell", "input", "swipe", "540", "1800", "540", "900", "300")
+        time.sleep(1.2); step("scroll")
+        return tap_choice_below(tag + "b", label, choice)
+    cands.sort(key=lambda n: center(n)[1])
+    print("CHOICE", label, choice, "checked-before",
+          cands[0].get("checked"), flush=True)
+    tap_node(cands[0]); step(f"tap {choice} for {label}")
+    time.sleep(1)
+
 def fill_fields(tag):
-    for i, (label, kind, value) in enumerate(FIELDS):
-        r = dump(f"{tag}-field{i}")
-        print("FIELD UI", label, texts(r), flush=True)
-        if label.lower() not in " ".join(
-                (x[0] or "") for x in texts(r)).lower():
-            raise RuntimeError(f"field {label} not on screen ui={texts(r)}")
+    # group1 field-list screen
+    for label, kind, value in FIELDS[:6]:
         if kind == "select":
-            tap_step([value], f"{tag}-field{i}-pick")
+            tap_choice_below(f"{tag}-{label}", label, value)
         else:
-            edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+            r = scroll_find(f"{tag}-{label}", label)
+            print("FIELD UI", label, texts(r), flush=True)
+            labs = [n for n in nodes(r) if label.lower() in
+                    (n.get("text") or "").lower()]
+            ly = center(labs[0])[1]
+            edits = [n for n in nodes(r)
+                     if "EditText" in n.get("class", "")
+                     and center(n)[1] > ly - 50]
             if not edits:
-                raise RuntimeError(f"no EditText for {label} ui={texts(r)}")
+                raise RuntimeError(f"no EditText below {label} ui={texts(r)}")
+            edits.sort(key=lambda n: center(n)[1])
             tap_node(edits[0]); step(f"tap {label} field")
             time.sleep(0.8)
-            type_value(value); step(f"type {label}={value}")
+            clear_field(); type_value(value)
+            step(f"type {label}={value}")
             hide_kb()
-        swipe_next(f"{tag}-field{i}-next")
+    swipe_next(tag + "-to-group2")
+    for label, kind, value in FIELDS[6:]:
+        tap_choice_below(f"{tag}-{label}", label, value)
+    swipe_next(tag + "-to-end")
 
 def finalize_and_send(tag, second=False):
     r = dump(tag + "-end"); print("END UI", texts(r), flush=True)
@@ -470,7 +510,7 @@ def finalize_and_send(tag, second=False):
         r = dump(tag + "-saved-list"); print("SAVED LIST", texts(r), flush=True)
         tap_step([FORM_TITLE], tag + "-reopen")
         time.sleep(3)
-        for i in range(len(FIELDS)):
+        for i in range(2):
             swipe_next(f"{tag}-reopen-next{i}")
         r = dump(tag + "-end2"); print("END2 UI", texts(r), flush=True)
         if exact_nodes(r, "Mark form as finalized"):
