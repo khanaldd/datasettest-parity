@@ -33,19 +33,6 @@ def units(c):
         if "lb" in name or "pound" in name: m["lb"]=u["id"]
         if name.strip()=="kg" or "kilo" in name: m["kg"]=u["id"]
     print("unit map",m,flush=True); return m
-def seed():
-    c=auth(); um=units(c)
-    # profile lbs: server 2.4 profile weight_unit is string "kg"
-    # (51734269400), no id. PATCH singleton with "lb".
-    code,out=c.json("GET","/api/v2/userprofile/"); print("profile",code,str(out)[:500],flush=True)
-    for meth,body in [("PATCH",{"weight_unit":"lb"}),("PUT",dict(out,weight_unit="lb") if isinstance(out,dict) else {"weight_unit":"lb"})]:
-        code2,out2=c.json(meth,"/api/v2/userprofile/",body)
-        print("profile set lb",meth,code2,str(out2)[:500],flush=True)
-        if code2<300 and isinstance(out2,dict) and out2.get("weight_unit")=="lb": break
-    code,out=c.json("GET","/api/v2/userprofile/"); print("profile after",code,out.get("weight_unit") if isinstance(out,dict) else out,flush=True)
-    if not (isinstance(out,dict) and out.get("weight_unit")=="lb"):
-        set_profile_lb_web()
-        code,out=c.json("GET","/api/v2/userprofile/"); print("profile after web",code,out.get("weight_unit") if isinstance(out,dict) else out,flush=True)
 def set_profile_lb_web():
     """Profile API read-only (405, 51735091573). Set via web preferences
     form session, generic field parse."""
@@ -73,6 +60,19 @@ def set_profile_lb_web():
     print("pref fields",{k:v for k,v in fields.items() if "weight" in k or "unit" in k},flush=True)
     code,html=w.req("POST","/en/user/preferences",fields,form=True,headers={"Referer":BASE+"/en/user/preferences"})
     print("preferences POST",code,html[:500],flush=True)
+def seed():
+    c=auth(); um=units(c)
+    # profile lbs: server 2.4 profile weight_unit is string "kg"
+    # (51734269400), no id. PATCH singleton with "lb".
+    code,out=c.json("GET","/api/v2/userprofile/"); print("profile",code,str(out)[:500],flush=True)
+    for meth,body in [("PATCH",{"weight_unit":"lb"}),("PUT",dict(out,weight_unit="lb") if isinstance(out,dict) else {"weight_unit":"lb"})]:
+        code2,out2=c.json(meth,"/api/v2/userprofile/",body)
+        print("profile set lb",meth,code2,str(out2)[:500],flush=True)
+        if code2<300 and isinstance(out2,dict) and out2.get("weight_unit")=="lb": break
+    code,out=c.json("GET","/api/v2/userprofile/"); print("profile after",code,out.get("weight_unit") if isinstance(out,dict) else out,flush=True)
+    if not (isinstance(out,dict) and out.get("weight_unit")=="lb"):
+        set_profile_lb_web()
+        code,out=c.json("GET","/api/v2/userprofile/"); print("profile after web",code,out.get("weight_unit") if isinstance(out,dict) else out,flush=True)
     code,out=c.json("GET","/api/v2/exerciseinfo/?limit=5")
     results=out.get("results",[]) if isinstance(out,dict) else []
     if not results: raise RuntimeError("SEED GATE no exercises")
