@@ -2,15 +2,15 @@
 
 Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/ (18 cases).
 
-Total: **65 cases — 62 PROVEN + 3 ROUTE-DEPENDENT** (folder truth 2026-12-25: 44 above-15 + 21 15-or-below; some rows pending backfill) (lagrange-288, lissen-337, paperless-mobile-303).
+Total: **67 cases — 64 PROVEN + 3 ROUTE-DEPENDENT** (folder truth 2026-12-25: 44 above-15 + 23 15-or-below; some rows pending backfill) (lagrange-288, lissen-337, paperless-mobile-303).
 All: buggy wrong 3/3, fixed right 3/3, website right, second route checked.
 
 Step = one agent action in the app, login included (type username + type password + tap Login = 3, plus server entry/navigation/selector/confirm/scroll). Bands below use full-agent floor counts (CONTINUE-7 audit, 2026-12-25); exactly 15 goes in 15-or-below-steps.
 
 ## Folders
 - `above-15-steps/` — 44 cases (43 PROVEN + 1 ROUTE-DEPENDENT)
-- `15-or-below-steps/` — 21 cases (19 PROVEN + 2 ROUTE-DEPENDENT)
-- `10-or-above-steps/` — 61 cases with full-agent steps >=10 (APKs + config)
+- `15-or-below-steps/` — 23 cases (21 PROVEN + 2 ROUTE-DEPENDENT)
+- `10-or-above-steps/` — 63 cases with full-agent steps >=10 (APKs + config)
 
 ## above-15-steps (44)
 
@@ -87,3 +87,5 @@ Integrity audit (CONTINUE-7R, 2026-12-25): all 39 verdict.json show buggy wrong 
 | avocook-129 | PROVEN | 3/3 | 3/3 | True | 15 | https://github.com/khanaldd/datasettest-parity/actions/runs/51750221600 |
 | nextcloud-talk-5420 | PROVEN | 3/3 | 3/3 | True | 21 | https://github.com/khanaldd/datasettest-parity/actions/runs/51762453320 |
 | piwigo-166 | PROVEN | 3/3 | 3/3 | True | 19 | https://github.com/khanaldd/datasettest-parity/actions/runs/51768595633 |
+| koharia-100 | PROVEN | 3/3 | 3/3 | True | 10 | https://github.com/khanaldd/datasettest-parity/actions/runs/51766842887 |
+| lespas-40 | PROVEN | 3/3 | 3/3 | True | 12 | https://github.com/khanaldd/datasettest-parity/actions/runs/51771562928 |
