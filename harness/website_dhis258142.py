@@ -100,6 +100,34 @@ from '-' to the date (state proof), not just DOM readback.
 The prefilled/verify path applies the same header check, so a
 DOM-only value is recommitted via the calendar instead of
 being waved through to Complete.
+
+CI 51723366259 post-mortem: calendar-today readback
+'2026-12-25' header '' -- the Today candidates log shows the
+marked element was SPAN Cal__Day__month (the "Today" label
+inside today's day cell; the other candidate, DIV
+Cal__Today__root, is react-infinite-calendar's floating
+back-to-today scroll helper, which selects nothing). The
+click closed the picker and filled the input, so selection
+fired, but bundled 2.40 capture-ui DateField commits to the
+form only via onBlur(value): focus never returned to the
+input after the pick (activeElement was body/calendar), so
+_date_state's activeElement.blur() blurred nothing and
+onBlur never ran with the picked date. The header gate was
+also unachievable pre-save: "Report date -" there is the
+selection-context button row (Program / Registering unit /
+person / Enrollment / Stage / Report date), which reflects
+the saved event, not the unsaved form value. Day-cell
+candidates likewise marked a cls='' span '25' (click timed
+out, intercepted) over the real SPAN Cal__Day__day cell.
+Fix7: prefer Cal__Day__month over Cal__Today__root, mark
+the Cal__Day__day cell's ancestor <li>, and after every
+attempt run an explicit blur-commit (focus the date input,
+Tab out so onBlur(value) fires, Escape-close the reopened
+picker). Acceptance is readback == today surviving that
+blur with no 'Report date ... A value is required' error;
+header == today still passes instantly, header '' alone no
+longer vetoes a calendar pick + blur-commit (Complete
+validation + server state remain the backstop).
 """
 import datetime
 import json
@@ -327,11 +355,64 @@ def _header_report_date(pg):
     return "" if val == "-" else val
 
 
+def _report_date_required_error(pg):
+    """True if a 'Report date ... A value is required'
+    validation error is on screen (the Complete-rejection
+    text from CI 51721951664)."""
+    try:
+        return bool(pg.evaluate("""() => {
+          const body = document.body.innerText || '';
+          return /Report date[^\\n]*\\n[^\\n]*A value is required/
+            .test(body)
+            || /A value is required/.test(body)
+               && /Report date/.test(body)
+               && body.indexOf('A value is required')
+                  - body.indexOf('Report date *') < 200
+               && body.indexOf('Report date *') >= 0;
+        }"""))
+    except Exception:
+        return False
+
+
+def _blur_commit(pg, loc, tag):
+    """Commit the date input's current value to the form.
+
+    Bundled 2.40 capture-ui DateField reports its value only
+    via onBlur(value) (CI 51723366259: calendar pick filled
+    the input and closed the picker, but focus never returned
+    to the input, so onBlur never fired with the date).
+    Focus the input (reopens the picker), Tab out so the
+    input blur fires with the picked/typed value, then
+    Escape-close the picker so it cannot intercept later
+    clicks. Never press Enter/Space after Tab: the next
+    focusable may be the clear-date button."""
+    try:
+        loc.focus(timeout=3000)
+        pg.wait_for_timeout(500)
+        pg.keyboard.press("Tab")
+        pg.wait_for_timeout(800)
+    except Exception as e:
+        print("date blur-commit focus/tab fail", tag,
+              str(e).splitlines()[0][:200], flush=True)
+    if _calendar_today_visible(pg):
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(600)
+    print("date blur-commit", tag, "calendar_open",
+          _calendar_today_visible(pg), "header",
+          repr(_header_report_date(pg)), flush=True)
+
+
 def _date_state(pg, loc):
     """(input readback after blur, header Report date).
     CI 51721951664: readback '2026-12-25' with header '-' --
     DOM value present, React state empty, Complete rejected.
-    Both must agree before a date counts as committed."""
+    CI 51723366259: header '-' is also the pre-save
+    selection-context value, so header alone cannot veto a
+    calendar pick + blur-commit; see _commit_date."""
+    try:
+        loc.evaluate("el => el.blur()")
+    except Exception:
+        pass
     try:
         pg.evaluate("document.activeElement && "
                     "document.activeElement.blur()")
@@ -395,9 +476,13 @@ def _click_calendar_marked(pg, tag, what):
 
 
 def _pick_calendar_today(pg, tag):
-    """Mark + click the picker's Today control. Prefer a real
-    <button>/role=button over a bare label span; smallest such
-    element (a span inside the button bubbles the click)."""
+    """Mark + click today's day cell via its "Today" label.
+    CI 51723366259 candidates: SPAN Cal__Day__month (label
+    inside today's cell; clicking it selects today) vs DIV
+    Cal__Today__root (floating back-to-today scroll helper;
+    clicking it only scrolls, selects nothing). Prefer the
+    cell label explicitly, then a real button, smallest
+    first; Cal__Today__root is last resort only."""
     info = pg.evaluate("""() => {
       document.querySelectorAll('[data-parity-cal]')
         .forEach(e => e.removeAttribute('data-parity-cal'));
@@ -419,10 +504,14 @@ def _pick_calendar_today(pg, tag):
                   aria: e.getAttribute('aria-label') || '',
                   area: r.width * r.height};
         })
-        .sort((a, b) =>
-          ((a.tag === 'BUTTON' || a.role === 'button') ? 0 : 1)
-          - ((b.tag === 'BUTTON' || b.role === 'button') ? 0 : 1)
-          || a.area - b.area);
+        .sort((a, b) => {
+          const rank = c =>
+            c.cls.includes('Cal__Day__month') ? 0
+            : c.cls.includes('Cal__Today__root') ? 3
+            : (c.tag === 'BUTTON' || c.role === 'button') ? 1
+            : 2;
+          return rank(a) - rank(b) || a.area - b.area;
+        });
       if (!cands.length) return {marked: null, cands: []};
       cands[0].e.setAttribute('data-parity-cal', '1');
       return {marked: {tag: cands[0].tag, cls: cands[0].cls,
@@ -482,6 +571,14 @@ def _pick_calendar_day(pg, tag, day):
           if (meta.toLowerCase().includes(a.month.toLowerCase()))
             score += 5;
           if (/today|current|selected/i.test(cls)) score += 5;
+          // CI 51723366259: a cls='' span '25' outranked the
+          // real cell span Cal__Day__day on distance and its
+          // click timed out (intercepted). The day number
+          // inside a cell is Cal__Day__day; bare spans are
+          // header/selection overlays, not cells.
+          if (cls.includes('Cal__Day__day')) score += 20;
+          if (cls.includes('Cal__Day__root')) score += 15;
+          if (!cls) score -= 10;
           if (e.tagName === 'BUTTON' || e.tagName === 'TD'
               || ['button', 'gridcell'].includes(
                    e.getAttribute('role'))) score += 2;
@@ -496,7 +593,11 @@ def _pick_calendar_day(pg, tag, day):
         .sort((x, y) => y.score - x.score || x.dist - y.dist
                         || x.area - y.area);
       if (!cands.length) return {marked: null, cands: []};
-      cands[0].e.setAttribute('data-parity-cal', '1');
+      // Click the cell <li>, not the day-number span: the
+      // selection overlay span intercepts span clicks
+      // (CI 51723366259 click timeout).
+      const cell = cands[0].e.closest('li') || cands[0].e;
+      cell.setAttribute('data-parity-cal', '1');
       const brief = c => ({tag: c.tag, text: c.text, cls: c.cls,
                            aria: c.aria, score: c.score,
                            dist: Math.round(c.dist)});
@@ -512,12 +613,19 @@ def _pick_calendar_day(pg, tag, day):
 
 def _commit_date(pg, loc, today, tag):
     """Commit today into React state, calendar picker FIRST:
-    Today button, then today's date cell; typed fill/type are
+    today's cell, then today's date cell; typed fill/type are
     last resorts only (CI 51721951664: typed value read back
-    fine but state stayed empty). Acceptance: input readback
-    == today AND header Report date changed to today (header
-    absent on registration/Tracker Capture pages: readback
-    alone decides there). Returns True iff committed."""
+    fine but state stayed empty). Every attempt ends with
+    _blur_commit (focus + Tab): bundled capture-ui DateField
+    commits via onBlur(value), and a calendar pick alone
+    never blurs the input (CI 51723366259). Acceptance:
+    readback == today surviving that blur, no 'Report date
+    ... A value is required' error, and header either absent
+    (registration/Tracker Capture), == today, or '' -- the
+    header is selection context for the unsaved event and
+    stays '-' pre-save, so '' cannot veto a pick + blur.
+    Complete validation + server state remain the backstop.
+    Returns True iff committed."""
     day = datetime.date.fromisoformat(today)
     header_before = _header_report_date(pg)
     print("date commit start", tag, "today", today,
@@ -533,10 +641,14 @@ def _commit_date(pg, loc, today, tag):
             attempts.append((name, None, None))
             return False
         pg.wait_for_timeout(800)
+        _blur_commit(pg, loc, tag + "-" + name)
         got, header = _date_state(pg, loc)
-        ok = got == today and (header is None or header == today)
+        required_err = _report_date_required_error(pg)
+        ok = (got == today and not required_err
+              and header in (None, "", today))
         print("date attempt", tag, name, "readback", repr(got),
-              "header", repr(header), "ok", ok, flush=True)
+              "header", repr(header), "required_err",
+              required_err, "ok", ok, flush=True)
         attempts.append((name, got, header))
         return ok
 
@@ -1487,9 +1599,9 @@ with sync_playwright() as p:
                 dump_dom(pg, "event-date-uncommitted")
                 kill("Report date present on event form but no "
                      "calendar Today/date-cell (or typed "
-                     "fallback) attempt put it into React "
-                     "state / header Report date unchanged "
-                     "(see date attempt readbacks); not "
+                     "fallback) attempt survived blur-commit "
+                     "with readback == today and no required "
+                     "error (see date attempt readbacks); not "
                      "Completing past a known validation failure")
             missed = fill_event_des(pg, "de-")
             if missed:
