@@ -59,23 +59,18 @@ with sync_playwright() as p:
         pg.wait_for_timeout(8000); dump_dom(pg, "plan-view")
         print("HTML", pg.content()[:3000], flush=True)
     dump_dom(pg, "after-login")
-    # navigate to nutrition
-    for sel in ["a:has-text('Nutrition')", "text=Nutrition",
-                "a[href*='nutrition']"]:
-        if try_click(pg, [sel], "nav-nutrition"):
-            break
-    pg.wait_for_timeout(3000); dump_dom(pg, "nutrition")
-    # open plan
-    for sel in [f"a:has-text('{PLAN}')", f"text={PLAN}"]:
-        if try_click(pg, [sel], "open-plan"):
-            break
-    pg.wait_for_timeout(3000); dump_dom(pg, "plan")
-    # log ingredient affordance
-    for sel in ["button:has-text('Log ingredient')", "a:has-text('Log ingredient')",
-                "button:has-text('Add ingredient')", "[aria-label*='log' i]",
-                "button:has-text('Log')", "a:has-text('Diary')"]:
-        if try_click(pg, [sel], "log-ing"):
-            break
+    # Plan view renders (screenshot 51722696742): red FAB bottom-right
+    # is log-ingredient. Click via MUI Fab selector, else coordinates.
+    clicked = pg.evaluate("""() => {
+      const fabs=[...document.querySelectorAll('button')].filter(b=>{
+        const r=b.getBoundingClientRect();
+        return r.width>40 && r.width<90 && r.bottom>window.innerHeight-120
+               && r.right>window.innerWidth-120;});
+      if(fabs.length){fabs[fabs.length-1].click(); return fabs.length;}
+      return 0; }""")
+    print("fab clicked", clicked, flush=True)
+    if not clicked:
+        pg.mouse.click(1228, 848)
     pg.wait_for_timeout(3000); dump_dom(pg, "log-form")
     # ingredient search/typeahead
     filled = None
