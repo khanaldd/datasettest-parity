@@ -20,11 +20,17 @@ with sync_playwright() as p:
     pg.wait_for_timeout(5000); dump_dom(pg, "landing")
     print("landing html", pg.content()[:2000], flush=True)
     if MODE != "explore":
-        try_click(pg, ['text=Music'], "step0")
-        try: fill_any(pg, ["input[type='search']", "input[placeholder*='Search' i]"], 'Parity Song E', "step1")
-        except Exception as e: print("fill miss", e, flush=True)
+        # 51734930546: Chorus2 loaded, search input is #search,
+        # text=Music ambiguous (2 buttons).
+        pg.fill("#search", "Parity Song E"); pg.keyboard.press("Enter")
+        pg.wait_for_timeout(4000); dump_dom(pg, "search-results")
+        print("results html", pg.content()[-3000:], flush=True)
         try_click(pg, ['text=Parity Song E'], "step2")
-        try_click(pg, ["[aria-label*='Play' i]", "button:has-text('Play')"], "step3")
-        pg.wait_for_timeout(3000); dump_dom(pg, "after-save")
+        pg.wait_for_timeout(2000); dump_dom(pg, "song-open")
+        if not try_click(pg, ["[aria-label*='Play' i]", "button:has-text('Play')",
+                              ".play", "[title*='Play' i]"], "step3"):
+            # Chorus row: click song title row itself plays/adds.
+            pg.mouse.click(400, 300)
+        pg.wait_for_timeout(4000); dump_dom(pg, "after-save")
     b.close()
 after = get(); write_result(before, after)

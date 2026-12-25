@@ -21,12 +21,14 @@ with sync_playwright() as p:
         # Recently Added cover at ~208,595.
         pg.mouse.click(208, 595)
         pg.wait_for_timeout(3000); dump_dom(pg, "podcast")
-        for n, lab in enumerate(WEB_LABELS):
-            dump_dom(pg, f"step{n}-before")
-            if lab in ("Save", "Confirm", "Add"): dump_dom(pg, "before-save")
-            try_click(pg, [f"text={lab}", f"button:has-text('{lab}')",
-                           f"[aria-label*='{lab}' i]"], f"step{n}")
-            pg.wait_for_timeout(2000); dump_dom(pg, f"step{n}-after")
+        # 51734976903: episode rows have beenhere (mark finished) icon
+        # buttons, no text label. Click each; Incomplete filter then
+        # hides finished rows.
+        dump_dom(pg, "before-save")
+        for n in range(4):
+            out = pg.evaluate("""() => { const b=[...document.querySelectorAll('button')].find(e=>e.textContent.includes('beenhere')); if(b){b.click(); return true;} return false; }""")
+            print("mark finished click", n, out, flush=True)
+            pg.wait_for_timeout(2500); dump_dom(pg, f"marked-{n}")
         dump_dom(pg, "after-save")
     b.close()
 after = get(); write_result(before, after)
