@@ -189,7 +189,20 @@ def do_task(tag, second=False):
                 break
             adb("shell", "input", "swipe", "540", "1800", "540", "700", "400"); time.sleep(1.5)
         r = dump(f"{tag}-entry-probe{i}")
-        if exact_nodes(r, "New entry"):
+        # Copy-to-new-entry (bug trigger, fix 1d2bcc62 setLog date):
+        # previous training log button "8 \u00d7 40 kg\n<earlier date>".
+        # Tapping it copies into New entry; buggy keeps earlier date.
+        copied = False
+        for n in nodes(r):
+            d = n.get("content-desc") or ""
+            if "\u00d7" in d and "kg" in d:
+                print("wger copy previous log", repr(d), flush=True)
+                tap_node(n); time.sleep(2.5); copied = True; break
+        r = dump(f"{tag}-after-copy{i}")
+        print("WGER AFTER COPY", texts(r), flush=True)
+        if copied:
+            pass
+        elif exact_nodes(r, "New entry"):
             print("wger already on New entry form", flush=True)
         elif not try_tap([], ["Copy", "Copy previous", "Previous entry"],
                        f"{tag}-copy{i}"):
