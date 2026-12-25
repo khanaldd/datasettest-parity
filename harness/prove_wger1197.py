@@ -65,7 +65,16 @@ def powersync_setup():
     _ps_done = True
     client()  # wait for web healthy (migrations) before manage.py exec
     compose = "cases/wger-1197/docker/compose.yml"
-    for cmd in (["docker", "compose", "-f", compose, "exec", "-T", "web",
+    sql = ("DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE "
+           "rolname='powersync_storage') THEN CREATE ROLE powersync_storage "
+           "LOGIN PASSWORD 'parity-madeup-ps-pass'; END IF; END $$; "
+           "ALTER ROLE powersync_storage WITH LOGIN PASSWORD "
+           "'parity-madeup-ps-pass'; "
+           "CREATE SCHEMA IF NOT EXISTS powersync AUTHORIZATION "
+           "powersync_storage;")
+    for cmd in (["docker", "compose", "-f", compose, "exec", "-T", "db",
+                 "psql", "-U", "wger", "-d", "wger", "-c", sql],
+                ["docker", "compose", "-f", compose, "exec", "-T", "web",
                  "./manage.py", "setup-powersync-storage"],
                 ["docker", "compose", "-f", compose, "restart", "powersync"]):
         try:
@@ -134,6 +143,11 @@ LOGIN = ["Anmelden", "Log in", "Login"]
 def wger_setup(tag, use_api_token=False):
     r = dump(tag + "-setup0"); print("WGER SETUP UI", texts(r), flush=True)
     r = dismiss_dialogs(r, tag)
+    if exact_nodes(r, "ADVANCED"):
+        step("tap ADVANCED")
+        tap_any([], ["ADVANCED"], tag + "-advanced"); time.sleep(2)
+        r = dump(tag + "-advanced-open")
+        print("WGER ADVANCED UI", texts(r), flush=True)
     for lab in CUSTOM:
         if exact_nodes(r, lab):
             step(f"tap {lab}")
@@ -158,7 +172,8 @@ def wger_setup(tag, use_api_token=False):
             type_value(APP_URL); hide_kb(); continue
         others = [i for i in range(len(edits)) if i != server_i]
         if use_api_token:
-            if any(v == token() for v in vals):
+            if any(v == token() or (v and set(v) <= {"\u2022", "*"}
+                                    and len(v) >= 20) for v in vals):
                 break
             if others:
                 step("type API token")
@@ -227,8 +242,8 @@ def do_task(tag, second=False):
     r = dump(tag + "-dashboard"); print("WGER DASH", texts(r), flush=True)
     # Nutrition bottom-nav tab
     cands = [n for n in nodes(r)
-             if "Ernährung" in (n.get("content-desc") or "")
-             or "Nutrition" in (n.get("content-desc") or "")]
+             if ("Ernährung\nTab" in (n.get("content-desc") or "")
+                 or "Nutrition\nTab" in (n.get("content-desc") or ""))]
     if cands:
         step("tap Nutrition tab"); tap_node(cands[0])
     else:

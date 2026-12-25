@@ -15,10 +15,16 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={"width": 1280, "height": 900},
                         locale="de-DE", timezone_id="Europe/Berlin")
     pg = ctx.new_page()
-    pg.goto(BASE + "/", wait_until="networkidle", timeout=90000)
+    pg.goto(BASE + "/de/nutrition/overview/",
+            wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); dump_dom(pg, "landing")
+    # Login page (redirect): id_username/id_password/submit-id-submit
     try:
-        login_generic(pg, USER, PASS, "web-login")
+        fill_any(pg, ["#id_username", "input[name=username]"], USER, "web-user")
+        fill_any(pg, ["#id_password", "input[name=password]"], PASS, "web-pass")
+        click_any(pg, ["#submit-id-submit", "input[type=submit]",
+                       "button[type=submit]"], "web-login-submit")
+        pg.wait_for_timeout(4000); dump_dom(pg, "web-login-after")
     except Exception as e:
         print("login miss", e, flush=True); dump_dom(pg, "login-miss")
     if MODE != "explore":
