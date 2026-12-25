@@ -22,6 +22,7 @@
   "right": {
     "rir": null
   },
-  "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "FLAG APK URL form from batch6 wger pattern (tag 1.9.1, no v) verify at download; package verify; routine/exercise/previous-log seed (rir=null), gym-mode labels."
+  "status": "PROVEN",
+  "note": "CONTINUE-2F-RETRY PROVEN 2026-12-25 run 51800894283: buggy 1.9.1 rir=0 3/3, fixed 1.9.2 rir=null 3/3, website null, second-route rir=0. Verified 11 full-agent steps incl login. Era server alpha2 pin; nginx Host port fix + seed-after-login disclosed in harness.",
+  "verified_steps": 11
 }
