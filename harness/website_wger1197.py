@@ -90,6 +90,11 @@ with sync_playwright() as p:
             print("filled description", flush=True)
         except Exception as e:
             print("description fill miss", e, flush=True)
+        try:
+            pg.click("text=Nur Kalorien verfolgen", timeout=5000)
+            pg.wait_for_timeout(1000); print("onlyLogging toggled", flush=True)
+        except Exception as e:
+            print("onlyLogging toggle miss", str(e)[:200], flush=True)
         # Goals switch reveals macro goal fields
         try:
             pg.click("text=Ziele zu diesem Plan hinzufügen", timeout=5000)
@@ -153,6 +158,15 @@ with sync_playwright() as p:
               if(!b) return null; const r=b.getBoundingClientRect();
               return {x:r.x,y:r.y,w:r.width,h:r.height,
                 html:b.outerHTML.slice(0,300)};}"""), flush=True)
+            print("ELEMENT AT SETTINGS", pg.evaluate("""() => {
+              const b=document.querySelector(
+                "button[aria-label='settings']");
+              if(!b) return null; const r=b.getBoundingClientRect();
+              const el=document.elementFromPoint(r.x+r.width/2,
+                                                 r.y+r.height/2);
+              return {disabled:b.disabled, cls:b.className.slice(0,120),
+                at:el?el.tagName+'.'+(el.className||'').toString()
+                  .slice(0,120):null};}"""), flush=True)
             print("MENU PROBE", pg.evaluate("""() => ({
               menus: [...document.querySelectorAll(
                 '[role=menu],[role=menuitem],.MuiMenu-root,.MuiPopover-root')]
