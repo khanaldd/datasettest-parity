@@ -1,34 +1,46 @@
 #!/usr/bin/env python3
-"""nextcloud-talk-5420 Talk web mention website (LOCAL PREP ONLY, not run, NOT PROVEN).
-Explore: DOM dumps only. before-save/after-save dumps around save."""
+"""nextcloud-talk-5420 Talk web: create group with bob, mention @bob,
+delete space after mention, re-add space, type body, send.
+Keyboard typing (not JS fill) so mention autocomplete triggers."""
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
-from prove_nextcloudtalk5420 import seed, get, PORT
+from prove_nextcloudtalk5420 import seed, get, PORT, BASE, ROOM
 from common import USER, PASS
 from web_common import *  # noqa: F401,F403
 from playwright.sync_api import sync_playwright
-WEB = f"http://127.0.0.1:{PORT}/apps/spreed/"
-before = seed(); print("website before", str(before)[:900], flush=True)
+
+before = seed(); print("website before", before, flush=True)
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
     pg = b.new_page(viewport={"width": 1280, "height": 900})
-    pg.goto(WEB, wait_until="networkidle", timeout=90000)
-    pg.wait_for_timeout(3000); dump_dom(pg, "landing")
-    try: login_generic(pg, USER, PASS, "web-login")
-    except Exception as e: print("login miss (explore)", e, flush=True)
+    pg.goto(BASE + "/login", wait_until="networkidle", timeout=90000)
+    pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
+    pg.goto(BASE + "/apps/spreed/", wait_until="networkidle", timeout=90000)
+    pg.wait_for_timeout(5000); dump_dom(pg, "spreed")
     if MODE != "explore":
-        try_click(pg, ["button:has-text('New conversation')", "[aria-label*='New conversation' i]"], "new")
-        try_click(pg, ["text=Group conversation", "text=Create group conversation"], "group")
-        fill_by_label(pg, "name|conversation", "Mention Parity5420", "name")
-        fill_by_label(pg, "participant|search|add", "bob", "bob-search"); pg.wait_for_timeout(2000); dump_dom(pg, "bob-results")
-        try_click(pg, ["text=bob"], "pick-bob")
-        dump_dom(pg, "before-save-room")
-        try_click(pg, ["button:has-text('Create')", "button:has-text('Done')"], "create"); pg.wait_for_timeout(3000); dump_dom(pg, "room")
-        fill_by_label(pg, "message|write", "@", "at"); pg.wait_for_timeout(2000); dump_dom(pg, "mention-suggest")
-        try_click(pg, ["text=bob"], "mention-bob"); pg.wait_for_timeout(1000)
-        pg.keyboard.press("Backspace"); pg.keyboard.type(" please check the timetable")
-        dump_dom(pg, "before-save")
-        try_click(pg, ["button:has-text('Send')", "[aria-label*='Send' i]"], "send")
-        pg.wait_for_timeout(3000); dump_dom(pg, "after-save")
+        click_any(pg, ["button:has-text('New conversation')",
+                       "[aria-label*='new conversation' i]"], "new")
+        pg.wait_for_timeout(2000); dump_dom(pg, "new-form")
+        fill_by_label(pg, "name", ROOM, "name")
+        fill_by_label(pg, "participant|search|add", "bob", "bob-search")
+        pg.wait_for_timeout(2500); dump_dom(pg, "bob-results")
+        click_any(pg, ["text=bob"], "pick-bob")
+        pg.wait_for_timeout(1000); dump_dom(pg, "before-save-room")
+        click_any(pg, ["button:has-text('Create conversation')",
+                       "button:has-text('Create')", "button:has-text('Done')"], "create")
+        pg.wait_for_timeout(4000); dump_dom(pg, "room")
+        # Message box: click then keyboard-type @ to trigger suggestions.
+        click_any(pg, ["textarea", "[contenteditable='true']",
+                       "input[placeholder*='message' i]"], "msg-box")
+        pg.keyboard.type("@"); pg.wait_for_timeout(2500)
+        dump_dom(pg, "mention-suggest")
+        click_any(pg, ["text=bob"], "mention-bob")
+        pg.wait_for_timeout(1000); dump_dom(pg, "mention-inserted")
+        pg.keyboard.press("Backspace")
+        pg.keyboard.type(" please check the timetable")
+        pg.wait_for_timeout(1000); dump_dom(pg, "before-save")
+        click_any(pg, ["button[aria-label*='send' i]", "[aria-label*='send' i]",
+                       "button:has-text('Send')"], "send")
+        pg.wait_for_timeout(4000); dump_dom(pg, "after-save")
     b.close()
-after = get(); write_result(before, after)
+after = get(require=(MODE != "explore")); write_result(before, after)
