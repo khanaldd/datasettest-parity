@@ -129,14 +129,16 @@ def do_task(tag, second=False):
         reader_advance(tag, "next-book2p1"); dismiss_gotit(tag+"-b2")
         # 51750977483: tapping Next text only toggles UI; advance again
         reader_advance(tag, "next-book2-enter")
-        time.sleep(9); dismiss_gotit(tag+"-b2p1")  # dwell book2 p1 (51760511555 fixed 0/3)
+        time.sleep(15); dismiss_gotit(tag+"-b2p1")  # dwell book2 p1 (51760511555 fixed 0/3)
         dump(tag + "-reader-book2")
         if second:
             adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(2)
         else:
             if not try_tap([], ["Close", "Exit", "Back"], tag + "-exit-reader"):
                 adb("shell","input","keyevent","KEYCODE_BACK"); time.sleep(2)
-        time.sleep(3); dump(tag + "-after-save"); return
+        time.sleep(3); dump(tag + "-after-save")
+        adb("shell","input","swipe","540","700","540","1600","600"); time.sleep(8)
+        dump(tag + "-home-refresh"); return
     if try_tap([], ["Libraries"], tag + "-libraries-tab"):
         time.sleep(2); r = dump(tag + "-libraries-open")
         print("KOMELIA LIBRARIES", texts(r)[:20], flush=True)
@@ -171,7 +173,7 @@ def do_task(tag, second=False):
     reader_advance(tag, "next-book2p1")  # switches book2 p1 (bug)
     dismiss_gotit(tag+"-b2")
     reader_advance(tag, "next-book2-enter")
-    time.sleep(9); dismiss_gotit(tag+"-b2p1")
+    time.sleep(15); dismiss_gotit(tag+"-b2p1")
     dump(tag + "-reader-book2")
     if second:  # alt: exit via back twice instead of reader close control
         adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(2)
@@ -179,6 +181,7 @@ def do_task(tag, second=False):
         if not try_tap([], ["Close", "Exit", "Back"], tag + "-exit-reader"):
             adb("shell","input","keyevent","KEYCODE_BACK"); time.sleep(2)
     time.sleep(3); dump(tag + "-after-save")
+    adb("shell","input","swipe","540","700","540","1600","600"); time.sleep(8)
     try_tap([], ["Home"], tag + "-home"); time.sleep(3); dump(tag + "-home-done")
 
 def arm(apk, tag, second=False):
