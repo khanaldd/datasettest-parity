@@ -1,0 +1,95 @@
+{
+  "case": "kore-362",
+  "mode": "full",
+  "status": "NOT_PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "playlist": []
+      },
+      "after": {
+        "playlist": []
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "playlist": []
+      },
+      "after": {
+        "playlist": []
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "playlist": []
+      },
+      "after": {
+        "playlist": []
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "playlist": []
+      },
+      "after": {
+        "playlist": [
+          "Parity Song E"
+        ]
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "playlist": []
+      },
+      "after": {
+        "playlist": [
+          "Parity Song E"
+        ]
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "playlist": []
+      },
+      "after": {
+        "playlist": [
+          "Parity Song E"
+        ]
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "playlist": []
+      },
+      "after": {
+        "playlist": []
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "playlist": []
+      },
+      "after": {
+        "playlist": [
+          "Parity Song E"
+        ]
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "0/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "playlist": []
+    }
+  }
+}

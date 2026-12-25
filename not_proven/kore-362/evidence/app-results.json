@@ -1,0 +1,71 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "playlist": []
+    },
+    "after": {
+      "playlist": []
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "playlist": []
+    },
+    "after": {
+      "playlist": []
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "playlist": []
+    },
+    "after": {
+      "playlist": []
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "playlist": []
+    },
+    "after": {
+      "playlist": [
+        "Parity Song E"
+      ]
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "playlist": []
+    },
+    "after": {
+      "playlist": [
+        "Parity Song E"
+      ]
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "playlist": []
+    },
+    "after": {
+      "playlist": [
+        "Parity Song E"
+      ]
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "playlist": []
+    },
+    "after": {
+      "playlist": []
+    }
+  }
+]

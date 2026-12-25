@@ -1,0 +1,31 @@
+{
+  "case": "kore-362",
+  "tier": "B",
+  "port": 12807,
+  "extra_ports": [],
+  "compose": "cases/kore-362/docker/compose.yml",
+  "health": "http://127.0.0.1:12807/",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/org.xbmc.kore_15.apk",
+    "size_bytes": 3309008,
+    "version": "2.2.0"
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/org.xbmc.kore_16.apk",
+    "size_bytes": 3436199,
+    "version": "2.3.0"
+  },
+  "app_script": "harness/prove_kore362.py",
+  "web_script": "harness/website_kore362.py",
+  "wrong": {
+    "playlist": "random/other songs != [Parity Song E]"
+  },
+  "right": {
+    "playlist": [
+      "Parity Song E"
+    ]
+  },
+  "status": "NOT_PROVEN",
+  "note": "NOT_PROVEN under pack definition run 51737883743: buggy playlist [] empty 3/3 (Add to playlist route) and second-route Play also [], fixed [Parity Song E] 3/3, website [Parity Song E] right. Pack wrong was random/other songs != [selected]; empty is deterministic wrong-vs-right but not the pack wrong value, so not counted proven without a ruling. Website early 51736191245 right.",
+  "verified_steps": "9-11"
+}

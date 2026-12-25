@@ -1,0 +1,5 @@
+package: name='org.xbmc.kore' versionCode='15' versionName='v2.2.0' platformBuildVersionName='7.1.1' platformBuildVersionCode='25'
+sdkVersion:'15'
+targetSdkVersion:'25'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'

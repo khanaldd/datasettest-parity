@@ -1,0 +1,15 @@
+# 51291989539 fix: JSON-RPC 401 + no songs. linuxserver/kodi-headless
+# defaults web user/pass to kodi/kodi (harness sent parity/PASS), and
+# nothing seeded a music source/library. Config is now a bind with
+# pre-seeded userdata/advancedsettings.xml (webserver kodi/kodi) +
+# sources.xml (/music), music bind holds harness-generated MP3s.
+# PUID/PGID = runner uid so the bind config is writable.
+services:
+  kodi:
+    image: linuxserver/kodi-headless:Krypton@sha256:e399e52c8f8282e13b7a2f6a19988ceb0aa95bd6474334580e630fd4cfe9ff91
+    ports: ["127.0.0.1:12807:8080"]
+    environment: ["TZ=Etc/UTC", "PUID=1001", "PGID=1001"]
+    volumes:
+      - "./kodi:/config/.kodi"
+      - "./music:/music:ro"
+    restart: "no"

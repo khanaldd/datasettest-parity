@@ -1,0 +1,9 @@
+Source: F-Droid archive (official) https://f-droid.org/archive/ package org.xbmc.kore
+Version: 2.2.0 versionCode 15 (tag v2.2.0, reported F-Droid build)
+APK file: org.xbmc.kore_15.apk (archive naming; size/SHA-256/signer capture at download-OK, NOT downloaded)
+x86_64: universal expected, no abiFilters at tag; verify native libs at prove
+Cleartext: targetSdk 25, no NSC/usesCleartextTraffic attr at exact tag v2.2.0 (clone-verified)
+Size: UNKNOWN
+Signer: UNKNOWN - verify both APKs same signer at download
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).

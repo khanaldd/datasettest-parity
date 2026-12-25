@@ -25,6 +25,7 @@
       "Parity Song E"
     ]
   },
-  "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "Seed >=5 tagged songs; buggy exactly [selected] ever = demote HOLD-B. Sizes corrected from CI log actual ls -l (51286 explore runs; was null -> size test vs 'None')."
+  "status": "NOT_PROVEN",
+  "note": "NOT_PROVEN under pack definition run 51737883743: buggy playlist [] empty 3/3 (Add to playlist route) and second-route Play also [], fixed [Parity Song E] 3/3, website [Parity Song E] right. Pack wrong was random/other songs != [selected]; empty is deterministic wrong-vs-right but not the pack wrong value, so not counted proven without a ruling. Website early 51736191245 right.",
+  "verified_steps": "9-11"
 }
