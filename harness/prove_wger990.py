@@ -148,6 +148,9 @@ def do_task(tag, second=False):
     # Gym-mode route as wger-1084 (51344829698): dashboard routine ->
     # Day 1 -> Start -> exercise detail -> next-arrow log page -> copy
     # previous set -> save. Dumps at every page for label locking.
+    # Restart app to force routine sync (51750438412 empty Routines)
+    adb("shell","am","force-stop",PKG); time.sleep(2)
+    launch(PKG, tag+"-relaunch"); time.sleep(10)
     r = dump(tag + "-dashboard"); print("WGER990 DASH", texts(r), flush=True)
     # 51741461954: dashboard "You have no routines"; go Workout tab
     # and wait for sync before looking for the routine.
