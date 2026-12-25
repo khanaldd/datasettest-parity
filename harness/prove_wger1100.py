@@ -140,28 +140,24 @@ def wger_setup(tag):
     if find(r,substr="Use custom server"):
         raise RuntimeError(f"still login {texts(r)}")
 def set_unit_lb(tag):
-    """Expand detailed options, tap weight-unit selector, choose lbs, close."""
-    for pg in range(4):
-        r=dump(tag+f"-unit-probe{pg}"); print("UNIT PROBE",texts(r),flush=True)
-        t=str(texts(r))
-        if any(k in t for k in ("Weight unit","lbs","lb","kg")): break
-        # expand toggle / scroll
-        if not try_tap([],["Detailed options","Options","More options","Show more"],tag+"-expand"):
-            adb("shell","input","swipe","540","1800","540","900","400"); time.sleep(1.5)
+    """Tap 'Set units and RiR' switch (51738430525), then weight-unit
+    selector, choose lb, close popup."""
+    r=dump(tag+"-unit-probe"); print("UNIT PROBE",texts(r),flush=True)
+    if exact_nodes(r,"Set units and RiR"):
+        tap_any([],["Set units and RiR"],tag+"-units-switch"); time.sleep(2.5)
     r=dump(tag+"-unit-screen"); print("UNIT SCREEN",texts(r),flush=True)
-    # tap selector showing kg (weight unit row) - prefer node with kg text/desc clickable
+    # selector rows now visible; tap weight unit value (kg/lb) node
     tapped=False
-    for lab in ["Weight unit","kg","Weight"]:
-        if try_tap([],[lab],tag+"-unit-selector"): tapped=True; break
+    for lab in ["Weight unit","kg","lbs","lb"]:
+        if exact_nodes(r,lab) and try_tap([],[lab],tag+"-unit-selector"):
+            tapped=True; break
+    print("unit selector tapped",tapped,flush=True)
     time.sleep(2); r=dump(tag+"-unit-popup"); print("UNIT POPUP",texts(r),flush=True)
-    for lab in ["lbs","lb","Pounds","pound","LB"]:
-        if try_tap([],[lab],tag+"-pick-lb"): break
+    for lab in ["lbs","lb","Pounds","Imperial (pound)","LB"]:
+        if exact_nodes(r,lab) and try_tap([],[lab],tag+"-pick-lb"): break
     time.sleep(2); r=dump(tag+"-unit-picked"); print("UNIT PICKED",texts(r),flush=True)
-    # close popup if still open
-    for lab in ["Close","Done","OK","Save"]:
+    for lab in ["Close","Done","OK"]:
         if exact_nodes(r,lab): try_tap([],[lab],tag+"-unit-close"); time.sleep(1.5); break
-    else:
-        hide_kb()
     r=dump(tag+"-unit-after-close"); print("UNIT AFTER CLOSE (revert check)",texts(r),flush=True)
 def type_entry(tag):
     r=dump(tag+"-entryform"); edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
