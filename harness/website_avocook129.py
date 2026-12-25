@@ -27,9 +27,15 @@ with sync_playwright() as p:
           'button,a')].map(e => (e.innerText||e.getAttribute('aria-label')
           ||e.title||'').trim()).filter(Boolean)""")
         print("BUTTONS", btns, flush=True)
-        if not try_click(pg, ["button:has-text('Edit')",
-                              "[aria-label*='Edit' i]",
-                              "a[href*='edit' i]"], "edit"):
+        clicked = pg.evaluate("""() => { const e = [...document
+          .querySelectorAll('button,a,[role=button],div,span')]
+          .filter(x => (x.innerText||'').trim() === 'Edit')
+          .sort((a,b) => a.innerText.length - b.innerText.length)[0];
+          if (e) { e.click(); return e.tagName + ':' + e.className; }
+          return null; }""")
+        print("edit evaluate click", clicked, flush=True)
+        pg.wait_for_timeout(4000)
+        if not clicked:
             pg.goto(BASE + f"/apps/cookbook/#/recipe/{rid}/edit",
                     wait_until="networkidle", timeout=90000)
             pg.wait_for_timeout(5000)
