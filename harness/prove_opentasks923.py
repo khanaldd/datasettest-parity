@@ -200,52 +200,19 @@ def do_task(tag, second=False):
     pick_tz(tag)
     set_date(tag+"-start","START")
     set_time(tag+"-start","START",19,0)
+    # Reopen routes crash on emulator (detail tap 51730339250,
+    # long-press 51745256847/51748894551, EDIT intent 51736538148).
+    # Create-all-at-once "right value" runs 51723348429/51728086008
+    # used pack APK vc80100 = actually 1.3.0 fixed; with true buggy
+    # 1.2.4 vc78500 the same editor route may save wrong. Primary:
+    # set COMPLETED in create editor, then SAVE once.
+    # Second route: quick-add SAVE AND CONTINUE already saved the
+    # task, then set START+COMPLETED in continued editor, SAVE.
+    set_date(tag+"-completed","COMPLETED")
+    set_time(tag+"-completed","COMPLETED",20,0)
     dump(tag + "-before-save")
     tap_any(["editor_action_save"], ["SAVE"], tag + "-save")
     time.sleep(3); dump(tag + "-after-save")
-    # Reporter route (issue comments): save beginning, edit, add ending
-    # (completed) 20:00, save -> overview/server 22:00 on buggy.
-    # Create-all-at-once gave right value (51723348429/51728086008).
-    # Detail tap crashes buggy on Android 13 (51730339250/51732060928);
-    # EDIT-intent probe crashed/blank (51736538148). UI route: expand
-    # Parity923 list, long-press task, tap Edit in context menu.
-    opened=False
-    for attempt in range(8):
-        r=dump(tag+f"-open{attempt}"); print("OPEN",attempt,texts(r)[:12],flush=True)
-        flat=" ".join((n.get("text") or "") for n in nodes(r))
-        if any((n.get("resource-id") or "").endswith("editor_action_save")
-               for n in nodes(r)) and TITLE in flat:
-            opened=True; break
-        if "keeps stopping" in flat:
-            print("LOGCAT",adb("shell","logcat","-d","-t","400").stdout[-6000:],flush=True)
-            try_tap([],["Close app"],tag+f"-close{attempt}"); time.sleep(2)
-            launch(PKG,tag+f"-relaunch{attempt}"); time.sleep(3); continue
-        if TITLE in flat:
-            hit=[n for n in nodes(r) if (n.get("text") or "")==TITLE][0]
-            x,y=center(hit)
-            adb("shell","input","swipe",str(x),str(y),str(x),str(y),"900")
-            time.sleep(2); r=dump(tag+f"-longpress{attempt}")
-            print("LONGPRESS",attempt,texts(r)[:14],flush=True)
-            if "keeps stopping" in " ".join((n.get("text") or "") for n in nodes(r)):
-                print("LOGCAT-LP",adb("shell","logcat","-d","-t","3000","AndroidRuntime:E","*:S").stdout[-9000:],flush=True)
-            if try_tap([],["Edit","Edit task"],tag+f"-menu-edit{attempt}"):
-                time.sleep(3); continue
-            back(); time.sleep(1); continue
-        if "Parity923" in flat:
-            try_tap([],["Parity923"],tag+f"-expand{attempt}"); time.sleep(2); continue
-        launch(PKG,tag+f"-relaunch{attempt}"); time.sleep(3)
-    if not opened:
-        r=dump(tag+"-open-final")
-        if not (any((n.get("resource-id") or "").endswith("editor_action_save")
-                    for n in nodes(r))):
-            raise RuntimeError(f"gate: editor not opened ui={texts(r)[:14]}")
-    dump(tag+"-detail")
-    pick_tz(tag+"-edit")
-    set_date(tag+"-completed","COMPLETED")
-    set_time(tag+"-completed","COMPLETED",20,0)
-    dump(tag + "-before-save2")
-    tap_any(["editor_action_save"], ["SAVE"], tag + "-save2")
-    time.sleep(3); dump(tag + "-after-save2")
     sync_davx5(tag)
 
 def sync_davx5(tag):
