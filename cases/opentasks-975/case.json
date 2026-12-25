@@ -18,13 +18,13 @@
   "app_script": "harness/prove_opentasks975.py",
   "web_script": "harness/website_opentasks975.py",
   "wrong": {
-    "description": "Line 1"
+    "description": "Line 1\nLine 2"
   },
   "right": {
-    "description": "Line 1\n[]- Line 3\nLine 4\nLine 5"
+    "description": "Line 1\nLine 2\n[]- Line 3\nLine 4\nLine 5"
   },
   "status": "CONTINUE-3D HARNESS-BUILT NOT PROVEN - website first, then explore, then full",
-  "note": "CONTINUE-3D attempt despite shape/label (Radicale/no-website in report; NC Tasks web is same CalDAV VTODO task). Pair 1.2.4/1.3.0. Seed VTODO description with [] line, app edit+save+DAVx5 sync; website NC Tasks create+description. Steps incl DAVx5 login ~13 pack, verify locked.",
+  "note": "CONTINUE-3D-RERUN: reporter test1.2 seeded VTODO sync/open/edit/save primary; create-in-app second; website NC Tasks create. Website pass 51752729398 (old DESC), rerun in full.",
   "companion_apk": {
     "name": "DAVx5",
     "url": "https://github.com/bitfireAT/davx5-ose/releases/download/v4.4.3.2-ose/davx5-ose-4.4.3.2-ose-release.apk",

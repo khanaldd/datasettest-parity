@@ -11,7 +11,7 @@ from davx5_common import setup_davx5, davx5_sync
 PORT, PKG = 12972, "org.dmfs.tasks"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 TITLE = "Parity checklist task"
-DESC = "Line 1\n[]- Line 3\nLine 4\nLine 5"
+DESC = "Line 1\nLine 2\n[]- Line 3\nLine 4\nLine 5"  # reporter test 1.2
 def _norm(d):
     if d is None: return None
     d = d.replace("\\n", "\n").replace("\\,", ",").replace("\\;", ";")
@@ -26,8 +26,8 @@ def seed(seed_task=True):
     if seed_task:
         ics = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//parity//975//EN\r\n"
                "BEGIN:VTODO\r\nUID:parity975-1\r\nDTSTAMP:20210207T120000Z\r\n"
-               f"SUMMARY:{TITLE}\r\nDUE:20261226T120000Z\r\nDESCRIPTION:" + DESC.replace("\n", "\\n") +
-               "\r\nSTATUS:NEEDS-ACTION\r\nEND:VTODO\r\nEND:VCALENDAR\r\n")
+               f"SUMMARY:{TITLE}\r\nDESCRIPTION:" + DESC.replace("\n", "\\n") +
+               "\r\nEND:VTODO\r\nEND:VCALENDAR\r\n")
         put_ics(c, USER, "parity975", "parity975-1", ics)
     return get()
 def get():
@@ -51,7 +51,7 @@ def open_list(tag):
         raise RuntimeError("gate: Parity975 list not in OpenTasks")
 def do_task(tag, second=False):
     open_list(tag)
-    if True:  # create-in-app primary (seeded edit crashes buggy list render)
+    if second:  # second route: create-in-app checklist entry
         tap_any(["floating_action_button","quick_add_task"], [], tag+"-new"); time.sleep(2); dump(tag+"-form")
         set_field(["title","name"], ["Title","Name","Task"], TITLE, tag+"-title")
         # list pick if spinner present
@@ -75,35 +75,33 @@ def do_task(tag, second=False):
             back(); time.sleep(2)
         time.sleep(3); dump(tag+"-after-save")
     else:
-        # open seeded task, edit, save (reporter: save/sync loses [] line+following)
-        for attempt in range(8):
-            r=dump(tag+f"-open{attempt}"); print("OPEN",attempt,texts(r)[:14],flush=True)
-            flat=" ".join((n.get("text") or "") for n in nodes(r))
+        # Primary (reporter): seeded VTODO syncs down, open task, edit, save.
+        # Loss may occur on sync-down parse/writeback or on save; check after.
+        for attempt in range(12):
+            r=dump(tag+f"-open{attempt}"); print("OPEN",attempt,texts(r)[:16],flush=True)
+            flat=[(n.get("text") or "") for n in nodes(r)]
             if any((n.get("resource-id") or "").endswith("edit_task") for n in nodes(r)): break
+            if any("keeps stopping" in t for t in flat):
+                print("CRASH DIALOG",attempt,flush=True)
+                try_tap([], ["Close app"], tag+f"-close{attempt}"); time.sleep(2)
+                launch(PKG, tag+f"-relaunch{attempt}"); time.sleep(4); continue
             if TITLE in flat:
-                try_tap([], [TITLE], tag+f"-open-task{attempt}"); time.sleep(2); continue
-            if "CalDAV" in flat or "Synchronization" in flat:
-                launch(PKG, tag+f"-relaunch{attempt}"); time.sleep(3); continue
-            if "Parity975" in flat and attempt==0:
-                adb("shell","input","tap","270","340"); time.sleep(2); dump(tag+"-due-tab"); time.sleep(2)
-                continue
-            if "Tasks due" in flat:
-                for grp in ("Tomorrow","Today","Next 7 days","Later"):
-                    if grp in flat:
-                        try_tap([], [grp], tag+f"-expand-{grp}"); time.sleep(2); break
-                swipe("up", tag+f"-due-scroll{attempt}"); time.sleep(2); continue
-            if "Parity975" in flat and "1 task" in flat:
-                try_tap([], ["Parity975"], tag+f"-expand{attempt}"); time.sleep(3); continue
+                try_tap([], [TITLE], tag+f"-open-task{attempt}"); time.sleep(3); continue
+            if "Parity975" in flat:
+                try_tap([], ["Parity975"], tag+f"-open-list{attempt}"); time.sleep(3); continue
+            if "CalDAV" in flat:
+                launch(PKG, tag+f"-relaunch{attempt}"); time.sleep(4); continue
             swipe("down", tag+f"-refresh{attempt}"); time.sleep(4)
         dump(tag+"-detail")
-        tap_any(["edit_task"], ["Edit task"], tag+"-edit"); time.sleep(2); r=dump(tag+"-edit-form")
-        print("EDIT FORM", texts(r), flush=True)
-        # tap description area to focus (save trigger), do not change text
-        try_tap([], ["Line 1","Description"], tag+"-desc-tap"); time.sleep(1)
-        dump(tag+"-before-save"); hide_kb(); time.sleep(1)
-        if not try_tap(["editor_action_save"], ["SAVE","Save"], tag+"-save"):
-            back(); time.sleep(2)
-        time.sleep(3); dump(tag+"-after-save")
+        if try_tap(["edit_task"], ["Edit task"], tag+"-edit"):
+            time.sleep(2); r=dump(tag+"-edit-form"); print("EDIT FORM", texts(r), flush=True)
+            dump(tag+"-before-save"); hide_kb(); time.sleep(1)
+            if not try_tap(["editor_action_save"], ["SAVE","Save"], tag+"-save"):
+                back(); time.sleep(2)
+            time.sleep(3); dump(tag+"-after-save")
+        else:
+            print("NO EDIT BUTTON (crash/no task); sync+check anyway",flush=True)
+            dump(tag+"-before-save")
     davx5_sync(tag+"-sync")
     for i in range(6):
         time.sleep(5)
@@ -115,7 +113,7 @@ def scroll_desc(tag):
             try_tap([], ["Description","Add description"], tag+"-desc-open2"); return
         swipe("up", tag+f"-desc-swipe{i}"); time.sleep(1)
 def arm(apk, tag, second=False):
-    before = seed(seed_task=False); print(tag, "before", before, flush=True)
+    before = seed(seed_task=not second); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG)
     for perm in ("org.dmfs.permission.READ_TASKS","org.dmfs.permission.WRITE_TASKS"):
         adb("shell","pm","grant",pkg,perm)
@@ -137,6 +135,7 @@ def arm(apk, tag, second=False):
             break
         swipe("up", tag+f"-davx5-scroll{attempt}"); time.sleep(1)
     davx5_sync(tag+"-davx5-sync2")
+    print(tag,"after-davx5-setup-sync",get(),flush=True)
     launch(pkg, tag); time.sleep(4); dump(tag+"-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
