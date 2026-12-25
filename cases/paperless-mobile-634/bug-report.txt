@@ -1,0 +1,516 @@
+Title: [Bug]: Changing a cateygory value leads to fault messoge:
+URL: https://github.com/astubenbord/paperless-mobile/issues/634
+Author: AdularFary
+Published: 2026-04-15T05:04:31Z
+
+### What happened?
+
+For the fault message  please see the attachements. As a result, not the choose category value is safed, but the one cryptic in attachment two.
+
+![Image](https://github.com/user-attachments/assets/0b12c335-b53b-4126-bc62-1427fe602fb5)
+
+![Image](https://github.com/user-attachments/assets/72db34a0-8362-4567-9801-c3859f272f2b)
+
+### Steps to reproduce
+
+Open an existing document and change the category value.
+The falt message appears.
+Saving the document is not possible, just to go back. 
+As a result, a cryptic category value is set, but if you open the document, the field for categories are still empty.
+
+### Log output from the app
+
+```shell
+2026-04-15 06:34:59.021	INFO    --- [      _GoRouterShellState] - _setOptimalDisplayMode   : Setting refresh rate to 120.00000762939453
+2026-04-15 06:35:00.245	TRACE   --- [              HTTPRequest] - HEAD                     : /api/schema/
+2026-04-15 06:35:04.517	TRACE   --- [             HTTPResponse] - HEAD                     : /api/schema/ - 200
+2026-04-15 06:35:04.518	DEBUG   --- [      AuthenticationCubit] - restoreSession           : Session restored for AF@19***.1.
+2026-04-15 06:35:04.528	TRACE   --- [              HTTPRequest] - GET                      : /api/profile/
+2026-04-15 06:35:04.528	TRACE   --- [              HTTPRequest] - GET                      : /api/ui_settings/
+2026-04-15 06:35:04.934	TRACE   --- [             HTTPResponse] - GET                      : /api/ui_settings/ - 200
+2026-04-15 06:35:04.935	TRACE   --- [             HTTPResponse] - GET                      : /api/profile/ - 200
+2026-04-15 06:35:04.937	TRACE   --- [              HTTPRequest] - GET                      : /api/remote_version/
+2026-04-15 06:35:05.540	TRACE   --- [             HTTPResponse] - GET                      : /api/remote_version/ - 200
+2026-04-15 06:35:05.569	TRACE   --- [              HTTPRequest] - GET                      : /api/tags/
+2026-04-15 06:35:05.569	TRACE   --- [              HTTPRequest] - GET                      : /api/statistics/
+2026-04-15 06:35:05.569	TRACE   --- [              HTTPRequest] - GET                      : /api/saved_views/
+2026-04-15 06:35:05.569	TRACE   --- [              HTTPRequest] - GET                      : /api/tags/
+2026-04-15 06:35:06.585	TRACE   --- [             HTTPResponse] - GET                      : /api/statistics/ - 200
+2026-04-15 06:35:06.612	TRACE   --- [             HTTPResponse] - GET                      : /api/saved_views/ - 200
+2026-04-15 06:35:06.618	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/
+2026-04-15 06:35:07.183	TRACE   --- [             HTTPResponse] - GET                      : /api/tags/ - 200
+2026-04-15 06:35:07.184	TRACE   --- [             HTTPResponse] - GET                      : /api/tags/ - 200
+2026-04-15 06:35:07.185	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/
+2026-04-15 06:35:07.690	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/ - 200
+2026-04-15 06:35:08.312	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/ - 200
+2026-04-15 06:35:08.365	TRACE   --- [              HTTPRequest] - GET                      : /api/correspondents/
+2026-04-15 06:35:08.365	TRACE   --- [              HTTPRequest] - GET                      : /api/document_types/
+2026-04-15 06:35:08.399	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/thumb/
+2026-04-15 06:35:08.402	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/990/thumb/
+2026-04-15 06:35:08.413	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/988/thumb/
+2026-04-15 06:35:08.418	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/989/thumb/
+2026-04-15 06:35:08.424	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/991/thumb/
+2026-04-15 06:35:08.426	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/987/thumb/
+2026-04-15 06:35:08.429	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/985/thumb/
+2026-04-15 06:35:08.430	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/986/thumb/
+2026-04-15 06:35:08.431	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/971/thumb/
+2026-04-15 06:35:08.432	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/973/thumb/
+2026-04-15 06:35:09.831	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/metadata/
+2026-04-15 06:35:09.831	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/
+2026-04-15 06:35:10.052	TRACE   --- [             HTTPResponse] - GET                      : /api/document_types/ - 200
+2026-04-15 06:35:10.561	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/thumb/ - 200
+2026-04-15 06:35:10.581	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/983/thumb/
+2026-04-15 06:35:10.620	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/990/thumb/ - 200
+2026-04-15 06:35:10.653	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/982/thumb/
+2026-04-15 06:35:10.768	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/973/thumb/ - 200
+2026-04-15 06:35:10.780	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/971/thumb/ - 200
+2026-04-15 06:35:10.781	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/988/thumb/ - 200
+2026-04-15 06:35:10.781	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/987/thumb/ - 200
+2026-04-15 06:35:10.782	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/985/thumb/ - 200
+2026-04-15 06:35:10.798	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/969/thumb/
+2026-04-15 06:35:10.801	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/968/thumb/
+2026-04-15 06:35:10.802	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/972/thumb/
+2026-04-15 06:35:10.802	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/970/thumb/
+2026-04-15 06:35:10.802	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/974/thumb/
+2026-04-15 06:35:11.074	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/989/thumb/ - 200
+2026-04-15 06:35:11.077	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/986/thumb/ - 200
+2026-04-15 06:35:11.077	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/991/thumb/ - 200
+2026-04-15 06:35:11.093	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/976/thumb/
+2026-04-15 06:35:11.094	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/966/thumb/
+2026-04-15 06:35:11.094	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/975/thumb/
+2026-04-15 06:35:11.383	TRACE   --- [             HTTPResponse] - GET                      : /api/correspondents/ - 200
+2026-04-15 06:35:12.215	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/983/thumb/ - 200
+2026-04-15 06:35:12.216	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/972/thumb/ - 200
+2026-04-15 06:35:12.216	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/970/thumb/ - 200
+2026-04-15 06:35:12.216	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/976/thumb/ - 200
+2026-04-15 06:35:12.216	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/969/thumb/ - 200
+2026-04-15 06:35:12.216	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/975/thumb/ - 200
+2026-04-15 06:35:12.217	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/982/thumb/ - 200
+2026-04-15 06:35:12.217	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/974/thumb/ - 200
+2026-04-15 06:35:12.217	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/968/thumb/ - 200
+2026-04-15 06:35:12.245	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/ - 200
+2026-04-15 06:35:12.246	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/metadata/ - 200
+2026-04-15 06:35:12.250	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/977/thumb/
+2026-04-15 06:35:12.251	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/965/thumb/
+2026-04-15 06:35:12.251	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/958/thumb/
+2026-04-15 06:35:12.251	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/963/thumb/
+2026-04-15 06:35:12.251	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/967/thumb/
+2026-04-15 06:35:12.264	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/966/thumb/ - 200
+2026-04-15 06:35:12.314	TRACE   --- [              HTTPRequest] - GET                      : /api/storage_paths/
+2026-04-15 06:35:12.314	TRACE   --- [              HTTPRequest] - GET                      : /api/custom_fields/
+2026-04-15 06:35:12.504	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/977/thumb/ - 200
+2026-04-15 06:35:12.555	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/965/thumb/ - 200
+2026-04-15 06:35:12.568	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/958/thumb/ - 200
+2026-04-15 06:35:12.574	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/967/thumb/ - 200
+2026-04-15 06:35:12.597	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/963/thumb/ - 200
+2026-04-15 06:35:12.638	TRACE   --- [             HTTPResponse] - GET                      : /api/custom_fields/ - 200
+2026-04-15 06:35:12.648	TRACE   --- [             HTTPResponse] - GET                      : /api/storage_paths/ - 200
+2026-04-15 06:35:19.541	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/download/
+2026-04-15 06:35:19.541	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/suggestions/
+2026-04-15 06:35:20.099	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/download/ - 200
+2026-04-15 06:35:21.005	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/suggestions/ - 200
+2026-04-15 06:35:30.482	TRACE   --- [              HTTPRequest] - PATCH                    : /api/documents/992/
+2026-04-15 06:35:31.047	ERROR   --- [                HTTPError] - PATCH                    : /api/documents/992/ - null
+---BEGIN ERROR---
+type '_Map<String, dynamic>' is not a subtype of type 'String' in type cast
+---END ERROR---
+2026-04-15 06:36:49.558	TRACE   --- [              HTTPRequest] - GET                      : /api/profile/
+2026-04-15 06:36:49.558	TRACE   --- [              HTTPRequest] - GET                      : /api/ui_settings/
+2026-04-15 06:36:49.559	TRACE   --- [              HTTPRequest] - GET                      : /api/tags/
+2026-04-15 06:36:49.559	TRACE   --- [              HTTPRequest] - GET                      : /api/tags/
+2026-04-15 06:36:49.559	TRACE   --- [              HTTPRequest] - GET                      : /api/saved_views/
+2026-04-15 06:36:49.559	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/
+2026-04-15 06:36:49.559	TRACE   --- [              HTTPRequest] - GET                      : /api/correspondents/
+2026-04-15 06:36:49.559	TRACE   --- [              HTTPRequest] - GET                      : /api/document_types/
+2026-04-15 06:36:49.559	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/
+2026-04-15 06:36:49.559	TRACE   --- [              HTTPRequest] - GET                      : /api/storage_paths/
+2026-04-15 06:36:49.559	TRACE   --- [              HTTPRequest] - GET                      : /api/custom_fields/
+2026-04-15 06:36:51.122	TRACE   --- [             HTTPResponse] - GET                      : /api/profile/ - 200
+2026-04-15 06:36:51.122	TRACE   --- [             HTTPResponse] - GET                      : /api/ui_settings/ - 200
+2026-04-15 06:36:51.140	TRACE   --- [              HTTPRequest] - GET                      : /api/remote_version/
+2026-04-15 06:36:53.173	TRACE   --- [             HTTPResponse] - GET                      : /api/document_types/ - 200
+2026-04-15 06:36:53.173	TRACE   --- [             HTTPResponse] - GET                      : /api/saved_views/ - 200
+2026-04-15 06:36:53.173	TRACE   --- [             HTTPResponse] - GET                      : /api/custom_fields/ - 200
+2026-04-15 06:36:53.270	TRACE   --- [             HTTPResponse] - GET                      : /api/remote_version/ - 200
+2026-04-15 06:36:53.271	TRACE   --- [             HTTPResponse] - GET                      : /api/storage_paths/ - 200
+2026-04-15 06:36:53.315	TRACE   --- [              HTTPRequest] - GET                      : /api/statistics/
+2026-04-15 06:36:53.315	TRACE   --- [             HTTPResponse] - GET                      : /api/correspondents/ - 200
+2026-04-15 06:36:53.315	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/metadata/
+2026-04-15 06:36:53.317	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/thumb/
+2026-04-15 06:36:53.439	TRACE   --- [             HTTPResponse] - GET                      : /api/tags/ - 200
+2026-04-15 06:36:53.440	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/ - 200
+2026-04-15 06:36:53.440	TRACE   --- [             HTTPResponse] - GET                      : /api/tags/ - 200
+2026-04-15 06:36:53.441	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/
+2026-04-15 06:36:53.676	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/thumb/ - 200
+2026-04-15 06:36:53.699	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/metadata/ - 200
+2026-04-15 06:36:53.805	TRACE   --- [             HTTPResponse] - GET                      : /api/statistics/ - 200
+2026-04-15 06:36:53.811	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/ - 200
+2026-04-15 06:36:53.910	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/ - 200
+2026-04-15 06:36:56.257	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/download/
+2026-04-15 06:36:56.257	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/suggestions/
+2026-04-15 06:36:56.546	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/suggestions/ - 200
+2026-04-15 06:36:56.608	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/download/ - 200
+2026-04-15 06:37:03.433	TRACE   --- [              HTTPRequest] - PATCH                    : /api/documents/992/
+2026-04-15 06:37:03.926	ERROR   --- [                HTTPError] - PATCH                    : /api/documents/992/ - null
+---BEGIN ERROR---
+type '_Map<String, dynamic>' is not a subtype of type 'String' in type cast
+---END ERROR---
+2026-04-15 06:45:11.496	TRACE   --- [              HTTPRequest] - GET                      : /api/profile/
+2026-04-15 06:45:11.496	TRACE   --- [              HTTPRequest] - GET                      : /api/ui_settings/
+2026-04-15 06:45:11.497	TRACE   --- [              HTTPRequest] - GET                      : /api/tags/
+2026-04-15 06:45:11.497	TRACE   --- [              HTTPRequest] - GET                      : /api/correspondents/
+2026-04-15 06:45:11.497	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/
+2026-04-15 06:45:11.970	TRACE   --- [             HTTPResponse] - GET                      : /api/profile/ - 200
+2026-04-15 06:45:12.105	TRACE   --- [             HTTPResponse] - GET                      : /api/ui_settings/ - 200
+2026-04-15 06:45:12.110	TRACE   --- [              HTTPRequest] - GET                      : /api/remote_version/
+2026-04-15 06:45:12.227	TRACE   --- [             HTTPResponse] - GET                      : /api/correspondents/ - 200
+2026-04-15 06:45:12.228	TRACE   --- [             HTTPResponse] - GET                      : /api/tags/ - 200
+2026-04-15 06:45:12.230	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/
+2026-04-15 06:45:12.235	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/ - 200
+2026-04-15 06:45:12.240	TRACE   --- [             HTTPResponse] - GET                      : /api/remote_version/ - 200
+2026-04-15 06:45:12.293	TRACE   --- [              HTTPRequest] - GET                      : /api/statistics/
+2026-04-15 06:45:12.293	TRACE   --- [              HTTPRequest] - GET                      : /api/saved_views/
+2026-04-15 06:45:12.293	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/metadata/
+2026-04-15 06:45:12.293	TRACE   --- [              HTTPRequest] - GET                      : /api/document_types/
+2026-04-15 06:45:12.293	TRACE   --- [              HTTPRequest] - GET                      : /api/storage_paths/
+2026-04-15 06:45:12.293	TRACE   --- [              HTTPRequest] - GET                      : /api/custom_fields/
+2026-04-15 06:45:12.297	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/thumb/
+2026-04-15 06:45:12.353	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/ - 200
+2026-04-15 06:45:12.683	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/thumb/ - 200
+2026-04-15 06:45:12.686	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/metadata/ - 200
+2026-04-15 06:45:12.686	TRACE   --- [             HTTPResponse] - GET                      : /api/storage_paths/ - 200
+2026-04-15 06:45:12.686	TRACE   --- [             HTTPResponse] - GET                      : /api/statistics/ - 200
+2026-04-15 06:45:12.687	TRACE   --- [             HTTPResponse] - GET                      : /api/saved_views/ - 200
+2026-04-15 06:45:12.689	TRACE   --- [             HTTPResponse] - GET                      : /api/custom_fields/ - 200
+2026-04-15 06:45:12.689	TRACE   --- [             HTTPResponse] - GET                      : /api/document_types/ - 200
+2026-04-15 06:46:10.829	TRACE   --- [              HTTPRequest] - GET                      : /api/profile/
+2026-04-15 06:46:10.830	TRACE   --- [              HTTPRequest] - GET                      : /api/ui_settings/
+2026-04-15 06:46:10.830	TRACE   --- [              HTTPRequest] - GET                      : /api/tags/
+2026-04-15 06:46:10.830	TRACE   --- [              HTTPRequest] - GET                      : /api/correspondents/
+2026-04-15 06:46:10.830	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/
+2026-04-15 06:46:10.830	TRACE   --- [              HTTPRequest] - GET                      : /api/saved_views/
+2026-04-15 06:46:10.830	TRACE   --- [              HTTPRequest] - GET                      : /api/document_types/
+2026-04-15 06:46:10.830	TRACE   --- [              HTTPRequest] - GET                      : /api/storage_paths/
+2026-04-15 06:46:10.830	TRACE   --- [              HTTPRequest] - GET                      : /api/custom_fields/
+2026-04-15 06:46:11.357	TRACE   --- [             HTTPResponse] - GET                      : /api/storage_paths/ - 200
+2026-04-15 06:46:11.358	TRACE   --- [             HTTPResponse] - GET                      : /api/ui_settings/ - 200
+2026-04-15 06:46:11.358	TRACE   --- [             HTTPResponse] - GET                      : /api/profile/ - 200
+2026-04-15 06:46:11.358	TRACE   --- [             HTTPResponse] - GET                      : /api/custom_fields/ - 200
+2026-04-15 06:46:11.361	TRACE   --- [              HTTPRequest] - GET                      : /api/remote_version/
+2026-04-15 06:46:11.557	TRACE   --- [             HTTPResponse] - GET                      : /api/saved_views/ - 200
+2026-04-15 06:46:11.558	TRACE   --- [             HTTPResponse] - GET                      : /api/document_types/ - 200
+2026-04-15 06:46:11.558	TRACE   --- [             HTTPResponse] - GET                      : /api/correspondents/ - 200
+2026-04-15 06:46:11.573	TRACE   --- [             HTTPResponse] - GET                      : /api/tags/ - 200
+2026-04-15 06:46:11.577	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/
+2026-04-15 06:46:11.686	TRACE   --- [             HTTPResponse] - GET                      : /api/remote_version/ - 200
+2026-04-15 06:46:11.720	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/ - 200
+2026-04-15 06:46:11.721	TRACE   --- [              HTTPRequest] - GET                      : /api/statistics/
+2026-04-15 06:46:11.721	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/metadata/
+2026-04-15 06:46:11.722	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/thumb/
+2026-04-15 06:46:11.758	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/ - 200
+2026-04-15 06:46:11.830	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/thumb/ - 200
+2026-04-15 06:46:11.880	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/metadata/ - 200
+2026-04-15 06:46:11.914	TRACE   --- [             HTTPResponse] - GET                      : /api/statistics/ - 200
+2026-04-15 06:49:46.030	TRACE   --- [              HTTPRequest] - GET                      : /api/profile/
+2026-04-15 06:49:46.031	TRACE   --- [              HTTPRequest] - GET                      : /api/ui_settings/
+2026-04-15 06:49:46.031	TRACE   --- [              HTTPRequest] - GET                      : /api/tags/
+2026-04-15 06:49:46.031	TRACE   --- [              HTTPRequest] - GET                      : /api/correspondents/
+2026-04-15 06:49:46.031	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/
+2026-04-15 06:49:46.031	TRACE   --- [              HTTPRequest] - GET                      : /api/saved_views/
+2026-04-15 06:49:46.031	TRACE   --- [              HTTPRequest] - GET                      : /api/document_types/
+2026-04-15 06:49:46.031	TRACE   --- [              HTTPRequest] - GET                      : /api/storage_paths/
+2026-04-15 06:49:46.031	TRACE   --- [              HTTPRequest] - GET                      : /api/custom_fields/
+2026-04-15 06:49:46.288	TRACE   --- [             HTTPResponse] - GET                      : /api/profile/ - 200
+2026-04-15 06:49:46.289	TRACE   --- [             HTTPResponse] - GET                      : /api/ui_settings/ - 200
+2026-04-15 06:49:46.290	TRACE   --- [              HTTPRequest] - GET                      : /api/remote_version/
+2026-04-15 06:49:46.499	TRACE   --- [             HTTPResponse] - GET                      : /api/storage_paths/ - 200
+2026-04-15 06:49:46.500	TRACE   --- [             HTTPResponse] - GET                      : /api/custom_fields/ - 200
+2026-04-15 06:49:46.500	TRACE   --- [             HTTPResponse] - GET                      : /api/document_types/ - 200
+2026-04-15 06:49:46.500	TRACE   --- [             HTTPResponse] - GET                      : /api/correspondents/ - 200
+2026-04-15 06:49:46.520	TRACE   --- [             HTTPResponse] - GET                      : /api/saved_views/ - 200
+2026-04-15 06:49:46.523	TRACE   --- [             HTTPResponse] - GET                      : /api/remote_version/ - 200
+2026-04-15 06:49:46.541	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/ - 200
+2026-04-15 06:49:46.559	TRACE   --- [              HTTPRequest] - GET                      : /api/statistics/
+2026-04-15 06:49:46.559	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/metadata/
+2026-04-15 06:49:46.559	TRACE   --- [             HTTPResponse] - GET                      : /api/tags/ - 200
+2026-04-15 06:49:46.562	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/thumb/
+2026-04-15 06:49:46.563	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/
+2026-04-15 06:49:46.707	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/ - 200
+2026-04-15 06:49:46.713	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/metadata/ - 200
+2026-04-15 06:49:46.715	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/thumb/ - 200
+2026-04-15 06:49:46.737	TRACE   --- [             HTTPResponse] - GET                      : /api/statistics/ - 200
+2026-04-15 06:50:01.784	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/
+2026-04-15 06:50:02.053	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/ - 200
+2026-04-15 06:50:02.113	TRACE   --- [              HTTPRequest] - GET                      : /api/tags/
+2026-04-15 06:50:02.115	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/989/thumb/
+2026-04-15 06:50:02.115	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/983/thumb/
+2026-04-15 06:50:02.115	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/990/thumb/
+2026-04-15 06:50:02.115	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/969/thumb/
+2026-04-15 06:50:02.115	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/988/thumb/
+2026-04-15 06:50:02.115	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/971/thumb/
+2026-04-15 06:50:02.115	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/968/thumb/
+2026-04-15 06:50:02.115	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/991/thumb/
+2026-04-15 06:50:02.116	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/985/thumb/
+2026-04-15 06:50:02.116	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/986/thumb/
+2026-04-15 06:50:02.470	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/989/thumb/ - 200
+2026-04-15 06:50:02.480	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/982/thumb/
+2026-04-15 06:50:02.512	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/983/thumb/ - 200
+2026-04-15 06:50:02.518	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/974/thumb/
+2026-04-15 06:50:02.531	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/968/thumb/ - 200
+2026-04-15 06:50:02.540	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/986/thumb/ - 200
+2026-04-15 06:50:02.540	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/973/thumb/
+2026-04-15 06:50:02.545	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/970/thumb/
+2026-04-15 06:50:02.560	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/988/thumb/ - 200
+2026-04-15 06:50:02.573	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/972/thumb/
+2026-04-15 06:50:02.573	TRACE   --- [             HTTPResponse] - GET                      : /api/tags/ - 200
+2026-04-15 06:50:02.574	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/985/thumb/ - 200
+2026-04-15 06:50:02.575	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/971/thumb/ - 200
+2026-04-15 06:50:02.587	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/976/thumb/
+2026-04-15 06:50:02.587	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/977/thumb/
+2026-04-15 06:50:02.697	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/991/thumb/ - 200
+2026-04-15 06:50:02.697	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/969/thumb/ - 200
+2026-04-15 06:50:02.707	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/987/thumb/
+2026-04-15 06:50:02.707	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/965/thumb/
+2026-04-15 06:50:02.752	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/990/thumb/ - 200
+2026-04-15 06:50:02.763	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/972/thumb/ - 200
+2026-04-15 06:50:02.764	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/966/thumb/
+2026-04-15 06:50:02.769	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/982/thumb/ - 200
+2026-04-15 06:50:02.771	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/975/thumb/
+2026-04-15 06:50:02.777	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/958/thumb/
+2026-04-15 06:50:02.793	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/973/thumb/ - 200
+2026-04-15 06:50:02.798	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/963/thumb/
+2026-04-15 06:50:02.827	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/970/thumb/ - 200
+2026-04-15 06:50:02.833	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/967/thumb/
+2026-04-15 06:50:02.848	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/976/thumb/ - 200
+2026-04-15 06:50:02.848	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/977/thumb/ - 200
+2026-04-15 06:50:02.879	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/987/thumb/ - 200
+2026-04-15 06:50:02.891	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/974/thumb/ - 200
+2026-04-15 06:50:02.952	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/975/thumb/ - 200
+2026-04-15 06:50:02.982	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/966/thumb/ - 200
+2026-04-15 06:50:02.989	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/965/thumb/ - 200
+2026-04-15 06:50:03.055	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/967/thumb/ - 200
+2026-04-15 06:50:03.063	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/963/thumb/ - 200
+2026-04-15 06:50:03.089	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/958/thumb/ - 200
+2026-04-15 06:50:03.347	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/metadata/
+2026-04-15 06:50:03.348	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/
+2026-04-15 06:50:03.348	TRACE   --- [              HTTPRequest] - GET                      : /api/storage_paths/
+2026-04-15 06:50:03.348	TRACE   --- [              HTTPRequest] - GET                      : /api/custom_fields/
+2026-04-15 06:50:03.578	TRACE   --- [             HTTPResponse] - GET                      : /api/custom_fields/ - 200
+2026-04-15 06:50:03.613	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/metadata/ - 200
+2026-04-15 06:50:03.623	TRACE   --- [             HTTPResponse] - GET                      : /api/storage_paths/ - 200
+2026-04-15 06:50:03.654	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/ - 200
+2026-04-15 06:51:36.742	TRACE   --- [              HTTPRequest] - GET                      : /api/profile/
+2026-04-15 06:51:36.742	TRACE   --- [              HTTPRequest] - GET                      : /api/ui_settings/
+2026-04-15 06:51:36.742	TRACE   --- [              HTTPRequest] - GET                      : /api/tags/
+2026-04-15 06:51:36.742	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/
+2026-04-15 06:51:36.742	TRACE   --- [              HTTPRequest] - GET                      : /api/tags/
+2026-04-15 06:51:37.086	TRACE   --- [             HTTPResponse] - GET                      : /api/profile/ - 200
+2026-04-15 06:51:37.087	TRACE   --- [             HTTPResponse] - GET                      : /api/ui_settings/ - 200
+2026-04-15 06:51:37.091	TRACE   --- [              HTTPRequest] - GET                      : /api/remote_version/
+2026-04-15 06:51:37.209	TRACE   --- [             HTTPResponse] - GET                      : /api/tags/ - 200
+2026-04-15 06:51:37.209	TRACE   --- [             HTTPResponse] - GET                      : /api/tags/ - 200
+2026-04-15 06:51:37.213	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/
+2026-04-15 06:51:37.351	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/ - 200
+2026-04-15 06:51:37.421	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/ - 200
+2026-04-15 06:51:37.529	TRACE   --- [             HTTPResponse] - GET                      : /api/remote_version/ - 200
+2026-04-15 06:51:37.566	TRACE   --- [              HTTPRequest] - GET                      : /api/statistics/
+2026-04-15 06:51:37.566	TRACE   --- [              HTTPRequest] - GET                      : /api/saved_views/
+2026-04-15 06:51:37.566	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/metadata/
+2026-04-15 06:51:37.566	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/
+2026-04-15 06:51:37.569	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/thumb/
+2026-04-15 06:51:37.805	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/thumb/ - 200
+2026-04-15 06:51:37.811	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/metadata/ - 200
+2026-04-15 06:51:37.811	TRACE   --- [             HTTPResponse] - GET                      : /api/saved_views/ - 200
+2026-04-15 06:51:37.838	TRACE   --- [             HTTPResponse] - GET                      : /api/statistics/ - 200
+2026-04-15 06:51:37.857	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/ - 200
+2026-04-15 06:51:37.876	TRACE   --- [              HTTPRequest] - GET                      : /api/document_types/
+2026-04-15 06:51:37.877	TRACE   --- [              HTTPRequest] - GET                      : /api/correspondents/
+2026-04-15 06:51:37.877	TRACE   --- [              HTTPRequest] - GET                      : /api/storage_paths/
+2026-04-15 06:51:37.877	TRACE   --- [              HTTPRequest] - GET                      : /api/custom_fields/
+2026-04-15 06:51:38.119	TRACE   --- [             HTTPResponse] - GET                      : /api/correspondents/ - 200
+2026-04-15 06:51:38.119	TRACE   --- [             HTTPResponse] - GET                      : /api/document_types/ - 200
+2026-04-15 06:51:38.119	TRACE   --- [             HTTPResponse] - GET                      : /api/storage_paths/ - 200
+2026-04-15 06:51:38.119	TRACE   --- [             HTTPResponse] - GET                      : /api/custom_fields/ - 200
+2026-04-15 06:51:39.599	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/988/thumb/
+2026-04-15 06:51:39.599	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/989/thumb/
+2026-04-15 06:51:39.599	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/987/thumb/
+2026-04-15 06:51:39.599	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/991/thumb/
+2026-04-15 06:51:39.599	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/990/thumb/
+2026-04-15 06:51:39.599	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/985/thumb/
+2026-04-15 06:51:39.600	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/982/thumb/
+2026-04-15 06:51:39.600	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/971/thumb/
+2026-04-15 06:51:39.600	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/986/thumb/
+2026-04-15 06:51:39.600	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/973/thumb/
+2026-04-15 06:51:39.976	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/989/thumb/ - 200
+2026-04-15 06:51:39.977	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/990/thumb/ - 200
+2026-04-15 06:51:39.979	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/987/thumb/ - 200
+2026-04-15 06:51:39.979	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/991/thumb/ - 200
+2026-04-15 06:51:39.979	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/988/thumb/ - 200
+2026-04-15 06:51:39.979	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/971/thumb/ - 200
+2026-04-15 06:51:39.979	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/973/thumb/ - 200
+2026-04-15 06:51:39.979	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/982/thumb/ - 200
+2026-04-15 06:51:39.980	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/986/thumb/ - 200
+2026-04-15 06:51:39.980	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/985/thumb/ - 200
+2026-04-15 06:51:40.024	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/968/thumb/
+2026-04-15 06:51:40.024	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/983/thumb/
+2026-04-15 06:51:40.024	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/969/thumb/
+2026-04-15 06:51:40.026	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/970/thumb/
+2026-04-15 06:51:40.026	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/976/thumb/
+2026-04-15 06:51:40.026	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/966/thumb/
+2026-04-15 06:51:40.026	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/977/thumb/
+2026-04-15 06:51:40.028	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/974/thumb/
+2026-04-15 06:51:40.028	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/972/thumb/
+2026-04-15 06:51:40.029	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/963/thumb/
+2026-04-15 06:51:40.264	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/966/thumb/ - 200
+2026-04-15 06:51:40.266	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/970/thumb/ - 200
+2026-04-15 06:51:40.266	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/968/thumb/ - 200
+2026-04-15 06:51:40.272	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/976/thumb/ - 200
+2026-04-15 06:51:40.273	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/969/thumb/ - 200
+2026-04-15 06:51:40.282	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/965/thumb/
+2026-04-15 06:51:40.282	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/958/thumb/
+2026-04-15 06:51:40.283	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/975/thumb/
+2026-04-15 06:51:40.286	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/983/thumb/ - 200
+2026-04-15 06:51:40.286	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/967/thumb/
+2026-04-15 06:51:40.295	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/977/thumb/ - 200
+2026-04-15 06:51:40.303	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/972/thumb/ - 200
+2026-04-15 06:51:40.323	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/963/thumb/ - 200
+2026-04-15 06:51:40.341	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/974/thumb/ - 200
+2026-04-15 06:51:40.458	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/975/thumb/ - 200
+2026-04-15 06:51:40.458	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/967/thumb/ - 200
+2026-04-15 06:51:40.458	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/958/thumb/ - 200
+2026-04-15 06:51:40.459	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/965/thumb/ - 200
+2026-04-15 06:54:48.052	TRACE   --- [              HTTPRequest] - GET                      : /api/profile/
+2026-04-15 06:54:48.053	TRACE   --- [              HTTPRequest] - GET                      : /api/ui_settings/
+2026-04-15 06:54:48.054	TRACE   --- [              HTTPRequest] - GET                      : /api/tags/
+2026-04-15 06:54:48.054	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/
+2026-04-15 06:54:48.054	TRACE   --- [              HTTPRequest] - GET                      : /api/tags/
+2026-04-15 06:54:48.378	TRACE   --- [             HTTPResponse] - GET                      : /api/ui_settings/ - 200
+2026-04-15 06:54:48.379	TRACE   --- [             HTTPResponse] - GET                      : /api/profile/ - 200
+2026-04-15 06:54:48.383	TRACE   --- [              HTTPRequest] - GET                      : /api/remote_version/
+2026-04-15 06:54:48.519	TRACE   --- [             HTTPResponse] - GET                      : /api/tags/ - 200
+2026-04-15 06:54:48.520	TRACE   --- [             HTTPResponse] - GET                      : /api/tags/ - 200
+2026-04-15 06:54:48.521	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/
+2026-04-15 06:54:48.545	TRACE   --- [             HTTPResponse] - GET                      : /api/remote_version/ - 200
+2026-04-15 06:54:48.578	TRACE   --- [              HTTPRequest] - GET                      : /api/statistics/
+2026-04-15 06:54:48.578	TRACE   --- [              HTTPRequest] - GET                      : /api/saved_views/
+2026-04-15 06:54:48.635	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/ - 200
+2026-04-15 06:54:48.729	TRACE   --- [             HTTPResponse] - GET                      : /api/saved_views/ - 200
+2026-04-15 06:54:48.754	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/ - 200
+2026-04-15 06:54:48.820	TRACE   --- [              HTTPRequest] - GET                      : /api/correspondents/
+2026-04-15 06:54:48.820	TRACE   --- [              HTTPRequest] - GET                      : /api/document_types/
+2026-04-15 06:54:48.820	TRACE   --- [             HTTPResponse] - GET                      : /api/statistics/ - 200
+2026-04-15 06:54:48.823	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/992/thumb/
+2026-04-15 06:54:48.823	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/991/thumb/
+2026-04-15 06:54:48.823	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/990/thumb/
+2026-04-15 06:54:48.823	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/988/thumb/
+2026-04-15 06:54:48.823	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/989/thumb/
+2026-04-15 06:54:48.823	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/987/thumb/
+2026-04-15 06:54:48.823	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/985/thumb/
+2026-04-15 06:54:48.823	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/986/thumb/
+2026-04-15 06:54:48.823	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/971/thumb/
+2026-04-15 06:54:48.823	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/973/thumb/
+2026-04-15 06:54:49.503	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/991/thumb/ - 200
+2026-04-15 06:54:49.511	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/986/thumb/ - 200
+2026-04-15 06:54:49.511	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/990/thumb/ - 200
+2026-04-15 06:54:49.512	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/992/thumb/ - 200
+2026-04-15 06:54:49.530	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/983/thumb/
+2026-04-15 06:54:49.531	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/982/thumb/
+2026-04-15 06:54:49.531	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/971/thumb/ - 200
+2026-04-15 06:54:49.531	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/969/thumb/
+2026-04-15 06:54:49.532	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/968/thumb/
+2026-04-15 06:54:49.533	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/988/thumb/ - 200
+2026-04-15 06:54:49.540	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/972/thumb/
+2026-04-15 06:54:49.543	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/973/thumb/ - 200
+2026-04-15 06:54:49.545	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/970/thumb/
+2026-04-15 06:54:49.547	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/976/thumb/
+2026-04-15 06:54:49.572	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/987/thumb/ - 200
+2026-04-15 06:54:49.579	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/966/thumb/
+2026-04-15 06:54:49.691	TRACE   --- [             HTTPResponse] - GET                      : /api/correspondents/ - 200
+2026-04-15 06:54:49.693	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/989/thumb/ - 200
+2026-04-15 06:54:49.693	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/985/thumb/ - 200
+2026-04-15 06:54:49.715	TRACE   --- [             HTTPResponse] - GET                      : /api/document_types/ - 200
+2026-04-15 06:54:49.716	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/977/thumb/
+2026-04-15 06:54:49.717	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/974/thumb/
+2026-04-15 06:54:49.838	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/968/thumb/ - 200
+2026-04-15 06:54:49.848	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/975/thumb/
+2026-04-15 06:54:49.856	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/972/thumb/ - 200
+2026-04-15 06:54:49.865	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/965/thumb/
+2026-04-15 06:54:49.878	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/966/thumb/ - 200
+2026-04-15 06:54:49.882	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/958/thumb/
+2026-04-15 06:54:49.904	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/982/thumb/ - 200
+2026-04-15 06:54:49.906	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/983/thumb/ - 200
+2026-04-15 06:54:49.906	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/976/thumb/ - 200
+2026-04-15 06:54:49.914	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/963/thumb/
+2026-04-15 06:54:49.914	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/967/thumb/
+2026-04-15 06:54:49.974	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/974/thumb/ - 200
+2026-04-15 06:54:49.974	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/970/thumb/ - 200
+2026-04-15 06:54:49.983	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/969/thumb/ - 200
+2026-04-15 06:54:50.005	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/977/thumb/ - 200
+2026-04-15 06:54:50.131	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/975/thumb/ - 200
+2026-04-15 06:54:50.167	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/965/thumb/ - 200
+2026-04-15 06:54:50.173	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/958/thumb/ - 200
+2026-04-15 06:54:50.199	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/967/thumb/ - 200
+2026-04-15 06:54:50.205	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/963/thumb/ - 200
+2026-04-15 06:54:59.519	TRACE   --- [              HTTPRequest] - GET                      : /api/remote_version/
+2026-04-15 06:54:59.565	TRACE   --- [             HTTPResponse] - GET                      : /api/remote_version/ - 200
+2026-04-15 06:55:45.980	TRACE   --- [              HTTPRequest] - GET                      : /api/profile/
+2026-04-15 06:55:45.981	TRACE   --- [              HTTPRequest] - GET                      : /api/ui_settings/
+2026-04-15 06:55:45.981	TRACE   --- [              HTTPRequest] - GET                      : /api/tags/
+2026-04-15 06:55:45.981	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/
+2026-04-15 06:55:45.981	TRACE   --- [              HTTPRequest] - GET                      : /api/tags/
+2026-04-15 06:55:45.981	TRACE   --- [              HTTPRequest] - GET                      : /api/saved_views/
+2026-04-15 06:55:45.981	TRACE   --- [              HTTPRequest] - GET                      : /api/correspondents/
+2026-04-15 06:55:45.981	TRACE   --- [              HTTPRequest] - GET                      : /api/document_types/
+2026-04-15 06:55:45.981	TRACE   --- [              HTTPRequest] - GET                      : /api/remote_version/
+2026-04-15 06:55:46.350	TRACE   --- [             HTTPResponse] - GET                      : /api/remote_version/ - 200
+2026-04-15 06:55:46.350	TRACE   --- [             HTTPResponse] - GET                      : /api/profile/ - 200
+2026-04-15 06:55:46.388	TRACE   --- [             HTTPResponse] - GET                      : /api/ui_settings/ - 200
+2026-04-15 06:55:46.389	TRACE   --- [              HTTPRequest] - GET                      : /api/remote_version/
+2026-04-15 06:55:46.640	TRACE   --- [             HTTPResponse] - GET                      : /api/document_types/ - 200
+2026-04-15 06:55:46.640	TRACE   --- [             HTTPResponse] - GET                      : /api/saved_views/ - 200
+2026-04-15 06:55:46.641	TRACE   --- [             HTTPResponse] - GET                      : /api/tags/ - 200
+2026-04-15 06:55:46.641	TRACE   --- [             HTTPResponse] - GET                      : /api/correspondents/ - 200
+2026-04-15 06:55:46.641	TRACE   --- [             HTTPResponse] - GET                      : /api/tags/ - 200
+2026-04-15 06:55:46.642	TRACE   --- [             HTTPResponse] - GET                      : /api/remote_version/ - 200
+2026-04-15 06:55:46.665	TRACE   --- [              HTTPRequest] - GET                      : /api/documents/
+2026-04-15 06:55:46.714	TRACE   --- [              HTTPRequest] - GET                      : /api/statistics/
+2026-04-15 06:55:46.778	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/ - 200
+2026-04-15 06:55:46.789	TRACE   --- [             HTTPResponse] - GET                      : /api/documents/ - 200
+2026-04-15 06:55:46.887	TRACE   --- [             HTTPResponse] - GET                      : /api/statistics/ - 200
+```
+
+### Screenshots
+
+![Image](https://github.com/user-attachments/assets/2523f107-479d-47fa-88be-a7bceac3bf77)
+
+![Image](https://github.com/user-attachments/assets/8bf5c541-e99b-46c0-8474-9ca49ad1a91c)
+
+![Image](https://github.com/user-attachments/assets/b86334aa-f8a7-49e8-ba73-eafb714f0864)
+
+### Paperless-ng*x Version
+
+2.20.13
+
+### Paperless-Mobile Version
+
+4.4.0
+
+### Device
+
+Galaxy S 26
+
+### Operating System Version
+
+Android 16 UI 8.5
+
+### Device Locale
+
+German
+
+### Selected Locale
+
+German
+
+### Additional Context
+
+Thank you for the very good app Anton.
