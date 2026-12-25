@@ -11,16 +11,51 @@ PORT, PKG = 12901, "site.leos.apps.lespas"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 
 def _davroot(c): return f"/remote.php/dav/files/{USER}/lespas/"  # app root (docker log 51307502030)
+def _jpg():
+    import base64 as _b64
+    return _b64.b64decode("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==")
+def _clean(cu):
+    for folder in [".ParityTrip", "ParityTrip"]:
+        print("delete prior", folder, dav(cu, "DELETE", _davroot(cu)+folder+"/")[0], flush=True)
 def seed():
+    # 51340162424: hide-first then externally seed visible B: B never
+    # entered the app album list (refresh list empty), so fixed
+    # 2.4.6 same-name check (mAdapter.currentList) could not see it
+    # and fixed also deleted photo B (0/3). Reporter state is visible
+    # album in list + hidden same-name album. Seed visible B first;
+    # hidden A is seeded mid-task with copied album meta (see below).
     c = nc_client(PORT, "parityadmin"); ensure_user(c, USER); cu = nc_client(PORT)
     print("mkcol lespas", dav(cu,"MKCOL",f"/remote.php/dav/files/{USER}/lespas/")[0], flush=True)
-    import base64 as _b64
-    _jpg = _b64.b64decode("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==")
-    for folder, fn, body in [("ParityTrip","photo-A.jpg",_jpg+b"PARITY-A")]:
-        print("mkcol", folder, dav(cu,"MKCOL",_davroot(cu)+folder+"/")[0], flush=True)
-        print("put", fn, dav(cu,"PUT",_davroot(cu)+folder+"/"+fn,body,ctype="image/jpeg")[0], flush=True)
-    print("SEED GATE: LesPas remote root may differ (explore: record root in app, re-seed there if PROPFIND/app disagree)", flush=True)
+    _clean(cu)
+    print("mkcol ParityTrip", dav(cu,"MKCOL",_davroot(cu)+"ParityTrip/")[0], flush=True)
+    print("put photo-B", dav(cu,"PUT",_davroot(cu)+"ParityTrip/photo-B.jpg",_jpg()+b"PARITY-B",ctype="image/jpeg")[0], flush=True)
     return get()
+def seed_web():
+    # Website oracle: both folders exist, rename .ParityTrip ->
+    # ParityTrip must conflict and preserve both photos.
+    c = nc_client(PORT, "parityadmin"); ensure_user(c, USER); cu = nc_client(PORT)
+    print("mkcol lespas", dav(cu,"MKCOL",f"/remote.php/dav/files/{USER}/lespas/")[0], flush=True)
+    _clean(cu)
+    for folder, fn, tagb in [(".ParityTrip","photo-A.jpg",b"PARITY-A"),
+                             ("ParityTrip","photo-B.jpg",b"PARITY-B")]:
+        print("mkcol", folder, dav(cu,"MKCOL",_davroot(cu)+folder+"/")[0], flush=True)
+        print("put", fn, dav(cu,"PUT",_davroot(cu)+folder+"/"+fn,_jpg()+tagb,ctype="image/jpeg")[0], flush=True)
+    return get()
+def _seed_hidden_a():
+    cu = nc_client(PORT)
+    # Album meta files the app wrote for visible ParityTrip, if any.
+    code, txt = dav(cu,"PROPFIND",_davroot(cu)+"ParityTrip/",b"<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:getetag/></d:prop></d:propfind>",depth=1)
+    metas = [h for h in hrefs(txt) if h.endswith(".json")]
+    print("visible album metas", code, metas, flush=True)
+    print("mkcol .ParityTrip", dav(cu,"MKCOL",_davroot(cu)+".ParityTrip/")[0], flush=True)
+    print("put photo-A", dav(cu,"PUT",_davroot(cu)+".ParityTrip/photo-A.jpg",_jpg()+b"PARITY-A",ctype="image/jpeg")[0], flush=True)
+    for h in metas:
+        name = h.rstrip("/").split("/")[-1]
+        code, body = cu.req("GET", h)
+        print("meta copy", name, code, str(body)[:500], flush=True)
+        if code == 200:
+            print("put meta", name, dav(cu,"PUT",_davroot(cu)+".ParityTrip/"+name,body if isinstance(body,bytes) else str(body).encode(),ctype="application/json")[0], flush=True)
+    print("mid get", get(), flush=True)
 def get():
     cu = nc_client(PORT); out = {}
     for folder in [".ParityTrip","ParityTrip"]:
@@ -87,36 +122,24 @@ def lespas_setup(tag):
     r = dump(tag + "-lespas-ready"); print("LESPAS READY UI", texts(r), flush=True)
     if exact_nodes(r, "Welcome to Les Pas!"):
         raise RuntimeError(f"lespas setup gate: still on welcome/host ui={texts(r)}")
-def _seed_visible_b():
-    import base64 as _b64
-    _jpg = _b64.b64decode("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==")
-    cu = nc_client(PORT)
-    print("mkcol visible", dav(cu,"MKCOL",_davroot(cu)+"ParityTrip/")[0], flush=True)
-    print("put B", dav(cu,"PUT",_davroot(cu)+"ParityTrip/photo-B.jpg",_jpg+b"PARITY-B",ctype="image/jpeg")[0], flush=True)
-    print("mid get", get(), flush=True)
-
 def do_task(tag, second=False):
-    time.sleep(6); dump(tag+"-albums")
-    # 51310416551: Unhide greyed - dot-folder seed not recognised as hidden.
-    # Hide the visible album in-app first (renames to .ParityTrip), then
-    # seed a same-named visible album with photo B, refresh, unhide.
-    long_press_text("ParityTrip", tag+"-album-lp"); time.sleep(2)
-    r = dump(tag+"-album-menu"); print("ALBUM MENU", texts(r), flush=True)
-    tap_any([], ["Hide"], tag+"-hide"); time.sleep(5); dump(tag+"-hidden")
-    print("after hide", get(), flush=True)
-    _seed_visible_b()
-    swipe("down", tag+"-refresh1"); time.sleep(6); dump(tag+"-albums2")
+    time.sleep(6); r = dump(tag+"-albums")
+    print("ALBUMS BEFORE HIDDEN SEED", texts(r), flush=True)
+    # Visible ParityTrip (photo B) must be in album list; open it once
+    # so the app writes/reads its album meta, then back.
+    if try_tap([], ["ParityTrip"], tag+"-open-visible"):
+        time.sleep(4); dump(tag+"-visible-open"); back(); time.sleep(3)
+    swipe("down", tag+"-refresh0"); time.sleep(6); dump(tag+"-albums0")
+    _seed_hidden_a()
+    swipe("down", tag+"-refresh1"); time.sleep(6)
+    r = dump(tag+"-albums2"); print("ALBUMS AFTER HIDDEN SEED", texts(r), flush=True)
     try_tap([], ["More options"], tag+"-more"); time.sleep(2)
     r = dump(tag+"-menu"); print("MENU", texts(r), flush=True)
     tap_any([], ["Unhide"], tag+"-unhide-menu"); time.sleep(3)
     r = dump(tag+"-hidden-shown"); print("HIDDEN SHOWN", texts(r), flush=True)
-    if exact_nodes(r, "Camera Roll"):
-        back(); time.sleep(3); r = dump(tag+"-hidden-back"); print("HIDDEN BACK", texts(r), flush=True)
     dump(tag+"-before-save")
-    # select hidden album if listed, then confirm unhide
-    # Hidden Albums dialog: CheckedTextView row + UNHIDE button (51313164869)
     rows = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("android:id/text1")]
-    print("hidden rows", [(n.get("text"), n.get("bounds")) for n in rows], flush=True)
+    print("hidden rows", [(n.get("text"), n.get("bounds"), n.get("enabled"), n.get("checked")) for n in rows], flush=True)
     for row in rows:
         tap_node(row); time.sleep(1.5); dump(tag+"-hidden-selected")
     try_tap([], ["UNHIDE", "Unhide", "OK", "Confirm", "Yes", "Show"], tag+"-confirm"); time.sleep(5)
