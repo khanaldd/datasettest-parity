@@ -1,1 +1,0 @@
-Seed via API: correspondent 'Harbour Cranes Ltd' and document type 'Invoice' exist as options; one document titled 'Harbour crane invoice' (upload small PDF, wait consume) with NO correspondent and NO document type set, created initially 2026-03-20, so app steps 8-11 set real values (not re-selecting seeded ones). Emulator TZ Australia/Perth, locale en_AU. Account from env only.
