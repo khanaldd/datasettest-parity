@@ -82,11 +82,50 @@ def do_task(tag, second=False):
     time.sleep(5); dump(tag+"-after-save")
     try_tap([], ["OK", "Close"], tag+"-dismiss-error"); time.sleep(2); dump(tag+"-list")
 
+def nc5416_setup(tag):
+    # 51736909832: "Test server connection" is content-desc only;
+    # shared setup exact-text advance never tapped it, creds never
+    # appeared. Fill server, tap desc node, then SSO chain.
+    r = dump(tag+"-nc0"); print("NC SETUP UI", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag)
+    set_field(["server","url","host","address"],
+              ["Server address","Server URL","Server","URL","Host","Address"],
+              APP_URL, tag+"-server")
+    hide_kb(); time.sleep(1.5)
+    r = dump(tag+"-nc-server-filled"); print("NC SERVER FILLED", texts(r), flush=True)
+    tapped = False
+    for n in nodes(r):
+        if (n.get("content-desc") or "") == "Test server connection":
+            tap_node(n); tapped = True; break
+    if not tapped:
+        try_tap([], ["Test server connection","Next","Continue","Log in"], tag+"-test-conn")
+    time.sleep(6)
+    for step in range(14):
+        r = dump(f"{tag}-nc-login{step}"); r = dismiss_dialogs(r, tag)
+        print("NC LOGIN UI", step, texts(r), flush=True)
+        if exact_nodes(r, "Grant access"):
+            try_tap([], ["Grant access"], tag+"-grant"); time.sleep(5); continue
+        edits = [n for n in nodes(r) if "EditText" in n.get("class","")]
+        if len(edits) >= 2 or exact_nodes(r, "Password"):
+            set_field(["username","user"], ["Username","User name"], USER, tag+"-user")
+            set_field(["password"], ["Password"], PASS, tag+"-pass")
+            hide_kb()
+            try_tap([], ["Log in","Login"], tag+"-login-submit")
+            time.sleep(6); continue
+        if exact_nodes(r, "Log in") or exact_nodes(r, "Login"):
+            try_tap([], ["Log in","Login"], tag+"-login-entry"); time.sleep(5); continue
+        if exact_nodes(r, "Accept & continue"):
+            try_tap([], ["Accept & continue"], tag+"-chrome"); time.sleep(4); continue
+        if not texts(r):
+            time.sleep(5); continue
+        break
+    r = dump(tag+"-nc-ready"); print("NC READY UI", texts(r), flush=True)
+
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:900], flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
-    setup_server_login(tag, APP_URL)
+    nc5416_setup(tag)
     time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", str(after)[:900], flush=True)
