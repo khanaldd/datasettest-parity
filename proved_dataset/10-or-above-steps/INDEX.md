@@ -3,7 +3,7 @@
 Proven only (buggy wrong 3/3, fixed right 3/3, website right), verified steps >=10. Samarg direction 2026-12-23.
 Each case folder: apk/before.apk + apk/after.apk (companion.apk where needed), docker config, check.json, bug report, evidence, screenshots.
 
-Total: **23 cases — 22 PROVEN + 1 ROUTE-DEPENDENT** (paperless-mobile-303).
+Total: **25 cases — 24 PROVEN + 1 ROUTE-DEPENDENT** (paperless-mobile-303).
 
 | Case | Status | Verified steps |
 |---|---|---|
@@ -13,8 +13,10 @@ Total: **23 cases — 22 PROVEN + 1 ROUTE-DEPENDENT** (paperless-mobile-303).
 | nextcloud-16039 | PROVEN | 18 |
 | owncloud-4222 | PROVEN | 18 |
 | tempus-800 | PROVEN | 17 |
+| invoiceninja-663 | PROVEN | 18 |
 | paperless-mobile-303 | ROUTE-DEPENDENT | 16 |
 | vicu-98 | PROVEN | 16 |
+| seadroid-901 | PROVEN | 16 |
 | jtx-1815 | PROVEN | 15 |
 | nextcloud-7925 | PROVEN | 15 |
 | nextcloud-talk-4248 | PROVEN | 15 |

@@ -1,0 +1,10 @@
+{
+  "api": "http://127.0.0.1:12909/api/v1/expenses (recurring: /api/v1/recurring_expenses)",
+  "field": "payment_type_id",
+  "right_value": "empty/null",
+  "wrong_value": "Cash payment-type id (non-empty)",
+  "status": "READY-B ready-to-prove NOT PROVEN - batch9 local prep",
+  "case": "invoiceninja-663",
+  "tier": "B",
+  "port": 12909
+}

@@ -1,0 +1,1 @@
+Seed spec (made-up accounts only, no secrets in files): create company (EUR home currency for 596 so USD conversion is meaningful), admin user, one vendor, one expense category, payment type Cash present. Capture API before-state. Exact seed script at prove time.

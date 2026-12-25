@@ -1,0 +1,87 @@
+{
+  "case": "invoiceninja-663",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "payment_type_kind": null
+      },
+      "after": {
+        "payment_type_kind": "Cash"
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "payment_type_kind": null
+      },
+      "after": {
+        "payment_type_kind": "Cash"
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "payment_type_kind": null
+      },
+      "after": {
+        "payment_type_kind": "Cash"
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "payment_type_kind": null
+      },
+      "after": {
+        "payment_type_kind": "empty"
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "payment_type_kind": null
+      },
+      "after": {
+        "payment_type_kind": "empty"
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "payment_type_kind": null
+      },
+      "after": {
+        "payment_type_kind": "empty"
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "payment_type_kind": null
+      },
+      "after": {
+        "payment_type_kind": "Cash"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "payment_type_kind": null
+      },
+      "after": {
+        "payment_type_kind": "empty"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "payment_type_kind": "Cash"
+    }
+  }
+}

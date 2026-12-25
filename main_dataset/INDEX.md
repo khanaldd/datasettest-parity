@@ -4,10 +4,10 @@ All PROVEN / ROUTE-DEPENDENT datasets combined, only proven ones. Samarg directi
 Each case is a separate dataset (own app/report/pack/server/verdict). All: buggy wrong 3/3, fixed right 3/3, website right.
 Source of truth for verdicts: ../proved_dataset/INDEX.md.
 
-Total: **37 cases — 35 PROVEN + 2 ROUTE-DEPENDENT** (lagrange-288, paperless-mobile-303).
-Bands: 9 above-15-steps, 28 15-or-below-steps. 24 cases in ../proved_dataset/10-or-above-steps/.
+Total: **38 cases — 36 PROVEN + 2 ROUTE-DEPENDENT** (lagrange-288, paperless-mobile-303).
+Bands: 10 above-15-steps, 28 15-or-below-steps. 25 cases in ../proved_dataset/10-or-above-steps/.
 
-Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (actual APK binaries, Samarg approved 2026-12-23; companion.apk where the case needs one) plus docker config, check.json, bug report, evidence and screenshots. 80 APK paths, 1780.1 MB total in main_dataset/.
+Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (actual APK binaries, Samarg approved 2026-12-23; companion.apk where the case needs one) plus docker config, check.json, bug report, evidence and screenshots. 82 APK paths, 1876.7 MB total in main_dataset/.
 
 | Case | Status | Steps | Band | APK before | APK after | Companion |
 |---|---|---|---|---|---|---|
@@ -16,6 +16,7 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 | jtx-1583 | PROVEN | ~18 | above-15-steps | 10.5 MB | 11.0 MB | 15.6 MB |
 | nextcloud-16039 | PROVEN | 18 | above-15-steps | 39.5 MB | 73.9 MB | — |
 | owncloud-4222 | PROVEN | 18 | above-15-steps | 13.5 MB | 13.4 MB | — |
+| invoiceninja-663 | PROVEN | 18 | above-15-steps | 48.3 MB | 48.5 MB | — |
 | paperless-mobile-303 | ROUTE-DEPENDENT | 16 | above-15-steps | 44.4 MB | 41.2 MB | — |
 | tempus-800 | PROVEN | 17 | above-15-steps | 10.1 MB | 10.6 MB | — |
 | vicu-98 | PROVEN | 16 | above-15-steps | 22.3 MB | 22.4 MB | — |
