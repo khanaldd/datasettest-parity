@@ -1,0 +1,36 @@
+{
+  "buggy": {
+    "libs": [
+      "lib/x86_64/libavcodec.so",
+      "lib/x86_64/libavdevice.so",
+      "lib/x86_64/libavfilter.so",
+      "lib/x86_64/libavformat.so",
+      "lib/x86_64/libavutil.so",
+      "lib/x86_64/libc++_shared.so",
+      "lib/x86_64/libffmpegJNI.so",
+      "lib/x86_64/libmpv.so",
+      "lib/x86_64/libplayer.so",
+      "lib/x86_64/libpostproc.so",
+      "lib/x86_64/libswresample.so",
+      "lib/x86_64/libswscale.so"
+    ],
+    "has_manifest": true
+  },
+  "fixed": {
+    "libs": [
+      "lib/x86_64/libavcodec.so",
+      "lib/x86_64/libavdevice.so",
+      "lib/x86_64/libavfilter.so",
+      "lib/x86_64/libavformat.so",
+      "lib/x86_64/libavutil.so",
+      "lib/x86_64/libc++_shared.so",
+      "lib/x86_64/libffmpegJNI.so",
+      "lib/x86_64/libmpv.so",
+      "lib/x86_64/libplayer.so",
+      "lib/x86_64/libpostproc.so",
+      "lib/x86_64/libswresample.so",
+      "lib/x86_64/libswscale.so"
+    ],
+    "has_manifest": true
+  }
+}

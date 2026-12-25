@@ -1,0 +1,104 @@
+{
+  "case": "findroid-406",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "Played": false,
+        "position_positive": false
+      },
+      "after": {
+        "Played": true,
+        "position_positive": true
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "Played": false,
+        "position_positive": false
+      },
+      "after": {
+        "Played": true,
+        "position_positive": true
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "Played": false,
+        "position_positive": false
+      },
+      "after": {
+        "Played": true,
+        "position_positive": true
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "Played": false,
+        "position_positive": false
+      },
+      "after": {
+        "Played": true,
+        "position_positive": false
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "Played": false,
+        "position_positive": false
+      },
+      "after": {
+        "Played": true,
+        "position_positive": false
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "Played": false,
+        "position_positive": false
+      },
+      "after": {
+        "Played": true,
+        "position_positive": false
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "Played": false,
+        "position_positive": false
+      },
+      "after": {
+        "Played": false,
+        "position_positive": false
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "Played": false,
+        "position_positive": false
+      },
+      "after": {
+        "Played": true,
+        "position_positive": false
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "Played": false,
+      "position_positive": false
+    }
+  }
+}

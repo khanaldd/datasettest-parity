@@ -1,0 +1,31 @@
+{
+  "case": "findroid-406",
+  "tier": "B",
+  "port": 12808,
+  "extra_ports": [],
+  "compose": "cases/findroid-406/docker/compose.yml",
+  "health": "http://127.0.0.1:12808/",
+  "buggy_apk": {
+    "url": "https://github.com/jarnedemeulemeester/findroid/releases/download/v0.12.0/findroid-v0.12.0-libre-x86_64.apk",
+    "size_bytes": 35304032,
+    "version": "0.12.0"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/jarnedemeulemeester/findroid/releases/download/v0.13.0/findroid-v0.13.0-libre-x86_64.apk",
+    "size_bytes": 39937984,
+    "version": "0.13.0"
+  },
+  "app_script": "harness/prove_findroid406.py",
+  "web_script": "harness/website_findroid406.py",
+  "wrong": {
+    "Played": true,
+    "position_positive": true
+  },
+  "right": {
+    "Played": true,
+    "position_positive": false
+  },
+  "status": "PROVEN",
+  "note": "PROVEN run 51767652586: buggy wrong 3/3 (Played+position>0 after 660s gate), fixed right 3/3, website right; second-route airplane inconclusive in this run (wrong in 51751696963). Verified 20 floor agent actions incl login. Buggy v0.12.0 fixed v0.13.0.",
+  "verified_steps": 20
+}

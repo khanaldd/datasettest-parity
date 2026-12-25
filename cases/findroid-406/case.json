@@ -25,6 +25,7 @@
     "Played": true,
     "position_positive": false
   },
-  "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "HARD: ~60min fixture, wait >=11min post-sync before readback; immediate readback invalid."
+  "status": "PROVEN",
+  "note": "PROVEN run 51767652586: buggy wrong 3/3 (Played+position>0 after 660s gate), fixed right 3/3, website right; second-route airplane inconclusive in this run (wrong in 51751696963). Verified 20 floor agent actions incl login. Buggy v0.12.0 fixed v0.13.0.",
+  "verified_steps": 20
 }

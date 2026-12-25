@@ -1,0 +1,8 @@
+URL: https://github.com/jarnedemeulemeester/findroid/releases/download/v0.13.0/findroid-v0.13.0-libre-x86_64.apk
+Package: dev.jdtech.jellyfin
+Version: 0.13.0 (versionCode 21, source at tag v0.13.0) — first fixed stable (contains c2d49982 / PR #465)
+Size: 39937984 bytes
+SHA-256: UNKNOWN (not listed by GitHub release; verify at download approval)
+Signer: UNKNOWN (verify at download approval)
+Channel: official GitHub release, libre flavour, explicit x86_64 split
+NOT downloaded (screening only).

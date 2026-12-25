@@ -1,0 +1,79 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "Played": false,
+      "position_positive": false
+    },
+    "after": {
+      "Played": true,
+      "position_positive": true
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "Played": false,
+      "position_positive": false
+    },
+    "after": {
+      "Played": true,
+      "position_positive": true
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "Played": false,
+      "position_positive": false
+    },
+    "after": {
+      "Played": true,
+      "position_positive": true
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "Played": false,
+      "position_positive": false
+    },
+    "after": {
+      "Played": true,
+      "position_positive": false
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "Played": false,
+      "position_positive": false
+    },
+    "after": {
+      "Played": true,
+      "position_positive": false
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "Played": false,
+      "position_positive": false
+    },
+    "after": {
+      "Played": true,
+      "position_positive": false
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "Played": false,
+      "position_positive": false
+    },
+    "after": {
+      "Played": false,
+      "position_positive": false
+    }
+  }
+]
