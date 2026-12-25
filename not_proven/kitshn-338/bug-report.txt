@@ -1,0 +1,26 @@
+Title: 🐞 Tandoor Version 2.5.3 Support
+Link: https://github.com/kitshn-app/kitshn/issues/338
+Opened: 2026-02-19T21:57:07Z
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+### What happened?
+
+After updating tandoor recipes to 2.5.3 I can no longer create a shopping list correctly. The app says it is incompatible. When I select and ingredient to add it splits the name so that the first part is the unit and the second is the item.
+
+### App Version
+
+2.0.4
+
+### Server Version
+
+v2.5.3
+
+### Platform(s)
+
+Android
+
+### Additional context
+
+*No response*
+----------------------------------------------------------------

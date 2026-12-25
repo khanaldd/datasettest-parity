@@ -1,0 +1,30 @@
+{
+  "case": "kitshn-338",
+  "tier": "B",
+  "port": 12914,
+  "extra_ports": [],
+  "compose": "cases/kitshn-338/docker/compose.yml",
+  "health": "http://127.0.0.1:12914/",
+  "buggy_apk": {
+    "url": "https://github.com/kitshn-app/kitshn/releases/download/v2.0.4/android-release.apk",
+    "size_bytes": 7863071,
+    "version": "2.0.4"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/kitshn-app/kitshn/releases/download/v2.0.5/android-release.apk",
+    "size_bytes": 7903239,
+    "version": "2.0.5"
+  },
+  "app_script": "harness/prove_kitshn338.py",
+  "web_script": "harness/website_kitshn338.py",
+  "wrong": {
+    "food_unit": "oil / olive (split)"
+  },
+  "right": {
+    "food": "olive oil",
+    "unit": null,
+    "amount": 2
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "Route locked 51737104123 variant1: food+amount, NO unit triggers parser split (coconut milk->food milk unit coconut). With unit field filled buggy saves right (51734681895)."
+}

@@ -1,0 +1,96 @@
+{
+  "case": "kitshn-338",
+  "mode": "full",
+  "status": "NOT_PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "food_unit": "absent"
+      },
+      "after": {
+        "food_unit": "oil / olive (split)"
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "food_unit": "absent"
+      },
+      "after": {
+        "food_unit": "oil / olive (split)"
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "food_unit": "absent"
+      },
+      "after": {
+        "food_unit": "oil / olive (split)"
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "food_unit": "absent"
+      },
+      "after": {
+        "food": "olive oil",
+        "unit": null,
+        "amount": 2
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "food_unit": "absent"
+      },
+      "after": {
+        "food": "olive oil",
+        "unit": null,
+        "amount": 2
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "food_unit": "absent"
+      },
+      "after": {
+        "food": "olive oil",
+        "unit": null,
+        "amount": 2
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "food_unit": "absent"
+      },
+      "after": {
+        "food_unit": "oil / olive (split)"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "food_unit": "absent"
+      },
+      "after": {
+        "food_unit": "oil / olive (split)"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": false,
+    "second_route_after": {
+      "food_unit": "oil / olive (split)"
+    }
+  },
+  "verified_steps_incl_login": 12,
+  "full_run": "https://github.com/khanaldd/datasettest-parity/actions/runs/51740745850",
+  "note": "Buggy wrong 3/3 fixed right 3/3 second wrong, but website also splits (51740735867 + full website arm) so website oracle cannot produce right data for no-unit route. With unit filled buggy saves right (51734681895). NOT PROVEN under buggy/fixed/website gates."
+}

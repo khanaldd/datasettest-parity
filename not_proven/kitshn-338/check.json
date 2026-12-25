@@ -1,0 +1,18 @@
+{
+  "app": "kitshn (Tandoor client)",
+  "issue": 338,
+  "status": "READY-B ready-to-prove NOT PROVEN - batch9 local prep",
+  "goal": "Add the ingredient 'olive oil' (amount 2, unit tbsp) to the shopping list.",
+  "actions": 14,
+  "report_words": 65,
+  "before": "2.0.4",
+  "after": "2.0.5",
+  "server_image": "vabene1111/recipes:2.5.3",
+  "port": 12914,
+  "blockers": "HOLD: (1) report ~55 words, below preferred 150+; (2) cleartext http://10.0.2.2 not yet source/manifest-verified for 2.0.4/2.0.5; (3) exact official APK asset URLs/sizes/signer for 2.0.4/2.0.5 pending (F-Droid lists x86_64 + 12 MiB + developer-signed only for recent 2.1.x); (4) first-fixed tag date to confirm.",
+  "actions_post_signin_honest": 7,
+  "resolution_g3": "HOLD recount7<12 cap3/3",
+  "verdict": "READY-B",
+  "case": "kitshn-338",
+  "tier": "B"
+}

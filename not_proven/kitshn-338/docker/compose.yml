@@ -1,0 +1,28 @@
+# batch9 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
+# Screening only — NOT YET RUN. Bind localhost only; ports 9600-9699.
+services:
+  db:
+    image: postgres:16-alpine  # TODO pin exact patch/digest at proof time (blocker)
+    environment:
+      POSTGRES_DB: tandoor_test
+      POSTGRES_USER: tandoor_test
+      POSTGRES_PASSWORD: "${PARITY_PASS:-parity-madeup-pass-123}"
+    volumes: [db_data:/var/lib/postgresql/data]
+  web:
+    image: vabene1111/recipes:2.5.3
+    depends_on: [db]
+    ports: ["127.0.0.1:12914:80"]
+    environment:
+      SECRET_KEY: "${PARITY_PASS:-parity-madeup-pass-123}"
+      DB_ENGINE: django.db.backends.postgresql
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: tandoor_test
+      POSTGRES_USER: tandoor_test
+      POSTGRES_PASSWORD: "${PARITY_PASS:-parity-madeup-pass-123}"
+      ALLOWED_HOSTS: "*"
+      ENABLE_SIGNUP: "1"
+    volumes: [staticfiles:/opt/recipes/staticfiles, mediafiles:/opt/recipes/mediafiles]
+volumes: {db_data: {}, staticfiles: {}, mediafiles: {}}
+# Seed (proof time, made-up account only): create test user/space via web UI or management command;
+# seed foods/units/categories/recipe named in ../bug.md goal; record IDs; snapshot API state before each run.
