@@ -175,6 +175,7 @@ def get():
         res = (info.get("result") or {}) if isinstance(info, dict) else {}
         tags = [t.get("name") for t in (res.get("tags") or []) if isinstance(t, dict)]
         out.append({"id": im.get("id"), "name": res.get("name"), "tags": tags})
+        print("piwigo getInfo full", {k:res.get(k) for k in ("id","file","name","comment","author","level","width","height","md5sum","date_creation")}, flush=True)
     print("piwigo parity images", out, flush=True)
     # Uploaded image is the one named Parity Piwigo* (dummy is Seed Dummy)
     ups = [o for o in out if o["name"] != "Seed Dummy"]
@@ -453,6 +454,14 @@ def do_task(tag, second=False):
         print("no upload on server; retry upload tap",flush=True)
         adb("shell","input","tap","990","200"); time.sleep(12)
         r=dump(tag+"-after-save-retry"); print("AFTER SAVE RETRY",texts(r),flush=True)
+
+    try:
+        _log=adb("logcat","-d","-t","3000").stdout.splitlines()
+        _hits=[ln for ln in _log if any(k in ln.lower() for k in ("flutter","piwigo","dioerror","upload"))]
+        print("LOGCAT upload hits",len(_hits),flush=True)
+        print("\n".join(_hits[-60:])[:6000],flush=True)
+    except Exception as e:
+        print("logcat miss",e,flush=True)
 
 def piwigo_setup(tag):
     r=dump(tag+"-login-probe"); print("LOGIN UI",texts(r),flush=True)
