@@ -1,0 +1,23 @@
+Title: Workout Session - start/end time are invalid
+Link: https://github.com/wger-project/flutter/issues/790
+Opened: 2025-04-16T17:50:34Z by eyJhb
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+### Priority/Impact
+
+None
+
+### Description
+
+The time just defaults to 00:00 and 00:00, even when the workout is.. not that.
+
+![Image](https://github.com/user-attachments/assets/5430a8d8-96ee-478c-85a2-2ca933202e09)
+
+### Server version
+
+2.3
+
+### Mobile app version
+
+1.8.1

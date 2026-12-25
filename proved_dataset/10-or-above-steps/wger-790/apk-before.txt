@@ -1,0 +1,6 @@
+APK BEFORE — wger-790
+Version: 1.8.1 (reported)
+URL: https://github.com/wger-project/flutter/releases/download/1.8.1/app-release.apk
+Size: 47066020 bytes (GitHub release asset metadata, NOT downloaded)
+Signer/SHA-256/x86_64-universal: UNVERIFIED at download approval.
+Cleartext: NSC no cleartextTrafficPermitted; pubspec http ^1.2.2 dart:io pattern (see bug.md).
