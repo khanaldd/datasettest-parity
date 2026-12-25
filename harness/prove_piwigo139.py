@@ -275,7 +275,19 @@ def do_task(tag, second=False):
     for t in ['parity-tag-1','parity-tag-2','parity-tag-3']:
         ok=try_tap([], [t], tag+"-pick-"+t); time.sleep(1)
         print("tag pick",t,ok,texts(dump(tag+"-tag-state-"+t)),flush=True)
-    try_tap([], ["Confirm","Done","OK","Save","Apply"], tag+"-tags-confirm"); time.sleep(2)
+    # Confirm: buggy = real bottom Button; fixed = full-screen sheet
+    # semantics (51753852486 tapping it opened new-tag dialog) -> Back.
+    r=dump(tag+"-tags-confirm-probe"); print("TAGS CONFIRM PROBE",texts(r),flush=True)
+    conf=[n for n in nodes(r) if (n.get("content-desc") or "").strip()=="Confirm" and "Button" in n.get("class","")]
+    if conf:
+        tap_node(conf[0])
+    else:
+        adb("shell","input","keyevent","KEYCODE_BACK")
+    time.sleep(2)
+    r=dump(tag+"-tags-closed"); print("TAGS CLOSED",texts(r),flush=True)
+    if "Enter a name for this new tag" in _flat(r):
+        adb("shell","input","keyevent","KEYCODE_BACK"); time.sleep(2)
+        print("new-tag dialog dismissed",texts(dump(tag+"-tags-closed2")),flush=True)
     hide_kb()
     r=dump(tag+"-form-filled"); print("FORM FILLED",texts(r),flush=True)
     dump(tag+"-before-save")
