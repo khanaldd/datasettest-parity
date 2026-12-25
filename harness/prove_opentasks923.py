@@ -203,7 +203,27 @@ def do_task(tag, second=False):
         tap_any(["quick_add_task"], [], tag + "-new-quick"); time.sleep(2)
         dump(tag + "-quick-form")
         set_field(["title", "name"], ["Title", "Name", "Task"], TITLE, tag + "-title")
-        tap_any([], ["SAVE AND CONTINUE"], tag + "-save-continue"); time.sleep(2)
+        tap_any([], ["SAVE AND CONTINUE"], tag + "-save-continue"); time.sleep(3)
+        # SAVE AND CONTINUE returned to lists in full 51755115499;
+        # open saved task -> Edit to reach editor (color fix applied).
+        for attempt in range(8):
+            r=dump(tag+f"-open{attempt}"); print("OPEN2",attempt,texts(r)[:10],flush=True)
+            flat=" ".join((n.get("text") or "") for n in nodes(r))
+            if any((n.get("resource-id") or "").endswith("editor_action_save")
+                   for n in nodes(r)) and TITLE in flat:
+                break
+            if "keeps stopping" in flat:
+                try_tap([],["Close app"],tag+f"-close{attempt}"); time.sleep(2)
+                launch(PKG,tag+f"-relaunch{attempt}"); time.sleep(3); continue
+            if try_tap(["edit_task"],["Edit task","Edit"],tag+f"-edit{attempt}"):
+                time.sleep(3); continue
+            if TITLE in flat:
+                try_tap([],[TITLE],tag+f"-tap-title{attempt}"); time.sleep(3); continue
+            if "Parity923" in flat:
+                try_tap([],["Parity923"],tag+f"-expand{attempt}"); time.sleep(2); continue
+            launch(PKG,tag+f"-relaunch{attempt}"); time.sleep(3)
+        else:
+            raise RuntimeError("gate: second-route editor not opened")
     else:
         tap_any(["floating_action_button"], [], tag + "-new"); time.sleep(2)
         dump(tag + "-form")
