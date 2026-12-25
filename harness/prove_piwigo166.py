@@ -63,9 +63,11 @@ def cat_images(c,cid):
     return imgs if isinstance(imgs,list) else []
 def add_image(c,cid,name,filename,data):
     b="----parityseed"
-    body=(f"--{b}\r\nContent-Disposition: form-data; name=\"method\"\r\n\r\npwg.images.addSimple\r\n--{b}\r\nContent-Disposition: form-data; name=\"category\"\r\n\r\n{cid}\r\n--{b}\r\nContent-Disposition: form-data; name=\"name\"\r\n\r\n{name}\r\n--{b}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"{filename}\"\r\nContent-Type: image/jpeg\r\n\r\n").encode()+data+(f"\r\n--{b}--\r\n").encode()
+    body=(f"--{b}\r\nContent-Disposition: form-data; name=\"method\"\r\n\r\npwg.images.addSimple\r\n--{b}\r\nContent-Disposition: form-data; name=\"category[]\"\r\n\r\n{cid}\r\n--{b}\r\nContent-Disposition: form-data; name=\"name\"\r\n\r\n{name}\r\n--{b}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"{filename}\"\r\nContent-Type: image/jpeg\r\n\r\n").encode()+data+(f"\r\n--{b}--\r\n").encode()
     code,out=c.req("POST","/ws.php?format=json",body,{"Content-Type":f"multipart/form-data; boundary={b}"})
-    print("addSimple",name,code,out[:600],flush=True); return out
+    print("addSimple",name,code,out[:600],flush=True)
+    ws_post(c,"pwg.images.emptyLounge")
+    return out
 def seed():
     c=client(); cid,rows=album_id(c)
     if not cid:
@@ -86,7 +88,7 @@ def seed():
     print("seed cat images",[(i.get("id"),i.get("name")) for i in cat_images(c,cid) if isinstance(i,dict)],flush=True)
     return get()
 def get():
-    c=client(); cid,_=album_id(c)
+    c=client(); ws_post(c,"pwg.images.emptyLounge"); cid,_=album_id(c)
     imgs=[im for im in cat_images(c,cid) if isinstance(im,dict) and "Parity Piwigo" in (im.get("name") or "")]
     print("parity images",[(i.get("id"),i.get("name"),i.get("date_creation"),i.get("latitude"),i.get("longitude")) for i in imgs],flush=True)
     if not imgs: return {"metadata":"missing/default"}
