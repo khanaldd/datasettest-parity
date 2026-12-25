@@ -1,0 +1,28 @@
+{
+  "case": "wger-990",
+  "tier": "B",
+  "port": 12702,
+  "compose": "cases/wger-990/docker/compose.yml",
+  "health": "http://127.0.0.1:12702/",
+  "buggy_apk": {
+    "url": "https://github.com/wger-project/flutter/releases/download/1.9.1/app-release.apk",
+    "size_bytes": 98427701,
+    "version": "1.9.1"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/wger-project/flutter/releases/download/1.9.2/app-release.apk",
+    "size_bytes": 100229140,
+    "version": "1.9.2"
+  },
+  "app_script": "harness/prove_wger990.py",
+  "web_script": "harness/website_wger990.py",
+  "wrong": {
+    "rir": 0
+  },
+  "right": {
+    "rir": null
+  },
+  "status": "PROVEN",
+  "note": "CONTINUE-2F-RETRY PROVEN 2026-12-25 run 51800894283: buggy 1.9.1 rir=0 3/3, fixed 1.9.2 rir=null 3/3, website null, second-route rir=0. Verified 11 full-agent steps incl login. Era server alpha2 pin; nginx Host port fix + seed-after-login disclosed in harness.",
+  "verified_steps": 11
+}
