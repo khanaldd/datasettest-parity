@@ -38,7 +38,22 @@ select_x_no() clicks the No label/radio anchored to X trigger and
 gates on No checked + Y visible/mandatory before proceeding.
 Form fills use the sibling-proven mark-then-real-fill pattern
 (Capture React inputs have no id/name/label association; setting
-.value via JS does not update React state)."""
+.value via JS does not update React state).
+CI 51722875438: X=No verified, Y mandatory, Complete without Y
+blocked ("This field is required", no event on server) -- the
+kill-check half PASSED. Then Y=Beta was not pickable: clicking
+input#Par77368YD1 timed out (only the first error line was logged,
+hiding the intercepting/hidden element), the Y label is not an
+exact clickable, no Beta option ever rendered, and there is no
+native <select>. The DHIS2 UI option field is a custom select
+whose text input may be readonly/hidden/covered by its wrapper.
+Fix7: log the DOM around Y (input attrs/rect/computed style,
+ancestors, siblings, elementsFromPoint hit stack, open-menu
+options) and full click errors; open the menu via wrapper-ancestor
+click, force-click, focus+ArrowDown/Space, typing "Beta" as a
+filter (if editable), and DOM click, in that order; pick Beta by
+role=option / exact text; gate on Y actually reading Beta before
+completing again -- a click that did not throw is not a pick."""
 import datetime
 import json
 import os
@@ -429,6 +444,277 @@ def complete_attempt(pg, fr, tag):
     return clicked
 
 
+def log_y_dom(fr, tag):
+    """DOM around the Y option field (CI 51722875438: the generic
+    dump showed only input#Par77368YD1 type=text value='' and the
+    click error was truncated to its first line, so why the click
+    timed out -- hidden input? readonly? wrapper/sticky footer
+    intercepting? -- was unknowable). Log input attrs, rect,
+    computed style, ancestors + siblings, the hit stack at the
+    input centre, and any open-menu options. Also (re)marks the
+    input and its ancestors for real Playwright clicks; React
+    re-renders can drop the marks, so call before every attempt."""
+    info = fr.evaluate("""(deY) => {
+      document.querySelectorAll('[data-parity-y]')
+        .forEach(e => e.removeAttribute('data-parity-y'));
+      const norm = s => (s || '').replace(/\\s+/g, ' ').trim();
+      const desc = e => {
+        if (!e) return null;
+        const r = e.getBoundingClientRect();
+        const cs = getComputedStyle(e);
+        return {tag: e.tagName, id: e.id || '',
+          cls: norm(e.className && e.className.baseVal !== undefined
+                    ? e.className.baseVal : e.className).slice(0, 120),
+          dataTest: e.getAttribute('data-test') || '',
+          role: e.getAttribute('role') || '',
+          ariaExpanded: e.getAttribute('aria-expanded'),
+          ariaHaspopup: e.getAttribute('aria-haspopup'),
+          text: norm(e.textContent).slice(0, 120),
+          rect: [r.x, r.y, r.width, r.height].map(Math.round),
+          display: cs.display, visibility: cs.visibility,
+          opacity: cs.opacity, pointerEvents: cs.pointerEvents,
+          position: cs.position, zIndex: cs.zIndex};
+      };
+      const inp = document.getElementById(deY);
+      const opts = [...document.querySelectorAll(
+          '[role=option],[role=menuitem],[role=listbox] li,'
+          + '[data-test*="option" i],[data-test*="menu" i] li')]
+        .map(e => ({...desc(e),
+                    ariaSelected: e.getAttribute('aria-selected')}))
+        .slice(0, 20);
+      const out = {found: !!inp, options: opts,
+        bodyHasAlpha: /\\bAlpha\\b/.test(document.body.innerText),
+        bodyHasBeta: /\\bBeta\\b/.test(document.body.innerText),
+        bodyHasGamma: /\\bGamma\\b/.test(document.body.innerText)};
+      if (!inp) return out;
+      inp.setAttribute('data-parity-y', 'input');
+      const r = inp.getBoundingClientRect();
+      out.input = {...desc(inp), type: inp.type,
+        value: inp.value || '', readOnly: !!inp.readOnly,
+        disabled: !!inp.disabled, placeholder: inp.placeholder || '',
+        ariaLabel: inp.getAttribute('aria-label'),
+        ariaControls: inp.getAttribute('aria-controls'),
+        ariaAutocomplete: inp.getAttribute('aria-autocomplete'),
+        outer: inp.outerHTML.slice(0, 500)};
+      out.ancestors = [];
+      let box = inp.parentElement;
+      for (let i = 1; i <= 6 && box; i++, box = box.parentElement) {
+        box.setAttribute('data-parity-y', 'wrap' + i);
+        out.ancestors.push({level: i, ...desc(box),
+          outer: box.outerHTML.slice(0, 700)});
+      }
+      out.siblings = inp.parentElement
+        ? [...inp.parentElement.children].map(desc) : [];
+      const cx = r.x + r.width / 2, cy = r.y + r.height / 2;
+      out.hitStack = (r.width && r.height)
+        ? document.elementsFromPoint(cx, cy).slice(0, 8).map(desc)
+        : [];
+      return out;
+    }""", DE_Y)
+    print("Y-DOM", tag, json.dumps(info)[:9000], flush=True)
+    return info
+
+
+def y_state(fr):
+    """Y's current reading: input value + nearest wrapper text +
+    open options. A pick counts only if this reads Beta."""
+    return fr.evaluate("""(deY) => {
+      const norm = s => (s || '').replace(/\\s+/g, ' ').trim();
+      const inp = document.getElementById(deY);
+      let wrapText = '';
+      if (inp) {
+        let box = inp.parentElement;
+        for (let i = 0; i < 4 && box; i++, box = box.parentElement)
+          if (norm(box.textContent)) {
+            wrapText = norm(box.textContent).slice(0, 160);
+            if (/Beta|Alpha|Gamma/.test(wrapText)) break;
+          }
+      }
+      return {value: inp ? inp.value || '' : null,
+              readOnly: inp ? !!inp.readOnly : null,
+              disabled: inp ? !!inp.disabled : null,
+              wrapText,
+              options: [...document.querySelectorAll(
+                  '[role=option],[role=menuitem]')]
+                .map(e => norm(e.textContent)).filter(t => t)
+                .slice(0, 20),
+              requiredError: document.body.innerText
+                .includes('This field is required')};
+    }""", DE_Y)
+
+
+def y_is_beta(state):
+    val = (state.get("value") or "").strip()
+    if val in ("Beta", "BETA"):
+        return True
+    wrap = state.get("wrapText") or ""
+    return "Beta" in wrap and "Alpha" not in wrap \
+        and "Gamma" not in wrap and not state.get("options")
+
+
+def try_pick_beta(pg, fr, tag, allow_enter=False):
+    """Pick Beta from an opened menu; verify Y reads Beta after.
+    allow_enter: only after typing the Beta filter, where Enter
+    cannot land on Alpha."""
+    pg.wait_for_timeout(1200)
+    state = y_state(fr)
+    print("y menu probe", tag, state, flush=True)
+    if y_is_beta(state):
+        return True
+    for desc, loc in (
+            ("role=option", fr.get_by_role("option", name="Beta",
+                                           exact=True)),
+            ("role=menuitem", fr.get_by_role("menuitem",
+                                             name="Beta",
+                                             exact=True)),
+            ("text-exact", fr.get_by_text("Beta", exact=True)),
+            ("option-css", fr.locator(
+                "[role='option'],[role='menuitem'],"
+                "[data-test*='option' i]").filter(
+                    has_text="Beta"))):
+        try:
+            n = loc.count()
+        except Exception:
+            continue
+        for i in range(min(n, 6)):
+            try:
+                if not loc.nth(i).is_visible():
+                    continue
+                loc.nth(i).click(timeout=4000)
+                print("y Beta clicked via", tag, desc, i,
+                      flush=True)
+            except Exception as e:
+                print("y Beta click fail", tag, desc, i,
+                      str(e)[:1500], flush=True)
+                continue
+            pg.wait_for_timeout(1000)
+            state = y_state(fr)
+            print("y after Beta click", tag, state, flush=True)
+            if y_is_beta(state):
+                return True
+    if allow_enter:
+        for key in ("ArrowDown", "Enter"):
+            try:
+                pg.keyboard.press(key)
+                pg.wait_for_timeout(800)
+                state = y_state(fr)
+                print("y after filter key", tag, key, state,
+                      flush=True)
+                if y_is_beta(state):
+                    return True
+            except Exception as e:
+                print("y filter key fail", tag, key,
+                      str(e)[:500], flush=True)
+    return False
+
+
+def pick_y_beta(pg, fr):
+    """Open Y's custom option select and pick Beta, verified.
+
+    CI 51722875438: plain click on input#Par77368YD1 timed out and
+    no menu ever opened. Try, in order, re-marking + logging the
+    Y DOM before each and Escape-resetting between attempts:
+    wrapper-ancestor clicks (the visible DHIS2 select control is
+    usually the wrapper, the input hidden/readonly inside it),
+    force-click on the input, focus + ArrowDown/Space, typing
+    "Beta" as a filter if the input is editable, DOM click on
+    wrapper/input. Gate: Y must read Beta; otherwise raise with
+    the last Y-DOM dump in the log."""
+    log_y_dom(fr, "y-before-pick")
+    if y_is_beta(y_state(fr)):
+        print("y already Beta", flush=True)
+        return
+
+    def opener(desc, fn):
+        log_y_dom(fr, "y-open-" + desc)
+        try:
+            fn()
+            print("y opener done", desc, flush=True)
+        except Exception as e:
+            # Full error: Playwright names the intercepting element.
+            print("y opener fail", desc, str(e)[:2000], flush=True)
+            return False
+        return try_pick_beta(pg, fr, desc,
+                             allow_enter=(desc == "type-filter"))
+
+    def click_marked(mark, force=False):
+        loc = fr.locator(f"[data-parity-y='{mark}']")
+        try:
+            loc.first.scroll_into_view_if_needed(timeout=3000)
+        except Exception as e:
+            if not force:
+                raise
+            print("y scroll fail (force-clicking anyway)", mark,
+                  str(e)[:500], flush=True)
+        loc.first.click(timeout=4000, force=force)
+
+    attempts = []
+    for lvl in (1, 2, 3, 4):
+        attempts.append((f"wrap{lvl}-click",
+                         lambda lvl=lvl: click_marked(f"wrap{lvl}")))
+    attempts += [
+        ("input-force-click",
+         lambda: click_marked("input", force=True)),
+        ("focus-arrowdown", lambda: (
+            fr.locator("[data-parity-y='input']").first.focus(
+                timeout=3000),
+            pg.keyboard.press("ArrowDown"))),
+        ("focus-space", lambda: (
+            fr.evaluate(
+                "id => document.getElementById(id).focus()", DE_Y),
+            pg.keyboard.press("Space"))),
+    ]
+
+    def type_filter():
+        state = y_state(fr)
+        if state.get("readOnly") or state.get("disabled"):
+            raise RuntimeError(f"Y input not editable: {state}")
+        loc = fr.locator("[data-parity-y='input']").first
+        loc.scroll_into_view_if_needed(timeout=3000)
+        loc.click(timeout=4000, force=True)
+        loc.press_sequentially("Beta", delay=90, timeout=5000)
+    attempts.append(("type-filter", type_filter))
+    attempts += [
+        ("wrap-dom-click", lambda: fr.evaluate(
+            "() => { const w = document.querySelector("
+            "\"[data-parity-y='wrap2']\")"
+            " || document.querySelector("
+            "\"[data-parity-y='wrap1']\"); w.click(); }")),
+        ("input-dom-click", lambda: fr.evaluate(
+            "id => document.getElementById(id).click()", DE_Y)),
+    ]
+    for desc, fn in attempts:
+        if opener(desc, fn):
+            print("y Beta verified via", desc, y_state(fr),
+                  flush=True)
+            try:
+                pg.keyboard.press("Tab")  # blur: clear required error
+                pg.wait_for_timeout(800)
+            except Exception:
+                pass
+            print("y Beta post-blur", y_state(fr), flush=True)
+            return
+        try:
+            pg.keyboard.press("Escape")
+            pg.wait_for_timeout(600)
+        except Exception:
+            pass
+        if y_is_beta(y_state(fr)):
+            print("y Beta verified after Escape-reset", desc,
+                  y_state(fr), flush=True)
+            return
+    # Native <select> last resort (none seen in CI, cheap to try).
+    out = select_by_option(fr, "Beta", "y-select")
+    if out and out.get("chosen") and y_is_beta(y_state(fr)):
+        print("y Beta verified via native select", y_state(fr),
+              flush=True)
+        return
+    log_y_dom(fr, "y-miss")
+    dump_app(pg, "y-miss")
+    raise RuntimeError("web gate: Y=Beta not pickable (see Y-DOM "
+                       f"dumps); last state {y_state(fr)}")
+
+
 def open_event_form(pg):
     """Routes in order; each is judged only by the X field actually
     rendering in some frame. Dashboard/home routes click through
@@ -549,33 +835,14 @@ with sync_playwright() as p:
             if fr is None:
                 raise RuntimeError("web gate: could not reopen event "
                                    "form after complete attempt")
-        # Blocked as expected: fill Y=Beta, complete again. The
-        # option-set select input id is the DE uid in Capture
-        # (sibling category-input pattern); label route is backup.
-        picked = False
-        loc = fr.locator(f"input#{DE_Y}")
-        try:
-            if loc.count() > 0:
-                loc.first.scroll_into_view_if_needed(timeout=3000)
-                loc.first.click(timeout=4000)
-                pg.wait_for_timeout(1500)
-                dump_app(pg, "y-options")
-                picked = bool(click_exact(fr, ["Beta"], "y-beta"))
-        except Exception as e:
-            print("y input route fail",
-                  str(e).splitlines()[0][:200], flush=True)
-        if not picked:
-            click_exact(fr, ["Parity77368 Y choice"], "y-open")
-            pg.wait_for_timeout(1500)
-            dump_app(pg, "y-options2")
-            picked = bool(click_exact(fr, ["Beta"], "y-beta2"))
-        if not picked:
-            out = select_by_option(fr, "Beta", "y-select")
-            picked = bool(out and out.get("chosen"))
-        if not picked:
-            pg.keyboard.press("Escape")
-            dump_app(pg, "y-miss")
-            raise RuntimeError("web gate: Y=Beta not pickable")
+        # Blocked as expected: fill Y=Beta, complete again.
+        # CI 51722875438: plain click on input#DE_Y timed out, no
+        # Beta option ever rendered. pick_y_beta logs the DOM
+        # around Y, opens the custom select via wrapper/force/
+        # focus-keyboard/filter-type/DOM-click, picks Beta, and
+        # gates on Y actually reading Beta before completing.
+        fr = app_frame(pg)
+        pick_y_beta(pg, fr)
         pg.wait_for_timeout(2000)
         dump_app(pg, "y-filled")
         complete_attempt(pg, app_frame(pg), "complete2")

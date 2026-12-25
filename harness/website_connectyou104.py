@@ -327,6 +327,210 @@ def fill_section(pg, patterns, val, menu_names, tag):
 
 
 
+def _scroll_editor_to_top(pg):
+    """Scroll window + every scrollable ancestor of Save back to
+    the top (51723143712: adding Notes scrolled the editor pane
+    down, Save sat at centre y=-294, and click_button's raw
+    mouse click at those coordinates hit nothing, so the filled
+    contact was never saved and CardDAV after stayed absent).
+    Also scrolls fullname to the start of its scrollport."""
+    info = pg.evaluate("""() => {
+      const vis = e => { const r = e.getBoundingClientRect();
+        return r.width > 0 && r.height > 0; };
+      const saves = [...document.querySelectorAll(
+          'button,[role=button]')]
+        .filter(e => (e.textContent || '').trim() === 'Save' ||
+          e.getAttribute('aria-label') === 'Save')
+        .filter(vis);
+      const save = saves[saves.length - 1] || null;
+      const scrolled = [];
+      window.scrollTo(0, 0);
+      if (document.documentElement)
+        document.documentElement.scrollTop = 0;
+      if (document.body) document.body.scrollTop = 0;
+      let n = save || document.querySelector('#contact-fullname');
+      for (; n; n = n.parentElement) {
+        if (n.scrollTop) {
+          scrolled.push({
+            cls: (n.className || '').toString().slice(0, 60),
+            from: Math.round(n.scrollTop)});
+          n.scrollTop = 0;
+        }
+      }
+      const full = document.querySelector('#contact-fullname');
+      if (full) full.scrollIntoView({block: 'start'});
+      const r = save ? save.getBoundingClientRect() : null;
+      return {scrolled, scrollY: Math.round(window.scrollY),
+              save: r ? {x: Math.round(r.x), y: Math.round(r.y),
+                         w: Math.round(r.width),
+                         h: Math.round(r.height)} : null};
+    }""")
+    print("scroll-editor-to-top", info, flush=True)
+    pg.wait_for_timeout(700)
+    return info
+
+
+def _save_state(pg):
+    """Toast texts + Save button state for save verification."""
+    return pg.evaluate("""() => {
+      const vis = e => { const r = e.getBoundingClientRect();
+        const s = getComputedStyle(e);
+        return r.width > 0 && r.height > 0 &&
+          s.display !== 'none' && s.visibility !== 'hidden'; };
+      const toasts = [...new Set(
+        [...document.querySelectorAll(
+          '.toastify,.toast,[class*="toast"],' +
+          '[role="alert"],[role="status"]')]
+        .filter(vis)
+        .map(e => (e.textContent || '').trim()
+          .replace(/\\s+/g, ' ').slice(0, 160))
+        .filter(Boolean))];
+      const saves = [...document.querySelectorAll(
+          'button,[role=button]')]
+        .filter(e => (e.textContent || '').trim() === 'Save' ||
+          e.getAttribute('aria-label') === 'Save')
+        .map(e => { const r = e.getBoundingClientRect();
+          return {x: Math.round(r.x), y: Math.round(r.y),
+                  w: Math.round(r.width),
+                  h: Math.round(r.height),
+                  disabled: !!e.disabled ||
+                    e.getAttribute('aria-disabled') === 'true'}; })
+        .filter(c => c.w > 0 && c.h > 0);
+      return {toasts, saves};
+    }""")
+
+
+def _poll_carddav(pg, before_url, tag, seconds=18):
+    """Poll CardDAV (definitive) while logging toast/URL/Save
+    state. Returns the present after-dict or None."""
+    deadline = time.time() + seconds
+    seen_toast, seen_url = set(), before_url
+    while True:
+        state = _save_state(pg)
+        for t in state["toasts"]:
+            if t not in seen_toast:
+                seen_toast.add(t)
+                print(tag, "toast", repr(t), flush=True)
+        if pg.url != seen_url:
+            print(tag, "url", seen_url, "->", pg.url, flush=True)
+            seen_url = pg.url
+        after = get()
+        print(tag, "carddav poll", after, "saves",
+              state["saves"], flush=True)
+        if after.get("present"):
+            return after
+        if time.time() >= deadline:
+            return None
+        pg.wait_for_timeout(3000)
+
+
+def save_contact(pg):
+    """Scroll to top, locator-click the exact Save button, and
+    verify the save actually landed (toast/URL logged, CardDAV
+    present required) with retries. 51723143712 filled every
+    field incl. Notes but mouse-clicked Save at y=-294
+    offscreen and assumed autosave; after stayed absent. A
+    click is never trusted here without CardDAV readback, and
+    an unverified save raises a named gate instead of being
+    judged as the website oracle failing."""
+    before_url = pg.url
+    for attempt in range(3):
+        tag = f"save-contact-{attempt}"
+        # Before the click only: closing toasts after it could
+        # dismiss the success toast before it is read.
+        close_toasts(pg)
+        _scroll_editor_to_top(pg)
+        loc = pg.get_by_role("button", name="Save", exact=True)
+        count = loc.count()
+        print(tag, "save locator count", count, "state",
+              _save_state(pg), "url", pg.url, flush=True)
+        if not count:
+            # No Save offered: autosave is possible, but only
+            # CardDAV presence proves it.
+            after = _poll_carddav(pg, before_url, tag)
+            if after:
+                print(tag, "verified saved (no Save button)",
+                      after, flush=True)
+                return after
+            continue
+        target = loc.last
+        try:
+            target.scroll_into_view_if_needed(timeout=5000)
+        except Exception as e:
+            print(tag, "scroll_into_view fail", str(e)[:200],
+                  flush=True)
+            _scroll_editor_to_top(pg)
+        pg.wait_for_timeout(500)
+        box = None
+        try:
+            box = target.bounding_box(timeout=3000)
+        except Exception as e:
+            print(tag, "bounding_box fail", str(e)[:200],
+                  flush=True)
+        print(tag, "save bbox", box, flush=True)
+        if box and not (0 <= box["y"] < 900):
+            print(tag, "save still offscreen, rescrolling",
+                  flush=True)
+            _scroll_editor_to_top(pg)
+            try:
+                target.scroll_into_view_if_needed(timeout=5000)
+                box = target.bounding_box(timeout=3000)
+            except Exception as e:
+                print(tag, "rescroll fail", str(e)[:200],
+                      flush=True)
+            print(tag, "save bbox after rescroll", box,
+                  flush=True)
+        try:
+            if not target.is_enabled(timeout=3000):
+                print(tag, "save disabled; polling CardDAV "
+                      "before retry", flush=True)
+                after = _poll_carddav(pg, before_url, tag,
+                                      seconds=9)
+                if after:
+                    print(tag, "verified saved (disabled Save)",
+                          after, flush=True)
+                    return after
+                continue
+        except Exception as e:
+            print(tag, "is_enabled fail", str(e)[:200],
+                  flush=True)
+        how = None
+        try:
+            target.click(timeout=5000)
+            how = "locator"
+        except Exception as e:
+            print(tag, "locator click fail", str(e)[:300],
+                  flush=True)
+            try:
+                if box and 0 <= box["y"] < 900:
+                    pg.mouse.click(box["x"] + box["width"] / 2,
+                                   box["y"] + box["height"] / 2)
+                    how = "mouse-bbox"
+                else:
+                    target.click(force=True, timeout=5000)
+                    how = "locator-force"
+            except Exception as e2:
+                print(tag, "fallback click fail",
+                      str(e2)[:300], "-- polling anyway",
+                      flush=True)
+                how = "click-failed"
+        print(tag, "clicked Save via", how, flush=True)
+        after = _poll_carddav(pg, before_url, tag)
+        if after:
+            print(tag, "verified saved via CardDAV", after,
+                  flush=True)
+            return after
+        print(tag, "save unverified after click; state",
+              _save_state(pg), "url", pg.url, flush=True)
+    editor_dump(pg, "save-gate")
+    dump_dom(pg, "save-gate")
+    raise RuntimeError(
+        "website gate: Save clicked (scroll-to-top + locator) "
+        "but contact never appeared in CardDAV after 3 "
+        "attempts; see save-contact-*/toast/url logs and "
+        "save-gate dumps")
+
+
 NEW_CONTACT_SELS = ["button:has-text('New contact')",
                     "[aria-label='New contact']",
                     "[aria-label*='ew contact']",
@@ -608,14 +812,15 @@ with sync_playwright() as p:
                      ["Note", "Notes"], "note")
         inputs_info(pg, "before-save")
         editor_dump(pg, "before-save")
-        # NC Contacts may autosave on blur; click Save if offered.
-        try:
-            click_button(pg, ["Save", "Create", "Done"], "save-contact",
-                         min_x=0)
-        except Exception as e:
-            print("no Save button (autosave assumed)", e, flush=True)
-        pg.wait_for_timeout(4000); dump_dom(pg, "after-save")
-        print("after save get", get(), flush=True)
+        # 51723143712: all fields incl. Notes filled, but Save
+        # was at y=-294 after the editor scrolled down and the
+        # old click_button mouse click missed it offscreen;
+        # autosave was assumed and CardDAV after stayed absent.
+        # save_contact scrolls to top, locator-clicks Save, and
+        # requires CardDAV presence (toast/URL logged) with
+        # retries, gating instead of judging an unsaved contact.
+        print("after save get", save_contact(pg), flush=True)
+        dump_dom(pg, "after-save")
     b.close()
 after = get()
 for _ in range(6):
