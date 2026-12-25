@@ -191,21 +191,40 @@ def metadata_stages(cat_combo):
                                    "ON_UPDATE_AND_INSERT",
                                "programStageDataElements": stage_des}]}),
         # 4: rule variables + rules; program/DE already in DB.
+        # API property is programRuleVariableSourceType (enum
+        # DATAELEMENT_CURRENT_EVENT for DE X in current event);
+        # docs shorthand "sourceType" is NOT a schema property and
+        # was silently dropped -> 409 E4000 missing required
+        # programRuleVariableSourceType (CI 51718170590, stages
+        # leaf/tet/program 200). valueType mirrors DE X (BOOLEAN;
+        # only compulsory for CALCULATED_VALUE, sent for clients).
+        # Rules: program+name+condition compulsory, priority set,
+        # description added (old model table lists it compulsory).
         ("rules", {
             "programRuleVariables": [
                 {"id": "Par77368RV1", "name": "X77368",
                  "program": {"id": PRG},
-                 "sourceType": "DATAELEMENT_CURRENT_EVENT",
+                 "programRuleVariableSourceType":
+                     "DATAELEMENT_CURRENT_EVENT",
+                 "valueType": "BOOLEAN",
                  "dataElement": {"id": DE_X},
                  "useCodeForOptionSet": False}],
             "programRules": [
                 {"id": "Par77368R01", "name": "Parity77368 X yes",
+                 "description": "X=Yes: hide Y, mandatory P..S, "
+                                "hide Gamma option",
                  "program": {"id": PRG}, "condition": "#{X77368}",
                  "priority": 1},
                 {"id": "Par77368R02", "name": "Parity77368 X no",
+                 "description": "X=No: mandatory Y, hide P..S, "
+                                "hide Gamma option",
                  "program": {"id": PRG}, "condition": "!#{X77368}",
                  "priority": 2}]}),
-        # 5: actions; rules/DEs/option already in DB.
+        # 5: actions; rules/DEs/option already in DB. Required:
+        # programRule + programRuleActionType; dataElement for
+        # HIDEFIELD/SETMANDATORYFIELD/HIDEOPTION, option for
+        # HIDEOPTION. content/data/location compulsory only for
+        # DISPLAY*/SHOW*/ASSIGN types, not used here.
         ("actions", {"programRuleActions": actions}),
     ]
 
