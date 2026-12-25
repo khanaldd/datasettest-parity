@@ -198,20 +198,26 @@ def configure_target(tag):
     if not [n for n in nodes(r) if "EditText" in n.get("class", "")]:
         raise RuntimeError(f"docspell target gate: no URL field after "
                            f"FAB/menu ui={texts(r)}")
-    # name field first if two edits, URL field is the one labelled URL
+    # 51736239587: URL filled but Name empty, ADD no-op, target list
+    # empty at share time. Fill both by rid, tap ADD by rid, verify.
     try:
+        set_field_by_rid("urlNameField", "parity", tag + "-name")
+        set_field_by_rid("urlValueField", url, tag + "-url")
+    except Exception as e:
+        print("rid field miss", e, flush=True)
         set_field(["url", "address", "target"],
                   ["URL", "Url", "Address", "Target"], url, tag + "-url")
-    except Exception as e:
-        print("url field by label miss", e, flush=True)
-        edits = [n for n in nodes(dump(tag + "-url-probe"))
-                 if "EditText" in n.get("class", "")]
-        tap_node(edits[-1]); time.sleep(0.8)
-        clear_field(); type_value(url)
     hide_kb(); dump(tag + "-target-filled")
-    tap_any(["save", "done", "ok"], ["Save", "Done", "OK", "Add"],
-            tag + "-target-save")
-    time.sleep(3); dump(tag + "-target-saved")
+    try:
+        tap_rid("addUrlBtn", tag + "-target-save")
+    except Exception as e:
+        print("add rid miss", e, flush=True)
+        tap_any(["add"], ["ADD", "Add"], tag + "-target-save")
+    time.sleep(3); r = dump(tag + "-target-saved")
+    print("TARGET SAVED UI", texts(r), flush=True)
+    if not any("parity" in (t[0] or "") for t in texts(r)):
+        raise RuntimeError(f"docspell target gate: parity target not "
+                           f"in list ui={texts(r)}")
 
 def push_pdf(tag):
     here = os.path.dirname(os.path.abspath(__file__))
