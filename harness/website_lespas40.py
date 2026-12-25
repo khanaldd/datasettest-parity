@@ -70,15 +70,9 @@ with sync_playwright() as p:
             "() => [...document.querySelectorAll('input[type=checkbox]')].map(e=>e.id+'='+e.checked)"), flush=True)
         pg.wait_for_timeout(2000); dump_dom(pg, "hidden-shown")
         print("hidden shown body", pg.inner_text("body")[:1200], flush=True)
-        opened2 = pg.evaluate("""() => {
-          const rows=[...document.querySelectorAll('tr,[data-file]')];
-          const row=rows.find(r=>r.textContent.includes('.ParityTrip'));
-          if(!row) return 'no-row';
-          const btn=row.querySelector('.fileactions,a.action-menu,button[aria-label*="Actions" i],[class*="action"]');
-          if(btn){ btn.click(); return 'clicked:'+(btn.className||btn.tagName); }
-          return 'no-btn:'+row.innerHTML.slice(0,300); }""")
-        print("row actions2", opened2, flush=True)
+        pg.mouse.click(1075, 237)
         pg.wait_for_timeout(1500); dump_dom(pg, "row-menu2")
+        print("row menu body", pg.inner_text("body")[:1200], flush=True)
         pg.wait_for_timeout(1500); dump_dom(pg, "row-menu")
         # 51736170774: hidden folder not in list; row-actions opened
         # the details sidebar for .ParityTrip. Rename is under the
