@@ -22,6 +22,7 @@
   "right": {
     "latest_episode_isFinished": true
   },
-  "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "INDEX READY-B (pack header HOLD-A recount gate \u2014 flag); ABS seed podcast >=4 short episodes, episode menu labels/order, server compat 2.37.1 vs reported 2.30.0."
+  "status": "NOT_PROVEN",
+  "note": "NOT_PROVEN run 51741288097: buggy latest_episode_isFinished=false 3/3, fixed also false 0/3 right, second-route false, website right true (51738303274 + full). App has no mark-finished menu; play-to-end route does not distinguish buggy/fixed. Not counted proven.",
+  "verified_steps": "7-9"
 }

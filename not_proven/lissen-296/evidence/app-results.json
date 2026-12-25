@@ -1,0 +1,65 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "latest_episode_isFinished": false
+    },
+    "after": {
+      "latest_episode_isFinished": false
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "latest_episode_isFinished": false
+    },
+    "after": {
+      "latest_episode_isFinished": false
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "latest_episode_isFinished": false
+    },
+    "after": {
+      "latest_episode_isFinished": false
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "latest_episode_isFinished": false
+    },
+    "after": {
+      "latest_episode_isFinished": false
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "latest_episode_isFinished": false
+    },
+    "after": {
+      "latest_episode_isFinished": false
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "latest_episode_isFinished": false
+    },
+    "after": {
+      "latest_episode_isFinished": false
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "latest_episode_isFinished": false
+    },
+    "after": {
+      "latest_episode_isFinished": false
+    }
+  }
+]

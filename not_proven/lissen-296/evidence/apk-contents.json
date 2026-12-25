@@ -1,0 +1,36 @@
+{
+  "buggy": {
+    "libs": [
+      "lib/arm64-v8a/libandroidx.graphics.path.so",
+      "lib/arm64-v8a/libffmpegJNI.so",
+      "lib/arm64-v8a/libhoko_blur.so",
+      "lib/armeabi-v7a/libandroidx.graphics.path.so",
+      "lib/armeabi-v7a/libffmpegJNI.so",
+      "lib/armeabi-v7a/libhoko_blur.so",
+      "lib/x86/libandroidx.graphics.path.so",
+      "lib/x86/libffmpegJNI.so",
+      "lib/x86/libhoko_blur.so",
+      "lib/x86_64/libandroidx.graphics.path.so",
+      "lib/x86_64/libffmpegJNI.so",
+      "lib/x86_64/libhoko_blur.so"
+    ],
+    "has_manifest": true
+  },
+  "fixed": {
+    "libs": [
+      "lib/arm64-v8a/libandroidx.graphics.path.so",
+      "lib/arm64-v8a/libffmpegJNI.so",
+      "lib/arm64-v8a/libhoko_blur.so",
+      "lib/armeabi-v7a/libandroidx.graphics.path.so",
+      "lib/armeabi-v7a/libffmpegJNI.so",
+      "lib/armeabi-v7a/libhoko_blur.so",
+      "lib/x86/libandroidx.graphics.path.so",
+      "lib/x86/libffmpegJNI.so",
+      "lib/x86/libhoko_blur.so",
+      "lib/x86_64/libandroidx.graphics.path.so",
+      "lib/x86_64/libffmpegJNI.so",
+      "lib/x86_64/libhoko_blur.so"
+    ],
+    "has_manifest": true
+  }
+}

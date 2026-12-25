@@ -1,0 +1,87 @@
+{
+  "case": "lissen-296",
+  "mode": "full",
+  "status": "NOT_PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "latest_episode_isFinished": false
+      },
+      "after": {
+        "latest_episode_isFinished": false
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "latest_episode_isFinished": false
+      },
+      "after": {
+        "latest_episode_isFinished": false
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "latest_episode_isFinished": false
+      },
+      "after": {
+        "latest_episode_isFinished": false
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "latest_episode_isFinished": false
+      },
+      "after": {
+        "latest_episode_isFinished": false
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "latest_episode_isFinished": false
+      },
+      "after": {
+        "latest_episode_isFinished": false
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "latest_episode_isFinished": false
+      },
+      "after": {
+        "latest_episode_isFinished": false
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "latest_episode_isFinished": false
+      },
+      "after": {
+        "latest_episode_isFinished": false
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "latest_episode_isFinished": false
+      },
+      "after": {
+        "latest_episode_isFinished": true
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "0/3",
+    "website_right": true,
+    "second_route_after": {
+      "latest_episode_isFinished": false
+    }
+  }
+}

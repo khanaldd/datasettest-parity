@@ -1,0 +1,5 @@
+Download URL: https://github.com/GrakovNe/lissen-android/releases/download/1.12.10-release/lissen-1.12.10-release.apk
+Size: 15281669 bytes
+x86_64: universal presumed, verify
+Cleartext: exact tag true
+NOT downloaded.

@@ -1,0 +1,9 @@
+{
+  "tag": "website",
+  "before": {
+    "latest_episode_isFinished": false
+  },
+  "after": {
+    "latest_episode_isFinished": true
+  }
+}
