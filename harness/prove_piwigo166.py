@@ -168,7 +168,7 @@ def do_task(tag,second=False):
         r=dump(tag+f"-settings{_i}"); print("SETTINGS UI",texts(r),flush=True)
     adb("shell","input","keyevent","KEYCODE_BACK"); time.sleep(3)
     r=dump(tag+"-albums-after-settings"); print("ALBUMS AFTER SETTINGS",texts(r),flush=True)
-    if not second and any("Parity Album" in ((n.get("text") or "")+(n.get("content-desc") or "")) for n in nodes(r)):
+    if any("Parity Album" in ((n.get("text") or "")+(n.get("content-desc") or "")) for n in nodes(r)):
         tap_any([],["Parity Album"],tag+"-album"); time.sleep(3); dump(tag+"-album-open")
     # overflow menu dump (admin upload entry may live there)
     r=dump(tag+"-pre-upload"); print("PRE UPLOAD",texts(r),flush=True)
@@ -197,16 +197,17 @@ def do_task(tag,second=False):
         try_tap([],["Parity Album"],tag+"-album-pick"); time.sleep(2); dump(tag+"-form-album")
     # Positional form fill (Flutter edits unlabeled; set_field spliced
     # name/author/desc all into Title in 51740790678)
-    for idx,(val,nm) in enumerate([("Parity Piwigo 12916","title"),("Parity Author","author"),("Parity description","desc")]):
+    fields=[("Parity Piwigo 12916","title")] if second else [("Parity Piwigo 12916","title"),("Parity Author","author"),("Parity description","desc")]
+    for idx,(val,nm) in enumerate(fields):
         fill_idx(idx,val,tag+"-"+nm)
     hide_kb(); time.sleep(1)
-    # Privacy dropdown
+    # Privacy dropdown (main route only; second route minimal form)
     r=dump(tag+"-privacy-probe"); print("PRIVACY PROBE",texts(r),flush=True)
-    if try_tap([],["Who can see this photo?\nUnchanged","Unchanged"],tag+"-privacy"):
+    if not second and try_tap([],["Who can see this photo?\nUnchanged","Unchanged"],tag+"-privacy"):
         time.sleep(2); r=dump(tag+"-privacy-menu"); print("PRIVACY MENU",texts(r),flush=True)
         if not try_tap([],["Everybody","Everyone","Public","All","Visible to everyone"],tag+"-privacy-pick"):
             adb("shell","input","keyevent","KEYCODE_BACK"); time.sleep(1)
-    if try_tap([],["Tags","Add tags"],tag+"-tags"):
+    if not second and try_tap([],["Tags","Add tags"],tag+"-tags"):
         time.sleep(2); r=dump(tag+"-tags-picker"); print("TAGS",texts(r),flush=True)
         try_tap([],["parity-tag-1"],tag+"-pick-tag"); time.sleep(1)
         try_tap([],["Confirm","Done","OK"],tag+"-tags-confirm"); time.sleep(2)
