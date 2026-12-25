@@ -162,10 +162,13 @@ def do_task(tag, second=False):
         adb("shell", "input", "tap", "324", "2232")
     time.sleep(3); r = dump(tag + "-docs-open"); print("DOCS", texts(r), flush=True)
     if not second:
-        # Pack route: tap search field, type title, tap result.
-        search = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        # Pack route: tap search bar ('Search documents' View, 51718023419),
+        # type title, tap result. Fall back to the list row if no search UI.
+        search = _exact(r, "Search documents") or \
+            [n for n in nodes(r) if "EditText" in n.get("class", "")]
         if search:
-            tap_node(search[0]); time.sleep(1.5)
+            tap_node(search[0]); time.sleep(2)
+            r = dump(tag + "-search-open"); print("SEARCH OPEN", texts(r), flush=True)
             adb("shell", "input", "text", TITLE.replace(" ", "%s"))
             time.sleep(3); hide_kb()
             r = dump(tag + "-search-results")
@@ -191,10 +194,16 @@ def do_task(tag, second=False):
         time.sleep(2); r = dump(tag + "-type-list"); print("TYPE LIST", texts(r), flush=True)
         try_tap([], ["Invoice"], tag + "-type-pick"); time.sleep(1.5)
     # Status select custom field: scroll until visible, tap it, pick Paid.
+    # 51718023419: keyboard stayed up, swipes typed ' GT' into the title
+    # and the form never scrolled. Hide kb before every swipe.
+    hide_kb(); time.sleep(1)
     picked = False
-    for i in range(5):
+    for i in range(6):
         r = dump(tag + f"-status-seek{i}"); print("STATUS SEEK", texts(r), flush=True)
-        hit = _exact(r, "Status") or _exact(r, "Unpaid")
+        hit = [n for n in nodes(r)
+               if (n.get("content-desc") or "").startswith("Status")
+               or (n.get("text") or "").strip() in ("Status", "Unpaid")
+               or (n.get("content-desc") or "").strip() == "Unpaid"]
         if hit:
             tap_node(hit[0]); time.sleep(2)
             r = dump(tag + "-status-list"); print("STATUS LIST", texts(r), flush=True)
@@ -204,12 +213,14 @@ def do_task(tag, second=False):
                 break
             print("Paid option not in list, backing", flush=True)
             back(); time.sleep(1.5)
-        swipe("up", tag + f"-form-scroll{i}"); time.sleep(1.5)
+        hide_kb()
+        adb("shell", "input", "swipe", "540", "1700", "540", "600", "300")
+        time.sleep(1.5); dump(tag + f"-form-scroll{i}")
     print("status picked", picked, flush=True)
     if not picked:
         raise RuntimeError("Status Paid option never picked")
     r = dump(tag + "-before-save"); print("BEFORE SAVE", texts(r), flush=True)
-    tap_any(["save", "done"], ["Save", "Done"], tag + "-save")
+    tap_any(["save", "done"], ["Save changes", "Save", "Done"], tag + "-save")
     time.sleep(5)
     r = dump(tag + "-after-save"); print("AFTER SAVE", texts(r), flush=True)
     time.sleep(3)
