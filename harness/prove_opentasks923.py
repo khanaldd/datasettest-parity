@@ -203,7 +203,8 @@ def do_task(tag, second=False):
         tap_any(["quick_add_task"], [], tag + "-new-quick"); time.sleep(2)
         dump(tag + "-quick-form")
         set_field(["title", "name"], ["Title", "Name", "Task"], TITLE, tag + "-title")
-        tap_any([], ["SAVE AND CONTINUE"], tag + "-save-continue"); time.sleep(3)
+        hide_kb(); time.sleep(1)
+        tap_any(["button2"], ["SAVE AND CONTINUE"], tag + "-save-continue"); time.sleep(3)
         # SAVE AND CONTINUE returned to lists in full 51755115499;
         # open saved task -> Edit to reach editor (color fix applied).
         for attempt in range(8):
@@ -215,6 +216,10 @@ def do_task(tag, second=False):
             if "keeps stopping" in flat:
                 try_tap([],["Close app"],tag+f"-close{attempt}"); time.sleep(2)
                 launch(PKG,tag+f"-relaunch{attempt}"); time.sleep(3); continue
+            if "Add task" in flat:
+                hide_kb(); time.sleep(1)
+                tap_any(["button2"],["SAVE AND CONTINUE"],tag+f"-save-cont{attempt}")
+                time.sleep(3); continue
             if try_tap(["edit_task"],["Edit task","Edit"],tag+f"-edit{attempt}"):
                 time.sleep(3); continue
             if TITLE in flat:
