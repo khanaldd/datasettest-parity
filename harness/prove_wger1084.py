@@ -100,6 +100,8 @@ def seed():
     if rid:
         code, out = c.json("GET", f"/api/v2/routine/{rid}/logs/")
         print("routine logs", code, out, flush=True)
+        code, out = c.json("GET", f"/api/v2/routine/{rid}/structure/")
+        print("routine structure", code, str(out)[:3000], flush=True)
     return get(ex_ids)
 
 def get(ex_ids=None):

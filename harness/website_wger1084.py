@@ -59,7 +59,9 @@ with sync_playwright() as p:
                 print("typed", sel, val, flush=True)
             except Exception as e:
                 print("type miss", sel, str(e)[:200], flush=True)
-    print("BODY filled", pg.evaluate("() => document.body.innerText")[:1500], flush=True)
+    print("INPUT VALUES", pg.evaluate(
+        "() => [...document.querySelectorAll('input')].map(e=>({name:e.name,value:e.value}))"),
+        flush=True)
     dump_dom(pg, "filled")
     try_click(pg, ["button:text-is('Save')", "button:text-is('Submit')",
                    "button[type=submit]", "input[type=submit]"], "save-log")
