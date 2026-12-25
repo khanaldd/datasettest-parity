@@ -25,7 +25,8 @@ EMAIL = f"{USER}@example.com"
 KPASS = "Parity-madeup-pass-123"
 def token():
     global _token
-    # token TTL 15min: never cache across arms
+    # token TTL 15min: cache max 10min (51779346514 login rate-limit)
+    if _token and time.time()-globals().get('_token_ts',0)<600: return _token
     _token=None
     c = client()
     for path, body in [("/api/auth/register", {"email": EMAIL, "password": KPASS, "displayName": USER}),
@@ -35,13 +36,15 @@ def token():
         if isinstance(out, dict):
             _token = out.get("accessToken") or out.get("token") or out.get("jwt")
             if _token: break
+    globals()['_token_ts']=time.time()
     if not _token:
         raise RuntimeError("keepit seed gate: no JWT from /api/auth/register|login (email shape)")
     return _token
 
 def auth_client():
     c = client()
-    if token(): c.headers["Authorization"] = f"Bearer {token()}"
+    t = token()
+    if t: c.headers["Authorization"] = f"Bearer {t}"
     return c
 
 def discover(c):
