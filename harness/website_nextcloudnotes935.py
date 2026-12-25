@@ -32,35 +32,59 @@ with sync_playwright() as p:
             pg.evaluate("() => { const els=[...document.querySelectorAll('button,a')]; const el=els.find(e=>e.textContent.trim()==='New note'); if(el) el.click(); }")
         pg.wait_for_timeout(2500); dump_dom(pg, "editor")
         print("EDITOR BODY", pg.inner_text("body")[:2000], flush=True)
-        # type body into editor (contenteditable/textarea)
+        # type body into Nextcloud Text editor
+        info = pg.evaluate("""() => [...document.querySelectorAll('textarea,[contenteditable],input')]
+          .filter(e=>e.offsetParent!==null).map(e=>({tag:e.tagName,cls:e.className,id:e.id,ce:e.getAttribute('contenteditable'),ph:e.placeholder||'',aria:e.getAttribute('aria-label')||''}))""")
+        print("EDITABLES", info, flush=True)
         typed=False
-        for sel in ["textarea", "[contenteditable='true']", ".tiptap", ".CodeMirror textarea", "div[role='textbox']", "main [contenteditable]"]:
+        for sel in [".tiptap", "[contenteditable='true']", "div[role='textbox']", "main [contenteditable]"]:
             loc=pg.locator(sel)
             for i in range(loc.count()):
                 try:
                     if loc.nth(i).is_visible():
-                        loc.nth(i).click(); pg.keyboard.type("This is a note\nParity body."); typed=True; break
+                        loc.nth(i).click(); pg.wait_for_timeout(800)
+                        pg.keyboard.type("This is a note\nParity body."); typed=True; break
                 except Exception as e: print("type miss",sel,e,flush=True)
             if typed: break
         print("typed body",typed,flush=True)
-        pg.wait_for_timeout(4000); dump_dom(pg, "after-body")
-        # rename: actions menu for the note
-        for sel in ["[aria-label*='Actions' i]", "button[aria-label*='more' i]", ".note-actions button", "button:has-text('...')"]:
-            if try_click(pg,[sel],"actions"): break
-        pg.wait_for_timeout(1500); dump_dom(pg,"actions-open")
-        print("ACTIONS BODY", pg.inner_text("body")[:2000], flush=True)
+        pg.wait_for_timeout(5000); dump_dom(pg, "after-body")
+        print("AFTER BODY TEXT", pg.inner_text("body")[:1500], flush=True)
+        # rename via Files web (title = filename in Notes)
         renamed=False
-        if try_click(pg, ["text=Rename", "button:has-text('Rename')", "[aria-label*='Rename' i]"], "rename"):
+        pg.goto(f"http://127.0.0.1:{PORT}/apps/files/?dir=/Notes", wait_until="networkidle", timeout=90000)
+        pg.wait_for_timeout(5000); dump_dom(pg,"files-notes")
+        print("FILES BODY", pg.inner_text("body")[:1500], flush=True)
+        # open actions for the .md file row
+        try:
+            row = pg.locator("tr, [role='row']").filter(has_text=".md").first
+            row.hover(); pg.wait_for_timeout(1000)
+            btns = row.locator("button")
+            print("row buttons", btns.count(), flush=True)
+            for i in range(btns.count()):
+                try:
+                    aria = btns.nth(i).get_attribute("aria-label") or ""
+                    print("row btn", i, aria, flush=True)
+                    if "action" in aria.lower() or "more" in aria.lower():
+                        btns.nth(i).click(); break
+                except Exception: pass
+        except Exception as e: print("files row miss", e, flush=True)
+        pg.wait_for_timeout(2000); dump_dom(pg,"files-actions")
+        print("FILES ACTIONS BODY", pg.inner_text("body")[:1500], flush=True)
+        if try_click(pg, ["text=Rename", "button:has-text('Rename')"], "rename"):
             pg.wait_for_timeout(1500); dump_dom(pg,"rename-form")
-            for sel in ["input[type='text']","input:not([type])",".modal input"]:
-                loc=pg.locator(sel)
+            loc=pg.locator("input[type='text'], input:not([type])")
+            for i in range(loc.count()):
+                try:
+                    if loc.nth(i).is_visible() and ".md" in (loc.nth(i).input_value() or "x"):
+                        loc.nth(i).click(); pg.keyboard.press("Control+A"); pg.keyboard.type("Foo Bar.md"); renamed=True; break
+                except Exception: pass
+            if not renamed:
                 for i in range(loc.count()):
                     try:
                         if loc.nth(i).is_visible():
-                            loc.nth(i).click(); pg.keyboard.press("Control+A"); pg.keyboard.type("Foo Bar"); renamed=True; break
+                            loc.nth(i).click(); pg.keyboard.press("Control+A"); pg.keyboard.type("Foo Bar.md"); renamed=True; break
                     except Exception: pass
-                if renamed: break
-            pg.keyboard.press("Enter"); pg.wait_for_timeout(1000)
+            pg.keyboard.press("Enter"); pg.wait_for_timeout(2000)
             try_click(pg,["button:has-text('Rename')","button:has-text('Save')","button:has-text('OK')"],"rename-confirm")
         print("renamed",renamed,flush=True)
         dump_dom(pg, "before-save"); pg.wait_for_timeout(5000); dump_dom(pg, "after-save")
