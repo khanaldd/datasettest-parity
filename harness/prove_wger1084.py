@@ -152,7 +152,7 @@ def wger_setup(tag):
         tap_any([], ["Use custom server"], tag + "-custom"); time.sleep(2)
     # Fill EditTexts in order as they appear: username, password, server
     # (server prefilled https://wger.de). Identify server by its value.
-    for attempt in range(10):
+    for attempt in range(30):
         r = dump(tag + f"-form{attempt}"); print("WGER FORM", texts(r), flush=True)
         if find(r, substr="An Error Occurred"):
             # 51729013022 second-route: error dialog mid-form-fill
@@ -162,15 +162,15 @@ def wger_setup(tag):
         print("wger edits", vals, flush=True)
         server_i = next((i for i, v in enumerate(vals) if "wger.de" in v or v.startswith("http")), None)
         if server_i is not None and vals[server_i] != APP_URL:
-            tap_node(edits[server_i]); time.sleep(0.8); clear_field(); type_value(APP_URL); hide_kb(); continue
+            tap_node(edits[server_i]); time.sleep(0.8); adb("shell","input","keycombination","113","29"); time.sleep(0.4); type_value(APP_URL); hide_kb(); continue
         others = [i for i in range(len(edits)) if i != server_i]
         # username = first other not containing pass/masked; password = next
         done_user = any(v == USER for v in vals)
         done_pass = any(v and set(v) <= {"\u2022", "*"} for v in vals)
         if not done_user and others:
-            tap_node(edits[others[0]]); time.sleep(0.8); clear_field(); type_value(USER); hide_kb(); continue
+            tap_node(edits[others[0]]); time.sleep(0.8); adb("shell","input","keycombination","113","29"); time.sleep(0.4); type_value(USER); hide_kb(); continue
         if not done_pass and len(others) > 1:
-            tap_node(edits[others[1]]); time.sleep(0.8); clear_field(); type_value(PASS); hide_kb(); continue
+            tap_node(edits[others[1]]); time.sleep(0.8); adb("shell","input","keycombination","113","29"); time.sleep(0.4); type_value(PASS); hide_kb(); continue
         if not done_pass:
             swipe("up", tag + "-form-scroll"); continue
         break
