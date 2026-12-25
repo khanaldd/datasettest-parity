@@ -146,6 +146,7 @@ def piwigo_setup(tag):
         raise RuntimeError("login failed, not on Albums: "+str(texts(r)))
 def do_task(tag,second=False):
     jpg=base64.b64decode(FIXTURE_B64)
+    _c=("parity-arm-"+tag).encode(); jpg=jpg[:2]+b"\xff\xfe"+(len(_c)+2).to_bytes(2,"big")+_c+jpg[2:]
     tmp=os.path.join(tempfile.gettempdir(),FIXTURE_NAME); open(tmp,"wb").write(jpg)
     print("push fixture",adb("push",tmp,f"/sdcard/DCIM/{FIXTURE_NAME}").stdout,flush=True)
     adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d",f"file:///sdcard/DCIM/{FIXTURE_NAME}")

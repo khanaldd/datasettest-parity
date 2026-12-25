@@ -10,7 +10,8 @@ WEB = f"http://127.0.0.1:{PORT}/"
 before = seed(); print("website before", before, flush=True)
 b64 = FIXTURE_B64
 fx = os.path.join(tempfile.gettempdir(), "parity-piwigo.jpg")
-open(fx,"wb").write(base64.b64decode(b64))
+_j=base64.b64decode(b64); _c=b"parity-arm-website"; _j=_j[:2]+b"\xff\xfe"+(len(_c)+2).to_bytes(2,"big")+_c+_j[2:]
+open(fx,"wb").write(_j)
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
     pg = b.new_page(viewport={"width":1400,"height":900})
