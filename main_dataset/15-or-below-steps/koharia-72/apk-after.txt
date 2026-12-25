@@ -1,0 +1,10 @@
+Download URL: https://github.com/Mister-album/Koharia/releases/download/v0.4.1/Koharia-v0.4.1-x86_64-release.apk
+Release: https://github.com/Mister-album/Koharia/releases/tag/v0.4.1
+Package: app.koharia (build.gradle.kts at tag; verify at download)
+Version name: 0.4.1
+Size: 28547415 bytes (release asset metadata)
+Signer: unknown - verify both same at download
+SHA-256: pending-download (SHA256SUMS.txt asset exists)
+x86_64: explicit x86_64 release asset
+Cleartext: network_security_config cleartextTrafficPermitted=true at tag (source-verified)
+NOT downloaded (screening only).

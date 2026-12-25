@@ -4,7 +4,7 @@ All PROVEN / ROUTE-DEPENDENT datasets combined. Samarg direction 2026-12-23.
 Each case is a separate dataset (own app/report/pack/server/verdict). All: buggy wrong 3/3, fixed right 3/3, website right.
 Source of truth for verdicts: ../proved_dataset/INDEX.md.
 
-Total: **77 cases** (folder truth 2026-12-25: 50 above-15-steps + 27 15-or-below-steps; proved_dataset has 78, one above-15 pack pending main copy; some rows pending backfill). 73 cases in ../proved_dataset/10-or-above-steps/.
+Total: **78 cases** (folder truth 2026-12-25: 50 above-15-steps + 28 15-or-below-steps; proved_dataset has 79, one above-15 pack pending main copy; some rows pending backfill). 74 cases in ../proved_dataset/10-or-above-steps/.
 
 Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (actual APK binaries, Samarg approved 2026-12-23; companion.apk where the case needs one) plus docker config, check.json, bug report, evidence and screenshots. 102 logical APKs (98 .apk files + linkwarden-1621/1617 before/after as 64 MiB parts), ~3104 MB total in main_dataset/.
 
@@ -82,3 +82,4 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 | koharia-100 | PROVEN | 10 |
 | lespas-40 | PROVEN | 12 |
 | wger-990 | PROVEN | 11 | 15-or-below-steps | 98.4 MB (parts) | 100.2 MB (parts) | — |
+| koharia-72 | PROVEN | 11 | 15-or-below-steps | 26.8 MB | 27.2 MB | — |

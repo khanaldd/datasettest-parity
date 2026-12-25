@@ -1,0 +1,47 @@
+Title: Marking a book as unread in Koharia doesn't mark it unread in Komga
+Link: https://github.com/Mister-album/Koharia/issues/72
+Opened: 2026-08-16
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+### Steps to reproduce
+
+In any series with books that have been read, long-press on the book(s) and mark them as unread.
+
+### Expected behavior
+
+When refreshing the series or leaving and re-entering the series, or checking in Komga or another device, the selected book should be unread.
+
+### Actual behavior
+
+The Read status of the book persists.
+
+### Crash logs
+
+_No response_
+
+### Koharia version
+
+0.3.0
+
+### Android version
+
+13
+
+### Device
+
+Samsung Galaxy Tab S7
+
+### Other details
+
+_No response_
+
+### Acknowledgements
+
+- [x] I have searched the existing issues and this is a new ticket, **NOT** a duplicate or related to another open or closed issue.
+- [x] I have written a short but informative title.
+- [x] I have checked the README, troubleshooting notes, and existing issues for this repository.
+- [x] I have updated the app to the latest available Koharia build for this repository.
+- [x] I have filled out all of the requested information in this form, including specific version numbers.
+- [x] I understand that Koharia is an independent third-party client and that server-side or deployment-specific issues may require separate verification.
+----------------------------------------------------------------

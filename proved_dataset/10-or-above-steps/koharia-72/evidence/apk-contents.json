@@ -1,0 +1,26 @@
+{
+  "buggy": {
+    "libs": [
+      "lib/x86_64/libandroidx.graphics.path.so",
+      "lib/x86_64/libarchive-jni.so",
+      "lib/x86_64/libconscrypt_jni.so",
+      "lib/x86_64/libdatastore_shared_counter.so",
+      "lib/x86_64/libimagedecoder.so",
+      "lib/x86_64/libquickjs.so",
+      "lib/x86_64/libsqliteJni.so"
+    ],
+    "has_manifest": true
+  },
+  "fixed": {
+    "libs": [
+      "lib/x86_64/libandroidx.graphics.path.so",
+      "lib/x86_64/libarchive-jni.so",
+      "lib/x86_64/libconscrypt_jni.so",
+      "lib/x86_64/libdatastore_shared_counter.so",
+      "lib/x86_64/libimagedecoder.so",
+      "lib/x86_64/libquickjs.so",
+      "lib/x86_64/libsqliteJni.so"
+    ],
+    "has_manifest": true
+  }
+}

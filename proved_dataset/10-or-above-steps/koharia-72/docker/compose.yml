@@ -1,0 +1,11 @@
+# Local prep only - NOT run. Single service, pack pin gotson/komga:1.27.1
+# (digest from koharia-100 pack, same image). Harness generates CBZ into ./media.
+services:
+  komga:
+    image: gotson/komga:1.27.1@sha256:2912fb1b644a443fc645492d145e8c897928be25f5c8083830f8f0e748a75624
+    container_name: parity-koharia72
+    environment: ["PUID=1000", "PGID=1000", "TZ=Etc/UTC"]
+    ports: ["127.0.0.1:12204:25600"]
+    volumes: ["koharia72-config:/config", "./media:/media"]
+    restart: "no"
+volumes: {koharia72-config: {}}
