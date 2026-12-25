@@ -53,6 +53,8 @@ def seed():
     print("occ suffix get", occ(PORT, "config:app:get", "notes", "file_suffix"), flush=True)
     print("occ user suffix", occ(PORT, "user:setting", USER, "notes", "file_suffix", ".md"), flush=True)
     print("occ user suffix get", occ(PORT, "user:setting", USER, "notes", "file_suffix"), flush=True)
+    print("occ user fileSuffix", occ(PORT, "user:setting", USER, "notes", "fileSuffix", ".md"), flush=True)
+    print("occ app fileSuffix", occ(PORT, "config:app:set", "notes", "fileSuffix", "--value", ".md"), flush=True)
     cu = nc_client(PORT)
     code, notes = cu.json("GET", "/index.php/apps/notes/api/v1/notes")
     for n in notes if isinstance(notes, list) else []:
