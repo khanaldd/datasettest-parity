@@ -20,6 +20,18 @@ with sync_playwright() as p:
     except Exception as e: print("login miss (explore)", e, flush=True)
     pg.goto(WEB, wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); dump_dom(pg, "lespas-dir")
+    # 51734747780: first-run wizard overlay blocked the file list.
+    for i in range(6):
+        closed = pg.evaluate("""() => {
+          const els=[...document.querySelectorAll('button,a,[role=button]')];
+          const el=els.find(e=>/close/i.test(e.className+' '+(e.getAttribute('aria-label')||'')) && (e.offsetWidth||e.offsetHeight));
+          if(el){ el.click(); return el.className; } return null; }""")
+        print("wizard close try", i, closed, flush=True)
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(1200)
+        dump_dom(pg, f"wizard{i}")
+        if ".ParityTrip" in pg.inner_text("body") and not pg.evaluate(
+                "() => !!document.querySelector('.modal-mask,.modal-container,.firstrunwizard')"):
+            break
     if MODE != "explore":
         # Row actions for .ParityTrip (NC23: ... menu in the file row)
         opened = pg.evaluate("""() => {
