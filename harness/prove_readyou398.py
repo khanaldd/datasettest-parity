@@ -69,6 +69,26 @@ def seed():
                                    "fever_password": FEVER_PASS}}):
         print("fever enable try", list(body),
               c.json("PUT", f"/v1/users/{uid}", body)[0], flush=True)
+    # API user-update ignores fever_* (51757209376: No user found
+    # with this API key); set integrations row directly in postgres.
+    import subprocess, hashlib
+    token = hashlib.md5(f"{FEVER_USER}:{FEVER_PASS}".encode()).hexdigest()
+    ps = subprocess.run(["docker", "ps", "--filter",
+                         "ancestor=postgres:15.3-alpine",
+                         "--format", "{{.Names}}"],
+                        capture_output=True, text=True)
+    for name in ps.stdout.split():
+        sql = ("INSERT INTO integrations (user_id, fever_enabled, "
+               "fever_username, fever_token) VALUES "
+               f"({uid}, true, '{FEVER_USER}', '{token}') "
+               "ON CONFLICT (user_id) DO UPDATE SET "
+               "fever_enabled=true, "
+               f"fever_username='{FEVER_USER}', fever_token='{token}'")
+        r = subprocess.run(["docker", "exec", name, "psql", "-U",
+                            "miniflux", "-d", "miniflux", "-c", sql],
+                           capture_output=True, text=True)
+        print("fever db", name, r.returncode, r.stdout.strip()[-80:],
+              r.stderr.strip()[-160:], flush=True)
     code, me2 = c.json("GET", "/v1/me")
     integ = (me2.get("integrations") or {}) if isinstance(me2, dict) else {}
     print("fever integ", {k: (bool(v) if "pass" in k or "token" in k else v)
