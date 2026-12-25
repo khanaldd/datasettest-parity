@@ -1,0 +1,4 @@
+V2 Signer: certificate DN: CN=Roland Geider, OU=Unknown, O=Unknown, L=Unknown, ST=Unknown, C=Unknown
+V2 Signer: certificate SHA-256 digest: 0462b37d33de1675130c9d7e55c7b794e130072f77e7207bab5d39bc9fccc9f3
+V2 Signer: certificate SHA-1 digest: 52f1e4a72b9b5afcd7b907d9d0da1b01dbd71c8c
+V2 Signer: certificate MD5 digest: 4e2161f9b045b897698dbaa25fa1136a
