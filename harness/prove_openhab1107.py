@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""openhab-1107: setpoint 70F -> 72F. Buggy 2.4.0 sends bare 72, server
+"""openhab-1107: setpoint 70F (seeded as 21.111111 C, item unit C, display pattern F) -> 72F. Buggy 2.4.0 sends bare 72, server
 stores 161.6F; fixed 2.6.0/website store 72F. Port 12122, OH2.4.0.
 Dialog route unverified: dump dialog, try NumberPicker DPAD_UP x2, then
 +/- buttons x2, then typed value; second route prefers typed/picker-swipe.
@@ -18,7 +18,7 @@ def normalize(raw):
         return {"fahrenheit": round(v, 1)}
     except Exception: return {"fahrenheit": raw}
 CFG = dict(port=PORT, item="Thermostat_Setpoint", item_type="Number:Temperature",
-           label=LABEL, seed_state="70 °F", normalize=normalize,
+           label=LABEL, seed_state="21.111111 °C", normalize=normalize,
            seed_norm={"fahrenheit": 70.0})
 
 def _open_dialog(tag):

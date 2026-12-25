@@ -23,7 +23,7 @@
   "item": "Thermostat_Setpoint",
   "task": "set thermostat setpoint to 72 degrees Fahrenheit (seed 70 F)",
   "check_field": "GET /rest/items/Thermostat_Setpoint field state, parsed to Fahrenheit (round 1dp; raw state logged)",
-  "seed_state": "70 \u00b0F",
+  "seed_state": "21.111111 \u00b0C",
   "seed": {
     "fahrenheit": 70.0
   },
@@ -38,6 +38,7 @@
     "setpoint dialog route unverified in 2.4.0/2.6.0 (NumberPicker vs +/- vs edit): harness dumps dialog, tries picker-keys, +/- buttons, typed value in that order; second route prefers a different mechanism than primary",
     "OH2.4 BasicUI add-on install (package=minimal, ui=basic) unverified; website setpoint +/- clicks from seed 70 to 72",
     "app version in report unstated; 2.4.0 is pack-chosen last-buggy stable (gate in pack)",
-    "signer continuity + x86_64 native libs unverified until runner download"
+    "signer continuity + x86_64 native libs unverified until runner download",
+    "seed unit: explore 51355367696 seeded 70 F gave buggy RIGHT 72.0 F (bare command interpreted in state unit F); seed as 21.111111 C (=70 F display) so buggy bare 72 is interpreted as C -> 161.6 F, fixed sends 72 F -> 22.222 C"
   ]
 }
