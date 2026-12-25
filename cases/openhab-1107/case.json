@@ -40,6 +40,7 @@
     "app version in report unstated; 2.4.0 is pack-chosen last-buggy stable (gate in pack)",
     "signer continuity + x86_64 native libs unverified until runner download",
     "seed unit: explore 51355367696 seeded 70 F gave buggy RIGHT 72.0 F (bare command interpreted in state unit F); seed as 21.111111 C (=70 F display) so buggy bare 72 is interpreted as C -> 161.6 F, fixed sends 72 F -> 22.222 C",
-    "channel anchor: dummy-item seed converted C seed to pattern unit F and buggy gave right 72F (51734107507); reporter item was Nest thermostat channel (unit C) with F display pattern, so seed links item to dummy Nest set_point channel (binding from 2.4.0 addons kar via Maven Central, bintray dead) + BasicUI from same kar, remote=false"
+    "channel anchor: dummy-item seed converted C seed to pattern unit F and buggy gave right 72F (51734107507); reporter item was Nest thermostat channel (unit C) with F display pattern, so seed links item to dummy Nest set_point channel (binding from 2.4.0 addons kar via Maven Central, bintray dead) + BasicUI from same kar, remote=false",
+    "autoupdate: Nest-linked explore 51736003377 command left state at seed (offline binding, no prediction); explicit autoupdate=true metadata added, as an online Nest binding would update state from API"
   ]
 }
