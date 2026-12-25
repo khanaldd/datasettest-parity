@@ -1,28 +1,80 @@
 #!/usr/bin/env python3
-"""opentasks-829 website arm (LOCAL PREP ONLY, not run, NOT PROVEN).
-Same task as app; expect right={'task_in': ['List 2']}. Explore: DOM dumps only."""
+"""opentasks-829 website: NC Tasks web move Parity task List 1 -> List 2.
+Expect right={'task_in': ['List 2']}."""
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
-from prove_opentasks829 import seed, get, BASE
 from common import USER, PASS
 from web_common import *  # noqa: F401,F403
+from nc_web_common import dismiss_nc_wizard
 from playwright.sync_api import sync_playwright
-WEB_LABELS = ['List 1', 'Parity task', 'Move', 'List 2']
-before = seed(); print("website before", str(before)[:800], flush=True)
+
+def nc_login_tasks(pg, base):
+    pg.goto(base + "/login", wait_until="networkidle", timeout=90000)
+    pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
+    dismiss_nc_wizard(pg)
+    pg.goto(base + "/apps/tasks/", wait_until="networkidle", timeout=90000)
+    pg.wait_for_timeout(5000)
+    for i in range(4):
+        body = pg.inner_text("body")
+        if "collaboration platform" not in body and "What's new" not in body:
+            break
+        if not try_click(pg, ["[aria-label='Close']", "button[aria-label*='close' i]"], "wizard-close"):
+            pg.keyboard.press("Escape")
+        pg.wait_for_timeout(2000)
+    dump_dom(pg, "tasks-home")
+    print("BODY tasks-home", pg.inner_text("body")[:1800].replace(chr(10), " | "), flush=True)
+
+def open_list_task(pg, lst, title, nth=0):
+    click_any(pg, [f"text={lst}"], "open-list"); pg.wait_for_timeout(3000)
+    dump_dom(pg, "list")
+    print("BODY list", pg.inner_text("body")[:1800].replace(chr(10), " | "), flush=True)
+    pg.get_by_text(title, exact=True).nth(nth).click(); pg.wait_for_timeout(3000)
+    dump_dom(pg, "task-detail")
+    print("BODY detail", pg.inner_text("body")[-2200:].replace(chr(10), " | "), flush=True)
+
+def detail_menu(pg, tag):
+    pg.mouse.click(1215, 75); pg.wait_for_timeout(2000); dump_dom(pg, tag)
+    print("BODY", tag, pg.inner_text("body")[-1500:].replace(chr(10), " | "), flush=True)
+
+def move_via_sidebar(pg, target):
+    """NC Tasks sidebar calendar selector, or detail-menu Move."""
+    # try native/select-like controls in sidebar first
+    info = pg.evaluate("""() => [...document.querySelectorAll('select,input,[role=combobox],[role=listbox]')]
+      .map(e=>({tag:e.tagName,id:e.id,cls:e.className.slice(0,80),val:e.value||'',
+        opts:e.tagName=='SELECT'?[...e.options].map(o=>o.text):undefined,
+        r:(()=>{const b=e.getBoundingClientRect();return [b.x,b.y,b.width,b.height]})()}))""")
+    print("SIDEBAR CONTROLS", info, flush=True)
+    # click a sidebar element showing current list name (right pane)
+    for cur in ("List 1", "List 2"):
+        loc = pg.get_by_text(cur, exact=True)
+        for i in range(loc.count()):
+            box = loc.nth(i).bounding_box()
+            print("list-text candidate", cur, i, box, flush=True)
+            if box and box["x"] > 850:
+                loc.nth(i).click(); pg.wait_for_timeout(2000); dump_dom(pg, "list-selector-open")
+                print("BODY selector", pg.inner_text("body")[-1500:].replace(chr(10), " | "), flush=True)
+                if try_click(pg, [f"text={target}"], "pick-target-list"):
+                    pg.wait_for_timeout(4000); return True
+    detail_menu(pg, "move-menu")
+    if try_click(pg, ["text=Move task", "text=Move", "text=Move to list"], "move-item"):
+        pg.wait_for_timeout(2000); dump_dom(pg, "move-targets")
+        print("BODY move-targets", pg.inner_text("body")[-1500:].replace(chr(10), " | "), flush=True)
+        if try_click(pg, [f"text={target}"], "move-target"):
+            pg.wait_for_timeout(4000); return True
+    return False
+
+from prove_opentasks829 import seed, get, BASE
+before = seed(); print("website before", before, flush=True)
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
     pg = b.new_page(viewport={"width": 1280, "height": 900})
-    pg.goto(BASE + "/", wait_until="networkidle", timeout=90000)
-    pg.wait_for_timeout(3000); dump_dom(pg, "landing")
-    try: login_generic(pg, USER, PASS, "web-login")
-    except Exception as e: print("login miss (explore)", e, flush=True)
+    nc_login_tasks(pg, BASE)
     if MODE != "explore":
-        for n, lab in enumerate(WEB_LABELS):
-            dump_dom(pg, f"step{n}-before")
-            if lab in ("Save", "Confirm", "Add"): dump_dom(pg, "before-save")
-            try_click(pg, [f"text={lab}", f"button:has-text('{lab}')",
-                           f"[aria-label*='{lab}' i]"], f"step{n}")
-            pg.wait_for_timeout(2000); dump_dom(pg, f"step{n}-after")
-        dump_dom(pg, "after-save")
+        open_list_task(pg, "List 1", "Parity task")
+        dump_dom(pg, "before-save")
+        ok = move_via_sidebar(pg, "List 2")
+        print("move ok", ok, flush=True)
+        pg.wait_for_timeout(4000); dump_dom(pg, "after-save")
+        print("BODY after", pg.inner_text("body")[:1500].replace(chr(10), " | "), flush=True)
     b.close()
 after = get(); write_result(before, after)
