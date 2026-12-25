@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""kashcal-340 website arm (LOCAL PREP ONLY): Nextcloud Calendar web as
+"""kashcal-340 website arm: Nextcloud Calendar web as
 organizer@example.com, same event+attendee. Expect ORGANIZER mailto.
-Gate: calendar app must be installed/enabled (seed attempts). Explore: DOM."""
+CONT8A rewrite: verified wizard close (nc_cal_b2, as kashcal-292/363)
+instead of dismiss_nc_wizard which left the modal blocking clicks
+(51734324303 new-event click failed)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from prove_kashcal340 import seed, get, BASE, ORG, TITLE, ATTENDEE
 from common import PASS
 from web_common import *  # noqa: F401,F403
-from nc_web_common import dismiss_nc_wizard
+from nc_cal_b2 import close_wizard, editor_dump, click_button, pick_calendar
 from playwright.sync_api import sync_playwright
 
 before = seed(); print("website before", before, flush=True)
@@ -16,28 +18,37 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={"width": 1280, "height": 900})
     pg.goto(BASE + "/login", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); login_generic(pg, ORG, PASS, "web-login")
-    dismiss_nc_wizard(pg, "wizard-login")
     pg.goto(BASE + "/apps/calendar/", wait_until="networkidle", timeout=90000)
-    pg.wait_for_timeout(4000); dismiss_nc_wizard(pg, "wizard-cal")
-    pg.keyboard.press("Escape"); pg.wait_for_timeout(1500)
-    dump_dom(pg, "calendar")
+    pg.wait_for_timeout(6000); dump_dom(pg, "calendar")
+    close_wizard(pg)
+    dump_dom(pg, "calendar2")
     if MODE != "explore":
-        click_any(pg, ["[aria-label='Create new event']",
-                       "button:has-text('New event')",
-                       "button:has-text('Event')",
-                       "button:has-text('Create')"], "new-event")
-        pg.wait_for_timeout(2500); dump_dom(pg, "event-form")
-        for pat, val in [("title", TITLE), ("location", "Parity Room"),
-                         ("description|note", "parity note 340"),
-                         ("attendee|invite|email", ATTENDEE)]:
+        click_any(pg, ["[aria-label='Create new event']"], "new-event")
+        pg.wait_for_timeout(3000); editor_dump(pg, "event-form")
+        fill_by_label(pg, "title", TITLE, "title")
+        for pat, val in [("location", "Parity Room"),
+                         ("description|note", "parity note 340")]:
             try: fill_by_label(pg, pat, val, pat)
             except Exception as e: print("fill miss", pat, e, flush=True)
-            pg.wait_for_timeout(800); dump_dom(pg, "filled")
-        try_click(pg, [f"text={ATTENDEE}", "button:has-text('Add')"], "attendee-add")
-        pg.wait_for_timeout(1500); dump_dom(pg, "attendee-added")
+            pg.wait_for_timeout(800)
+        try: pick_calendar(pg, "Personal", "Parity340", "parity340")
+        except Exception as e: print("pick_calendar miss", e, flush=True)
+        editor_dump(pg, "before-attendee")
+        # attendee search input in editor
+        try:
+            fill_by_label(pg, "attendee|invite|search.*email|email",
+                          ATTENDEE, "attendee")
+        except Exception as e:
+            print("attendee fill miss", e, flush=True)
+            click_button(pg, ["Attendees", "Add attendees"], "attendees-open")
+            pg.wait_for_timeout(1500); editor_dump(pg, "attendee-form")
+            fill_by_label(pg, "attendee|invite|email|search",
+                          ATTENDEE, "attendee2")
+        pg.wait_for_timeout(2500); editor_dump(pg, "attendee-suggest")
+        try_click(pg, [f"text={ATTENDEE}"], "attendee-pick")
+        pg.wait_for_timeout(1500); editor_dump(pg, "attendee-added")
         dump_dom(pg, "before-save")
-        click_any(pg, ["button:has-text('Save')", "button:has-text('Create')",
-                       "button[type=submit]"], "save")
-        pg.wait_for_timeout(4000); dump_dom(pg, "after-save")
+        click_button(pg, ["Save", "Create"], "save")
+        pg.wait_for_timeout(6000); dump_dom(pg, "after-save")
     b.close()
 after = get(); write_result(before, after)
