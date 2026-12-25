@@ -33,8 +33,9 @@ def drawer(tag):
 def do_task(tag, second=False):
     drawer(tag)
     tap_any([], ["Expenses"], tag+"-expenses"); time.sleep(3); dump(tag+"-expenses-list")
-    if not try_tap([], ["New Expense", "New expense", "+"], tag+"-new"):
-        adb("shell", "input", "tap", "955", "2225")
+    # FAB + bottom-right (51715174295 screenshot); "+" label substring-
+    # matched the empty-list text, so tap coordinates directly.
+    adb("shell", "input", "tap", "963", "2205")
     time.sleep(3); dump(tag+"-form")
     if not try_tap([], ["Vendor"], tag+"-vendor-field"):
         adb("shell", "input", "tap", "540", "560")
