@@ -1,6 +1,6 @@
 # dhis2-77368 local prep only - NOT run, NOT PROVEN.
-# Era server 2.42.4 (pack: 2.42/2.43 era tags exist on Docker Hub;
-# 2.42.4 confirmed as stable 2.42 image). Pin digest after first pull.
+# Era server 2.42.7.1 (pack: 2.42/2.43 era tags exist on Docker Hub;
+# 2.42.7.1 confirmed as stable 2.42 image). Pin digest after first pull.
 # Empty DB (no demo dump): first boot creates admin/district; seed is
 # via metadata API in harness/prove_dhis277368.py. DHIS2 first boot is
 # slow (minutes) - seed wait_health allows 1200s; workflow health loop
@@ -19,7 +19,7 @@ services:
       retries: 30
     restart: "no"
   web:
-    image: dhis2/core:2.42.4
+    image: dhis2/core:2.42.7.1
     environment:
       # Runner also runs the emulator (4G); cap DHIS2 heap.
       JAVA_TOOL_OPTIONS: "-Xmx1536m"
