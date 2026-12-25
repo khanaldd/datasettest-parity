@@ -109,6 +109,13 @@ with sync_playwright() as p:
               return el.tagName+' '+el.className; }"""), flush=True)
             pg.wait_for_timeout(1200); dump_dom(pg, "3h-announce-context")
         print("context body", pg.inner_text("body")[:1500], flush=True)
+    print("inspector js probe", pg.evaluate("""async () => {
+      const urls=['/transmission/web/javascript/inspector.js','/transmission/web/javascript/transmission.js'];
+      const out={};
+      for (const u of urls){ try{ const t=await (await fetch(u)).text();
+        out[u]=[...t.matchAll(/.{0,60}tracker.{0,80}/gi)].slice(0,20).map(m=>m[0]); }
+        catch(e){ out[u]=String(e); } }
+      return out; }"""), flush=True)
     print("add tracker els", pg.evaluate("""() =>
       [...document.querySelectorAll('*')].filter(e=>e.children.length===0 &&
         /add tracker/i.test(e.textContent)).map(e=>e.tagName+' '+e.className+' '+e.id+' vis='+(e.offsetWidth>0))"""), flush=True)
