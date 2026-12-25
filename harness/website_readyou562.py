@@ -37,9 +37,22 @@ with sync_playwright() as p:
             .filter(x=>/older|day|mark/i.test(x.t))""")
         print("mark menu items", links, flush=True)
         dump_dom(pg, "before-save")
-        clicked = pg.evaluate("""() => { const els=[...document.querySelectorAll('button')];
-            const m=els.find(e=>(e.textContent||'').trim()==='Older than one day');
-            if(m){ m.click(); return m.tagName+' '+(m.textContent||'').trim(); } return null; }""")
+        print("mark container html", pg.evaluate("""() => {
+            const m=[...document.querySelectorAll('button')]
+              .find(e=>(e.textContent||'').trim()==='Older than one day');
+            return m ? m.closest('form,div').outerHTML.slice(0,2500) : null; }"""),
+            flush=True)
+        # Real dropdown open, then real click on Older than one day
+        try_click(pg, [".dropdown-toggle", "[class*=dropdown] > a",
+                       "button[class*=toggle]"], "dropdown-toggle")
+        pg.wait_for_timeout(1500); dump_dom(pg, "dropdown-open")
+        clicked = try_click(pg, ["button:has-text('Older than one day')",
+                                 "text=Older than one day"], "older-real")
+        if not clicked:
+            clicked = pg.evaluate("""() => { const m=[...document.querySelectorAll('button')]
+                .find(e=>(e.textContent||'').trim()==='Older than one day');
+                if(m){ m.form && m.form.requestSubmit ? m.form.requestSubmit(m) : m.click();
+                       return 'submit'; } return null; }""")
         print("older-than-day clicked", clicked, flush=True)
         if not clicked:
             click_any(pg, ["text=older than one day",

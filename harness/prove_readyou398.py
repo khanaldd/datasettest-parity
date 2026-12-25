@@ -142,19 +142,25 @@ def do_task(tag, second=False):
     time.sleep(5); dump(tag + "-refreshed")
 
 def compose_account_setup(tag, url, user, password):
-    """ReadYou account form: EditText fields with Server URL/Username/
-    Password labels (51738602266 ACCOUNT FILLED). Coord taps spliced
-    all values into server field; use set_field label matching with
-    field-check verification instead."""
+    """ReadYou account form coord taps (51738602266 fields: server
+    y~1083, username y~1297, password y~1490; set_field dumps ANR
+    51742790292). Hide keyboard between fields so layout shifts
+    back before next tap; verify filled dump at end."""
     r = dump(tag + "-account-form"); print("ACCOUNT FORM", texts(r), flush=True)
-    set_field([], ["Server URL", "Server", "URL"], url, tag + "-server")
-    set_field([], ["Username", "User name", "User"], user, tag + "-user")
-    set_field([], ["Password"], password, tag + "-pass")
-    hide_kb(); time.sleep(1)
+    lab = [n for n in nodes(r) if (n.get("text") or "") == "Username"]
+    uy = center(lab[0])[1] if lab else 1297
+    for name, y, val in [("server", uy - 214, url),
+                         ("user", uy, user),
+                         ("pass", uy + 193, password)]:
+        adb("shell", "input", "tap", "500", str(y)); time.sleep(1.5)
+        adb("shell", "input", "keyevent", "KEYCODE_CTRL_A"); time.sleep(0.4)
+        type_value(val); time.sleep(0.8)
+        hide_kb(); time.sleep(1.2)
+        print("FIELD TYPED", tag, name, len(val), flush=True)
     r = dump(tag + "-account-filled"); print("ACCOUNT FILLED", texts(r), flush=True)
     if not try_tap([], ["Add", "Save", "Log in", "Login", "Sign in", "Done"],
                    tag + "-account-add"):
-        adb("shell", "input", "tap", "825", "1704")
+        adb("shell", "input", "tap", "825", "1682")
     time.sleep(8); dump(tag + "-account-added")
 
 def readyou_setup(tag, url, user, password):
