@@ -121,8 +121,9 @@ def pick_labels(tag):
         if hits:
             tap_node(hits[-1]); time.sleep(2)
         else:
-            print("dropdown miss, Enter",lab,flush=True)
-            adb("shell","input","keyevent","KEYCODE_ENTER"); time.sleep(2)
+            # chip dropdown not in UI dump (screenshot 51756059780): tap chip
+            print("dropdown chip tap",lab,flush=True)
+            adb("shell","input","tap","250","660"); time.sleep(2)
         r=dump(tag+f"-picked-{lab}"); print("PICKED",lab,texts(r),flush=True)
     hide_kb()
 def reopen_edit_save(tag):
