@@ -2,17 +2,17 @@
 
 Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/ (9 cases).
 
-Total: **55 cases — 52 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
+Total: **56 cases — 53 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
 All: buggy wrong 3/3, fixed right 3/3, website right, second route checked.
 
 Step = one agent action in the app, login included (type username + type password + tap Login = 3, plus server entry/navigation/selector/confirm/scroll). Bands below use full-agent floor counts (CONTINUE-7 audit, 2026-12-25); exactly 15 goes in 15-or-below-steps.
 
 ## Folders
-- `above-15-steps/` — 36 cases (35 PROVEN + 1 ROUTE-DEPENDENT)
+- `above-15-steps/` — 37 cases (36 PROVEN + 1 ROUTE-DEPENDENT)
 - `15-or-below-steps/` — 19 cases (17 PROVEN + 2 ROUTE-DEPENDENT)
-- `10-or-above-steps/` — 51 cases with full-agent steps >=10 (APKs + config)
+- `10-or-above-steps/` — 52 cases with full-agent steps >=10 (APKs + config)
 
-## above-15-steps (36)
+## above-15-steps (37)
 
 | case | status | buggy wrong | fixed right | website right | full-agent steps | run |
 |---|---|---|---|---|---|---|
@@ -23,6 +23,7 @@ Step = one agent action in the app, login included (type username + type passwor
 | transdroid-618 | PROVEN | 3/3 | 3/3 | True | 26 | https://github.com/khanaldd/datasettest-parity/actions/runs/51375615422 |
 | wger-1084 | PROVEN | 3/3 | 3/3 | True | 25 | https://github.com/khanaldd/datasettest-parity/actions/runs/51736335961 |
 | odk-34460 | PROVEN | 3/3 | 3/3 | True | 25 | https://github.com/khanaldd/datasettest-parity/actions/runs/51750194127 |
+| connectyou-104 | PROVEN | 3/3 | 3/3 | True | 25 (21 floor excl. DAVx5 onboarding) | https://github.com/khanaldd/datasettest-parity/actions/runs/51752287182 |
 | vicu-98 | PROVEN | 3/3 | 3/3 | True | 24 | https://github.com/khanaldd/datasettest-parity/actions/runs/51456807332 |
 | kashcal-363 | PROVEN | 3/3 | 3/3 | True | 24 | https://github.com/khanaldd/datasettest-parity/actions/runs/51435929805 |
 | linkwarden-1617 | PROVEN | 3/3 | 3/3 | True | 24 | https://github.com/khanaldd/datasettest-parity/actions/runs/51731503165 |
