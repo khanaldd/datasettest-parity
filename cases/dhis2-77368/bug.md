@@ -21,3 +21,14 @@ without Y, fill Y=Alpha only if blocked as mandatory. Buggy saves
 COMPLETED/Y absent; fixed+website block then save Y=ALPHA. Website arm
 first as kill-check. See docker/seed.md + case.json. Screening HOLD-A
 label above stands until locked runs prove otherwise.
+
+Seed variant B ACTIVE: with HIDEOPTION Y/Gamma inside both branch
+rules, website Y chips never committed (Beta CI 51733408479, Alpha
+CI 51735288685: chip present, Y still "This field is required",
+Complete blocked, nothing saved). HIDEOPTION Y/Gamma now sits alone
+in always-on rule Par77368R03 (condition `true`, priority 3);
+Par77368R01 (`#{X77368}`) = HIDEFIELD Y + SETMANDATORYFIELD P/Q/R/S,
+Par77368R02 (`!#{X77368}`) = SETMANDATORYFIELD Y + HIDEFIELD
+P/Q/R/S with no option action, and DE Y still carries a HIDEOPTION
+action from R03, so the bug trigger is kept. Shared seed:
+website_dhis277368.py imports seed() from prove_dhis277368.py.

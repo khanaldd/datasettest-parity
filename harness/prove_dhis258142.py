@@ -301,7 +301,23 @@ def login(tag):
                 tag + "-submit")
     step("tap Log in")
     # First login downloads metadata; program card is the ready gate.
-    wait_for([seed_mod.PROGRAM_NAME], tag + "-home", timeout=300)
+    # Analytics consent sheet ("help us improve") may cover home: No.
+    for i in range(60):
+        r = dump(tag + "-home")
+        if exact_nodes(r, seed_mod.PROGRAM_NAME):
+            break
+        if exact_nodes(r, "No") and \
+                "help us improve" in ui_text(r):
+            tap_any([], ["No"], tag + "-analytics-no")
+            time.sleep(2)
+            continue
+        r = dismiss_dialogs(r, tag)
+        if exact_nodes(r, seed_mod.PROGRAM_NAME):
+            break
+        time.sleep(4)
+    else:
+        raise RuntimeError(f"login gate: program never appeared "
+                           f"ui={texts(r)}")
 
 
 def select_partner(tag, where):

@@ -21,12 +21,18 @@ event -> after != wrong -> NOT_PROVEN, correctly).
 Seed (metadata API, fixed UIDs, empty DB, admin/district disposable):
 org unit, option set Alpha/Beta/Gamma, DEs X(boolean) Y(option)
 P/Q/R/S T/U/V/W/A1/A2(text), TE type+attribute, tracker program,
-repeatable stage, rule variable X77368, rules:
-  #{X77368}  -> HIDEFIELD Y, SETMANDATORYFIELD P..S, HIDEOPTION Y/Gamma
-  !#{X77368} -> SETMANDATORYFIELD Y, HIDEFIELD P..S, HIDEOPTION Y/Gamma
+repeatable stage, rule variable X77368, rules (seed variant B ACTIVE):
+  Par77368R01 #{X77368}  -> HIDEFIELD Y, SETMANDATORYFIELD P..S
+  Par77368R02 !#{X77368} -> SETMANDATORYFIELD Y, HIDEFIELD P..S
+  Par77368R03 true       -> HIDEOPTION Y/Gamma (always-on)
 plus TEI "Parity Person 77368" + active enrollment. Events deleted
-between arms. Variant B if buggy does not reproduce: move HIDEOPTION
-to a separate always-on rule (condition on a filled DE) - see
+between arms. Variant B: HIDEOPTION Y/Gamma was moved out of both
+branch rules into separate always-on R03 after the website arm's
+Alpha chip (CI 51735288685) and Beta chip (CI 51733408479) both left
+Y "This field is required" and Complete blocked, so the
+SETMANDATORYFIELD Y rule (R02) now has no option action; the bug
+trigger is kept because DE Y still carries a HIDEOPTION action, from
+R03. This seed() is shared: website_dhis277368.py imports it. See
 cases/dhis2-77368/docker/seed.md. Website arm FIRST (mode=website).
 """
 import base64, datetime, os, sys, time
@@ -116,15 +122,24 @@ def metadata_stages(cat_combo):
         return {"id": f"Par77368A{n:02d}", "programRule": {"id": rule},
                 "programRuleActionType": atype,
                 "dataElement": {"id": de}, **kw}
+    # Seed variant B (ACTIVE): neither branch rule carries an
+    # option action. The single HIDEOPTION Y/Gamma lives in the
+    # separate always-on rule Par77368R03 (condition "true",
+    # priority 3), so R02's SETMANDATORYFIELD Y has no option
+    # action beside it (website Alpha/Beta chips both left Y
+    # required, Complete blocked: CI 51735288685/51733408479),
+    # while DE Y still has a HIDEOPTION action = bug trigger.
+    # Surviving actions keep their original UIDs; the duplicate
+    # branch-rule HIDEOPTION (old Par77368A06) is dropped, so
+    # this assumes the documented empty DB (a re-seed over a
+    # variant-A DB would leave A06 behind on R01).
     actions = [act(1, "Par77368R01", "HIDEFIELD", DE_Y)]
     actions += [act(2 + i, "Par77368R01", "SETMANDATORYFIELD", u)
                 for i, u in enumerate(pqrs)]
-    actions += [act(6, "Par77368R01", "HIDEOPTION", DE_Y,
-                    option={"id": OPT["GAMMA"]}),
-                act(7, "Par77368R02", "SETMANDATORYFIELD", DE_Y)]
+    actions += [act(7, "Par77368R02", "SETMANDATORYFIELD", DE_Y)]
     actions += [act(8 + i, "Par77368R02", "HIDEFIELD", u)
                 for i, u in enumerate(pqrs)]
-    actions += [act(12, "Par77368R02", "HIDEOPTION", DE_Y,
+    actions += [act(12, "Par77368R03", "HIDEOPTION", DE_Y,
                     option={"id": OPT["GAMMA"]})]
     program = {"id": PRG, "name": "Parity77368", "shortName": "Parity77368",
                "programType": "WITH_REGISTRATION", "accessLevel": "OPEN",
@@ -211,15 +226,26 @@ def metadata_stages(cat_combo):
                  "useCodeForOptionSet": False}],
             "programRules": [
                 {"id": "Par77368R01", "name": "Parity77368 X yes",
-                 "description": "X=Yes: hide Y, mandatory P..S, "
-                                "hide Gamma option",
+                 "description": "X=Yes: hide Y, mandatory P..S",
                  "program": {"id": PRG}, "condition": "#{X77368}",
                  "priority": 1},
                 {"id": "Par77368R02", "name": "Parity77368 X no",
-                 "description": "X=No: mandatory Y, hide P..S, "
-                                "hide Gamma option",
+                 "description": "X=No: mandatory Y, hide P..S",
                  "program": {"id": PRG}, "condition": "!#{X77368}",
-                 "priority": 2}]}),
+                 "priority": 2},
+                # Variant B: always-on HIDEOPTION rule, separate
+                # from both branch rules (see actions above).
+                # Condition "true" = always performed (DHIS2
+                # program-rule docs, web + Android); chosen over
+                # d2:hasValue('X77368') so the hide does not
+                # depend on hasValue semantics for boolean false
+                # in the X=No branch that matters.
+                {"id": "Par77368R03",
+                 "name": "Parity77368 hide Gamma",
+                 "description": "Always: hide Gamma option on Y "
+                                "(seed variant B)",
+                 "program": {"id": PRG}, "condition": "true",
+                 "priority": 3}]}),
         # 5: actions; rules/DEs/option already in DB. Required:
         # programRule + programRuleActionType; dataElement for
         # HIDEFIELD/SETMANDATORYFIELD/HIDEOPTION, option for

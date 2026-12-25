@@ -23,9 +23,14 @@ check needs no ID discovery:
   categoryCombo fetched and used if present); repeatable stage
   ParityStage77368 with all 12 DEs.
 - Rule variable X77368 (DATAELEMENT_CURRENT_EVENT on X); rules
-  `#{X77368}` -> HIDEFIELD Y, SETMANDATORYFIELD P/Q/R/S,
-  HIDEOPTION Y/Gamma; `!#{X77368}` -> SETMANDATORYFIELD Y,
-  HIDEFIELD P/Q/R/S, HIDEOPTION Y/Gamma.
+  (seed variant B ACTIVE, see below):
+  `Par77368R01` priority 1, `#{X77368}` -> HIDEFIELD Y,
+  SETMANDATORYFIELD P/Q/R/S;
+  `Par77368R02` priority 2, `!#{X77368}` -> SETMANDATORYFIELD Y,
+  HIDEFIELD P/Q/R/S (no option action in this rule);
+  `Par77368R03` priority 3, `true` (always-on) -> HIDEOPTION
+  Y/Gamma (the only HIDEOPTION action; DE Y still carries it, so
+  the bug trigger is kept).
   (Action type is SETMANDATORYFIELD; pack shorthand MANDATORYFIELD.)
 - TEI "Parity Person 77368" + ACTIVE enrollment via `POST /api/tracker`.
 - Between arms: prior events deleted via tracker importStrategy=DELETE;
@@ -45,12 +50,26 @@ Second route = same task, fields first and X=No last (buggy).
 Kill conditions (report NOT_PROVEN / no valid diff, do not reshape
 silently): website saves completed without Y; DHIS2 server tracker
 import rejects buggy's completed-without-Y sync; buggy 3.4.2 does not
-reproduce with HIDEOPTION inside the branch rules.
+reproduce under variant B below.
 
-Variant B if no reproduction: move HIDEOPTION Y/Gamma into a separate
-rule whose condition is true during entry (e.g. on a filled text DE),
-keeping branch rules reporter-shaped. That is a seed change to make
-explicitly after explore evidence, not a silent tweak.
+Seed variant B ACTIVE (explicit change after website evidence, not a
+silent tweak): with HIDEOPTION Y/Gamma inside both branch rules, the
+website arm's Y chip never committed to form state -- Beta chip
+(CI 51733408479) and Alpha chip (CI 51735288685) both left Y
+"This field is required" and Complete blocked with nothing saved.
+HIDEOPTION Y/Gamma therefore moved out of both branch rules into
+separate always-on rule `Par77368R03` (condition `true`, priority 3),
+so the SETMANDATORYFIELD Y rule `Par77368R02` has no option action;
+branch rules stay reporter-shaped otherwise, and DE Y still carries
+a HIDEOPTION action (from R03), keeping the bug trigger. Condition
+`true` (always performed, per DHIS2 program-rule docs for web +
+Android) was chosen over `d2:hasValue('X77368')` so the hide does
+not depend on hasValue semantics for boolean false in the X=No
+branch. Surviving actions keep their UIDs; the duplicate branch
+HIDEOPTION (old `Par77368A06`) is dropped, which assumes the
+documented empty DB (re-seeding over a variant-A DB would leave A06
+on R01). The seed is shared: `website_dhis277368.py` imports
+`seed()` from `prove_dhis277368.py`, so both arms get variant B.
 
 ## Run order
 
