@@ -35,7 +35,50 @@ def _dismiss_anr(r, tag, rounds=5):
 _common.dismiss_dialogs = _dismiss_anr
 from api import Client, wait_health
 PORT, PKG = 12915, "com.piwigo.piwigo_ng"
-BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+BASE, APP_URL = f"http://127.0.0.1:{PORT}", "http://10.0.2.2:12917"
+
+_proxy_started = False
+def start_proxy():
+    # v20 diagnostic: app uploadAsync creates image but name/tags lost
+    # and form stays (stat fail/exception), while exact-value API diag
+    # saves all 3. Log the app's actual multipart fields + response
+    # through a forwarding proxy (password/cookie redacted).
+    global _proxy_started
+    if _proxy_started: return
+    _proxy_started = True
+    import threading, http.client
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a): pass
+        def _handle(self):
+            n = int(self.headers.get("Content-Length") or 0)
+            body = self.rfile.read(n) if n else b""
+            if "uploadAsync" in self.path or "pwg.session.login" in body.decode(errors="ignore"):
+                print("PROXY REQ", self.command, self.path, flush=True)
+                for k, v in self.headers.items():
+                    print("PROXY HDR", k, "<redacted>" if k.lower() in ("cookie", "authorization") else v, flush=True)
+                txt = body.decode(errors="replace")
+                for part in txt.split("\r\n\r\n"):
+                    head = part.split("\r\n")[-3:]
+                    print("PROXY PART", [h for h in head if "Content-" in h or "name=" in h],
+                          "value=", ("<redacted>" if 'name="password"' in part else part.split("\r\n\r\n")[-1][:120].replace("\r", " ")), flush=True)
+            conn = http.client.HTTPConnection("127.0.0.1", PORT, timeout=60)
+            hdrs = {k: v for k, v in self.headers.items() if k.lower() not in ("host", "content-length", "connection")}
+            conn.request(self.command, self.path, body=body, headers=hdrs)
+            resp = conn.getresponse(); data = resp.read()
+            if "uploadAsync" in self.path:
+                print("PROXY RESP uploadAsync", resp.status, data[:600], flush=True)
+            self.send_response(resp.status)
+            for k, v in resp.getheaders():
+                if k.lower() not in ("transfer-encoding", "content-length", "connection"):
+                    self.send_header(k, v)
+            self.send_header("Content-Length", str(len(data))); self.end_headers()
+            self.wfile.write(data); conn.close()
+        do_GET = _handle
+        do_POST = _handle
+    srv = ThreadingHTTPServer(("0.0.0.0", 12917), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    print("PROXY listening 12917 ->", PORT, flush=True)
 
 _client = None
 def _login(c):
@@ -529,6 +572,7 @@ def piwigo_setup(tag):
         break
 
 def arm(apk, tag, second=False):
+    start_proxy()
     before = seed(); print(tag, "before", str(before)[:900], flush=True)
     try: api_upload_diag()
     except Exception as e: print("API DIAG miss",e,flush=True)
