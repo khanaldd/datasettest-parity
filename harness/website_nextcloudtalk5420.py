@@ -22,8 +22,12 @@ with sync_playwright() as p:
         # 'Create a new conversation', not 'New conversation'.
         # 51731736070: aria Close clicked but What's-new wizard stayed
         # and intercepted the create button. Exact-text Close + Escape.
+        # Modal Close is the SECOND aria-label=Close (first is a banner
+        # x); exact-text Close does not exist (51732473205).
         for _ in range(3):
-            try_click(pg, ["button:text-is('Close')"], "close-modal")
+            if try_click(pg, ["button[aria-label='Close'] >> nth=1",
+                              "button[aria-label='Next']"], "close-modal"):
+                break
             pg.keyboard.press("Escape"); pg.wait_for_timeout(800)
         pg.wait_for_timeout(1500); dump_dom(pg, "spreed-after-close")
         click_any(pg, ["button:has-text('Create a new conversation')",
