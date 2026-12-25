@@ -208,6 +208,21 @@ def do_task(tag, second=False):
         # was 201; dismiss and continue to detail behind dialog.
         tap_any([], ["OK"], tag + "-error-ok"); time.sleep(3)
         r = dump(tag + "-plan-detail-ok"); print("PLAN DETAIL OK", texts(r), flush=True)
+    if not exact_nodes(r, "Log ingredient to nutrition diary"):
+        # 1.9.0 addPlan response-parse error vs server 2.3 leaves form
+        # (POST was 201, 51724560860): back to list, open created plan.
+        back(); time.sleep(3)
+        r = dump(tag + "-plans-reopen"); print("PLANS REOPEN", texts(r), flush=True)
+        if exact_nodes(r, "An Error Occurred!"):
+            tap_any([], ["OK"], tag + "-error-ok2"); time.sleep(2)
+            r = dump(tag + "-plans-reopen2")
+        tap_any([], [PLAN], tag + "-reopen-plan"); time.sleep(4)
+        r = dump(tag + "-plan-detail-reopen")
+        print("PLAN DETAIL REOPEN", texts(r), flush=True)
+        if exact_nodes(r, "An Error Occurred!"):
+            tap_any([], ["OK"], tag + "-error-ok3"); time.sleep(3)
+            r = dump(tag + "-plan-detail-reopen-ok")
+            print("PLAN DETAIL REOPEN OK", texts(r), flush=True)
     if second:
         # alt route: back to plans list, open plan from list, then log
         back(); time.sleep(2)
