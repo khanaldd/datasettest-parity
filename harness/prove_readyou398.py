@@ -163,7 +163,7 @@ def do_task(tag, second=False):
             break
         adb("shell", "input", "tap", "1006", "212"); time.sleep(3)
         swipe("down", tag + "-pull-refresh")
-        time.sleep(12); r = dump(tag + "-nav-home2")
+        time.sleep(7); r = dump(tag + "-nav-home2")
     r = dump(tag + "-nav-check")
     if [n for n in nodes(r) if "nexuslauncher" in (n.get("resource-id") or "")]:
         adb("shell","monkey","-p","me.ash.reader","-c","android.intent.category.LAUNCHER","1"); time.sleep(6)
@@ -189,10 +189,10 @@ def do_task(tag, second=False):
             tag + "-mark-all-sheet")
     time.sleep(4); dump(tag + "-after-save")
     # Sync back to server: pull-refresh on category page, wait.
-    swipe("down", tag + "-refresh"); time.sleep(12)
+    swipe("down", tag + "-refresh"); time.sleep(8)
     dump(tag + "-refreshed")
     back(); time.sleep(2)
-    swipe("down", tag + "-refresh2"); time.sleep(12)
+    swipe("down", tag + "-refresh2"); time.sleep(8)
     dump(tag + "-refreshed2")
 
 def compose_account_setup(tag, url, user, password):
