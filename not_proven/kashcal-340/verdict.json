@@ -9,7 +9,7 @@
         "organizer": null
       },
       "after": {
-        "organizer": "mailto:organizer@example.com"
+        "organizer": "mailto:/remote.php/dav/principals/users/organizer@example.com/"
       }
     },
     {
@@ -18,7 +18,7 @@
         "organizer": null
       },
       "after": {
-        "organizer": "mailto:organizer@example.com"
+        "organizer": "mailto:/remote.php/dav/principals/users/organizer@example.com/"
       }
     },
     {
@@ -27,7 +27,7 @@
         "organizer": null
       },
       "after": {
-        "organizer": "mailto:organizer@example.com"
+        "organizer": "mailto:/remote.php/dav/principals/users/organizer@example.com/"
       }
     },
     {
@@ -36,7 +36,7 @@
         "organizer": null
       },
       "after": {
-        "organizer": "mailto:organizer@example.com"
+        "organizer": null
       }
     },
     {
@@ -45,7 +45,7 @@
         "organizer": null
       },
       "after": {
-        "organizer": "mailto:organizer@example.com"
+        "organizer": null
       }
     },
     {
@@ -54,7 +54,7 @@
         "organizer": null
       },
       "after": {
-        "organizer": "mailto:organizer@example.com"
+        "organizer": null
       }
     },
     {
@@ -63,17 +63,25 @@
         "organizer": null
       },
       "after": {
+        "organizer": "mailto:/remote.php/dav/principals/users/organizer@example.com/"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "organizer": null
+      },
+      "after": {
         "organizer": "mailto:organizer@example.com"
       }
     }
   ],
-  "website-result.json_error": "[Errno 2] No such file or directory: 'evidence/website-result.json'",
   "counts": {
-    "buggy_wrong": "0/3",
-    "fixed_right": "3/3",
-    "website_right": false,
+    "buggy_wrong": "3/3",
+    "fixed_right": "0/3",
+    "website_right": true,
     "second_route_after": {
-      "organizer": "mailto:organizer@example.com"
+      "organizer": "mailto:/remote.php/dav/principals/users/organizer@example.com/"
     }
   }
 }

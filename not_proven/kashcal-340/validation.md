@@ -1,39 +1,45 @@
-# Validation — NOT_PROVEN
+# Validation — NOT_PROVEN (CONT8A re-attempt, verdict stands, evidence strengthened)
 
 - Case: kashcal-340
-- Run: https://github.com/khanaldd/datasettest-parity/actions/runs/51458839321
-- Date (UTC): 2026-12-24T00:03:26.058309+00:00
-- Counts: {"buggy_wrong": "0/3", "fixed_right": "3/3", "website_right": false, "second_route_after": {"organizer": "mailto:organizer@example.com"}}
-- Claimed steps: 14
-- Verified honest steps: 11 (band: not_proven)
+- Latest full run: https://github.com/khanaldd/datasettest-parity/actions/runs/51762229640
+- Prior full run: https://github.com/khanaldd/datasettest-parity/actions/runs/51458839321
+- Counts (latest): {"buggy_wrong": "3/3", "fixed_right": "0/3", "website_right": true, "second_route_after": {"organizer": "mailto:/remote.php/dav/principals/users/organizer@example.com/"}}
+- Verified honest steps: 11 post-sign-in (prior count; below tier A floor 12, demotion flag stands)
 
-**TIER DEMOTION FLAG: verified steps <12 — below tier A floor.**
+## Why the prior verdict was weak, and what changed
+Prior seed set the account email on Nextcloud. With email set, NC
+calendar-user-address-set is [mailto:organizer@example.com,
+/remote.php/dav/principals/users/organizer@example.com/] and buggy
+KashCal picks the mailto first, so buggy saved right 0/3 wrong.
+Reporter shape was a principal-path ORGANIZER, i.e. an address-set
+without mailto first. CONT8A seed: email-shaped login, account email
+NOT set for app arms (address-set = principal path only, logged in
+run); website arm seed sets email because NC Calendar hides the
+attendees UI when no email is configured.
 
-## Step verification (locked journey actually executed)
-Claimed 14. Verified 11 from run 51458839321 (NC 33.0.0) harness + evidence; claimed start/end date+time picks were NOT executed (defaults kept), title re-set counted once. Sign-in/setup, scroll, sync, readback excluded.
-**TIER DEMOTION FLAG: verified 11 < 12 tier-A floor.**
-Bug did NOT reproduce: buggy organizer mailto:organizer@example.com (right) 3/3 at NC 33.0.0 (this run) and also 3/3 right at NC 32.0.10 (run 51447572680); fixed right 3/3; second route right. Website arm harness-failed on first-run wizard (new-event click blocked) in both runs — not verdict-driving, buggy-wrong 0/3 is decisive: NOT PROVEN at these pins/shapes.
-1. Tap New event
-2. Type title
-3. Type location
-4. Type note
-5. Tap Calendar selector
-6. Pick Parity340 calendar
-7. Tap Attendees
-8. Type attendee email
-9. Tap Add attendee
-10. Back to event form
-11. Tap Save
-
+## Latest locked evidence (NC 33.0.0, run 51762229640)
+Buggy wrong 3/3: ORGANIZER principal path stored on server.
+Second route wrong: same principal path.
+Fixed right 0/3: event saved on server with NO ORGANIZER at all
+(fixed build rejects the principal path as email-shaped and degrades
+organizer to null; server does not inject one).
+Website right: ORGANIZER:mailto:organizer@example.com.
+So no single NC33 config proves the case: email set => buggy right;
+email unset => buggy wrong but fixed organizer absent.
+NC 25.0.13 probe (website run 51771367145) also returns mailto-first
+address-set with email set, so the older-NC path-first shape named
+in the fix's regression test was not found at NC25 or NC33.
 
 | run | before (API) | after (API) |
 |---|---|---|
-| buggy-1 | {"organizer": null} | {"organizer": "mailto:organizer@example.com"} |
-| buggy-2 | {"organizer": null} | {"organizer": "mailto:organizer@example.com"} |
-| buggy-3 | {"organizer": null} | {"organizer": "mailto:organizer@example.com"} |
-| fixed-1 | {"organizer": null} | {"organizer": "mailto:organizer@example.com"} |
-| fixed-2 | {"organizer": null} | {"organizer": "mailto:organizer@example.com"} |
-| fixed-3 | {"organizer": null} | {"organizer": "mailto:organizer@example.com"} |
-| second-route | {"organizer": null} | {"organizer": "mailto:organizer@example.com"} |
+| buggy-1 | {"organizer": null} | {"organizer": "mailto:/remote.php/dav/principals/users/organizer@example.com/"} |
+| buggy-2 | {"organizer": null} | {"organizer": "mailto:/remote.php/dav/principals/users/organizer@example.com/"} |
+| buggy-3 | {"organizer": null} | {"organizer": "mailto:/remote.php/dav/principals/users/organizer@example.com/"} |
+| fixed-1 | {"organizer": null} | {"organizer": null} |
+| fixed-2 | {"organizer": null} | {"organizer": null} |
+| fixed-3 | {"organizer": null} | {"organizer": null} |
+| second-route | {"organizer": null} | {"organizer": "mailto:/remote.php/dav/principals/users/organizer@example.com/"} |
+| website | {"organizer": null} | {"organizer": "mailto:organizer@example.com"} |
 
-Evidence: verdict.json + evidence/screenshots/ in this folder; full artifact on run.
+Evidence: verdict.json + evidence/screenshots/ in this folder; full
+artifact on run 51762229640.
