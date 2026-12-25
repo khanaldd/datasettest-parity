@@ -220,13 +220,12 @@ def do_task(tag, second=False):
     tap_any([], ["Parity Series", "Parity Library", "Library"], tag + "-series")
     time.sleep(2); dump(tag + "-series-page")
     if second:
-        # Alt route: open book detail, menu mark unread.
-        tap_any([], ["Parity Book 1", "Parity Book"], tag + "-book")
-        time.sleep(2); dump(tag + "-book-page")
-        if not try_tap([], ["Mark as unread", "Mark unread"], tag + "-unread-direct"):
-            tap_any([], ["More options"], tag + "-overflow")
-            time.sleep(1.2); dump(tag + "-book-menu")
-            tap_any([], ["Mark as unread", "Mark unread"], tag + "-unread")
+        # Alt route: series-page overflow menu mark unread
+        # (51784939844: tapping chapter opens immersive reader).
+        tap_any([], ["More options"], tag + "-overflow")
+        time.sleep(1.5); dump(tag + "-series-menu")
+        tap_any([], ["Mark as unread", "Mark unread", "Mark series as unread"],
+                tag + "-unread")
     else:
         long_press_text("Parity Book", tag + "-longpress")
         tap_any([], ["Mark as unread", "Mark unread"], tag + "-unread")
@@ -242,4 +241,11 @@ def arm(apk, tag, second=False):
     return {"tag": tag, "before": before, "after": after}
 
 if __name__ == "__main__":
-    run_main(arm)
+    if os.environ.get("MODE") == "explore-second":
+        res = [arm(os.environ["BUGGY_APK"], "explore-second", second=True)]
+        json.dump(res, open(os.path.join(
+            os.environ.get("EVIDENCE_DIR", "evidence"),
+            "app-results.json"), "w"), indent=2)
+        print(json.dumps(res, indent=2))
+    else:
+        run_main(arm)
