@@ -1,0 +1,6 @@
+Source: official GitHub release nextcloud/talk-android v22.0.2
+URL: https://github.com/nextcloud/talk-android/releases/download/v22.0.2/nextcloud-talk-22.0.2.apk
+Package: com.nextcloud.talk2
+Version: 22.0.2 (last buggy; MentionAutocompleteCallback SPAN_INCLUSIVE_INCLUSIVE at tag)
+Size: 111401215 bytes
+Cleartext: cleartextTrafficPermitted=true at tag

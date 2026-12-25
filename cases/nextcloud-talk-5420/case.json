@@ -23,6 +23,7 @@
   "right": {
     "mention_present": true
   },
-  "status": "READY corrected pair, proving",
-  "note": "CORRECTED PAIR 2026-12-25: pack pair 25.0.1->25.1.0 both already fixed (span EXCLUSIVE at both tags; full run 51721760976 buggy kept mention 3/3 = wrong pair, not verdict). Fix PR5446 backported to 22.0.3; 22.0.2 INCLUSIVE, 22.0.3 EXCLUSIVE, cleartext true both. NC32+spreed, visible mention-drop caveat."
+  "status": "PROVEN",
+  "note": "PROVEN run 51762453320: buggy 22.0.2 wrong 3/3 (plain 'bob please check the timetable', messageParameters []), fixed 22.0.3 right 3/3 ({mention-user1}, mention-id bob), website right, second route (1-to-1) wrong. Verified 21 agent actions incl login. CORRECTED PAIR: pack 25.0.1->25.1.0 both already fixed (SPAN_EXCLUSIVE at both tags); fix PR5446 backported to 22.0.3, 22.0.2 SPAN_INCLUSIVE. Server NC32.0.0+spreed.",
+  "verified_steps": 21
 }

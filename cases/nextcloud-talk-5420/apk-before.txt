@@ -1,11 +1,6 @@
-Source: F-Droid archive com.nextcloud.talk2 version 25.0.1 (archive listing read 2026-12-22; record exact asset URL/size at approved download, not downloaded)
+Source: official GitHub release nextcloud/talk-android v22.0.2
+URL: https://github.com/nextcloud/talk-android/releases/download/v22.0.2/nextcloud-talk-22.0.2.apk
 Package: com.nextcloud.talk2
-Version: 25.0.1 (last pre-fix archive; reported 22.0.0)
-Arch: universal, x86_64 in archive listings; verify lib/x86_64 in APK at download
-Cleartext: base-config cleartextTrafficPermitted=true at v25.0.1 (raw read)
-SHA-256/signer: pending approved download; do not mix signers, fresh install
-URL: UNKNOWN - resolve exact official asset URL before download approval (do not guess)
-Size: UNKNOWN
-Signer: UNKNOWN - verify both APKs same signer at download
-SHA-256: UNKNOWN - compute at download
-NOT downloaded (screening only).
+Version: 22.0.2 (last buggy; MentionAutocompleteCallback SPAN_INCLUSIVE_INCLUSIVE at tag)
+Size: 111401215 bytes
+Cleartext: cleartextTrafficPermitted=true at tag
