@@ -162,6 +162,15 @@ def set_unit_lb(tag):
                 tapped=True; break
     print("unit selector tapped",tapped,flush=True)
     time.sleep(2); r=dump(tag+"-unit-popup"); print("UNIT POPUP",texts(r),flush=True)
+    if not any("lb" in str(t).lower() for t in texts(r)):
+        # selector tap collapsed options (51745542699): re-expand, retry
+        if exact_nodes(r,"Set units and RiR"):
+            tap_any([],["Set units and RiR"],tag+"-units-switch2"); time.sleep(2.5)
+            r=dump(tag+"-unit-screen2"); print("UNIT SCREEN2",texts(r),flush=True)
+            for n in nodes(r):
+                if "Weight unit" in (n.get("content-desc") or ""):
+                    tap_node(n); break
+            time.sleep(2); r=dump(tag+"-unit-popup2"); print("UNIT POPUP2",texts(r),flush=True)
     for lab in ["lbs","lb","Pounds","Imperial (pound)","LB"]:
         if exact_nodes(r,lab) and try_tap([],[lab],tag+"-pick-lb"): break
     time.sleep(2); r=dump(tag+"-unit-picked"); print("UNIT PICKED",texts(r),flush=True)
