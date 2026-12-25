@@ -40,6 +40,7 @@ services:
       secrets: {condition: service_completed_successfully}
       enketo_redis_main: {condition: service_started}
       enketo_redis_cache: {condition: service_started}
+    extra_hosts: ["10.0.2.2:host-gateway"]
     environment:
       - DOMAIN=10.0.2.2
       - SUPPORT_EMAIL=parity@example.invalid

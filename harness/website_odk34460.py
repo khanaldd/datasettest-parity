@@ -16,7 +16,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
     pg = b.new_page(viewport={"width": 1280, "height": 1200})
     pg.goto(url, wait_until="networkidle", timeout=120000)
-    pg.wait_for_timeout(5000)
+    pg.wait_for_timeout(15000)
     dump_dom(pg, "enketo-form")
     # group1 selects (radio labels), integers, then ratings Good
     for label in ["Monitoring", "Distribution point",
