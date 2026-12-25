@@ -335,7 +335,11 @@ def do_task(tag, second=False):
                 adb("shell","input","tap",str((x1+x2)//2),str(y1+(y2-y1)*7//10))
             else:
                 adb("shell","input","tap","540",str(coord_y))
-            time.sleep(0.8); clear_field(); type_value(val); time.sleep(0.8)
+            time.sleep(0.8); clear_field()
+            for _wi,_word in enumerate(val.split(" ")):
+                if _wi: adb("shell","input","keyevent","62"); time.sleep(0.4)
+                type_value(_word); time.sleep(0.4)
+            time.sleep(0.8)
             r=dump(tag+f"-{nm}-check")
             if val in _flat(r):
                 print("form field ok",nm,flush=True); return
