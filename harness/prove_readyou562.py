@@ -202,7 +202,7 @@ def compose_account_setup(tag, url, user, password):
 
 def readyou_setup(tag, url, user, password):
     """Welcome terms Agree (51304065653) -> account type -> generic setup."""
-    for step in range(10):
+    for step in range(18):
         r = dump(tag + f"-welcome{step}"); print("WELCOME", texts(r), flush=True)
         r = _common.dismiss_dialogs(r, tag)
         if [n for n in nodes(r) if "EditText" in n.get("class", "")]:
@@ -218,7 +218,7 @@ def readyou_setup(tag, url, user, password):
                     _x,_y=center(hit[0]); adb("shell","input","tap","700",str(_y))
                 time.sleep(2.5); acted = True; break
         if not acted:
-            break
+            time.sleep(3)
     compose_account_setup(tag, url, user, password)
 
 def arm(apk, tag, second=False):
