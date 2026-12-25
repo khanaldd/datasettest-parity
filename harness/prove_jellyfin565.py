@@ -40,7 +40,10 @@ def seed():
     # Subtitle not selected -> DirectPlay, no transcode offset, no
     # sum bug. Report user had subtitles on: seed SubtitleMode
     # Always (user setting) so subtitle stream is selected.
-    code, cfg = c.json("GET", f"/Users/{uid}/Configuration")
+    # 10.7.7: GET /Users/{id}/Configuration is 405 (51758143951);
+    # config object is embedded in GET /Users/{id}.
+    code, _u = c.json("GET", f"/Users/{uid}")
+    cfg = _u.get("Configuration") if isinstance(_u, dict) else None
     if isinstance(cfg, dict):
         cfg["SubtitleMode"] = "Always"
         cfg["RememberSubtitleSelections"] = True
