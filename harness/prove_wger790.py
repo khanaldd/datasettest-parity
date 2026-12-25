@@ -32,7 +32,7 @@ def auth_client():
         print("token", code, list(out) if isinstance(out, dict) else type(out), flush=True)
         if isinstance(out, dict):
             _state["token"] = out.get("access") or out.get("token")
-        if True:  # fresh token each call: access lifetime is short
+        if not _state["token"]:
             raise RuntimeError("SEED GATE: wger token not obtained")
     c = client(); c.headers["Authorization"] = f"Bearer {_state['token']}"
     return c
