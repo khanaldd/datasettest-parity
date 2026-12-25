@@ -62,11 +62,13 @@ with sync_playwright() as p:
               const el=inModal[inModal.length-1]||els[els.length-1];
               if(!el) return null;
               const r=el.getBoundingClientRect();
-              (el.closest('li,button,[role=option],div')||el).click();
               return {x:r.x,y:r.y,n:els.length}; }""")
-            print("pick-bob modal click", picked, flush=True)
+            print("pick-bob modal rect", picked, flush=True)
             if picked:
-                pg.wait_for_timeout(1500); break
+                # 51755074929: JS .click() did not select bob
+                # (Participants stayed 1). Real mouse click on row.
+                pg.mouse.click(picked["x"] + 30, picked["y"] + 8)
+                pg.wait_for_timeout(2000); break
             pg.keyboard.press("Control+a"); pg.keyboard.press("Backspace")
         else:
             raise RuntimeError("harness gate: bob participant not listed")
