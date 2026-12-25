@@ -19,6 +19,8 @@ with sync_playwright() as p:
     pg.reload(wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(8000); dump_dom(pg, "tasks2")
     if MODE != "explore":
+        print("BODY", pg.evaluate(
+            "() => document.body.innerText.slice(0,2500)"), flush=True)
         click_any(pg, [f"text={DST}"], "dst")
         pg.wait_for_timeout(3000); dump_dom(pg, "dst")
         # add-task input in list view

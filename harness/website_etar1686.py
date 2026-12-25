@@ -28,6 +28,14 @@ with sync_playwright() as p:
         except Exception as e:
             print("search miss", e, flush=True)
         click_any(pg, [f"text={TITLE}"], "event")
+        pg.wait_for_timeout(2000)
+        print("BODY", pg.evaluate(
+            "() => document.body.innerText.slice(0,2500)"), flush=True)
+        try:
+            pg.dblclick(f"text={TITLE}", timeout=5000)
+            print("dblclicked event", flush=True)
+        except Exception as e:
+            print("dblclick miss", e, flush=True)
         pg.wait_for_timeout(3000); editor_dump(pg, "event-open")
         try_click(pg, ["button:has-text('Edit')",
                        "[aria-label*='Edit' i]"], "edit")
