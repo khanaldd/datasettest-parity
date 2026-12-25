@@ -91,8 +91,12 @@ def do_task(tag, second=False):
             if TITLE in flat:
                 hit=[n for n in nodes(r) if (n.get("text") or "")==TITLE][0]
                 cy=center(hit)[1]
-                print("CHECKBOX TAP",90,cy,hit.get("bounds"),flush=True)
-                adb("shell","input","tap","90",str(cy)); time.sleep(3)
+                print("LONGPRESS",540,cy,hit.get("bounds"),flush=True)
+                adb("shell","input","swipe","540",str(cy),"540",str(cy),"900"); time.sleep(3)
+                r2=dump(tag+"-longpress"); print("LONGPRESS UI",texts(r2),flush=True)
+                for lab in ["Complete","Mark completed","Mark as completed","Done","Edit"]:
+                    if try_tap([], [lab], tag+"-menu-"+lab.split()[0].lower()):
+                        time.sleep(3); break
                 dump(tag+"-after-complete"); done=True; break
             if "Parity975" in flat:
                 try_tap([], ["Parity975"], tag+f"-open-list{attempt}"); time.sleep(3); continue
