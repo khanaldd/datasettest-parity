@@ -1,20 +1,21 @@
 # Proved dataset
 
-Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/ (7 cases).
+Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/ (8 cases).
 
-Total: **35 cases — 33 PROVEN + 2 ROUTE-DEPENDENT** (paperless-mobile-303, lagrange-288).
+Total: **36 cases — 34 PROVEN + 2 ROUTE-DEPENDENT** (lagrange-288, paperless-mobile-303).
 All: buggy wrong 3/3, fixed right 3/3, website right, second route checked.
 
 ## Folders
-- `above-15-steps/` — 7 cases (6 PROVEN + 1 ROUTE-DEPENDENT)
+- `above-15-steps/` — 8 cases (7 PROVEN + 1 ROUTE-DEPENDENT)
 - `15-or-below-steps/` — 28 cases (27 PROVEN + 1 ROUTE-DEPENDENT; exactly 15 goes here)
-- `10-or-above-steps/` — 22 cases with verified steps >=10 (APKs + config)
+- `10-or-above-steps/` — 23 cases with verified steps >=10 (APKs + config)
 
-## above-15-steps (7)
+## above-15-steps (8)
 
 | case | status | buggy wrong | fixed right | website right | verified steps | run |
 |---|---|---|---|---|---|---|
 | grocy-731 | PROVEN | 3/3 | 3/3 | True | 21 | https://github.com/khanaldd/datasettest-parity/actions/runs/51471783259 |
+| etar-1904 | PROVEN | 3/3 | 3/3 | True | 19 floor (23 incl. month nav) | https://github.com/khanaldd/datasettest-parity/actions/runs/51715324106 |
 | jtx-1583 | PROVEN | 3/3 | 3/3 | True | ~18 | https://github.com/khanaldd/datasettest-parity/actions/runs/51609151829 |
 | nextcloud-16039 | PROVEN | 3/3 | 3/3 | True | 18 | https://github.com/khanaldd/datasettest-parity/actions/runs/51513366162 |
 | owncloud-4222 | PROVEN | 3/3 | 3/3 | True | 18 | https://github.com/khanaldd/datasettest-parity/actions/runs/51378911394 |

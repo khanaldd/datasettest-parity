@@ -3,11 +3,12 @@
 Proven only (buggy wrong 3/3, fixed right 3/3, website right), verified steps >=10. Samarg direction 2026-12-23.
 Each case folder: apk/before.apk + apk/after.apk (companion.apk where needed), docker config, check.json, bug report, evidence, screenshots.
 
-Total: **22 cases — 21 PROVEN + 1 ROUTE-DEPENDENT** (paperless-mobile-303).
+Total: **23 cases — 22 PROVEN + 1 ROUTE-DEPENDENT** (paperless-mobile-303).
 
 | Case | Status | Verified steps |
 |---|---|---|
 | grocy-731 | PROVEN | 21 |
+| etar-1904 | PROVEN | 19 floor (23 incl. month nav) |
 | jtx-1583 | PROVEN | ~18 |
 | nextcloud-16039 | PROVEN | 18 |
 | owncloud-4222 | PROVEN | 18 |
