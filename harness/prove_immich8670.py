@@ -37,6 +37,8 @@ def seed():
         _asset = None
     import base64, uuid, datetime
     jpg = base64.b64decode("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==")
+    # 51748946035: identical jpg -> duplicate asset. Unique trailing bytes.
+    jpg = jpg + uuid.uuid4().bytes
     b = uuid.uuid4().hex; parts = []
     ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     for name, val in [("deviceAssetId","parity8670-"+uuid.uuid4().hex[:8]),("deviceId","parity-device"),("fileCreatedAt",ts),("fileModifiedAt",ts)]:
