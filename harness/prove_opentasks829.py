@@ -92,28 +92,52 @@ def sync_davx5(tag):
 def do_task(tag, second=False):
     sync_davx5(tag + "-pre")
     launch(PKG, tag); time.sleep(3); dump(tag + "-ready")
+    opened = False
     for attempt in range(3):
         tap_any([], ["List 1"], tag + "-list1"); time.sleep(2)
         dump(tag + "-list1-open")
+        if attempt == 2:
+            # 51741566973: tap task crashes OpenTasks; try long-press menu
+            long_press_text(TITLE, tag + "-task-longpress"); time.sleep(2)
+            r = dump(tag + "-task-menu")
+            print("TASK MENU", texts(r)[:20], flush=True)
+            if try_tap([], ["Move", "Move to list", "Edit"], tag + "-menu-item"):
+                time.sleep(2); r = dump(tag + "-task-open")
+                print("TASK OPEN menu", texts(r)[:12], flush=True)
+                opened = not exact_nodes(r, "CardDAV") and \
+                    not exact_nodes(r, "OpenTasks keeps stopping")
+                if opened: break
+            continue
         tap_any([], [TITLE], tag + "-task"); time.sleep(2)
         r = dump(tag + "-task-open")
         print("TASK OPEN", texts(r)[:12], flush=True)
-        if not exact_nodes(r, "CardDAV"):
-            break
-        # 51737634152: DAVx5 came to foreground instead of editor
-        print("davx5 foreground, relaunch opentasks", attempt, flush=True)
-        launch(PKG, tag); time.sleep(3); dump(tag + "-ready2")
-    try_tap(["edit"], ["Edit"], tag + "-edit"); time.sleep(2)
-    dump(tag + "-editor")
-    # list selector in editor (explore-lock label), then List 2
-    if try_tap([], ["List 1", "List", "Calendar"], tag + "-list-open"):
-        time.sleep(1.5); dump(tag + "-list-picker")
+        if exact_nodes(r, "OpenTasks keeps stopping"):
+            print("opentasks crash on task open", attempt, flush=True)
+            print(adb("shell", "logcat", "-d", "-t", "300").stdout[-3000:],
+                  flush=True)
+            try_tap([], ["Close app"], tag + "-crash-close"); time.sleep(2)
+            launch(PKG, tag); time.sleep(3); dump(tag + "-ready2")
+            continue
+        if exact_nodes(r, "CardDAV"):
+            print("davx5 foreground, relaunch opentasks", attempt, flush=True)
+            launch(PKG, tag); time.sleep(3); dump(tag + "-ready2")
+            continue
+        opened = True; break
+    if not opened:
+        raise RuntimeError("opentasks editor gate: task open crashes/DAVx5")
+    # If long-press Move opened list picker directly, List 2 may be visible
+    r = dump(tag + "-editor")
+    if not exact_nodes(r, "List 2"):
+        try_tap(["edit"], ["Edit"], tag + "-edit"); time.sleep(2)
+        dump(tag + "-editor2")
+        if try_tap([], ["List 1", "List", "Calendar"], tag + "-list-open"):
+            time.sleep(1.5); dump(tag + "-list-picker")
     tap_any([], ["List 2"], tag + "-list2"); time.sleep(1.5)
     dump(tag + "-before-save")
-    tap_any(["save", "done"], ["Save", "Done", "OK"], tag + "-save")
+    try_tap(["save", "done"], ["Save", "Done", "OK"], tag + "-save")
     time.sleep(3); dump(tag + "-after-save")
     sync_davx5(tag + "-post")
-    for i in range(12):  # sync end-state poll (determinism gate)
+    for i in range(12):
         if get()["task_in"]:
             break
         time.sleep(5)
