@@ -47,10 +47,26 @@ def _bookmarks(c):
                 return path, rows
     return None, []
 def seed():
-    c = client(); path, rows = _bookmarks(c)
-    for r in rows:
-        if isinstance(r, dict) and URL in str(r.get("url", "")):
-            print("delete prior bookmark", r.get("id"), c.req("DELETE", f"{path}/{r.get('id')}")[0], flush=True)
+    # 51806909550: DELETE /api/bookmarks/{id} returned 200 but the
+    # bookmark persisted, so fixed/website arms deduped against the
+    # buggy title and read wrong. Proven shiori-49 seed deletes via
+    # DELETE /api/bookmarks with body [id]. Verify gone, else gate.
+    c = client()
+    for _ in range(5):
+        path, rows = _bookmarks(c)
+        hits = [r for r in rows if isinstance(r, dict) and URL in str(r.get("url", ""))]
+        if not hits:
+            break
+        bid = hits[0].get("id")
+        for method, p, body in [("DELETE", "/api/bookmarks", [bid]),
+                                ("DELETE", "/api/v1/bookmarks", {"ids": [bid]}),
+                                ("DELETE", f"/api/bookmarks/{bid}", None)]:
+            code, d = c.json(method, p, body)
+            print("delete try", p, body, code, str(d)[:200], flush=True)
+            if get().get("title") is None:
+                break
+    if get().get("title") is not None:
+        raise RuntimeError("seed gate: prior example.com bookmark could not be deleted")
     print("EGRESS GATE: example.com reachable from emulator+container; Firefox companion via COMPANION_APK", flush=True)
     return get()
 def get():
