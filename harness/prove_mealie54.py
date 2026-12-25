@@ -192,9 +192,13 @@ def login_mealie(tag):
     # tap username/password mode, type email, type password,
     # tap connect/login. (Generic setup typed password into the
     # username field, explore 51753429270.)
-    for i in range(8):
+    for i in range(14):
         r = dump(f"{tag}-login{i}")
         print("MEALIE LOGIN", i, texts(r), flush=True)
+        if _contains(r, "isn't responding"):
+            hit = _contains(r, "Wait")
+            if hit: tap_node(hit[0])
+            time.sleep(8); continue
         if _contains(r, "Welcome to Mealie"):
             hit = _contains(r, "English")
             if hit: tap_node(hit[0]); time.sleep(1)
