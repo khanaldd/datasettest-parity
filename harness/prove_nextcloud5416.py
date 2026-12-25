@@ -38,12 +38,12 @@ def do_task(tag, second=False):
     r = dump(tag+"-create-menu")
     # 51755012937: FAB triggered media permission, dismiss closed
     # menu. Re-tap FAB if create menu absent.
-    if not exact_nodes(r, "text document"):
+    if not (exact_nodes(r, "text document") or exact_nodes(r, "Create new text document")):
         tap_any(["fab","add"], ["New", "Add", "+"], tag+"-fab2"); time.sleep(2)
         dump(tag+"-create-menu2")
     # 51297435342 menu: Upload files/content/camera, Create new folder,
     # "text document" (creator_name). Tap that exact row.
-    tap_any([], ["text document", "New file", "Create file", "New text file"], tag+"-new-file"); time.sleep(2); dump(tag+"-name-form")
+    tap_any([], ["Create new text document", "text document", "New file", "Create file", "New text file"], tag+"-new-file"); time.sleep(2); dump(tag+"-name-form")
     # unicode typing explore-lock: adb input text may drop ü/ß; dump shows field, never self-correct silently
     # 51301597476: dialog EditText rid=filename prefilled ".md";
     # generic set_field checked a different field ("Filename").
