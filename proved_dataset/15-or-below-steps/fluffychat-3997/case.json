@@ -1,0 +1,31 @@
+{
+  "case": "fluffychat-3997",
+  "tier": "B",
+  "port": 12800,
+  "extra_ports": [
+    12801
+  ],
+  "compose": "cases/fluffychat-3997/docker/compose.yml",
+  "health": "http://127.0.0.1:12800/",
+  "buggy_apk": {
+    "url": "https://github.com/krille-chan/fluffychat/releases/download/v2.11.6/fluffychat.apk",
+    "size_bytes": 198533580,
+    "version": "2.11.6"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/krille-chan/fluffychat/releases/download/v2.12.0/fluffychat.apk",
+    "size_bytes": 206156828,
+    "version": "2.12.0"
+  },
+  "app_script": "harness/prove_fluffychat3997.py",
+  "web_script": "harness/website_fluffychat3997.py",
+  "wrong": {
+    "m_relates_to": "m.thread"
+  },
+  "right": {
+    "m_relates_to": "absent"
+  },
+  "status": "PROVEN",
+  "note": "PROVEN run 51794435344: buggy wrong 3/3 (m.thread kept), fixed right 3/3, website right, second-route wrong. Verified 15 agent actions incl login. Buggy v2.11.6 fixed v2.12.0. APKs >100MB as parts.",
+  "verified_steps": 15
+}

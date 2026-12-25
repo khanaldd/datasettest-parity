@@ -1,0 +1,46 @@
+Source: https://github.com/krille-chan/fluffychat/issues/3997 opened 2026-11-16 by skillz-xx, closed 2026-12-02, 278 words verbatim captured via GitHub API 2026-12-23 (screening only).
+
+### Bug Description
+
+When a message is forwarded while a thread is open, FluffyChat sends the forwarded copy as a reply in that thread, even though no thread was chosen as the forward target. The user picked the room (its main timeline) in the forward dialog, but the message never appears in the main timeline; it only shows up inside the thread.
+
+Checked on the raw event via the client-server API (`/rooms/{roomId}/messages`): the forwarded `m.room.message` event carries
+
+```json
+"m.relates_to": {
+  "rel_type": "m.thread",
+  "event_id": "<thread root>",
+  "is_falling_back": true,
+  "m.in_reply_to": { "event_id": "<thread root>" }
+}
+```
+
+So the thread relation is added by the client when sending. Note that `m.in_reply_to` points to the thread root, not to the latest event in the thread as it would for a normal in-thread reply, which suggests the thread context that is currently open is being attached to the forward.
+
+### Steps to Reproduce
+
+1. Open a room that has a thread and open that thread.
+2. Long-press a message (in the thread) and choose Forward.
+3. In the forward dialog choose the same room (no thread is offered or selected).
+4. Send.
+5. The forwarded message appears only inside the thread, not in the room's main timeline. The sent event has `rel_type: m.thread` pointing at the thread root.
+
+### StackTrace or logs
+
+Expected: a forwarded message sent to a room has no `m.thread` relation (and no `m.in_reply_to`) unless the user explicitly forwards into a thread, so it lands in the main timeline.
+
+### App Version
+
+2.11.5
+
+### Platform
+
+Android
+
+### Additional Platform Information
+
+OS: LineageOS 23.2 (build dated 2026-11-14). Homeserver: Synapse-compatible, self-hosted.
+
+### Additional Context
+
+Workaround: leave the thread view before forwarding.

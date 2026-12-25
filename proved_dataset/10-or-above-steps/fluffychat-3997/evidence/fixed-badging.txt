@@ -1,0 +1,5 @@
+package: name='chat.fluffy.fluffychat' versionCode='3582' versionName='2.12.0' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+install-location:'auto'
+sdkVersion:'24'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.INTERNET'

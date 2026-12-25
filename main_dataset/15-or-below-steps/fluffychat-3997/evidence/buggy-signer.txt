@@ -1,0 +1,4 @@
+V2 Signer: certificate DN: CN=Christian Pauly, OU=Unknown, O=Fluffy.chat, L=Unknown, ST=Unknown, C=DE
+V2 Signer: certificate SHA-256 digest: 5edb5c4395b2f2d9ba682f6a1d275170cce5365a6fa27d2220ea8d52a6d95f07
+V2 Signer: certificate SHA-1 digest: 78f68fbecd2d8e7decc6a3cbe3d8aeba402509e3
+V2 Signer: certificate MD5 digest: 1683a03d1d890f1a7a7807202a14ec14

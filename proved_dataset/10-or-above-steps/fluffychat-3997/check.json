@@ -1,0 +1,15 @@
+{
+  "endpoint": "GET /_matrix/client/v3/rooms/{roomId}/messages?dir=b&limit=20 (find forwarded copy by unique body text, newest)",
+  "method": "GET",
+  "field": "chunk[].content.m.relates_to",
+  "right": "absent (no m.relates_to) on forwarded copy; body equals seeded thread-reply body",
+  "wrong": "m.relates_to.rel_type == m.thread and m.relates_to.event_id == seeded thread root event_id",
+  "note": "NOT YET RUN; unencrypted seeded room, root+thread reply seeded via API before each arm, fresh room per arm",
+  "case": "fluffychat-3997",
+  "tier": "B",
+  "port": 12800,
+  "extra_ports": [
+    12801
+  ],
+  "status": "READY-B ready-to-prove NOT PROVEN - batch8 local prep"
+}

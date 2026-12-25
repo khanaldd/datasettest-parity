@@ -1,0 +1,5 @@
+Source: official GitHub release https://github.com/krille-chan/fluffychat/releases/download/v2.11.6/fluffychat.apk
+Version: 2.11.6+3580 (tag v2.11.6, last stable before fix; reported 2.11.5)
+Size: 198533580 bytes (GitHub API metadata, NOT downloaded)
+x86_64: abiFilters includes x86_64 at exact tag; universal APK, verify native libs at prove
+Signer/SHA-256: UNKNOWN - capture at download-OK, both APKs same signer required

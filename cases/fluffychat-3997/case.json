@@ -25,6 +25,7 @@
   "right": {
     "m_relates_to": "absent"
   },
-  "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "FLAG: http homeserver via dart:io cleartext gate; if blocked demote HOLD-B. Package via install_discover."
+  "status": "PROVEN",
+  "note": "PROVEN run 51794435344: buggy wrong 3/3 (m.thread kept), fixed right 3/3, website right, second-route wrong. Verified 15 agent actions incl login. Buggy v2.11.6 fixed v2.12.0. APKs >100MB as parts.",
+  "verified_steps": 15
 }
