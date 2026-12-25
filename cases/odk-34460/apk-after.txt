@@ -1,0 +1,5 @@
+ODK Collect v2022.3.0 (first fixed, NOT downloaded)
+https://github.com/getodk/collect/releases/tag/v2022.3.0
+File: ODK-Collect-v2022.3.0.apk Size: 17005219 bytes
+Package: org.odk.collect.android (verify versionCode/sha256/signer/x86_64 at download)
+Fix: JavaRosa PR #671 in release notes. Cleartext: usesCleartextTraffic=true at tag

@@ -1,0 +1,5 @@
+ODK Collect v2022.2.3 (buggy, NOT downloaded)
+https://github.com/getodk/collect/releases/tag/v2022.2.3
+File: ODK-Collect-v2022.2.3.apk Size: 13497201 bytes
+Package: org.odk.collect.android (verify versionCode/sha256/signer/x86_64 at download)
+Cleartext: usesCleartextTraffic=true at tag

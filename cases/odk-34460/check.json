@@ -1,0 +1,1 @@
+{"server":"ODK Central (local, port 9915 reserved, http route HOLD)","api":"GET /v1/projects/{id}/forms/{formId}/submissions (or OData .svc/Submissions)","fields":["BSFP_Distribution","Entitlements_knowledge_by_beneficiaries"],"wrong":"no_info","right":"good","status":"HOLD-A screening only, not proven"}
