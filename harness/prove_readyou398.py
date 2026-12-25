@@ -252,7 +252,22 @@ def readyou_setup(tag, url, user, password):
             time.sleep(3)
     compose_account_setup(tag, url, user, password)
 
+_arm_count = [0]
 def _arm_once(apk, tag, second=False):
+    _arm_count[0] += 1
+    if _arm_count[0] > 1:
+        # Emulator degrades after ~3 ReadYou arms (ANR/Welcome loops
+        # 51839004685, 51851351272, 51857009072); reboot between arms.
+        print("rebooting emulator before", tag, flush=True)
+        adb("reboot")
+        adb("wait-for-device")
+        for _i in range(60):
+            time.sleep(5)
+            if "1" in adb("shell", "getprop",
+                          "sys.boot_completed").stdout:
+                break
+        time.sleep(10)
+        adb("shell", "wm", "dismiss-keyguard"); time.sleep(3)
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG)
     adb("shell","pm","grant",pkg,"android.permission.POST_NOTIFICATIONS")
