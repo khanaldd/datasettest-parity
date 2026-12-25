@@ -5,7 +5,8 @@ fixed/website strip it. Fresh room+root+thread-reply seeded per arm."""
 import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
-from matrix_common import fresh_room, send, messages, find_by_body, setup_matrix
+from matrix_common import fresh_room, send, messages, find_by_body
+from common import USER, PASS
 
 PORT, WEB_PORT, SERVER = 12800, 12801, "parity.local"
 APP_URL = f"http://10.0.2.2:{PORT}"
@@ -46,11 +47,65 @@ def do_task(tag, second=False):
     tap_any(["send"], ["Send", "Forward", "Next", "Done"], tag + "-send")
     time.sleep(4); dump(tag + "-after-save")
 
+def setup_fluffy(tag):
+    """51736268063: setup_matrix refilled homeserver forever; Fluffy
+    homeserver is a tappable list entry, then username/password."""
+    for step in range(20):
+        r = dump(f"{tag}-fl-step{step}"); r = dismiss_dialogs(r, tag)
+        flat = " ".join((x[0] or "") + " " + (x[1] or "") for x in texts(r))
+        print("FL", step, texts(r), flush=True)
+        if "Parity 3997" in flat:
+            print("fl: room list reached", flush=True); return
+        edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+        if edits and "password" in flat.lower():
+            # username first edit, password second (labels in dump)
+            set_field(["username", "user", "matrix id"],
+                      ["Username", "User", "Matrix ID"], USER, tag + "-fl-user")
+            set_field(["password"], ["Password"], PASS, tag + "-fl-pass")
+            hide_kb(); dump(tag + "-fl-filled")
+            tap_any(["login", "sign_in"],
+                    ["Login", "Sign in", "Log in", "Continue"], tag + "-fl-submit")
+            time.sleep(10); continue
+        if edits and ("homeserver" in flat.lower() or "matrix.org" in flat):
+            # entry already showing our URL? tap it
+            entry = [n for n in nodes(r)
+                     if APP_URL in (n.get("content-desc") or "")]
+            if entry:
+                print("fl: tapping homeserver entry", flush=True)
+                tap_node(entry[0]); time.sleep(6); continue
+            set_field(["homeserver", "server", "url"],
+                      ["Homeserver", "Server", "URL"], APP_URL, tag + "-fl-server")
+            hide_kb(); time.sleep(2)
+            r2 = dump(tag + "-fl-server-filled")
+            print("FL SERVER FILLED", texts(r2), flush=True)
+            entry = [n for n in nodes(r2)
+                     if APP_URL in (n.get("content-desc") or "")]
+            if entry:
+                tap_node(entry[0]); time.sleep(6)
+            else:
+                try_tap([], ["Continue", "Next", "Login", "Sign in"],
+                        tag + "-fl-server-next")
+                time.sleep(5)
+            continue
+        acted = False
+        for lab in ["Sign in", "Log in", "Login", "I already have an account",
+                    "Continue", "Next", "Skip", "Not now", "Start"]:
+            if exact_nodes(r, lab):
+                print("fl advancing via", lab, flush=True)
+                try_tap([], [lab], tag + "-fl-advance")
+                time.sleep(4); acted = True; break
+        if acted:
+            continue
+        if not texts(r):
+            time.sleep(5); continue
+        raise RuntimeError(f"fluffy setup gate step {step} ui={texts(r)}")
+    raise RuntimeError("fluffy setup gate: room never visible")
+
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, "")
     launch(pkg, tag)
-    setup_matrix(tag, APP_URL, "Parity 3997"); time.sleep(5); dump(tag + "-ready")
+    setup_fluffy(tag); time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(3)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
