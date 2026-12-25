@@ -41,15 +41,35 @@ with sync_playwright() as p:
             pg.wait_for_timeout(3000); editor_dump(pg, "full-editor")
         except Exception as e:
             print("more-details miss", e, flush=True)
+        print("EDITOR INPUTS", pg.evaluate("""() =>
+          [...document.querySelectorAll('input,textarea')]
+            .filter(e => e.getBoundingClientRect().x >= 320)
+            .map(e => ({id:e.id,name:e.name,type:e.type,ph:e.placeholder,
+              aria:e.getAttribute('aria-label'),
+              label:e.labels&&e.labels[0]?e.labels[0].textContent:''}))"""),
+              flush=True)
+        print("EDITOR BUTTONS", pg.evaluate("""() =>
+          [...document.querySelectorAll('button')]
+            .filter(e => e.getBoundingClientRect().x >= 320)
+            .map(e => e.textContent.trim()).filter(Boolean)"""), flush=True)
         # attendee search input in editor
         try:
-            fill_by_label(pg, "attendee|invite|search.*email|email",
+            fill_by_label(pg, "attendee|invite|search|email|contact",
                           ATTENDEE, "attendee")
         except Exception as e:
             print("attendee fill miss", e, flush=True)
-            click_button(pg, ["Attendees", "Add attendees"], "attendees-open")
-            pg.wait_for_timeout(1500); editor_dump(pg, "attendee-form")
-            fill_by_label(pg, "attendee|invite|email|search",
+            try_click(pg, ["text=Attendees", "text=Add attendees",
+                           "[role=tab]:has-text('Attendees')"],
+                      "attendees-open")
+            pg.wait_for_timeout(2000); editor_dump(pg, "attendee-form")
+            print("EDITOR INPUTS2", pg.evaluate("""() =>
+              [...document.querySelectorAll('input,textarea')]
+                .filter(e => e.getBoundingClientRect().x >= 320)
+                .map(e => ({id:e.id,name:e.name,type:e.type,
+                  ph:e.placeholder,aria:e.getAttribute('aria-label'),
+                  label:e.labels&&e.labels[0]
+                    ?e.labels[0].textContent:''}))"""), flush=True)
+            fill_by_label(pg, "attendee|invite|email|search|contact",
                           ATTENDEE, "attendee2")
         pg.wait_for_timeout(2500); editor_dump(pg, "attendee-suggest")
         try_click(pg, [f"text={ATTENDEE}"], "attendee-pick")
