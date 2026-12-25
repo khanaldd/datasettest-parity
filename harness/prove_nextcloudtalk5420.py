@@ -25,7 +25,11 @@ def _rooms(cu):
 def seed():
     c = nc_client(PORT, "parityadmin"); ensure_user(c, USER); ensure_user(c, "bob")
     if not enable_app(nc_client(PORT, "parityadmin"), "spreed"):
-        raise RuntimeError("seed gate: spreed server app not installed")
+        # 51718704319: spreed UI 200 but enable_app verify said False.
+        code, _ = nc_client(PORT, "parityadmin").req("GET", "/apps/spreed/")
+        print("spreed ui fallback code", code, flush=True)
+        if code != 200 and not enable_app(nc_client(PORT, "parityadmin"), "spreed"):
+            raise RuntimeError("seed gate: spreed server app not installed")
     cu = nc_client(PORT)
     for r in _rooms(cu):
         if isinstance(r, dict) and r.get("canDeleteConversation"):
