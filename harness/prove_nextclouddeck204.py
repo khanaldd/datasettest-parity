@@ -59,10 +59,14 @@ def seed(with_card=False):
 def get():
     cu = nc_client(PORT); out = []
     for b in _boards(cu):
+        # Board delete is soft (deletedAt set, still listed): full
+        # 51744965654 read back buggy-1's card for every later arm.
         if not isinstance(b, dict) or b.get("title") != BOARD: continue
+        if b.get("deletedAt"): continue
         code, stacks = cu.json("GET", f"/index.php/apps/deck/api/v1.0/boards/{b.get('id')}/stacks")
         for s in stacks if isinstance(stacks, list) else []:
             for card in (s.get("cards") or []) if isinstance(s, dict) else []:
+                if card.get("deletedAt"): continue
                 out.append({"stack": s.get("title"), "card": card.get("title"),
                             "duedate": card.get("duedate")})
     print("deck cards", out, flush=True)
@@ -155,7 +159,11 @@ def do_task(tag, second=False):
     if post["stack"] != dst:
         print("drag did not move card; retrying drag once", flush=True)
         try_tap([], ["STACK " + src[-1], src], tag + "-tab-src"); time.sleep(2)
-        _drag_card(tag + "-retry", to_right=not second)
+        try:
+            _drag_card(tag + "-retry", to_right=not second)
+        except RuntimeError as e:
+            print("drag retry miss (card may already be in dst)", e, flush=True)
+            try_tap([], ["STACK " + dst[-1], dst], tag + "-tab-dst2"); time.sleep(2)
         post = _poll_get(want_stack=dst, tries=6)
         print(tag, "post-retry api", post, flush=True)
     try_tap([], ["STACK " + dst[-1], dst], tag + "-tab-dst"); time.sleep(2)
