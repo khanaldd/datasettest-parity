@@ -22,7 +22,7 @@ with sync_playwright() as p:
         pg.goto(WEB + "/photos", wait_until="networkidle", timeout=90000)
         pg.wait_for_timeout(5000); dump_dom(pg, "photos")
         # open seeded photo thumbnail (first asset tile)
-        try_click(pg, ["img"], "photo")
+        pg.mouse.click(380, 250)  # seeded thumbnail (51734847640 screenshot)
         pg.wait_for_timeout(3000); dump_dom(pg, "photo")
         try_click(pg, ["[aria-label*='Info' i]", "[aria-label*='Details' i]",
                        "button:has-text('Info')"], "info")

@@ -17,10 +17,14 @@ with sync_playwright() as p:
     login_generic(pg, EMAIL, KPASS, "web-login")
     pg.wait_for_timeout(2500); dump_dom(pg, "home")
     if MODE != "explore":
-        try_click(pg, ["[aria-label='Create list']", "[title='Create list']",
-                       "button:has-text('New')", "text=New checklist"], "new")
+        print("buttons", pg.evaluate("""() => [...document.querySelectorAll('button')].map(e=>({aria:e.getAttribute('aria-label')||'',title:e.title||'',t:(e.textContent||'').trim().slice(0,40)}))"""), flush=True)
+        # checklist icon at right of "Take a note..." box (51734862493 screenshot);
+        # "Create list" is a sidebar label list, not a checklist note.
+        if not try_click(pg, ["[aria-label*='checklist' i]", "[title*='checklist' i]",
+                              "[aria-label*='New list' i]"], "new"):
+            pg.mouse.click(1015, 112)
         pg.wait_for_timeout(2500); dump_dom(pg, "form")
-        try_click(pg, ["text=Checklist", "text=List"], "type")
+        pass  # checklist editor opens directly
         pg.wait_for_timeout(1500); dump_dom(pg, "type-open")
         # title: first text input / placeholder Title
         print("title fill", pg.evaluate("""(title) => {
