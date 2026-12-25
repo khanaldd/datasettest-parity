@@ -1,0 +1,9 @@
+{
+  "tag": "website",
+  "before": {
+    "metadata": "missing/default"
+  },
+  "after": {
+    "metadata": "seeded EXIF DateTimeOriginal+GPS"
+  }
+}

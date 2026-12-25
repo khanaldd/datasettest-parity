@@ -1,0 +1,5 @@
+package: name='com.piwigo.piwigo_ng' versionCode='221' versionName='2.2.1' platformBuildVersionName='13' platformBuildVersionCode='33' compileSdkVersion='33' compileSdkVersionCodename='13'
+sdkVersion:'21'
+targetSdkVersion:'33'
+uses-permission: name='android.permission.WRITE_EXTERNAL_STORAGE'
+uses-permission: name='android.permission.READ_EXTERNAL_STORAGE' maxSdkVersion='32'

@@ -23,6 +23,7 @@
   "right": {
     "metadata": "seeded EXIF DateTimeOriginal+GPS"
   },
-  "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "Gate: metadata-upload setting ON both arms; EXIF fixture; linuxserver image ruling."
+  "status": "PROVEN",
+  "note": "PROVEN run 51768595633: buggy v2.2.0 wrong 3/3 (date_creation/lat/long null), fixed v2.2.1 right 3/3 (2023-05-17 12:34:56, 51.5/0.125), website right, second-route (minimal form, title only) wrong. Verified 19 agent actions incl login (excl permission Allow, settings check, scrolls, seed/API). Strip Private Metadata OFF (default) both arms. Per-arm fixture JPEG-comment variant avoids server md5 dedup. Supersedes route-dependent filing from run 51762165552 whose second route was dedup-skipped and read a fixed-arm image.",
+  "verified_steps": 19
 }

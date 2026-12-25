@@ -1,7 +1,7 @@
 {
   "case": "piwigo-166",
   "mode": "full",
-  "status": "ROUTE-DEPENDENT",
+  "status": "PROVEN",
   "runs": [
     {
       "tag": "buggy-1",
@@ -63,13 +63,13 @@
         "metadata": "seeded EXIF DateTimeOriginal+GPS"
       },
       "after": {
-        "metadata": "seeded EXIF DateTimeOriginal+GPS"
+        "metadata": "missing/default"
       }
     },
     {
       "tag": "website",
       "before": {
-        "metadata": "seeded EXIF DateTimeOriginal+GPS"
+        "metadata": "missing/default"
       },
       "after": {
         "metadata": "seeded EXIF DateTimeOriginal+GPS"
@@ -81,7 +81,7 @@
     "fixed_right": "3/3",
     "website_right": true,
     "second_route_after": {
-      "metadata": "seeded EXIF DateTimeOriginal+GPS"
+      "metadata": "missing/default"
     }
   }
 }

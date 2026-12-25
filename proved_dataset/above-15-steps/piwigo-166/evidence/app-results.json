@@ -1,0 +1,65 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "metadata": "missing/default"
+    },
+    "after": {
+      "metadata": "missing/default"
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "metadata": "missing/default"
+    },
+    "after": {
+      "metadata": "missing/default"
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "metadata": "missing/default"
+    },
+    "after": {
+      "metadata": "missing/default"
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "metadata": "missing/default"
+    },
+    "after": {
+      "metadata": "seeded EXIF DateTimeOriginal+GPS"
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "metadata": "seeded EXIF DateTimeOriginal+GPS"
+    },
+    "after": {
+      "metadata": "seeded EXIF DateTimeOriginal+GPS"
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "metadata": "seeded EXIF DateTimeOriginal+GPS"
+    },
+    "after": {
+      "metadata": "seeded EXIF DateTimeOriginal+GPS"
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "metadata": "seeded EXIF DateTimeOriginal+GPS"
+    },
+    "after": {
+      "metadata": "missing/default"
+    }
+  }
+]

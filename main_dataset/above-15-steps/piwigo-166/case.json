@@ -1,0 +1,29 @@
+{
+  "case": "piwigo-166",
+  "tier": "B",
+  "port": 12916,
+  "extra_ports": [],
+  "compose": "cases/piwigo-166/docker/compose.yml",
+  "health": "http://127.0.0.1:12916/",
+  "buggy_apk": {
+    "url": "https://github.com/Piwigo/piwigo-flutter-app/releases/download/v2.2.0/app-release.apk",
+    "size_bytes": 26899172,
+    "version": "v2.2.0"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/Piwigo/piwigo-flutter-app/releases/download/v2.2.1/app-release.apk",
+    "size_bytes": 26910889,
+    "version": "v2.2.1"
+  },
+  "app_script": "harness/prove_piwigo166.py",
+  "web_script": "harness/website_piwigo166.py",
+  "wrong": {
+    "metadata": "missing/default"
+  },
+  "right": {
+    "metadata": "seeded EXIF DateTimeOriginal+GPS"
+  },
+  "status": "PROVEN",
+  "note": "PROVEN run 51768595633: buggy v2.2.0 wrong 3/3 (date_creation/lat/long null), fixed v2.2.1 right 3/3 (2023-05-17 12:34:56, 51.5/0.125), website right, second-route (minimal form, title only) wrong. Verified 19 agent actions incl login (excl permission Allow, settings check, scrolls, seed/API). Strip Private Metadata OFF (default) both arms. Per-arm fixture JPEG-comment variant avoids server md5 dedup. Supersedes route-dependent filing from run 51762165552 whose second route was dedup-skipped and read a fixed-arm image.",
+  "verified_steps": 19
+}
