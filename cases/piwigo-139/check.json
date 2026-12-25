@@ -9,11 +9,9 @@
     ]
   },
   "wrong": {
-    "tags": [
-      "<only one tag>"
-    ]
+    "tags": []
   },
-  "note": "delete image between arms; NOT YET RUN",
+  "note": "buggy saves 0 of 3 tags on 13.3.0 (report: only 1); delete image between arms",
   "status": "READY-B ready-to-prove NOT PROVEN - batch9 local prep",
   "verdict": "READY-B",
   "port": 12915,

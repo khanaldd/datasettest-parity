@@ -157,8 +157,8 @@ def do_task(tag, second=False):
         swipe("down", tag + f"-albums-refresh{_i}"); time.sleep(4)
     r=dump(tag+"-albums-final"); print("ALBUMS FINAL",texts(r),flush=True)
     if second:
-        print("SECOND ROUTE: upload from Albums screen without opening album",flush=True)
-    elif any("Parity Album" in ((n.get("text") or "")+(n.get("content-desc") or "")) for n in nodes(r)):
+        print("SECOND ROUTE: same album, reverse tag order, top-right upload icon",flush=True)
+    if any("Parity Album" in ((n.get("text") or "")+(n.get("content-desc") or "")) for n in nodes(r)):
         tap_any([], ["Parity Album"], tag+"-album"); time.sleep(3); dump(tag+"-album-open")
     # Upload entry inside album (FAB, icon-only). Overflow on Albums
     # only offers Uploads Queue (51340184149) - never tap that.
@@ -282,7 +282,7 @@ def do_task(tag, second=False):
     r=dump(tag+"-tags-picker"); print("TAGS PICKER",texts(r),flush=True)
     if "parity-tag-1" not in _flat(r):
         raise RuntimeError("tags gate: picker not reached ui="+str(texts(r)))
-    for t in ['parity-tag-1','parity-tag-2','parity-tag-3']:
+    for t in (['parity-tag-3','parity-tag-2','parity-tag-1'] if second else ['parity-tag-1','parity-tag-2','parity-tag-3']):
         ok=try_tap([], [t], tag+"-pick-"+t); time.sleep(1)
         print("tag pick",t,ok,texts(dump(tag+"-tag-state-"+t)),flush=True)
     # Confirm: buggy = real bottom Button; fixed = full-screen sheet
@@ -304,13 +304,18 @@ def do_task(tag, second=False):
     # Upload: fixed has exact Upload button; buggy v1.2.1 only the
     # top-right orange icon (51752035616: label tap hit the header).
     up=[]
-    for ui_ in range(5):
+    if second:
+        print("second-route upload icon tap 990,200",flush=True)
+        adb("shell","input","tap","990","200"); up=["icon"]
+    for ui_ in range(5 if not second else 0):
         r=dump(tag+f"-upload-probe{ui_}"); print("UPLOAD PROBE",ui_,texts(r),flush=True)
         up=[n for n in nodes(r) if ((n.get("text") or "").strip()=="Upload" or (n.get("content-desc") or "").strip()=="Upload") and "Button" in n.get("class","")]
         if up: break
         adb("shell","input","swipe","540","1900","540","900","300"); time.sleep(2)
-    if up:
+    if up and up[0]!="icon":
         print("upload button",up[0].get("bounds"),flush=True); tap_node(up[0])
+    elif up:
+        pass
     elif fixed_form:
         print("upload button not in semantics; tap bottom",flush=True)
         adb("shell","input","tap","540","2200")

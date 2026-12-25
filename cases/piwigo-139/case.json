@@ -18,11 +18,11 @@
   "app_script": "harness/prove_piwigo139.py",
   "web_script": "harness/website_piwigo139.py",
   "wrong": {
-    "tags": "only 1 of 3"
+    "tags": "only 0 of 3"
   },
   "right": {
     "tags": "all 3"
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "Beta pair v2.0.0-beta/v2.0.1-beta keeps stopping on API33 emulator (51736883833); stable pair per pack: report says Stable and Beta, fix first in v2.0.1-beta and stable v2.1.0."
+  "note": "Beta pair v2.0.0-beta/v2.0.1-beta keeps stopping on API33 emulator (51736883833); stable pair v1.2.1->v2.1.0. Report says only 1 tag saved; on server 13.3.0 stable buggy saves 0 of 3 (explores 51755917853, 51758027071, tags selected in UI). Fix f607a80 tag_ids list->join(','). Website all 3 (51751543568)."
 }
