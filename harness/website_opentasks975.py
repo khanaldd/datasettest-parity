@@ -27,7 +27,12 @@ with sync_playwright() as p:
         pg.wait_for_timeout(3000); dump_dom(pg, "task-detail")
         print("DETAIL", pg.inner_text("body")[-2000:], flush=True)
         # description is under Notes tab in detail pane
-        try_click(pg, ["text=Notes"], "notes-tab"); pg.wait_for_timeout(2000); dump_dom(pg,"notes-tab")
+        pg.evaluate("""() => { const els=[...document.querySelectorAll('button,a,[role=tab],li,div,span')];
+          const c=els.filter(e=>e.textContent.trim()==='Notes' && e.getBoundingClientRect().x>700);
+          if(c.length) c[c.length-1].click(); return c.length; }""")
+        pg.wait_for_timeout(2000); dump_dom(pg,"notes-tab")
+        print("EDITABLES", pg.evaluate("""() => [...document.querySelectorAll('textarea,[contenteditable],input')]
+          .map(e=>({tag:e.tagName,cls:e.className,vis:e.offsetParent!==null,ph:e.placeholder||'',x:Math.round(e.getBoundingClientRect().x),y:Math.round(e.getBoundingClientRect().y)}))"""), flush=True)
         print("NOTES TAB", pg.inner_text("body")[-1200:], flush=True)
         done=False
         for sel in ["textarea", "[contenteditable='true']"]:
