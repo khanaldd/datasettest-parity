@@ -308,8 +308,9 @@ def do_task(tag, second=False):
             print(f"macro {name} edits",
                   [(n.get("text"), n.get("content-desc")) for n in es],
                   flush=True)
-            # macro edits are those after description/start/end (index>=3)
-            macros = es[3:] if len(es) >= 7 else []
+            # edits = [description, energy, protein, carbs, fat]
+            # (start/end dates are read-only Views, not EditTexts)
+            macros = es[1:5] if len(es) >= 5 else []
             idx = [v[1] for v in vals].index(name)
             if len(macros) > idx and not (macros[idx].get("text") or ""):
                 fill_edit(macros[idx], val, name); break
