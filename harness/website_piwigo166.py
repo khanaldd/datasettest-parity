@@ -2,7 +2,7 @@
 """Piwigo web upload oracle piwigo-166."""
 import os, sys, re, base64, tempfile
 sys.path.insert(0, os.path.dirname(__file__))
-from prove_piwigo166 import seed, get, PORT, FIXTURE_B64
+from prove_piwigo166 import seed, get, PORT, FIXTURE_B64, FIXTURE_B64
 from common import USER, PASS
 from web_common import *  # noqa
 from playwright.sync_api import sync_playwright
