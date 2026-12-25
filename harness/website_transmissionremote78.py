@@ -93,6 +93,11 @@ with sync_playwright() as p:
             pg.mouse.click(880, 170, button="right")
         pg.wait_for_timeout(1200); dump_dom(pg, "3g-row-context")
         if "Add tracker" not in pg.inner_text("body"):
+            # right-click empty tier-list area below the entry
+            pg.mouse.click(900, 300, button="right")
+            pg.wait_for_timeout(1200); dump_dom(pg, "3g2-empty-context")
+            print("empty-area context body", pg.inner_text("body")[:800], flush=True)
+        if "Add tracker" not in pg.inner_text("body"):
             print("contextmenu dispatch announce", pg.evaluate("""() => {
               const els=[...document.querySelectorAll('#inspector_trackers_list *')];
               const el=els.find(e=>e.textContent.includes('seed.example.invalid') && e.children.length===0)
