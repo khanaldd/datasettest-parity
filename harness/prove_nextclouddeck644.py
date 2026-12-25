@@ -99,19 +99,20 @@ def create_card(tag):
     # labels before first save (report order: create, pick labels, save)
     pick_labels(tag)
     dump(tag+"-before-save")
-    tap_any(["save","done","menu_save"],["Save","Done","Create"],tag+"-save1"); time.sleep(4); dump(tag+"-after-save")
+    tap_any(["action_card_save"],["Save"],tag+"-save1"); time.sleep(4); dump(tag+"-after-save")
 def pick_labels(tag):
-    r=dump(tag+"-labels-probe"); print("LABELS PROBE",texts(r),flush=True)
-    if not try_tap(["labels","label"],["Labels","Label","Tags"],tag+"-open-labels"):
-        print("no Labels entry; maybe labels inline",flush=True)
-    time.sleep(2); r=dump(tag+"-label-picker"); print("LABEL PICKER",texts(r),flush=True)
     for lab in ["Parity","Urgent"]:
-        if exact_nodes(r,lab): try_tap([],[lab],tag+f"-pick-{lab}"); time.sleep(1.5); r=dump(tag+f"-picked-{lab}"); print("PICKED",lab,texts(r),flush=True)
-        else: print("label not visible",lab,flush=True)
-    # back/done from picker
-    if not try_tap([],["Done","OK","Save"],tag+"-labels-done"):
-        back(); time.sleep(2)
-    r=dump(tag+"-labels-after"); print("LABELS AFTER",texts(r),flush=True)
+        r=dump(tag+f"-labels-{lab}"); print("LABELS",lab,texts(r),flush=True)
+        fld=[n for n in nodes(r) if (n.get("resource-id") or "").endswith("/labels")]
+        if not fld: print("no labels field",flush=True); return
+        tap_node(fld[0]); time.sleep(1.5); type_value(lab); time.sleep(2)
+        r=dump(tag+f"-label-dropdown-{lab}"); print("DROPDOWN",lab,texts(r),flush=True)
+        if exact_nodes(r,lab):
+            try_tap([],[lab],tag+f"-pick-{lab}"); time.sleep(2)
+        else:
+            print("dropdown miss",lab,flush=True); hide_kb()
+        r=dump(tag+f"-picked-{lab}"); print("PICKED",lab,texts(r),flush=True)
+    hide_kb()
 def reopen_edit_save(tag):
     r=dump(tag+"-board-again"); print("BOARD AGAIN",texts(r),flush=True)
     if not exact_nodes(r,CARD):
@@ -127,7 +128,7 @@ def reopen_edit_save(tag):
         if try_tap([],["First line for parity check","Description"],tag+"-desc-tap"):
             time.sleep(1.5); type_value("\nUpdated after review"); hide_kb()
     dump(tag+"-before-save2")
-    tap_any(["save","done","menu_save"],["Save","Done"],tag+"-save2"); time.sleep(5); dump(tag+"-after-save2")
+    tap_any(["action_card_save"],["Save"],tag+"-save2"); time.sleep(5); dump(tag+"-after-save2")
     # sync wait: label duplication happens on sync retry
     time.sleep(8); dump(tag+"-after-sync-wait")
 def do_task(tag,second=False):
