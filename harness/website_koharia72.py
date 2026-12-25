@@ -23,10 +23,13 @@ with sync_playwright() as p:
         pg.wait_for_timeout(2000); dump_dom(pg, "book")
         # Book menu -> Mark as unread (label variants).
         if not try_click(pg, ["text=Mark as unread", "text=Mark unread"], "unread-direct"):
-            try_click(pg, ["[aria-label*='menu' i]", "button:has-text('...')",
-                           ".v-btn:has(.mdi-dots-vertical)"], "book-menu")
-            pg.wait_for_timeout(1200); dump_dom(pg, "book-menu")
-            click_any(pg, ["text=Mark as unread", "text=Mark unread"], "unread")
+            # 51733893836: first .mdi-dots-vertical is Libraries sidebar
+            # menu (Reorder/Scan...). Book toolbar dots are at ~330,95.
+            print("dots positions", pg.evaluate("""() => [...document.querySelectorAll('.v-btn')].map((e,i)=>{const r=e.getBoundingClientRect();return [i,Math.round(r.x),Math.round(r.y),e.innerHTML.slice(0,80)]}).filter(x=>x[3].includes('dots'))"""), flush=True)
+            pg.mouse.click(330, 95)
+            pg.wait_for_timeout(1500); dump_dom(pg, "book-menu")
+            click_any(pg, ["text=Mark as unread", "text=Mark unread",
+                           "text=Mark as Unread", ".v-list-item:has-text('unread')"], "unread")
         pg.wait_for_timeout(1500); dump_dom(pg, "after-unread")
         try_click(pg, ["button:has-text('OK')", "button:has-text('Confirm')"], "confirm")
         pg.wait_for_timeout(3000); dump_dom(pg, "after")

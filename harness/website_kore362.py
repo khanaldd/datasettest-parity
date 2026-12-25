@@ -12,11 +12,13 @@ WEB = BASE
 before = seed(); print("website before", before, flush=True)
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
-    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    # 51733871655: blank page = Kodi basic-auth 401 (kodi/kodi).
+    ctx = b.new_context(viewport={"width": 1280, "height": 900},
+                        http_credentials={"username": "kodi", "password": "kodi"})
+    pg = ctx.new_page()
     pg.goto(WEB + "/", wait_until="networkidle", timeout=90000)
-    pg.wait_for_timeout(3000); dump_dom(pg, "landing")
-    try: login_generic(pg, "kodi", "kodi", "web-login")
-    except Exception as e: print("login miss (explore)", e, flush=True)
+    pg.wait_for_timeout(5000); dump_dom(pg, "landing")
+    print("landing html", pg.content()[:2000], flush=True)
     if MODE != "explore":
         try_click(pg, ['text=Music'], "step0")
         try: fill_any(pg, ["input[type='search']", "input[placeholder*='Search' i]"], 'Parity Song E', "step1")

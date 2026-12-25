@@ -18,8 +18,10 @@ with sync_playwright() as p:
     login_generic(pg, USER, PASS, "web-login")
     dump_dom(pg, "home")
     if MODE != "explore":
-        try_click(pg, ["text=Parity Audiobook", "text=Parity Books"], "book")
-        pg.wait_for_timeout(2500); dump_dom(pg, "book")
+        # 51733916193: text=Parity Books clicked library selector.
+        # Click Recently Added cover instead.
+        pg.mouse.click(208, 272)
+        pg.wait_for_timeout(3000); dump_dom(pg, "book")
         pg.evaluate("""() => { const b=[...document.querySelectorAll('button')].find(e=>e.textContent.includes('Play')); if(b) b.click(); }""")
         pg.wait_for_timeout(3000); dump_dom(pg, "player")
         for i in range(15):
