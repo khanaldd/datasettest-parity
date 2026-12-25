@@ -12,10 +12,24 @@ the bundled Capture version in 2.40.3 is unverified offline. If the
 partner selector never appears, or the final server state != right,
 this script writes evidence/kill-check.json and exits nonzero with
 KILL-CHECK FAILED. No API-oracle substitution: an API-created event
-would not prove the website can do the task. (Tracker Capture, also
-bundled in 2.40 and AOC-capable, is a parent-ruling fallback only;
-not used here -- the CI failure below never reached the AOC form,
-so it says nothing about AOC support either way.)
+would not prove the website can do the task.
+
+TRACKER-CAPTURE FALLBACK GATE (parent ruling, Fix3): Tracker Capture
+(also bundled in 2.40, AOC-capable long before web Capture) may be
+used ONLY if all of these are proven in the same run, in order:
+(1) the Capture registration form was reached and saved to the
+enrollment dashboard, (2) the Capture stage event form was truly
+reached (data-element labels present -- see _event_form_probe), and
+(3) the Implementing partner selector is absent on BOTH the
+registration and the event form (full-body probe, not the truncated
+dump). Then, and only then, the unsaved Capture event form is
+abandoned and the same enrollment's event is created/completed in
+Tracker Capture, logged as TRACKER-CAPTURE FALLBACK GATE FIRED and
+recorded in evidence/website-app.json + partner_seen entries
+prefixed "tracker-capture-". A selector that is present but
+unpickable, an event form that never opens, or a Tracker Capture
+form with no selector either, is a kill -- never a silent app swap
+and never an API oracle.
 
 CI 51716034039 post-mortem (evidence log + DOM dumps/screenshots):
 the deep link WORKED -- capture-home DOM already showed Program =
@@ -49,10 +63,34 @@ results' "Create new" if no menu appears) and wait for a real
 registration form -- attribute fields plus a save/enrollment-date/
 partner discriminator, with "Search by attributes" gone -- before
 any partner/date/attribute fill.
+
+CI 51718202927 post-mortem: that fix worked -- registration form
+reached (Enrollment date + 4 attributes + "Save parity person",
+partner absent there), saved, enrollment dashboard reached
+("Stages and Events / Parity Visit / 0 events", buttons
+"New Event", "Schedule an event", "New Parity Visit event").
+The add-event click then failed silently: labels were
+["Add event", "New event", "Create new event", "Parity Visit",
+"Add"], exact role matching is case-sensitive so "New event"
+missed the real "New Event" button, and exact-text matching
+landed on the "Parity Visit" stage HEADING (log: clicked
+add-event text='Parity Visit' exact). The event-form /
+aoc-probe-event DOM dumps are identical to the dashboard (same
+URL, buttons, body; only input = enrollment comment), so the
+stage form never opened: "partner absent at event" and "DE
+Visit reason not fillable" were dashboard artifacts, not
+evidence about AOC support. Fixes: button-only exact clicks
+for add-event, stage-specific "New Parity Visit event" first,
+an event-form probe (DE labels, buttons, inputs, partner,
+date) that must pass before any partner/DE verdict, full-body
+(not 2500-char-truncated dump) partner-absence checks, and the
+gated Tracker Capture fallback above if the truly-reached
+event form still has no partner selector.
 """
 import datetime
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -64,16 +102,23 @@ FIRST = "Paritywebsite58142"
 EVID = os.environ.get("EVIDENCE_DIR", "evidence")
 os.makedirs(EVID, exist_ok=True)
 partner_seen = []
+# Which bundled web app actually created/completed the event:
+# "capture" unless the Tracker Capture fallback gate fires.
+website_app = ["capture"]
+event_form_reached = [False]
 
 # Substring-click traps on the Capture home / dashboard: never let a
 # generic label land on these composite buttons.
 TRAP_PREFIXES = ("registering unit", "create saved list",
-                 "search by attributes", "clear selections")
+                 "search by attributes", "clear selections",
+                 "incomplete")
 
 
 def kill(reason, after=None):
     out = {"case": "dhis2-58142", "kill_check": "FAILED",
            "reason": reason, "after": after,
+           "website_app": website_app[0],
+           "capture_event_form_reached": event_form_reached[0],
            "partner_selector_seen_at": partner_seen}
     json.dump(out, open(f"{EVID}/kill-check.json", "w"), indent=2)
     print("KILL-CHECK FAILED", json.dumps(out), flush=True)
@@ -138,20 +183,54 @@ def click_text(pg, labels, tag, timeout=4000):
     return False
 
 
+def click_button_exact(pg, labels, tag, timeout=4000):
+    """Button-only exact clicks. click_text's exact-text fallback
+    landed on the "Parity Visit" stage heading in CI 51718202927
+    and reported success while opening nothing; actions that must
+    be buttons (add-event) go through here and never match a
+    heading/label. Case matters: dashboard button is "New Event",
+    not "New event"."""
+    for lab in labels:
+        loc = pg.get_by_role("button", name=lab, exact=True)
+        if _try_click(pg, loc, tag,
+                      f"role=button name={lab!r} exact", timeout):
+            return lab
+    print("click_button_exact miss", tag, labels, flush=True)
+    dump_dom(pg, tag + "-miss")
+    return None
+
+
+def full_body(pg):
+    """Untruncated body text. dump_dom slices body to 2500 chars,
+    which can cut a partner selector below the fold and fake an
+    'absent' verdict on a long event form."""
+    try:
+        return pg.evaluate("() => document.body.innerText || ''")
+    except Exception as e:
+        print("full_body fail", str(e).splitlines()[0][:200],
+              flush=True)
+        return ""
+
+
 def fill_label(pg, label, value, tag):
     """Fill the input belonging to a visible form label.
 
     Capture (@dhis2/ui React) inputs carry no id/name/placeholder
     and their label text is a sibling div, so placeholder and
     label-association fills miss (CI: search-first fill miss).
-    Mark the input in the smallest label container via JS, then do
-    a real Playwright fill so React state actually updates."""
+    Tracker Capture (AngularJS) puts the label in a table cell
+    beside the input instead. Mark the input in the smallest
+    label container via JS, then do a real Playwright fill so
+    React/Angular state actually updates. DE types here are
+    TEXT (Visit reason, Visit notes) and NUMBER (Weight kg,
+    Temperature) -- both render as text inputs in web Capture."""
     marked = pg.evaluate("""(label) => {
       document.querySelectorAll('[data-parity-fill]')
         .forEach(e => e.removeAttribute('data-parity-fill'));
       const norm = s => (s || '').replace(/\\s+/g, ' ').trim()
-        .replace(/\\s*\\*$/, '');
-      const cands = [...document.querySelectorAll('label,div,span,p')]
+        .replace(/\\s*[*:]$/, '');
+      const cands = [...document.querySelectorAll(
+          'label,div,span,p,td,th')]
         .filter(e => norm(e.textContent) === label)
         .sort((a, b) => a.querySelectorAll('*').length
                         - b.querySelectorAll('*').length);
@@ -178,7 +257,13 @@ def fill_label(pg, label, value, tag):
     if marked:
         try:
             loc = pg.locator("[data-parity-fill='1']")
+            loc.scroll_into_view_if_needed(timeout=3000)
             loc.fill(value, timeout=4000)
+            # Blur commits the value: Capture DEs and Tracker
+            # Capture Angular inputs save/validate on blur, and a
+            # still-focused field can be lost on Complete click.
+            loc.press("Tab", timeout=2000)
+            pg.wait_for_timeout(600)
             got = loc.input_value(timeout=2000)
             print("filled", tag, label, "readback", repr(got),
                   flush=True)
@@ -210,8 +295,9 @@ def fill_date_if_empty(pg, labels, tag):
           document.querySelectorAll('[data-parity-fill]')
             .forEach(e => e.removeAttribute('data-parity-fill'));
           const norm = s => (s || '').replace(/\\s+/g, ' ').trim()
-            .replace(/\\s*\\*$/, '');
-          const cands = [...document.querySelectorAll('label,div,span,p')]
+            .replace(/\\s*[*:]$/, '');
+          const cands = [...document.querySelectorAll(
+              'label,div,span,p,td,th')]
             .filter(e => norm(e.textContent) === label);
           for (const lab of cands) {
             let box = lab;
@@ -235,15 +321,46 @@ def fill_date_if_empty(pg, labels, tag):
         if marked.get("value"):
             return True
         try:
-            pg.locator("[data-parity-fill='1']").fill(today,
-                                                      timeout=4000)
+            loc = pg.locator("[data-parity-fill='1']")
+            loc.scroll_into_view_if_needed(timeout=3000)
+            loc.fill(today, timeout=4000)
+            loc.press("Tab", timeout=2000)
+            pg.wait_for_timeout(600)
             print("date filled", tag, label, today, flush=True)
             return True
         except Exception as e:
             print("date fill fail", tag, label,
                   str(e).splitlines()[0][:300], flush=True)
             return False
-    return False
+    # Label wording differs by app/version ("Report date" in
+    # Capture, "Event date" in Tracker Capture, stage-configured
+    # labels elsewhere); a visible yyyy-mm-dd placeholder input
+    # on an event form is the date field either way.
+    marked = pg.evaluate("""() => {
+      document.querySelectorAll('[data-parity-fill]')
+        .forEach(e => e.removeAttribute('data-parity-fill'));
+      const el = [...document.querySelectorAll('input')]
+        .find(e => e.offsetParent !== null
+          && /yyyy-mm-dd/i.test(e.placeholder || ''));
+      if (!el) return null;
+      el.setAttribute('data-parity-fill', '1');
+      return {label: 'placeholder:yyyy-mm-dd', type: el.type,
+              value: el.value || ''};
+    }""")
+    print("date probe", tag, "placeholder", marked, flush=True)
+    if marked and not marked.get("value"):
+        try:
+            loc = pg.locator("[data-parity-fill='1']")
+            loc.fill(today, timeout=4000)
+            loc.press("Tab", timeout=2000)
+            pg.wait_for_timeout(600)
+            print("date filled", tag, "placeholder", today,
+                  flush=True)
+        except Exception as e:
+            print("date fill fail", tag, "placeholder",
+                  str(e).splitlines()[0][:300], flush=True)
+            return False
+    return bool(marked)
 
 
 # Exact menu item "New" opens in bundled 2.40 Capture (CI
@@ -345,30 +462,78 @@ def open_registration_form(pg):
     return False
 
 
+def _native_select_option(pg, option_label, tag):
+    """Playwright select_option on any <select> offering the label.
+    Tracker Capture (AngularJS) ng-model selects may ignore the
+    synthetic change event select_by_option dispatches; a real
+    select_option fires the events Angular listens to. Returns
+    True only if a select actually took the value."""
+    try:
+        selects = pg.locator("select")
+        n = min(selects.count(), 20)
+    except Exception:
+        return False
+    for i in range(n):
+        try:
+            opts = selects.nth(i).evaluate(
+                "e => [...e.options].map(o => o.text.trim())")
+        except Exception:
+            continue
+        if option_label not in (opts or []):
+            continue
+        try:
+            selects.nth(i).scroll_into_view_if_needed(timeout=3000)
+            selects.nth(i).select_option(label=option_label,
+                                         timeout=4000)
+            print("native select", tag, option_label, "select", i,
+                  flush=True)
+            pg.wait_for_timeout(1200)
+            return True
+        except Exception as e:
+            print("native select fail", tag, option_label, i,
+                  str(e).splitlines()[0][:200], flush=True)
+    return False
+
+
 def select_partner(pg, where):
-    """Partner selector in web Capture may be a <select>, a dropdown
-    button, or radio/option list. Try select-by-option, then click
-    category label -> Partner A, then direct Partner A click.
-    A dropdown left open blocks every later click (the CI trap),
-    so Escape-close on any unresolved path."""
-    info = dump_dom(pg, f"aoc-probe-{where}")
-    body = (info.get("body") or "")
+    """Partner selector may be a <select> (Tracker Capture), a
+    @dhis2/ui dropdown button (web Capture), or radio/option list.
+    Returns "picked", "absent", or "present-unpicked" -- the three
+    must stay distinct: only "absent" on a truly-reached form can
+    fire the Tracker Capture fallback gate; "present-unpicked" is
+    a harness pick failure and kills. Absence is judged on the
+    FULL body text, never dump_dom's 2500-char slice. A dropdown
+    left open blocks every later click (the CI trap), so
+    Escape-close on any unresolved path."""
+    dump_dom(pg, f"aoc-probe-{where}")
+    body = full_body(pg)
+    present = (seed_mod.CATEGORY_NAME in body
+               or seed_mod.PARTNER_A in body
+               or seed_mod.PARTNER_B in body)
+    print("partner probe", where, "present", present,
+          "body_len", len(body), flush=True)
+    if _native_select_option(pg, seed_mod.PARTNER_A,
+                             f"aoc-native-{where}"):
+        partner_seen.append(where)
+        dump_dom(pg, f"aoc-picked-{where}")
+        return "picked"
     out = select_by_option(pg, seed_mod.PARTNER_A, f"aoc-select-{where}")
     if out and out.get("chosen"):
         partner_seen.append(where)
         pg.wait_for_timeout(1500)
         dump_dom(pg, f"aoc-picked-{where}")
-        return True
+        return "picked"
     if seed_mod.CATEGORY_NAME in body:
         click_text(pg, [seed_mod.CATEGORY_NAME], f"aoc-open-{where}")
         if click_text(pg, [seed_mod.PARTNER_A], f"aoc-pick-{where}"):
             partner_seen.append(where)
-            return True
+            return "picked"
         # Clicking the label text may not open a @dhis2/ui select;
         # retry via the label container's clickable control.
         opened = pg.evaluate("""(label) => {
           const norm = s => (s || '').replace(/\\s+/g, ' ').trim();
-          const lab = [...document.querySelectorAll('label,div,span')]
+          const lab = [...document.querySelectorAll(
+              'label,div,span,td,th')]
             .find(e => norm(e.textContent) === label);
           if (!lab) return null;
           let box = lab;
@@ -385,21 +550,320 @@ def select_partner(pg, where):
         dump_dom(pg, f"aoc-reopen-{where}")
         if click_text(pg, [seed_mod.PARTNER_A], f"aoc-pick2-{where}"):
             partner_seen.append(where)
-            return True
+            return "picked"
         pg.keyboard.press("Escape")
         pg.wait_for_timeout(1000)
         dump_dom(pg, f"aoc-unresolved-{where}")
         print("partner selector present but Partner A not picked at",
               where, flush=True)
-        return False
+        return "present-unpicked"
     if seed_mod.PARTNER_A in body:
         if click_text(pg, [seed_mod.PARTNER_A], f"aoc-direct-{where}"):
             partner_seen.append(where)
-            return True
+            return "picked"
         pg.keyboard.press("Escape")
         pg.wait_for_timeout(1000)
+        return "present-unpicked"
     print("partner selector absent at", where, flush=True)
-    return False
+    return "absent"
+
+
+ADD_EVENT_BUTTONS = [f"New {seed_mod.STAGE_NAME} event", "New Event",
+                     "Add event", "New event", "Create new event"]
+
+
+def _event_form_probe(pg):
+    """Snapshot proving (or disproving) the stage event form is up.
+
+    Dashboard and event form share the stage name, profile labels
+    and program/OU buttons, so none of those prove anything (CI
+    51718202927 mistook the dashboard for the form). The form is
+    proven by data-element labels -- Visit reason / Weight kg /
+    Temperature / Visit notes, none of which appear on the
+    dashboard -- plus its inputs/buttons/partner/date state,
+    all logged so the next CI log alone settles what was reached.
+    """
+    try:
+        return pg.evaluate("""(names) => {
+          const norm = s => (s || '').replace(/\\s+/g, ' ').trim();
+          const visible = e => {
+            const r = e.getBoundingClientRect();
+            const st = getComputedStyle(e);
+            return r.width > 0 && r.height > 0
+              && st.display !== 'none' && st.visibility !== 'hidden';
+          };
+          const body = document.body.innerText || '';
+          const buttons = [...document.querySelectorAll(
+              'button,a,[role=button],input[type=button],'
+              + 'input[type=submit]')]
+            .filter(visible)
+            .map(e => norm(e.textContent || e.value || ''))
+            .filter(t => t);
+          const inputs = [...document.querySelectorAll(
+              'input,textarea,select')]
+            .filter(visible)
+            .map(e => ({type: e.type || e.tagName,
+                        ph: e.placeholder || '',
+                        value: (e.value || '').slice(0, 40),
+                        opts: e.tagName === 'SELECT'
+                          ? [...e.options].map(o => o.text.trim())
+                              .slice(0, 8) : undefined}))
+            .slice(0, 30);
+          const de = {};
+          for (const lab of names.des) de[lab] = body.includes(lab);
+          return {
+            url: location.href,
+            buttons: buttons.slice(0, 40),
+            inputs,
+            de_present: de,
+            de_count: Object.values(de).filter(Boolean).length,
+            partner: body.includes(names.category)
+              || body.includes(names.partner),
+            report_date: /report date|event date/i.test(body),
+            save: buttons.some(t =>
+              /^(save|complete)\\b/i.test(t)
+              && !/^create saved/i.test(t)),
+            dashboard: buttons.includes(names.new_stage_event)
+              || body.includes('Stages and Events'),
+            stage_picker: buttons.includes(names.stage),
+          };
+        }""", {"des": list(seed_mod.DE_VALUES),
+               "category": seed_mod.CATEGORY_NAME,
+               "partner": seed_mod.PARTNER_A,
+               "stage": seed_mod.STAGE_NAME,
+               "new_stage_event": f"New {seed_mod.STAGE_NAME} event"})
+    except Exception as e:
+        print("event-form probe fail",
+              str(e).splitlines()[0][:300], flush=True)
+        return {}
+
+
+def _event_form_ready(probe):
+    # >=3 of 4 DE labels (a collapsed section may hide one) plus
+    # a save/complete action or the report/event date. The
+    # dashboard has 0 DE labels, so this cannot false-positive
+    # the way the old heading click did.
+    return bool(probe.get("de_count", 0) >= 3
+                and (probe.get("save") or probe.get("report_date")))
+
+
+def open_event_form(pg):
+    """From the enrollment dashboard, open the stage event form.
+
+    Proven dashboard buttons (CI 51718202927): "New Parity Visit
+    event" (stage-specific, preferred -- no picker), "New Event"
+    (quick action, may open a stage picker), "Schedule an event"
+    (never: scheduling is not creating). Button-only exact clicks;
+    the bare stage name is a heading there and clicking it is a
+    no-op. Returns the ready probe, or None if the form never
+    appeared -- in which case partner/DE absence means nothing.
+    """
+    add_attempts = 0
+    picker_attempts = 0
+    for attempt in range(30):
+        probe = _event_form_probe(pg)
+        print("event-form probe", attempt, probe, flush=True)
+        if _event_form_ready(probe):
+            event_form_reached[0] = True
+            dump_dom(pg, "event-form")
+            # Partner/date may sit in a collapsed Details section
+            # above the DEs; expand it before judging absence.
+            if not probe.get("partner"):
+                if click_button_exact(pg, ["Details"],
+                                      "event-details"):
+                    probe = _event_form_probe(pg)
+                    print("event-form probe after Details", probe,
+                          flush=True)
+                    dump_dom(pg, "event-form-details")
+            return probe
+        if probe.get("stage_picker") and picker_attempts < 3 \
+                and add_attempts:
+            # "New Event" opened a stage picker: its stage entry
+            # is a real button, unlike the dashboard heading.
+            picker_attempts += 1
+            if click_button_exact(pg, [seed_mod.STAGE_NAME],
+                                  "event-stage-pick"):
+                continue
+        if add_attempts < 3 and (attempt == 0 or attempt % 8 == 7):
+            add_attempts += 1
+            clicked = click_button_exact(pg, ADD_EVENT_BUTTONS,
+                                         "add-event")
+            print("add-event attempt", add_attempts, "clicked",
+                  clicked, flush=True)
+            if clicked:
+                continue
+        pg.wait_for_timeout(1000)
+    dump_dom(pg, "event-form-miss")
+    return None
+
+
+def complete_event(pg, tag):
+    """Complete/save the filled event form; confirm any modal.
+    Complete variants first: "Save and exit" alone would leave
+    the event ACTIVE, not completed like the Android journey."""
+    if not click_text(pg, ["Save and complete", "Complete event",
+                           "Complete and save", "Complete",
+                           "Complete and exit", "Save and exit",
+                           "Save"], tag):
+        return False
+    pg.wait_for_timeout(3000)
+    info = dump_dom(pg, tag + "-after")
+    body = (full_body(pg) or (info.get("body") or "")).lower()
+    if "are you sure" in body or "complete this event" in body \
+            or "complete the event" in body:
+        click_text(pg, ["Complete", "Yes", "OK", "Confirm"],
+                   tag + "-confirm")
+        pg.wait_for_timeout(4000)
+        dump_dom(pg, tag + "-after-confirm")
+    return True
+
+
+def fill_event_des(pg, tag_prefix):
+    """Fill the 4 DEs; returns the first unfillable label or None.
+    Caller must already have proven the event form is up, so a
+    miss here is a real fill problem, logged with the probe."""
+    for label, value in seed_mod.DE_VALUES.items():
+        if not fill_label(pg, label, value,
+                          tag_prefix + label.split()[0]):
+            print("DE fill miss", label, "probe",
+                  _event_form_probe(pg), flush=True)
+            dump_dom(pg, tag_prefix + "miss")
+            return label
+    dump_dom(pg, tag_prefix + "filled")
+    return None
+
+
+def tracker_capture_event(pg, tei_id, enrollment_id):
+    """GATED FALLBACK: create/complete the same enrollment's
+    Parity Visit event in Tracker Capture (dhis-web-tracker-
+    capture, bundled in 2.40, AOC-capable). Called ONLY from the
+    gate in main: Capture event form truly reached, partner
+    selector absent on registration + event forms. The Capture
+    event form was left unsaved; if opening it auto-created an
+    event row, that existing event is opened and completed here
+    instead of adding a second one (stage is non-repeatable).
+    Returns True only if Partner A was picked here and the
+    complete/save action was taken; final server state is still
+    judged by get_state, so a fallback that saves wrong data
+    kills exactly like Capture would."""
+    print("TRACKER-CAPTURE FALLBACK GATE FIRED tei", tei_id,
+          "enrollment", enrollment_id, flush=True)
+    website_app[0] = "tracker-capture-fallback"
+    json.dump({"website_app": website_app[0],
+               "gate": "capture event form reached, partner "
+                       "selector absent at registration+event",
+               "tei": tei_id, "enrollment": enrollment_id},
+              open(f"{EVID}/website-app.json", "w"), indent=2)
+    if not tei_id:
+        print("tracker-capture fallback: no teiId in Capture URL, "
+              "cannot deep-link dashboard", flush=True)
+        return False
+    tc_url = (seed_mod.BASE
+              + "/dhis-web-tracker-capture/index.html#/dashboard"
+              + f"?tei={tei_id}&program={seed_mod.PROGRAM}"
+              + f"&ou={seed_mod.OU}")
+    pg.goto(tc_url, wait_until="domcontentloaded", timeout=120000)
+    pg.wait_for_timeout(8000)
+    dump_dom(pg, "tc-dashboard")
+    # Deep-link params are the documented route; if this build
+    # ignores them, select OU/program by name once and re-probe.
+    for attempt in range(20):
+        probe = _event_form_probe(pg)
+        body = full_body(pg)
+        print("tc-dashboard probe", attempt, probe,
+              "stage_in_body", seed_mod.STAGE_NAME in body,
+              flush=True)
+        if _event_form_ready(probe) \
+                or seed_mod.STAGE_NAME in body:
+            break
+        if attempt == 5:
+            click_text(pg, [seed_mod.OU_NAME], "tc-ou")
+            click_text(pg, [seed_mod.PROGRAM_NAME], "tc-program")
+            dump_dom(pg, "tc-selected")
+        pg.wait_for_timeout(1500)
+    else:
+        dump_dom(pg, "tc-dashboard-miss")
+        print("tracker-capture fallback: dashboard/stage never "
+              "appeared", flush=True)
+        return False
+
+    partner_state = select_partner(pg, "tracker-capture-dashboard")
+
+    def tc_event_ready():
+        probe = _event_form_probe(pg)
+        print("tc event-form probe", probe, flush=True)
+        return probe if _event_form_ready(probe) else None
+
+    ready = tc_event_ready()
+    if not ready:
+        # Add-new first (normal path); the modal asks stage / OU /
+        # report date / category options before the DE form.
+        if click_button_exact(pg, ["Add new", "Add New",
+                                   "Add new event", "New event",
+                                   "Add Event"], "tc-add-event") \
+                or click_text(pg, ["Add new", "Add new event"],
+                              "tc-add-event-text"):
+            pg.wait_for_timeout(2500)
+            dump_dom(pg, "tc-add-modal")
+            if not _native_select_option(pg, seed_mod.STAGE_NAME,
+                                         "tc-stage-select"):
+                select_by_option(pg, seed_mod.STAGE_NAME,
+                                 "tc-stage-select2")
+            if partner_state != "picked":
+                partner_state = select_partner(
+                    pg, "tracker-capture-add-event")
+            fill_date_if_empty(pg, ["Report date", "Event date",
+                                    "Date"], "tc-event-date")
+            ready = tc_event_ready()
+            if not ready:
+                # Modal confirm creates the event and opens its
+                # DE form. Exact labels only, in modal order.
+                if click_button_exact(
+                        pg, ["Create", "OK", "Add", "Save"],
+                        "tc-add-confirm"):
+                    for _ in range(15):
+                        pg.wait_for_timeout(1000)
+                        ready = tc_event_ready()
+                        if ready:
+                            break
+                    dump_dom(pg, "tc-event-form")
+    if not ready:
+        # Existing-event path: Capture may have auto-created the
+        # (non-repeatable) stage event; open it via its stage /
+        # event row instead of adding another.
+        print("tc add-new did not reach DE form; trying existing "
+              "event row", flush=True)
+        dump_dom(pg, "tc-existing-probe")
+        if click_text(pg, [seed_mod.STAGE_NAME], "tc-stage-row"):
+            for _ in range(15):
+                pg.wait_for_timeout(1000)
+                ready = tc_event_ready()
+                if ready:
+                    break
+            dump_dom(pg, "tc-event-form-existing")
+    if not ready:
+        print("tracker-capture fallback: DE event form never "
+              "reached", flush=True)
+        return False
+    if partner_state != "picked":
+        partner_state = select_partner(pg, "tracker-capture-event")
+    if partner_state != "picked":
+        print("tracker-capture fallback: partner selector",
+              partner_state, "there too", flush=True)
+        return False
+    fill_date_if_empty(pg, ["Report date", "Event date", "Date"],
+                       "tc-event-date2")
+    missed = fill_event_des(pg, "tc-de-")
+    if missed:
+        print("tracker-capture fallback: DE not fillable", missed,
+              flush=True)
+        return False
+    pg.wait_for_timeout(2000)
+    if not complete_event(pg, "tc-event-complete"):
+        print("tracker-capture fallback: no complete/save action",
+              flush=True)
+        return False
+    return True
 
 
 def ensure_program_ou(pg):
@@ -501,7 +965,9 @@ with sync_playwright() as p:
             kill("registration form did not appear after New -> "
                  f"{REGISTER_MENU_ITEM!r} (or Create new); "
                  "search form/menu still up, fills not attempted")
-        select_partner(pg, "registration")
+        reg_partner_state = select_partner(pg, "registration")
+        print("registration partner state", reg_partner_state,
+              flush=True)
         fill_date_if_empty(pg, ["Enrollment date", "Date of enrollment",
                                 "Registration date"], "enrollment-date")
         for label, value in (("First name", FIRST),
@@ -524,45 +990,86 @@ with sync_playwright() as p:
                        "duplicate-confirm")
             pg.wait_for_timeout(5000)
             dump_dom(pg, "dashboard-after-duplicate")
-        # Add + complete the stage event.
-        if not click_text(pg, ["Add event", "New event",
-                               "Create new event", seed_mod.STAGE_NAME,
-                               "Add"], "add-event"):
-            kill("no add-event action on enrollment dashboard")
-        pg.wait_for_timeout(3000)
-        dump_dom(pg, "event-form")
-        select_partner(pg, "event")
-        fill_date_if_empty(pg, ["Event date", "Report date", "Date"],
-                           "event-date")
-        for label, value in seed_mod.DE_VALUES.items():
-            if not fill_label(pg, label, value,
-                              "de-" + label.split()[0]):
-                kill(f"event data element field not fillable: {label}")
-        dump_dom(pg, "before-save")
-        if not click_text(pg, ["Save and complete", "Complete and save",
-                               "Complete", "Save and exit", "Save"],
-                          "event-complete"):
-            kill("no event complete/save action in web Capture")
-        pg.wait_for_timeout(3000)
-        info = dump_dom(pg, "after-save")
-        body = (info.get("body") or "").lower()
-        if "are you sure" in body or "complete this event" in body:
-            click_text(pg, ["Complete", "Yes", "OK", "Confirm"],
-                       "complete-confirm")
-            pg.wait_for_timeout(4000)
-            dump_dom(pg, "after-complete")
+        # Add + complete the stage event. IDs for the gated
+        # Tracker Capture fallback come from the dashboard URL
+        # (#/enrollment?enrollmentId=..&teiId=..) before leaving it.
+        _m = re.search(r"teiId=([A-Za-z0-9]+)", pg.url)
+        tei_id = _m.group(1) if _m else None
+        _m = re.search(r"enrollmentId=([A-Za-z0-9]+)", pg.url)
+        enrollment_id = _m.group(1) if _m else None
+        print("dashboard ids tei", tei_id, "enrollment",
+              enrollment_id, "url", pg.url, flush=True)
+        probe = open_event_form(pg)
+        if not probe:
+            # Form never opened: partner/DE absence on the
+            # dashboard is NOT evidence of AOC unsupported and
+            # must NOT fire the fallback gate.
+            kill("Capture stage event form never opened after "
+                 f"button clicks {ADD_EVENT_BUTTONS} (see "
+                 "event-form probe / event-form-miss DOM); "
+                 "partner absence not judged, fallback gate "
+                 "not fired")
+        event_partner_state = select_partner(pg, "event")
+        print("event partner state", event_partner_state,
+              "registration partner state", reg_partner_state,
+              flush=True)
+        if event_partner_state == "present-unpicked" \
+                or (reg_partner_state == "present-unpicked"
+                    and not partner_seen):
+            kill("Implementing partner selector present in web "
+                 "Capture but Parity Partner A not pickable "
+                 f"(registration={reg_partner_state}, "
+                 f"event={event_partner_state}); harness pick "
+                 "failure, fallback gate not fired")
+        if event_partner_state == "absent" and not partner_seen:
+            # GATE: registration + truly-reached event form both
+            # lack the selector => bundled Capture predates
+            # tracker AOC support (100.30). Abandon the unsaved
+            # Capture event form; Tracker Capture completes the
+            # same enrollment's event. Any failure there kills.
+            if not tracker_capture_event(pg, tei_id,
+                                         enrollment_id):
+                kill("bundled web Capture has no Implementing "
+                     "partner selector on registration or the "
+                     "truly-reached event form (tracker AOC "
+                     "unsupported, pre-100.30), and the gated "
+                     "Tracker Capture fallback also failed to "
+                     "pick Partner A / complete the event "
+                     "(see tc-* DOM dumps)")
+        else:
+            fill_date_if_empty(pg, ["Report date", "Event date",
+                                    "Date"], "event-date")
+            missed = fill_event_des(pg, "de-")
+            if missed:
+                kill("event data element field not fillable on "
+                     f"truly-reached event form: {missed} "
+                     "(see event-form probe / de-miss DOM)")
+            dump_dom(pg, "before-save")
+            if not complete_event(pg, "event-complete"):
+                kill("no event complete/save action in web Capture "
+                     "event form")
+            pg.wait_for_timeout(3000)
+            dump_dom(pg, "after-save")
     b.close()
 
 after, detail = seed_mod.get_state(FIRST)
 print("website after", after, "detail", detail,
-      "partner_seen", partner_seen, flush=True)
+      "partner_seen", partner_seen, "website_app", website_app[0],
+      "capture_event_form_reached", event_form_reached[0],
+      flush=True)
+json.dump({"website_app": website_app[0],
+           "capture_event_form_reached": event_form_reached[0],
+           "partner_selector_seen_at": partner_seen},
+          open(f"{EVID}/website-app.json", "w"), indent=2)
 write_result(before, after)
 if MODE != "explore":
     if not partner_seen:
-        kill("Implementing partner selector never appeared in web "
-             "Capture registration or event form (bundled Capture "
-             "may predate tracker AOC support 100.30)", after)
+        kill("Implementing partner selector never picked in "
+             f"{website_app[0]} registration or event form "
+             "(bundled Capture may predate tracker AOC support "
+             "100.30; see partner probes)", after)
     if after != seed_mod.RIGHT:
-        kill(f"web Capture final state {after} != right "
-             f"{seed_mod.RIGHT} detail={detail}", after)
-    print("KILL-CHECK PASSED website right", after, flush=True)
+        kill(f"website ({website_app[0]}) final state {after} "
+             f"!= right {seed_mod.RIGHT} detail={detail}", after)
+    print("KILL-CHECK PASSED website right", after,
+          "website_app", website_app[0], flush=True)
