@@ -113,31 +113,34 @@ def do_task(tag, second=False):
     set_field(["name", "title"], ["Conversation name", "Name"], ROOM, tag + "-name")
     time.sleep(1)
     r = dump(tag + "-after-name"); print("AFTER NAME", texts(r), flush=True)
-    # Participant step may be on same form or after Next.
-    if not exact_nodes(r, "bob"):
-        try:
-            set_field(["search", "participant"], ["Add participants", "Search participants", "Search", "Participants"],
-                      "bob", tag + "-search-bob")
-        except Exception as e:
-            print("participant search miss, trying Next", e, flush=True)
-            tap_any([], ["Next", "Continue"], tag + "-next"); time.sleep(2)
-            r = dump(tag + "-participants"); print("PARTICIPANTS", texts(r), flush=True)
-            if not exact_nodes(r, "bob"):
-                set_field(["search", "participant"], ["Add participants", "Search participants", "Search", "Participants"],
-                          "bob", tag + "-search-bob")
+    # Participants: tap "Add participants" row -> picker (explore
+    # 51715330195: typing into nearest EditText hit description field).
+    hide_kb(); time.sleep(1)
+    tap_any([], ["Add participants"], tag + "-add-participants"); time.sleep(2)
+    r = dump(tag + "-picker"); print("PICKER", texts(r), flush=True)
+    if not [n for n in exact_nodes(r, "bob") if "EditText" not in n.get("class", "")]:
+        set_field(["search"], ["Search", "Search participants"], "bob", tag + "-search-bob")
         time.sleep(2)
-    r = dump(tag + "-bob-results"); print("BOB RESULTS", texts(r), flush=True)
-    # Pick bob row (not a header: this is the creation form).
-    hits = [n for n in exact_nodes(r, "bob")]
+        r = dump(tag + "-bob-results"); print("BOB RESULTS", texts(r), flush=True)
+    hits = [n for n in exact_nodes(r, "bob") if "EditText" not in n.get("class", "")]
     if not hits:
         raise RuntimeError(f"harness gate: bob participant not listed ui={texts(r)}")
     tap_node(hits[-1]); time.sleep(2)
     r = dump(tag + "-bob-picked"); print("BOB PICKED", texts(r), flush=True)
+    # Picker may need Done/OK, or back returns to form with bob added.
+    if exact_nodes(r, "Create conversation"):
+        pass
+    elif exact_nodes(r, "Done") or exact_nodes(r, "OK") or exact_nodes(r, "Add"):
+        tap_any([], ["Done", "OK", "Add"], tag + "-picker-done"); time.sleep(2)
+    else:
+        back(); time.sleep(2)
+    r = dump(tag + "-form-filled"); print("FORM FILLED", texts(r), flush=True)
     dump(tag + "-before-save-room")
-    tap_any([], ["Create conversation", "Create", "Done", "Next"], tag + "-create")
+    tap_any([], ["Create conversation", "Create", "Done"], tag + "-create")
     time.sleep(4)
     r = dump(tag + "-after-save-room"); print("AFTER CREATE", texts(r), flush=True)
-    # If creation landed on list, open the room.
+    if exact_nodes(r, "Conversation name"):
+        raise RuntimeError(f"harness gate: still on creation form ui={texts(r)}")
     if exact_nodes(r, ROOM) and not [n for n in nodes(r) if "messageInput" in (n.get("resource-id") or "")]:
         tap_any([], [ROOM], tag + "-open-room"); time.sleep(3)
     _mention_and_send(tag)
