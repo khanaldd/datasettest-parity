@@ -19,7 +19,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(5000); dump_dom(pg, "tasks")
     print("BODY", pg.inner_text("body")[:2000], flush=True)
     if MODE != "explore":
-        click_any(pg, ["text=Parity975"], "list"); pg.wait_for_timeout(3000)
+        try_click(pg, ["text=Parity975"], "list"); pg.wait_for_timeout(3000)
         inp = pg.locator("input[placeholder*='Add a task' i]").first
         inp.click(); inp.fill(TITLE); pg.keyboard.press("Enter")
         pg.wait_for_timeout(3000); dump_dom(pg, "created")

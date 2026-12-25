@@ -13,8 +13,8 @@ BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 TITLE = 'Foo Bar'
 BODY = 'This is a note'
 def seed():
-    c = nc_client(PORT, "parityadmin"); ensure_user(c, USER)
-    if not enable_app(nc_client(PORT, "parityadmin"), "notes"):
+    c = nc_client(PORT)
+    if not enable_app(c, "notes"):
         print("SEED: Notes server app via occ", flush=True)
     ensure_trusted_and_app(PORT, "notes")
     cu = nc_client(PORT)
@@ -24,7 +24,6 @@ def seed():
             print("delete prior note", n.get("id"), cu.req("DELETE", f"/index.php/apps/notes/api/v1/notes/{n.get('id')}")[0], flush=True)
     return get()
 def get():
-    ensure_trusted_and_app(PORT, "notes")
     cu = nc_client(PORT)
     code, notes = cu.json("GET", "/index.php/apps/notes/api/v1/notes")
     rows = [{"id": n.get("id"), "title": n.get("title"), "content": str(n.get("content"))[:120]} for n in notes if isinstance(n, dict)] if isinstance(notes, list) else []
