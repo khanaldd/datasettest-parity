@@ -1,0 +1,8 @@
+{
+  "endpoint": "Transmission RPC torrent-get fields=[trackers,trackerStats]",
+  "method": "POST /transmission/rpc",
+  "field": "trackers[].announce",
+  "right": "udp://tracker.example.invalid:6969/announce",
+  "wrong": "http://udp://tracker.example.invalid:6969/announce",
+  "note": "NOT YET RUN; gate: Transmission must accept/store the mangled URL as reporter states, not reject it"
+}
