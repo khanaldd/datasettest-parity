@@ -182,12 +182,90 @@ def do_task(tag, second=False):
     time.sleep(3); r = dump(tag + "-after-save")
     print("MEALIE AFTER SAVE", texts(r), flush=True)
 
+def _contains(r, sub):
+    return [n for n in nodes(r)
+            if sub.lower() in ((n.get("text") or "") + " " +
+                               (n.get("content-desc") or "")).lower()]
+
+def login_mealie(tag):
+    # Locked login actions: tap English, tap Continue, type server,
+    # tap username/password mode, type email, type password,
+    # tap connect/login. (Generic setup typed password into the
+    # username field, explore 51753429270.)
+    for i in range(8):
+        r = dump(f"{tag}-login{i}")
+        print("MEALIE LOGIN", i, texts(r), flush=True)
+        if _contains(r, "Welcome to Mealie"):
+            hit = _contains(r, "English")
+            if hit: tap_node(hit[0]); time.sleep(1)
+            hit = _contains(r, "Continue")
+            if hit: tap_node(hit[0]); time.sleep(2)
+            continue
+        if _contains(r, "Connect to your server") or \
+                _contains(r, "Please configure"):
+            edits = [n for n in nodes(r)
+                     if "EditText" in n.get("class", "")]
+            print("LOGIN EDITS", [(n.get("text"), n.get("bounds"))
+                                   for n in edits], flush=True)
+            vals = [APP_URL, EMAIL, MEALIE_PASS]
+            # fill in order; skip fields already holding a value
+            vi = 0
+            for e in edits:
+                cur = (e.get("text") or "").strip()
+                if cur in vals:
+                    vi = vals.index(cur) + 1
+                    continue
+                if vi >= len(vals):
+                    break
+                tap_node(e); time.sleep(1)
+                type_value(vals[vi]); hide_kb(); vi += 1
+                time.sleep(1)
+            r = dump(tag + "-login-filled")
+            print("MEALIE LOGIN FILLED", texts(r), flush=True)
+            hit = _contains(r, "Let the app create an API key")
+            if hit and not _contains(r, EMAIL):
+                tap_node(hit[0]); time.sleep(2); continue
+            swipe("up", tag + "-login-scroll")
+            r = dump(tag + "-login-bottom")
+            print("MEALIE LOGIN BOTTOM", texts(r), flush=True)
+            # fill any newly revealed empty fields
+            edits = [n for n in nodes(r)
+                     if "EditText" in n.get("class", "")]
+            present = " ".join((n.get("text") or "") for n in edits)
+            for val in vals:
+                if val not in present:
+                    empty = [e for e in edits
+                             if not (e.get("text") or "").strip()]
+                    if empty:
+                        tap_node(empty[0]); time.sleep(1)
+                        type_value(val); hide_kb(); time.sleep(1)
+                        r = dump(tag + "-login-refill")
+                        edits = [n for n in nodes(r)
+                                 if "EditText" in n.get("class", "")]
+                        present = " ".join((n.get("text") or "")
+                                           for n in edits)
+            for lab in ["Connect", "Login", "Log in", "Sign in", "Save",
+                        "Continue", "Done"]:
+                hit = [n for n in _contains(r, lab)
+                       if "Button" in n.get("class", "")]
+                if hit:
+                    print("login tap", lab, flush=True)
+                    tap_node(hit[-1]); time.sleep(5); break
+            r = dump(tag + "-login-after")
+            print("MEALIE LOGIN AFTER", texts(r), flush=True)
+            if not _contains(r, "Please configure"):
+                return
+            continue
+        return
+    raise RuntimeError("mealie login gate")
+
+
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, "com.walfrosch92.mealie_recipes")
     launch(pkg, tag)
     # login actions: type server, type email, type password, tap login
-    setup_server_login(tag, APP_URL, user=EMAIL, password=MEALIE_PASS)
+    login_mealie(tag)
     time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(3)
     after = get(); print(tag, "after", after, flush=True)
