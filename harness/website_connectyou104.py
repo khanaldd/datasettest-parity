@@ -62,9 +62,9 @@ def add_property(pg, names, tag):
     clicked = try_click(pg, [
         "button:has-text('Add property')",
         "button:has-text('Add new property')",
-        "[aria-label*='Add property' i]",
+        "[aria-label*='dd property']",
         "button:has-text('Add field')",
-        "select[aria-label*='property' i]",
+        "select[aria-label*='roperty']",
     ], tag + "-add-prop")
     pg.wait_for_timeout(1200); editor_dump(pg, tag + "-prop-menu")
     for name in names:
@@ -111,20 +111,37 @@ def open_contacts(pg):
     for attempt in range(3):
         pg.goto(BASE + "/apps/contacts/", wait_until="networkidle",
                 timeout=90000)
-        try:
-            pg.wait_for_selector(", ".join(NEW_CONTACT_SELS),
-                                 timeout=30000)
+        # Poll each selector separately, never as one joined
+        # wait_for_selector union: 51717238489 the Contacts UI
+        # actually loaded (title 'Contacts - Nextcloud', url
+        # /apps/contacts/All%20contacts) but the joined selector
+        # threw 'Unexpected token "=" while parsing css selector'
+        # (mixed :has-text / [aria-label*=... i] / text= engines)
+        # on all 3 loads and the gate raised anyway.
+        deadline = time.time() + 30
+        found = None
+        while time.time() < deadline and not found:
+            for sel in NEW_CONTACT_SELS:
+                try:
+                    if pg.locator(sel).first.is_visible():
+                        found = sel
+                        break
+                except Exception as e:
+                    print("contacts selector error", sel,
+                          str(e)[:160], flush=True)
+            if not found:
+                pg.wait_for_timeout(1000)
+        if found:
             print("contacts loaded attempt", attempt, pg.url,
-                  flush=True)
+                  "via", found, flush=True)
             return
-        except Exception as e:
-            info = dump_dom(pg, f"contacts-load{attempt}")
-            body = info.get("body") or "" if isinstance(info, dict) \
-                else ""
-            print("contacts load miss", attempt, str(e)[:200],
-                  "page_not_found=", "Page not found" in body,
-                  flush=True)
-            pg.wait_for_timeout(3000)
+        info = dump_dom(pg, f"contacts-load{attempt}")
+        body = info.get("body") or "" if isinstance(info, dict) \
+            else ""
+        print("contacts load miss", attempt,
+              "page_not_found=", "Page not found" in body,
+              flush=True)
+        pg.wait_for_timeout(3000)
     raise RuntimeError(
         "website gate: NC Contacts UI did not load (no New contact "
         "control after 3 loads; 'Page not found' = contacts app not "

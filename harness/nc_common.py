@@ -96,7 +96,22 @@ def verify_app(c, app, attempts=1):
     check is inconclusive (login redirect). A dead UI route
     (404 / 'Page not found') overrides every other signal.
     attempts>1 polls briefly for route registration lag after an
-    install/enable."""
+    install/enable.
+
+    connectyou-104 51718243302: contacts WAS enabled (legacy
+    enable installed it; occ app:install 'already installed',
+    app:enable 'already enabled'; app info ocs_ok id=contacts
+    enabled=None -- NC26 sends no enabled flag; /apps/contacts/
+    200 ui_ok) yet verify_app stayed False on every attempt.
+    Cause: NC26's enabled-list body is data={'apps': [...ids...]}
+    (contacts present in the raw body), but the parser only
+    accepted data as a bare list, so ids=[] and in_enabled=False
+    vetoed the live-UI branch. Parse the {'apps': [...]} shape
+    (and dict-entry variants); an unparseable/empty list shape is
+    inconclusive (None), never a hard False; and OCS-ok app info
+    naming this app plus a live UI route verifies even if the
+    enabled list disagrees -- the UI actually loading is what
+    the website oracle needs."""
     for attempt in range(attempts):
         code, d = c.json("GET",
                          f"/ocs/v1.php/cloud/apps/{app}?format=json")
@@ -110,14 +125,24 @@ def verify_app(c, app, attempts=1):
               "id", data.get("id"), "enabled", enabled_flag,
               flush=True)
         # Enabled-apps list: explicit membership, or explicit absence.
+        # NC26 shape (51718243302 raw body): data={"apps": [ids...]};
+        # other versions: data=[ids...] or data=[{"id": ...}, ...].
+        # Only a successfully parsed non-empty id list can yield
+        # in_enabled=False; unknown/empty shapes stay None so a
+        # parser miss cannot veto a live UI (the 51718243302 bug:
+        # contacts was in data.apps, parser read ids=[]).
         in_enabled = None
         code, d = c.json(
             "GET", "/ocs/v1.php/cloud/apps?format=json&filter=enabled")
         if _ocs_ok(d):
-            listed = (d.get("ocs") or {}).get("data") or []
+            listed = (d.get("ocs") or {}).get("data")
+            if isinstance(listed, dict):
+                listed = listed.get("apps")
             ids = [x.get("id") if isinstance(x, dict) else x
                    for x in listed] if isinstance(listed, list) else []
-            in_enabled = app in ids
+            ids = [i for i in ids if isinstance(i, str) and i]
+            if ids:
+                in_enabled = app in ids
         print("app enabled-list", app, code, "in_enabled", in_enabled,
               flush=True)
         # Live UI route: dead route is a hard negative.
@@ -135,8 +160,14 @@ def verify_app(c, app, attempts=1):
             verdict = False
         elif in_enabled or (ocs_ok and enabled_flag is True):
             verdict = True
-        elif ocs_ok and enabled_flag is not False \
-                and in_enabled is not False and ui_ok:
+        elif ocs_ok and enabled_flag is not False and ui_ok \
+                and (data.get("id") == app
+                     or in_enabled is not False):
+            # Live UI + OCS-ok app info for this app (NC26:
+            # enabled=None, no flag) verifies; enabled-list
+            # absence does not veto a UI that actually loads
+            # (51718243302). Dead UI above still hard-fails, so
+            # the 51717238489 not-installed trap stays closed.
             verdict = True
         elif ocs_ok and enabled_flag is not False \
                 and in_enabled is not False:
