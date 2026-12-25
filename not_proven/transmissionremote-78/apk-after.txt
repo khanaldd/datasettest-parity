@@ -1,0 +1,11 @@
+Download URL: https://github.com/y-polek/TransmissionRemote/releases/download/0.9.11.3/transmissionremote-0.9.11.3.apk
+Release tag: 0.9.11.3 (2018-11-27)
+Asset: transmissionremote-0.9.11.3.apk
+Package: net.yupol.transmissionremote.app (verify at download)
+Version name: 0.9.11.3
+Size: 5480695 bytes (GitHub release asset metadata at screening)
+Signer: unknown - verify both APKs same signer at download
+SHA-256: pending-download (no digest in release metadata captured)
+x86_64: single universal APK, no abiFilters seen at tag - verify native libs at download
+Cleartext: targetSdkVersion 26 at exact tag (pre-28 cleartext default permitted)
+NOT downloaded (screening only).
