@@ -80,11 +80,6 @@ def seed():
                              {"slot": sid, "exercise": ex, "order": 1,
                               "type": "normal", "comment": ""})
         print("slot-entry", i, code, entry, flush=True)
-        # set config so gym mode has sets to log
-        code, cfg = c.json("POST", "/api/v2/set-config/",
-                           {"slot_entry": entry.get("id"), "iteration": 1,
-                            "sets": 2, "reps": 8, "weight": 40})
-        print("set-config", i, code, cfg, flush=True)
     # today's session, null times (the reported state)
     code, out = c.json("POST", "/api/v2/workoutsession/",
                        {"routine": rid, "day": did, "date": TODAY,
@@ -219,10 +214,12 @@ def do_task(tag, second=False):
         log_set(f"{tag}-ex{i}-set1", "8", "40")
         r = dump(f"{tag}-ex{i}-after-set1")
         print("WGER AFTER SET1", texts(r), flush=True)
-        if not on_log_page(r):
-            # may need Add/New entry tap to reopen form
-            try_tap([], ["New entry", "Add set", "Log", "+"], f"{tag}-ex{i}-new2")
-            time.sleep(2)
+        # after saving a set gym mode shows a Pause page; advance to
+        # the next log page (set 2 of same exercise)
+        for pg in range(4):
+            if on_log_page(r):
+                break
+            r = next_page(f"{tag}-ex{i}-pause-next{pg}")
         log_set(f"{tag}-ex{i}-set2", "8", "42.5")
         if i == 1:
             for pg in range(5):

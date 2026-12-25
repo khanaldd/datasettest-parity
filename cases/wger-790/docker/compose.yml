@@ -15,6 +15,15 @@ x-wger-env: &wger-env
     - "CSRF_TRUSTED_ORIGINS=http://127.0.0.1:12940,http://10.0.2.2:12940"
     - "TIME_ZONE=UTC"
     - "TZ=UTC"
+    - "DJANGO_DEBUG=False"
+    - "DJANGO_PERFORM_MIGRATIONS=True"
+    - "DJANGO_CLEAR_STATIC_FIRST=False"
+    - "WGER_USE_GUNICORN=True"
+    - "USE_CELERY=True"
+    - "CELERY_BROKER=redis://cache:6379/2"
+    - "CELERY_BACKEND=redis://cache:6379/2"
+    - "DJANGO_CACHE_BACKEND=django_redis.cache.RedisCache"
+    - "DJANGO_CACHE_LOCATION=redis://cache:6379/1"
 services:
   web:
     <<: [*wger-build, *wger-env]
