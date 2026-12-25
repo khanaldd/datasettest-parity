@@ -108,6 +108,23 @@ def arm(apk, tag, second=False):
     for perm in ("org.dmfs.permission.READ_TASKS","org.dmfs.permission.WRITE_TASKS"):
         adb("shell","pm","grant",pkg,perm)
     setup_davx5(tag, APP_URL, collections=("Parity975",))
+    for perm in ("org.dmfs.permission.READ_TASKS","org.dmfs.permission.WRITE_TASKS",
+                 "android.permission.READ_CALENDAR","android.permission.WRITE_CALENDAR",
+                 "android.permission.READ_CONTACTS","android.permission.WRITE_CONTACTS"):
+        adb("shell","pm","grant","at.bitfire.davdroid",perm)
+    # enable Parity975 collection switch if present, then sync
+    launch("at.bitfire.davdroid", tag+"-davx5-perm"); time.sleep(3)
+    for attempt in range(4):
+        r=dump(tag+f"-davx5-coll{attempt}"); print("DAVX5 COLL2", texts(r), flush=True)
+        hit=[n for n in nodes(r) if (n.get("text") or "")=="Parity975"]
+        if hit:
+            cy=center(hit[0])[1]
+            sw=[n for n in nodes(r) if n.get("checkable")=="true" and abs(center(n)[1]-cy)<160]
+            print("coll switch", [(n.get("checked"),n.get("bounds")) for n in sw], flush=True)
+            if sw and sw[0].get("checked")!="true": tap_node(sw[0]); time.sleep(2)
+            break
+        swipe("up", tag+f"-davx5-scroll{attempt}"); time.sleep(1)
+    davx5_sync(tag+"-davx5-sync2")
     launch(pkg, tag); time.sleep(4); dump(tag+"-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
