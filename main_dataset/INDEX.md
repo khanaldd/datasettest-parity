@@ -4,8 +4,8 @@ All PROVEN / ROUTE-DEPENDENT datasets combined. Samarg direction 2026-12-23.
 Each case is a separate dataset (own app/report/pack/server/verdict). All: buggy wrong 3/3, fixed right 3/3, website right.
 Source of truth for verdicts: ../proved_dataset/INDEX.md.
 
-Total: **44 cases — 41 PROVEN + 2 ROUTE-DEPENDENT** (lagrange-288, paperless-mobile-303).
-Bands by full-agent steps (login included): 29 above-15-steps, 13 15-or-below-steps. 39 cases in ../proved_dataset/10-or-above-steps/.
+Total: **44 cases — 41 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
+Bands by full-agent steps (login included): 30 above-15-steps, 14 15-or-below-steps. 41 cases in ../proved_dataset/10-or-above-steps/.
 
 Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (actual APK binaries, Samarg approved 2026-12-23; companion.apk where the case needs one) plus docker config, check.json, bug report, evidence and screenshots. 89 logical APKs (85 .apk files + linkwarden-1621/1617 before/after as 64 MiB parts), ~2577 MB total in main_dataset/.
 
@@ -54,3 +54,4 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 | squeezer-694 | PROVEN | 8 | 15-or-below-steps | 4.0 MB | 3.9 MB | — |
 | openhab-3530 | PROVEN | 7 | 15-or-below-steps | 7.7 MB | 7.7 MB | — |
 | tremotesf-294 | PROVEN | 7 | 15-or-below-steps | 3.6 MB | 3.4 MB | — |
+| lissen-337 | ROUTE-DEPENDENT | 8-10 | 15-or-below-steps | 71.3 MB | 71.3 MB | — |
