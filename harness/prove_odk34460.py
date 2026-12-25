@@ -513,8 +513,15 @@ def finalize_and_send(tag, second=False):
         r = dump(tag + "-saved-list"); print("SAVED LIST", texts(r), flush=True)
         tap_step([FORM_TITLE], tag + "-reopen")
         time.sleep(3)
-        for i in range(2):
-            swipe_next(f"{tag}-reopen-next{i}")
+        r = dump(tag + "-reopened")
+        print("REOPENED UI", texts(r), flush=True)
+        if exact_nodes(r, "Go To End"):
+            tap_step(["Go To End"], tag + "-goto-end",
+                     rids=["jumpEndButton"])
+            time.sleep(2)
+        else:
+            for i in range(2):
+                swipe_next(f"{tag}-reopen-next{i}")
         r = dump(tag + "-end2"); print("END2 UI", texts(r), flush=True)
         if exact_nodes(r, "Mark form as finalized"):
             tap_step(["Mark form as finalized"], tag + "-finalize")
