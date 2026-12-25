@@ -137,21 +137,16 @@ with sync_playwright() as p:
                 try_click(pg, ["button:has-text('Bearbeiten')",
                                "a:has-text('Bearbeiten')"], "edit-plan")
             pg.wait_for_timeout(3000)
-            print("DIALOGS", pg.evaluate(
-                "() => document.querySelectorAll('[role=dialog]').length"),
-                flush=True)
-            if not pg.query_selector("input[name=goalProtein]"):
-                # Overview list may carry the working edit/settings action
-                pg.goto(BASE + "/de/nutrition/overview/",
-                        wait_until="networkidle", timeout=90000)
-                pg.wait_for_timeout(3000); inventory("overview-edit")
-                try:
-                    pg.locator("button[aria-label='settings']").first.click(
-                        timeout=5000)
-                    print("overview settings clicked", flush=True)
-                except Exception as e:
-                    print("overview settings miss", str(e)[:200], flush=True)
-                pg.wait_for_timeout(3000); inventory("overview-edit-open")
+            print("DIALOGS", pg.evaluate("""() =>
+                [...document.querySelectorAll('[role=dialog]')]
+                .map(d=>({cls:d.className.slice(0,80),
+                  text:d.innerText.slice(0,500)}))"""), flush=True)
+            print("SETTINGS BOX", pg.evaluate("""() => {
+              const b=document.querySelector(
+                "button[aria-label='settings']");
+              if(!b) return null; const r=b.getBoundingClientRect();
+              return {x:r.x,y:r.y,w:r.width,h:r.height,
+                html:b.outerHTML.slice(0,300)};}"""), flush=True)
             inventory(f"edit-form-r{round_no}")
             filled = False
             for sel in ["input[name=goalProtein]", "#goalProtein"]:
