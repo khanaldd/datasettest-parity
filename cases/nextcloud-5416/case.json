@@ -23,6 +23,6 @@
   "right": {
     "filename": "grüße.md"
   },
-  "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "FLAG: exact asset URLs unresolved (url null, asset names in apk txt); PR5614-in-3.11.0 + template-route-on-stock-NC18 gates; unicode typing explore-lock."
+  "status": "NOT_PROVEN",
+  "note": "CONTINUE-2F-RETRY 2026-12-25: buggy 3.10.1 clean-blocked, directEditing/create 403, no file saved on NC 18.0.0/18.0.4 (51796979457, 51794712893); fixed 3.11.0 right grüße.md (51793077741); website right (51738480853). No wrong saved data -> NOT_PROVEN, not counted proven. Steps 10-12 claimed, not verified."
 }
