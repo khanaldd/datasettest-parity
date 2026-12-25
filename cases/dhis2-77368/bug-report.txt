@@ -1,0 +1,38 @@
+3.3.1+ Android Issues with Program Rules hiding and making mandatory consistently
+https://community.dhis2.org/t/77368 2026-10-09 Matthew_Boddie
+
+Using 3.4.2, 3.4.1, 3.3.1
+
+I have a tracker program with some simple show hides based on a Boolean Yes/No DE within a single program stage.  The trigger of the program rules are ${DE} and !#{DE}, and hides a number of DEs and makes others mandatory based on the DE’s response (respectively).
+
+For the example:
+
+IF DE X,
+
+Hide DE Y
+
+Make mandatory DEs P,Q,R,S
+
+If not DE X,
+
+Make mandatory DE Y
+
+Hide DEs P,Q,R,S
+
+What we are seeing in 3.4.2, 3.4.1, 3.3.1 is that DE X is neither being hidden nor being made mandatory (i.e. doesn’t have the * and doesn’t show an error when saving without a value).  Interestingly, though, the other DEs (P,Q,R,S) function appropriately (from the same program rule).  Additionally, when DE X (i.e. when DE Y should be hidden) the value selected in DE Y gets removed each time.  When not DE X, the value is stored.  This also feels like it is “trying” to hide the DE, but unable to.
+
+Other notes:
+
+This is not happening on Capture in the most recent version, nor is it happening in android 2.8.2/2.9.1 (the show/hide works fine).
+
+I have looked through the API to verify if any other program rules are firing on this DE specifically to make it behave differently, and see none.
+
+DE Y (the DE which is seemingly unaffected by Program rules) is in the same programStageSection as DE X (the DE which controls the firing).  I did move the DE to another programStageSection, and there was no change in effect.
+
+There are other DEs that get shown/hidden/made mandatory that also have optionSets associated (I thought perhaps this was a meaningful variable)
+
+This is happening across devices, across servers with the same program.
+
+Again, this is NOT happening on 2.9.1, 2.8.2, or on Capture
+
+This is not the last DE in the program, though it is the last DE in the programStageSection.

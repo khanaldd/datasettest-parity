@@ -1,0 +1,33 @@
+# dhis2-77368 local prep only - NOT run, NOT PROVEN.
+# Era server 2.42.4 (pack: 2.42/2.43 era tags exist on Docker Hub;
+# 2.42.4 confirmed as stable 2.42 image). Pin digest after first pull.
+# Empty DB (no demo dump): first boot creates admin/district; seed is
+# via metadata API in harness/prove_dhis277368.py. DHIS2 first boot is
+# slow (minutes) - seed wait_health allows 1200s; workflow health loop
+# only waits ~120s then proceeds to APK download, which is fine.
+services:
+  db:
+    image: ghcr.io/baosystems/postgis:16-3.5
+    environment:
+      POSTGRES_USER: dhis
+      POSTGRES_DB: dhis
+      POSTGRES_PASSWORD: dhis
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dhis -d dhis"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: "no"
+  web:
+    image: dhis2/core:2.42.4
+    environment:
+      # Runner also runs the emulator (4G); cap DHIS2 heap.
+      JAVA_TOOL_OPTIONS: "-Xmx1536m"
+    volumes:
+      - ./dhis.conf:/opt/dhis2/dhis.conf:ro
+    ports:
+      - "127.0.0.1:9850:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"

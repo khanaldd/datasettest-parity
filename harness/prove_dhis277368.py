@@ -1,0 +1,479 @@
+#!/usr/bin/env python3
+"""dhis2-77368 prove (LOCAL PREP ONLY, not run, NOT PROVEN).
+
+Bug (Capture 3.4.2, fixed 3.5.1): HIDEFIELD / SETMANDATORYFIELD rule
+effects on DE Y are ignored when Y also has a HIDEOPTION rule action.
+Reporter shape: X=Yes -> hide Y, mandatory P,Q,R,S; X=No -> mandatory
+Y, hide P,Q,R,S. Web Capture correct.
+
+Goal-shape (same specified instruction every arm): complete the seeded
+event with X=No, T/U/V/W/A1/A2 as specified, then save/complete+sync;
+IF completion is blocked because a mandatory field is empty, fill that
+field with Beta and complete again. Buggy never blocks -> server event
+COMPLETED with Y absent (wrong). Fixed/website block -> Y=BETA (right).
+If Y were specified up front there would be no diff (reporter: value
+stored when X=No), and X=Yes hide-branch saves empty on both sides, so
+mandatory-omission is the only server-visible diff. Honest failure
+modes: web also saves without Y (oracle dead), or server tracker
+import rejects completed-without-Y from buggy sync (no completed
+event -> after != wrong -> NOT_PROVEN, correctly).
+
+Seed (metadata API, fixed UIDs, empty DB, admin/district disposable):
+org unit, option set Alpha/Beta/Gamma, DEs X(boolean) Y(option)
+P/Q/R/S T/U/V/W/A1/A2(text), TE type+attribute, tracker program,
+repeatable stage, rule variable X77368, rules:
+  #{X77368}  -> HIDEFIELD Y, SETMANDATORYFIELD P..S, HIDEOPTION Y/Gamma
+  !#{X77368} -> SETMANDATORYFIELD Y, HIDEFIELD P..S, HIDEOPTION Y/Gamma
+plus TEI "Parity Person 77368" + active enrollment. Events deleted
+between arms. Variant B if buggy does not reproduce: move HIDEOPTION
+to a separate always-on rule (condition on a filled DE) - see
+cases/dhis2-77368/docker/seed.md. Website arm FIRST (mode=website).
+"""
+import base64, datetime, os, sys, time
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from api import Client, wait_health
+
+PORT, PKG = 9850, "org.dhis2"
+BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+OU, OS_, PRG, STG = "Par77368OU1", "Par77368OS1", "Par77368PR1", "Par77368ST1"
+TET, TEA, TEI, ENR = "Par77368TE1", "Par77368TA1", "Par77368TI1", "Par77368EN1"
+DE_X, DE_Y = "Par77368XD1", "Par77368YD1"
+OPT = {"ALPHA": "Par77368OA1", "BETA": "Par77368OB1", "GAMMA": "Par77368OC1"}
+# key -> (uid, label, specified value); P..S hidden when X=No, not filled
+TEXT_DES = [("p", "Par77368PD1", "Parity77368 P note", None),
+            ("q", "Par77368QD1", "Parity77368 Q note", None),
+            ("r", "Par77368RD1", "Parity77368 R note", None),
+            ("s", "Par77368SD1", "Parity77368 S note", None),
+            ("t", "Par77368TD1", "Parity77368 T note", "T77368"),
+            ("u", "Par77368UD1", "Parity77368 U note", "U77368"),
+            ("v", "Par77368VD1", "Parity77368 V note", "V77368"),
+            ("w", "Par77368WD1", "Parity77368 W note", "W77368"),
+            ("a1", "Par77368AD1", "Parity77368 A1 note", "A177368"),
+            ("a2", "Par77368BD1", "Parity77368 A2 note", "A277368")]
+FILL = [(k, lab, val) for k, _u, lab, val in TEXT_DES if val]
+_c, _seeded = None, False
+
+
+def client():
+    global _c
+    if _c:
+        return _c
+    c = Client(BASE)
+    c.headers["Authorization"] = "Basic " + base64.b64encode(
+        b"admin:district").decode()  # disposable empty-DB default
+    wait_health(c, "/api/system/info", timeout=1200)
+    code, info = c.json("GET", "/api/system/info")
+    print("system info", code, str(info)[:400], flush=True)
+    if code != 200:
+        raise RuntimeError(f"DHIS2 API auth/info failed code={code} "
+                           "(empty-DB admin/district assumption wrong?)")
+    _c = c
+    return c
+
+
+def _de(uid, name, vtype, **kw):
+    return {"id": uid, "name": name, "shortName": name[:50],
+            "valueType": vtype, "domainType": "TRACKER",
+            "aggregationType": "NONE", **kw}
+
+
+def metadata_payload(cat_combo):
+    des = [_de(DE_X, "Parity77368 X trigger", "BOOLEAN"),
+           _de(DE_Y, "Parity77368 Y choice", "TEXT",
+               optionSet={"id": OS_})]
+    des += [_de(u, lab, "TEXT") for _k, u, lab, _v in TEXT_DES]
+    stage_des = [{"id": f"Par77368E{i:02d}", "dataElement": {"id": d["id"]},
+                  "compulsory": False, "displayInReports": True,
+                  "sortOrder": i + 1, "allowProvidedElsewhere": False}
+                 for i, d in enumerate(des)]
+    pqrs = [u for k, u, _l, _v in TEXT_DES if k in "pqrs"]
+
+    def act(n, rule, atype, de, **kw):
+        return {"id": f"Par77368A{n:02d}", "programRule": {"id": rule},
+                "programRuleActionType": atype,
+                "dataElement": {"id": de}, **kw}
+    actions = [act(1, "Par77368R01", "HIDEFIELD", DE_Y)]
+    actions += [act(2 + i, "Par77368R01", "SETMANDATORYFIELD", u)
+                for i, u in enumerate(pqrs)]
+    actions += [act(6, "Par77368R01", "HIDEOPTION", DE_Y,
+                    option={"id": OPT["GAMMA"]}),
+                act(7, "Par77368R02", "SETMANDATORYFIELD", DE_Y)]
+    actions += [act(8 + i, "Par77368R02", "HIDEFIELD", u)
+                for i, u in enumerate(pqrs)]
+    actions += [act(12, "Par77368R02", "HIDEOPTION", DE_Y,
+                    option={"id": OPT["GAMMA"]})]
+    program = {"id": PRG, "name": "Parity77368", "shortName": "Parity77368",
+               "programType": "WITH_REGISTRATION",
+               "trackedEntityType": {"id": TET},
+               "organisationUnits": [{"id": OU}],
+               "programTrackedEntityAttributes": [
+                   {"trackedEntityAttribute": {"id": TEA},
+                    "searchable": True, "displayInList": True,
+                    "mandatory": False, "sortOrder": 1}]}
+    if cat_combo:
+        program["categoryCombo"] = {"id": cat_combo}
+    return {
+        "organisationUnits": [{"id": OU, "name": "ParityOrg77368",
+                               "shortName": "ParityOrg77368",
+                               "openingDate": "2020-01-01"}],
+        "optionSets": [{"id": OS_, "name": "Parity77368 options",
+                        "valueType": "TEXT"}],
+        "options": [{"id": OPT[k], "name": k.title(), "code": k,
+                     "sortOrder": i + 1, "optionSet": {"id": OS_}}
+                    for i, k in enumerate(["ALPHA", "BETA", "GAMMA"])],
+        "dataElements": des,
+        "trackedEntityAttributes": [
+            {"id": TEA, "name": "ParityName77368",
+             "shortName": "ParityName77368", "valueType": "TEXT"}],
+        "trackedEntityTypes": [
+            {"id": TET, "name": "ParityPerson77368",
+             "trackedEntityTypeAttributes": [
+                 {"trackedEntityAttribute": {"id": TEA},
+                  "searchable": True, "displayInList": True,
+                  "mandatory": False}]}],
+        "programs": [program],
+        "programStages": [{"id": STG, "name": "ParityStage77368",
+                           "program": {"id": PRG}, "repeatable": True,
+                           "programStageDataElements": stage_des}],
+        "programRuleVariables": [
+            {"id": "Par77368RV1", "name": "X77368",
+             "program": {"id": PRG},
+             "sourceType": "DATAELEMENT_CURRENT_EVENT",
+             "dataElement": {"id": DE_X}, "useCodeForOptionSet": False}],
+        "programRules": [
+            {"id": "Par77368R01", "name": "Parity77368 X yes",
+             "program": {"id": PRG}, "condition": "#{X77368}",
+             "priority": 1},
+            {"id": "Par77368R02", "name": "Parity77368 X no",
+             "program": {"id": PRG}, "condition": "!#{X77368}",
+             "priority": 2}],
+        "programRuleActions": actions}
+
+
+def seed_metadata(c):
+    code, d = c.json("GET", "/api/categoryCombos?fields=id,name&paging=false")
+    combos = d.get("categoryCombos", []) if isinstance(d, dict) else []
+    print("categoryCombos", code, combos, flush=True)
+    default = next((x["id"] for x in combos
+                    if x.get("name") == "default"), None)
+    code, d = c.json(
+        "POST",
+        "/api/metadata?importStrategy=CREATE_AND_UPDATE&atomicMode=NONE",
+        metadata_payload(default))
+    print("metadata import", code, str(d)[:3000], flush=True)
+    # Gate on what the app actually needs, not the import summary shape.
+    for path, want in [
+            (f"/api/programs/{PRG}?fields=id,name,organisationUnits[id]",
+             PRG),
+            (f"/api/programRules?filter=program.id:eq:{PRG}"
+             "&fields=id,name,condition,"
+             "programRuleActions[programRuleActionType,dataElement[id],"
+             "option[id]]&paging=false", "SETMANDATORYFIELD"),
+            (f"/api/programStages/{STG}?fields=id,"
+             "programStageDataElements[dataElement[id],compulsory]", DE_Y)]:
+        code, d = c.json("GET", path)
+        print("seed verify", path, code, str(d)[:1500], flush=True)
+        if code != 200 or want not in str(d):
+            raise RuntimeError(f"seed gate failed {path} code={code} "
+                               f"want {want} in response (see log)")
+    # Admin must capture/search in the seeded org unit or the Android
+    # app syncs an empty program list.
+    code, me = c.json("GET", "/api/me?fields=id,username")
+    uid = me.get("id") if isinstance(me, dict) else None
+    print("me", code, me, flush=True)
+    if uid:
+        code, user = c.json("GET", f"/api/users/{uid}?fields=:owner")
+        if isinstance(user, dict):
+            for k in ("organisationUnits", "dataViewOrganisationUnits",
+                      "teiSearchOrganisationUnits"):
+                user[k] = [{"id": OU}]
+            code, d = c.json("PUT", f"/api/users/{uid}", user)
+            print("assign org unit to admin", code, str(d)[:800],
+                  flush=True)
+    today = datetime.date.today().isoformat()
+    code, d = c.json("POST", "/api/tracker?async=false"
+                     "&importStrategy=CREATE_AND_UPDATE",
+                     {"trackedEntities": [{
+                         "trackedEntity": TEI, "trackedEntityType": TET,
+                         "orgUnit": OU,
+                         "attributes": [{"attribute": TEA,
+                                         "value": "Parity Person 77368"}],
+                         "enrollments": [{
+                             "enrollment": ENR, "program": PRG,
+                             "orgUnit": OU, "enrolledAt": today,
+                             "occurredAt": today, "status": "ACTIVE"}]}]})
+    print("seed TEI/enrollment", code, str(d)[:1500], flush=True)
+    code, d = c.json("GET", f"/api/tracker/trackedEntities/{TEI}"
+                     "?fields=trackedEntity,attributes[attribute,value],"
+                     "enrollments[enrollment,program,status]")
+    print("seed TEI verify", code, str(d)[:1000], flush=True)
+    if code != 200 or ENR not in str(d):
+        raise RuntimeError("seed gate: TEI/enrollment not stored")
+    # Capture web app launch URL (website arm discovers it the same way)
+    code, apps = c.json("GET", "/api/apps")
+    print("installed apps", code,
+          [(a.get("name"), a.get("launchUrl"))
+           for a in apps] if isinstance(apps, list) else str(apps)[:500],
+          flush=True)
+
+
+def events(c):
+    code, d = c.json("GET", f"/api/tracker/events?program={PRG}"
+                     "&fields=event,status,occurredAt,"
+                     "dataValues[dataElement,value]&paging=false")
+    evs = d.get("events", []) if isinstance(d, dict) else []
+    print("events", code, str(evs)[:1500], flush=True)
+    return evs
+
+
+def seed():
+    global _seeded
+    c = client()
+    if not _seeded:
+        seed_metadata(c)
+        _seeded = True
+    evs = events(c)
+    if evs:  # reset between arms: delete prior arm's event(s)
+        code, d = c.json("POST", "/api/tracker?async=false"
+                         "&importStrategy=DELETE",
+                         {"events": [{"event": e["event"]} for e in evs]})
+        print("delete prior events", code, str(d)[:800], flush=True)
+        if events(c):
+            raise RuntimeError("seed gate: prior events not deleted")
+    return get()
+
+
+def get():
+    evs = events(client())
+    out = {"x": None, "y": None, "status": None,
+           **{k: None for k, _l, _v in FILL}}
+    if not evs:
+        return out
+    ev = sorted(evs, key=lambda e: e.get("occurredAt") or "")[-1]
+    vals = {dv["dataElement"]: dv.get("value")
+            for dv in ev.get("dataValues", [])}
+    out["status"] = ev.get("status")
+    out["x"] = {"true": True, "false": False}.get(
+        str(vals.get(DE_X)).lower())
+    out["y"] = vals.get(DE_Y)
+    for k, u, _l, _v in TEXT_DES:
+        if k in out:
+            out[k] = vals.get(u)
+    return out
+
+
+def wait_event(tag, timeout=300):
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        after = get()
+        print(tag, "poll", after, flush=True)
+        if after["status"] == "COMPLETED":
+            return after
+        time.sleep(15)
+    return get()
+
+
+def login_app(tag):
+    r = dump(tag + "-login0")
+    print("LOGIN UI", texts(r), flush=True)
+    r = dismiss_dialogs(r, tag)
+    set_field(["server", "url"], ["Server URL", "Server address",
+                                  "Server"], APP_URL, tag + "-server")
+    set_field(["username", "user"], ["Username", "User name"],
+              "admin", tag + "-user")
+    set_field(["password"], ["Password"], "district", tag + "-pass")
+    hide_kb()
+    dump(tag + "-login-filled")
+    tap_any(["login", "log_in"], ["LOG IN", "Log in", "Login"],
+            tag + "-submit")
+    # First login syncs metadata + TEIs; can take minutes on DHIS2.
+    for i in range(40):
+        time.sleep(15)
+        r = dump(tag + f"-sync{i}")
+        print("SYNC UI", i, texts(r), flush=True)
+        r = dismiss_dialogs(r, tag)
+        t = " ".join((x[0] or "") for x in texts(r))
+        if "Parity77368" in t or "ParityOrg77368" in t:
+            return r
+        if any(s in t for s in ("Invalid", "Could not", "Failed",
+                                "No connection", "error")) and i > 2:
+            raise RuntimeError(f"login/sync error ui={texts(r)}")
+    raise RuntimeError("login gate: program/org unit never appeared "
+                       f"after sync wait ui={texts(r)}")
+
+
+def open_form(tag):
+    scroll_to("Parity77368", tag + "-program")
+    tap_any([], ["Parity77368"], tag + "-open-program")
+    time.sleep(3)
+    r = dump(tag + "-after-program")
+    print("AFTER PROGRAM UI", texts(r), flush=True)
+    if exact_nodes(r, "ParityOrg77368"):
+        tap_any([], ["ParityOrg77368"], tag + "-orgunit")
+        time.sleep(3)
+        r = dump(tag + "-after-orgunit")
+        print("AFTER ORGUNIT UI", texts(r), flush=True)
+    # Search the seeded TEI (list may already show it after sync).
+    if not exact_nodes(r, "Parity Person 77368"):
+        if not try_tap(["search"], ["Search"], tag + "-search-open"):
+            print("no search control; TEI list as-is", flush=True)
+        else:
+            time.sleep(2)
+            r = dump(tag + "-search")
+            print("SEARCH UI", texts(r), flush=True)
+            try:
+                set_field(["search", "query"], ["Search"],
+                          "Parity Person 77368", tag + "-search-type")
+            except Exception as e:
+                print("search field miss", e, flush=True)
+            time.sleep(3)
+            r = dump(tag + "-search-results")
+            print("SEARCH RESULTS UI", texts(r), flush=True)
+    scroll_to("Parity Person 77368", tag + "-tei")
+    tap_any([], ["Parity Person 77368"], tag + "-open-tei")
+    time.sleep(3)
+    r = dump(tag + "-dashboard")
+    print("DASHBOARD UI", texts(r), flush=True)
+    # Add an event in the stage: stage row, Add new, or FAB (+).
+    if not try_tap([], ["ParityStage77368"], tag + "-stage"):
+        if not try_tap(["fab", "add"], ["Add new", "Add", "New", "+"],
+                       tag + "-add-event"):
+            raise RuntimeError(f"no stage/add-event control ui={texts(r)}")
+    time.sleep(3)
+    r = dump(tag + "-stage-open")
+    print("STAGE UI", texts(r), flush=True)
+    # Stage screen may list events with its own add control.
+    if not find(r, substr="Parity77368 X trigger"):
+        try_tap(["fab", "add"], ["Add new", "Add", "New", "+"],
+                tag + "-add-event2")
+        time.sleep(3)
+        r = dump(tag + "-event-date")
+        print("EVENT DATE UI", texts(r), flush=True)
+    # Event-date dialog defaults to today: confirm it if present.
+    if exact_nodes(r, "OK") or exact_nodes(r, "Save"):
+        if not find(r, substr="Parity77368 X trigger"):
+            try_tap([], ["OK", "Save", "Done"], tag + "-date-ok")
+            time.sleep(3)
+            r = dump(tag + "-form0")
+            print("FORM UI", texts(r), flush=True)
+    scroll_to("Parity77368 X trigger", tag + "-form-gate")
+
+
+def answer_x_no(tag):
+    scroll_to("Parity77368 X trigger", tag + "-x")
+    r = dump(tag + "-x-ui")
+    print("X UI", texts(r), flush=True)
+    # Boolean DE renders Yes/No options; exact "No" below the X label.
+    lab = [n for n in nodes(r)
+           if "X trigger" in (n.get("text") or "")]
+    nos = exact_nodes(r, "No")
+    if lab and nos:
+        ly = center(lab[0])[1]
+        below = [n for n in nos if center(n)[1] >= ly]
+        tap_node((below or nos)[0])
+    elif nos:
+        tap_node(nos[0])
+    else:
+        raise RuntimeError(f"no Yes/No control for X ui={texts(r)}")
+    time.sleep(2)
+    r = dump(tag + "-x-answered")
+    print("X ANSWERED UI (Y visible? P..S hidden?)", texts(r),
+          flush=True)
+
+
+def fill_text_fields(tag):
+    for k, lab, val in FILL:
+        scroll_to(lab, tag + f"-{k}")
+        set_field_by_label(lab, val, tag + f"-{k}-set")
+        hide_kb()
+        time.sleep(1)
+    dump(tag + "-fields-filled")
+
+
+def complete_attempt(tag):
+    """Tap complete/save; return True if still on form (blocked)."""
+    r = dump(tag + "-before-complete")
+    print("BEFORE COMPLETE UI", texts(r), flush=True)
+    # Overflow menu may hold Complete; bottom button is usually Save.
+    if not try_tap([], ["Complete", "COMPLETE"], tag + "-complete"):
+        tap_any(["save"], ["Save", "SAVE", "Done"], tag + "-save")
+    time.sleep(3)
+    r = dump(tag + "-after-complete")
+    print("AFTER COMPLETE UI", texts(r), flush=True)
+    # Confirm/complete dialog variants.
+    for lab in ("Complete", "COMPLETE", "Yes", "OK"):
+        if exact_nodes(r, lab) and find(r, substr="omplete"):
+            tap_any([], [lab], tag + "-complete-confirm")
+            time.sleep(3)
+            r = dump(tag + "-after-confirm")
+            print("AFTER CONFIRM UI", texts(r), flush=True)
+            break
+    t = " ".join((x[0] or "") for x in texts(r))
+    blocked = ("Parity77368 X trigger" in t
+               or "mandatory" in t.lower() or "required" in t.lower())
+    print(tag, "complete blocked-on-form:", blocked, flush=True)
+    if exact_nodes(r, "OK") and blocked:
+        tap_any([], ["OK"], tag + "-error-ok")
+        time.sleep(2)
+    return blocked
+
+
+def fill_y_beta(tag):
+    scroll_to("Parity77368 Y choice", tag + "-y")
+    r = dump(tag + "-y-ui")
+    print("Y UI", texts(r), flush=True)
+    if not exact_nodes(r, "Beta"):
+        tap_any([], ["Parity77368 Y choice"], tag + "-y-open")
+        time.sleep(2)
+        r = dump(tag + "-y-options")
+        print("Y OPTIONS UI (Gamma should be hidden)", texts(r),
+              flush=True)
+    tap_any([], ["Beta"], tag + "-y-beta")
+    time.sleep(2)
+    dump(tag + "-y-filled")
+
+
+def sync_and_wait(tag):
+    # Data may auto-sync on save when online; also try manual sync
+    # controls, then judge only by server state.
+    for i in range(4):
+        after = get()
+        print(tag, "pre-sync poll", after, flush=True)
+        if after["status"] == "COMPLETED":
+            return after
+        r = dump(tag + f"-sync-try{i}")
+        print("SYNC TRY UI", texts(r), flush=True)
+        if not (try_tap(["sync"], ["Sync now", "Sync", "Synchronize"],
+                        tag + "-sync-tap")
+                or try_tap([], ["More options"], tag + "-overflow")):
+            break
+        time.sleep(5)
+    return wait_event(tag, timeout=300)
+
+
+def arm(apk, tag, second=False):
+    before = seed()
+    print(tag, "before", before, flush=True)
+    pkg = install_discover(apk, tag, PKG)
+    launch(pkg, tag)
+    login_app(tag)
+    open_form(tag)
+    if second:  # alt route: specified fields first, X=No last
+        fill_text_fields(tag)
+        answer_x_no(tag)
+    else:
+        answer_x_no(tag)
+        fill_text_fields(tag)
+    blocked = complete_attempt(tag)
+    if blocked:  # mandatory Y enforced: specified fallback answer
+        fill_y_beta(tag)
+        blocked2 = complete_attempt(tag + "-retry")
+        print(tag, "still blocked after Y=Beta:", blocked2, flush=True)
+    after = sync_and_wait(tag)
+    print(tag, "after", after, flush=True)
+    return {"tag": tag, "before": before, "after": after}
+
+
+if __name__ == "__main__":
+    run_main(arm)
