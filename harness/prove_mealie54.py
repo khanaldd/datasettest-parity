@@ -10,7 +10,8 @@ from api import Client, wait_health
 
 PORT = 12980
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
-EMAIL = "parity@example.com"
+EMAIL = "changeme@example.com"
+MEALIE_PASS = "MyPassword"  # disposable default admin (DEFAULT_EMAIL env ignored in v3.31.0 run 51734152435)
 RECIPE = "Parity Stew"
 _token = None
 
@@ -23,7 +24,7 @@ def auth_client():
     c = client()
     if _token:
         c.headers["Authorization"] = "Bearer " + _token; return c
-    for user, pw in [(EMAIL, PASS), ("changeme@example.com", "MyPassword")]:
+    for user, pw in [(EMAIL, MEALIE_PASS)]:
         code, out = c.json("POST", "/api/auth/token",
                            {"username": user, "password": pw}, form=True)
         tok = out.get("access_token") if isinstance(out, dict) else None
@@ -166,10 +167,10 @@ def do_task(tag, second=False):
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
-    pkg = install_discover(apk, tag, "")
+    pkg = install_discover(apk, tag, "com.walfrosch92.mealie_recipes")
     launch(pkg, tag)
     # login actions: type server, type email, type password, tap login
-    setup_server_login(tag, APP_URL, user=EMAIL)
+    setup_server_login(tag, APP_URL, user=EMAIL, password=MEALIE_PASS)
     time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(3)
     after = get(); print(tag, "after", after, flush=True)

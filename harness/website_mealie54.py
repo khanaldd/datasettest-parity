@@ -4,8 +4,7 @@ Add to meal plan, save; readback recipeScale must be 2.0 (PR8701).
 Explore-first DOM dumps at every step."""
 import os, sys, json
 sys.path.insert(0, os.path.dirname(__file__))
-from prove_mealie54 import seed, get, BASE, EMAIL, RECIPE
-from common import PASS
+from prove_mealie54 import seed, get, BASE, EMAIL, MEALIE_PASS, RECIPE
 from web_common import *  # noqa: F401,F403
 from playwright.sync_api import sync_playwright
 
@@ -19,10 +18,15 @@ with sync_playwright() as p:
     fill_any(pg, ["input[type=email]", "input[name=email]",
                   "input[autocomplete=username]", "input[type=text]"],
              EMAIL, "email")
-    fill_any(pg, ["input[type=password]"], PASS, "pass")
+    fill_any(pg, ["input[type=password]"], MEALIE_PASS, "pass")
     click_any(pg, ["button:has-text('Login')", "button:has-text('Log in')",
                    "button[type=submit]"], "submit")
     pg.wait_for_timeout(5000); dump_dom(pg, "home")
+    pg.goto(BASE + "/g/home/r/parity-stew", wait_until="networkidle", timeout=90000)
+    pg.wait_for_timeout(4000); dump_dom(pg, "recipe-direct")
+    if RECIPE not in pg.inner_text("body"):
+        pg.goto(BASE + "/", wait_until="networkidle", timeout=90000)
+        pg.wait_for_timeout(3000); dump_dom(pg, "home2")
     # open recipe card
     try:
         pg.get_by_text(RECIPE, exact=False).first.click(timeout=8000)
