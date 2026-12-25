@@ -18,8 +18,14 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3000); dump_dom(pg, "landing")
     login_element_web(pg, USER, PASS, "web-login")
     if MODE != "explore":
-        try_click(pg, ["button:has-text('Not now')", "text=Not now"],
-                  "dismiss-notnow")
+        # 51759078422: Skip -> "Are you sure?" -> Skip again
+        for _ in range(4):
+            if pg.locator("[aria-label='Open room Parity 1506 website']").count():
+                break
+            try_click(pg, ["button:has-text('Not now')", "text=Not now",
+                           "button:has-text('Skip')"], "dismiss-skip")
+            pg.wait_for_timeout(2500)
+        dump_dom(pg, "post-login")
         click_any(pg, ["[aria-label='Open room Parity 1506 website']",
                        "text=Parity 1506 website"], "step0-room")
         pg.wait_for_timeout(3000); dump_dom(pg, 'step0-room')
