@@ -26,7 +26,7 @@ def seed(seed_task=True):
     if seed_task:
         ics = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//parity//975//EN\r\n"
                "BEGIN:VTODO\r\nUID:parity975-1\r\nDTSTAMP:20210207T120000Z\r\n"
-               f"SUMMARY:{TITLE}\r\nDESCRIPTION:" + DESC.replace("\n", "\\n") +
+               f"SUMMARY:{TITLE}\r\nDUE:20261226T120000Z\r\nDESCRIPTION:" + DESC.replace("\n", "\\n") +
                "\r\nSTATUS:NEEDS-ACTION\r\nEND:VTODO\r\nEND:VCALENDAR\r\n")
         put_ics(c, USER, "parity975", "parity975-1", ics)
     return get()
