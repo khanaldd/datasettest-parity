@@ -1,0 +1,29 @@
+services:
+  piwigo:
+    image: linuxserver/piwigo:13.3.0@sha256:eb5afa5e8391fb7a6213449f6bf61de790dc0b65fe0c1a3e0641262e49649419
+    restart: 'no'
+    ports:
+    - 127.0.0.1:12916:80
+    environment:
+      PUID: '1000'
+      PGID: '1000'
+      TZ: Europe/Paris
+    volumes:
+    - piwigo-config:/config
+    - piwigo-gallery:/gallery
+    depends_on:
+    - db
+  db:
+    image: mariadb:10.6.12@sha256:88a3f438630f2ac2ff1301da7f8b5f4751e7a205cbc3f2bd0b38d3813640b0df
+    restart: 'no'
+    environment:
+      MYSQL_ROOT_PASSWORD: ${PARITY_PASS:-parity-madeup-pass-123}
+      MYSQL_DATABASE: piwigo
+      MYSQL_USER: piwigo
+      MYSQL_PASSWORD: ${PARITY_PASS:-parity-madeup-pass-123}
+    volumes:
+    - piwigo-db:/var/lib/mysql
+volumes:
+  piwigo-config: {}
+  piwigo-gallery: {}
+  piwigo-db: {}
