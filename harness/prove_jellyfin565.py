@@ -37,28 +37,38 @@ def companion(tag):
     dump(tag + "-mpv-installed")
 
 def play_stop(tag, seek_label):
-    # 51307578431: WebView nodes bounds [0,0][0,0]; poster at
-    # (182,1470) on home. Coordinate tap, then Play/Resume.
+    frac = 0.25 if seek_label == "5:00" else 0.30
     adb("shell", "input", "tap", "182", "1470"); time.sleep(3)
     r = dump(tag + "-item-open"); print("ITEM OPEN", texts(r), flush=True)
-    # detail Play icon (365,1210) 51309760095 screenshot
     adb("shell", "input", "tap", "365", "1210")
     time.sleep(4)
     r = dump(tag + "-chooser"); print("JF CHOOSER", texts(r), flush=True)
-    if exact_nodes(r, "Open with"):
+    if exact_nodes(r, "Always"):
+        # 51737604274 second chooser: Open with mpv / Just once / Always
+        try_tap([], ["Always"], tag + "-chooser-always"); time.sleep(5)
+    elif exact_nodes(r, "Open with"):
         adb("shell", "input", "tap", "165", "1925"); time.sleep(1)
-        adb("shell", "input", "tap", "742", "2245"); time.sleep(5)
+        r = dump(tag + "-chooser2"); print("JF CHOOSER2", texts(r), flush=True)
+        if not try_tap([], ["Always"], tag + "-chooser-always2"):
+            adb("shell", "input", "tap", "943", "2245")
+        time.sleep(5)
     r = dump(tag + "-playing")
     print("JF PLAYING", texts(r), flush=True)
     if exact_nodes(r, "Got it"):
         adb("shell", "input", "tap", "1542", "527"); time.sleep(2)
-    # MPV controls: tap centre (landscape 2400x1080), dump seek UI
-    adb("shell", "input", "tap", "1200", "540"); time.sleep(2)
-    r = dump(tag + "-controls"); print("JF CONTROLS", texts(r), flush=True)
-    # seek via MPV UI to target, play briefly, back/stop
-    try_tap([], [seek_label], tag + "-seek")
-    time.sleep(5); dump(tag + "-before-save")
-    back(); time.sleep(4); dump(tag + "-after-save")
+    time.sleep(3)
+    # MPV OSD: tap centre shows controls; seekbar along bottom.
+    # 51737604274 seek label never existed, position stayed 0.
+    adb("shell", "input", "tap", "1200", "540"); time.sleep(1)
+    dump(tag + "-controls")
+    sx = int(150 + 2100 * frac)
+    adb("shell", "input", "tap", str(sx), "1010"); time.sleep(2)
+    dump(tag + "-seeked")
+    print("JF SEEK tap", sx, frac, flush=True)
+    # resume if seek paused, play a few seconds, then back/stop
+    adb("shell", "input", "tap", "1200", "540"); time.sleep(6)
+    dump(tag + "-before-save")
+    back(); time.sleep(5); dump(tag + "-after-save")
 
 def external_player(tag):
     adb("shell", "input", "tap", "1015", "205"); time.sleep(3)
