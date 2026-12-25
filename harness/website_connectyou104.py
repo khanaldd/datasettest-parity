@@ -199,17 +199,22 @@ def add_more_info(pg, names, tag):
                   flush=True)
             return False
     pg.wait_for_timeout(1200)
-    editor_dump(pg, tag + "-more-menu")
-    items = pg.evaluate("""() => [...document.querySelectorAll(
-        '[role=menuitem],.action-item,li,button')]
-      .map(e => { const r = e.getBoundingClientRect();
-        return {t: (e.textContent || '').trim().slice(0, 60),
-                role: e.getAttribute('role') || '',
-                x: Math.round(r.x), y: Math.round(r.y),
-                w: Math.round(r.width)}; })
-      .filter(e => e.t && e.w > 0 && e.x >= 550)""")
-    print("MENU", tag, json.dumps(items)[:3000], flush=True)
-    for name in names:
+
+    def menu_items(label):
+        editor_dump(pg, tag + label)
+        items = pg.evaluate("""() => [...document.querySelectorAll(
+            '[role=menuitem],.action-item,li,button')]
+          .map(e => { const r = e.getBoundingClientRect();
+            return {t: (e.textContent || '').trim().slice(0, 60),
+                    role: e.getAttribute('role') || '',
+                    x: Math.round(r.x), y: Math.round(r.y),
+                    w: Math.round(r.width)}; })
+          .filter(e => e.t && e.w > 0 && e.x >= 550)""")
+        print("MENU" if label == "-more-menu" else "SUBMENU",
+              tag, json.dumps(items)[:3000], flush=True)
+        return items
+
+    def click_entry(name):
         cands = pg.evaluate("""([text]) => {
           return [...document.querySelectorAll('*')]
             .filter(e => e.children.length == 0 &&
@@ -222,21 +227,63 @@ def add_more_info(pg, names, tag):
             .filter(c => c.w > 0 && c.h > 0 && c.rx >= 550);
         }""", [name])
         print("menu cands", tag, name, cands, flush=True)
-        if cands:
-            c = cands[-1]
-            try:
-                # .last = menu entry (rendered after any
-                # same-named section heading); scrolls into view
-                # if the menu extends past the viewport edge.
-                pg.get_by_text(name, exact=True).last.click(
-                    timeout=4000)
-            except Exception as e:
-                print("menu locator fail", tag, name,
-                      str(e)[:160], "-- mouse fallback",
-                      flush=True)
-                pg.mouse.click(min(c["x"], 1270), c["y"])
-            pg.wait_for_timeout(1500)
-            print("added property", tag, name, flush=True)
+        if not cands:
+            return False
+        c = cands[-1]
+        try:
+            # .last = menu entry (rendered after any
+            # same-named section heading); scrolls into view
+            # if the menu extends past the viewport edge.
+            pg.get_by_text(name, exact=True).last.click(
+                timeout=4000)
+        except Exception as e:
+            print("menu locator fail", tag, name,
+                  str(e)[:160], "-- mouse fallback",
+                  flush=True)
+            pg.mouse.click(min(c["x"], 1270), c["y"])
+        pg.wait_for_timeout(1500)
+        print("added property", tag, name, flush=True)
+        return True
+
+    def try_names():
+        return any(click_entry(name) for name in names)
+
+    menu_items("-more-menu")
+    if try_names():
+        return True
+    # 51721674402: FN/org/phone/email filled, then the note gate.
+    # The top-level menu is exactly Phone / Email / Address /
+    # Birthday / Website / Social network / Manager / More fields
+    # -- no Note/Notes. Note lives under the 'More fields'
+    # submenu, so click that entry (its menuitem textContent is
+    # duplicated 'More fieldsMore fields', hence the startswith
+    # match on the role=menuitem element, clicked by centre
+    # coordinates), dump the submenu, then retry the names.
+    more = pg.evaluate("""() => [...document.querySelectorAll(
+        '[role=menuitem]')]
+      .filter(e => (e.textContent || '').trim()
+        .startsWith('More fields'))
+      .map(e => { const r = e.getBoundingClientRect();
+        return {t: (e.textContent || '').trim().slice(0, 60),
+                x: r.x + r.width / 2, y: r.y + r.height / 2,
+                rx: r.x, w: r.width, h: r.height}; })
+      .filter(c => c.w > 0 && c.h > 0 && c.rx >= 550)""")
+    print("more-fields cands", tag, more, flush=True)
+    if more:
+        c = more[-1]
+        pg.mouse.click(min(c["x"], 1270), c["y"])
+        print("clicked", tag + "-more-fields", flush=True)
+        pg.wait_for_timeout(1200)
+        menu_items("-more-fields-submenu")
+        if try_names():
+            return True
+        # Submenu may be hover-opened and the click toggled it
+        # shut: hover the trigger and retry once, dumping again
+        # so the gate log shows what the submenu actually holds.
+        pg.mouse.move(min(c["x"], 1270), c["y"])
+        pg.wait_for_timeout(1200)
+        menu_items("-more-fields-submenu-hover")
+        if try_names():
             return True
     print("add_more_info miss", tag, names, flush=True)
     pg.keyboard.press("Escape")
