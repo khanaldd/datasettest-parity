@@ -466,6 +466,16 @@ def do_task(tag, second=False):
         print("\n".join(_hits[-60:])[:6000],flush=True)
     except Exception as e:
         print("logcat miss",e,flush=True)
+    try:
+        import subprocess as _sp
+        _ids=_sp.run(["docker","ps","-q"],capture_output=True,text=True,timeout=20).stdout.split()
+        for _cid in _ids:
+            _out=_sp.run(["docker","exec",_cid,"sh","-c","tail -n 300 /config/log/nginx/access.log 2>/dev/null; tail -n 100 /config/log/nginx/error.log 2>/dev/null; tail -n 100 /config/log/php/error.log 2>/dev/null"],capture_output=True,text=True,timeout=30).stdout
+            _lines=[ln for ln in _out.splitlines() if "uploadAsync" in ln or "PHP" in ln or "error" in ln.lower()]
+            print("DOCKER LOG",_cid[:12],len(_lines),flush=True)
+            print("\n".join(_lines[-40:])[:6000],flush=True)
+    except Exception as e:
+        print("docker log miss",e,flush=True)
 
 def piwigo_setup(tag):
     r=dump(tag+"-login-probe"); print("LOGIN UI",texts(r),flush=True)
