@@ -1,0 +1,2 @@
+1.9.7 https://f-droid.org/archive/it.niedermann.nextcloud.deck_1009007.apk size 6723915
+Downloaded in-runner only; sha256/signer in evidence.

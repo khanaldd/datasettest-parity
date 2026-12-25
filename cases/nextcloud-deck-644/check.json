@@ -1,0 +1,14 @@
+{
+  "endpoint": "/index.php/apps/deck/api/v1.0/boards/{boardId}/stacks/{stackId}/cards/{cardId}",
+  "method": "GET",
+  "field": "labels (count per label title)",
+  "right": {
+    "Parity": 1,
+    "Urgent": 1
+  },
+  "wrong": {
+    "Parity": 2,
+    "Urgent": 2
+  },
+  "note": "ids recorded at seed time; auth via app password/basic for check only; NOT YET RUN"
+}

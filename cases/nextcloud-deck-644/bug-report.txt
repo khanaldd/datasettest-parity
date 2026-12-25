@@ -1,0 +1,83 @@
+BUG REPORT, WORD FOR WORD
+================================================================================================
+
+Title: Labels in cards are added with every save action
+Link: https://github.com/stefan-niedermann/nextcloud-deck/issues/644
+
+Audit 2026-12-22: body below spot-checked against the linked issue; screenshots omitted (2 in original); word count 246 words incl. template; 181 words Describe..Versions.
+
+------------------------------------------------------------------------------------------------
+THE REPORT
+------------------------------------------------------------------------------------------------
+Please use GitHub reactions to show that you are affected by the same issue. Please don't comment if you have no relevant information to add!
+
+**Describe the bug**
+
+When a card is created from the Android app, every "save" adds another one to all existing labels, so that the label is included multiple times. The effect does not show when a card is created in the web interface and then saved from Android.
+
+**To reproduce**
+
+Issue is reproducible with an account from try.nextcloud.com:
+
+- Yes
+
+- No
+
+Steps to reproduce the behavior:
+
+1. Create a card (in any board)
+
+2. Click on 'Label' and pick one or more labels
+
+3. Click 'Save' in the top right corner of the card editor window
+
+4. Check labels in web interface
+
+5. Click 'Save' in the top right corner of the card editor window
+
+6. Check labels in web interface -> there are now two labels of each previously selected labels
+
+... on any save action, one more label of previous selected labels is added
+
+**Expected behavior**
+
+A save action should only save what's on the editor screen
+
+**Screenshots**
+
+[screenshots in original]
+
+**Versions**
+
+- Nextcloud: 18.0.7
+
+- Nextcloud Deck: 1.0.5
+
+- Nextcloud Android: 3.12.1
+
+- Nextcloud Android Deck: 1.9.3
+
+**Smartphone (please complete the following information):**
+
+- Device: Xiaomi Poco F1
+
+- Android-Version: 10
+
+- App-Store:
+
+  - Google Play Store
+
+  - Google Play Store (Beta channel)
+
+  - F-Droid
+
+  - Huawei AppGallery
+
+**Are you using LDAP?**
+
+- Yes
+
+- No
+
+**Stacktrace**
+------------------------------------------------------------------------------------------------

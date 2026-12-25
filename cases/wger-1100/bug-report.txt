@@ -1,0 +1,37 @@
+Title: Unable to change options in new rep entry
+Link: https://github.com/wger-project/flutter/issues/1100
+Opened: 2026-01-31
+
+THE REPORT (word for word)
+----
+### Priority/Impact
+
+None
+
+### Description
+
+Issue a bit similar to #1090 
+
+On Android app, when adding a new entry to a rep, I cannot change the additional settigs.
+
+When trying to use the the toggle to change the values in a rep, I can open the toggle but I can't change the weight unit. 
+In my routine and profile, everything is set to lbs but entries are always made made in kg (this could also well be another seperate issue since it defaults to kg instead of the set lbs in the routine) and I can't change the weight unit in the app, changing to lbs, close the popup and revert back to kg.
+
+![Image](https://github.com/user-attachments/assets/420f49ba-a649-4c9f-9d0f-fdebad0ed3ff)
+
+Edit: I also ge the same behaviour when trying to chahge the repetition unit.
+
+![Image](https://github.com/user-attachments/assets/ae88bd49-5782-4f60-97ed-bfb61d25dfa5)
+
+![Image](https://github.com/user-attachments/assets/26ab05b6-e085-4ece-94b0-5979513494b5)
+
+![Image](https://github.com/user-attachments/assets/6cb8c69f-0b8a-4d0d-bf93-f6bfac172336)
+
+### Server version
+
+Truenas community app (docker) 2.5.0a1+git5bf6cd5
+
+### Mobile app version
+
+1.10.1
+----

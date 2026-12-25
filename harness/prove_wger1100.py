@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""wger-1100 CONTINUE-3F attempt. Bug: weight-unit option reverts lb->kg,
+log saved weight=100 unit=kg. Right: unit=lb. Profile lbs seeded.
+Seed routine+1 exercise via API (1084 pattern). Check workoutlog API."""
+import os, sys, time, datetime
+sys.path.insert(0, os.path.dirname(__file__))
+from common import *  # noqa: F401,F403
+from api import Client, wait_health
+PORT = 13100
+BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+TODAY = datetime.date.today().isoformat()
+_token = None
+def client():
+    c = Client(BASE); wait_health(c, "/", want=(200,302,401,403)); return c
+def token():
+    global _token
+    c = client()
+    print("register", c.json("POST","/api/v2/register/",{"username":USER,"password":PASS,"email":f"{USER}@example.com"})[0], flush=True)
+    code,out = c.json("POST","/api/v2/token",{"username":USER,"password":PASS})
+    print("token",code,flush=True)
+    _token = out.get("access") if isinstance(out,dict) else None
+    if not _token: raise RuntimeError("SEED GATE wger token")
+    return _token
+def auth():
+    c=client(); c.headers["Authorization"]=f"Bearer {token()}"; return c
+def units(c):
+    code,out=c.json("GET","/api/v2/weightunit/?limit=50")
+    print("weightunits",code,out,flush=True)
+    res=out.get("results",[]) if isinstance(out,dict) else out if isinstance(out,list) else []
+    m={}
+    for u in res:
+        name=str(u.get("name","")).lower()
+        if "lb" in name or "pound" in name: m["lb"]=u["id"]
+        if name.strip()=="kg" or "kilo" in name: m["kg"]=u["id"]
+    print("unit map",m,flush=True); return m
+def seed():
+    c=auth(); um=units(c)
+    # profile lbs (discover shape, print)
+    for route in ["/api/v2/userprofile/","/api/v2/profile/"]:
+        code,out=c.json("GET",route); print("profile",route,code,str(out)[:800],flush=True)
+        res=out.get("results") if isinstance(out,dict) else None
+        prof=res[0] if res else out if isinstance(out,dict) and out.get("id") else None
+        if prof and um.get("lb"):
+            body=dict(prof); body["weight_unit"]=um["lb"]
+            for meth,path in [("PATCH",f"{route}{prof['id']}/"),("PUT",f"{route}{prof['id']}/")]:
+                code2,out2=c.json(meth,path,body); print("profile set lb",meth,code2,str(out2)[:400],flush=True)
+                if code2<300: break
+            break
+    code,out=c.json("GET","/api/v2/exerciseinfo/?limit=5")
+    results=out.get("results",[]) if isinstance(out,dict) else []
+    if not results: raise RuntimeError("SEED GATE no exercises")
+    ex=results[0]["id"]; print("exercise",ex,results[0].get("name"),flush=True)
+    code,out=c.json("GET","/api/v2/workoutlog/?limit=200")
+    for log in out.get("results",[]) if isinstance(out,dict) else []:
+        if str(log.get("date",""))[:10]==TODAY:
+            print("delete log",log.get("id"),c.req("DELETE",f"/api/v2/workoutlog/{log['id']}/")[0],flush=True)
+    code,out=c.json("GET","/api/v2/routine/?limit=50")
+    for r in out.get("results",[]) if isinstance(out,dict) else []:
+        if r.get("name")=="Parity Routine 1100":
+            print("delete routine",r["id"],c.req("DELETE",f"/api/v2/routine/{r['id']}/")[0],flush=True)
+    start=(datetime.date.today()-datetime.timedelta(days=7)).isoformat()
+    end=(datetime.date.today()+datetime.timedelta(days=7)).isoformat()
+    code,out=c.json("POST","/api/v2/routine/",{"name":"Parity Routine 1100","start":start,"end":end})
+    print("routine",code,out,flush=True); rid=out.get("id")
+    code,day=c.json("POST","/api/v2/day/",{"routine":rid,"order":1,"name":"Day 1","description":"","is_rest":False,"need_logs_to_advance":False})
+    print("day",code,day,flush=True); did=day.get("id")
+    code,slot=c.json("POST","/api/v2/slot/",{"day":did,"order":1,"comment":""})
+    sid=slot.get("id"); print("slot",code,slot,flush=True)
+    code,entry=c.json("POST","/api/v2/slot-entry/",{"slot":sid,"exercise":ex,"order":1,"type":"normal","comment":""})
+    eid=entry.get("id"); print("entry",code,entry,flush=True)
+    for route,val in [("sets-config",1),("repetitions-config",5),("weight-config",100)]:
+        print(route,c.json("POST",f"/api/v2/{route}/",{"slot_entry":eid,"iteration":1,"value":val}),flush=True)
+    return get()
+def get():
+    c=auth(); um=units(c); inv={v:k for k,v in um.items()}
+    code,out=c.json("GET","/api/v2/workoutlog/?limit=200")
+    logs=[l for l in out.get("results",[]) if str(l.get("date",""))[:10]==TODAY] if isinstance(out,dict) else []
+    print("today logs",logs,flush=True)
+    cand=[l for l in logs if str(l.get("weight")) in ("100","100.00","100.0")]
+    if not cand: return {"weight":None,"weight_unit":None}
+    l=cand[-1]
+    return {"weight":"100.00","weight_unit":inv.get(l.get("weight_unit"),str(l.get("weight_unit")))}
+def wger_setup(tag):
+    r=dump(tag+"-setup0"); print("WGER SETUP",texts(r),flush=True); r=dismiss_dialogs(r,tag)
+    if exact_nodes(r,"Use custom server"):
+        tap_any([],["Use custom server"],tag+"-custom"); time.sleep(2)
+    for attempt in range(4):
+        r=dump(tag+f"-form{attempt}"); print("WGER FORM",texts(r),flush=True)
+        edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
+        vals=[(n.get("text") or "") for n in edits]; print("edits",vals,flush=True)
+        server_i=next((i for i,v in enumerate(vals) if "wger.de" in v or v.startswith("http")),None)
+        if server_i is not None and vals[server_i]!=APP_URL:
+            tap_node(edits[server_i]); time.sleep(.8); clear_field(); type_value(APP_URL); hide_kb(); continue
+        others=[i for i in range(len(edits)) if i!=server_i]
+        if not any(v==USER for v in vals) and others:
+            tap_node(edits[others[0]]); time.sleep(.8); clear_field(); type_value(USER); hide_kb(); continue
+        if not any(v and set(v)<={"\u2022","*"} for v in vals) and len(others)>1:
+            tap_node(edits[others[1]]); time.sleep(.8); clear_field(); type_value(PASS); hide_kb(); continue
+        break
+    hide_kb(); r=dump(tag+"-filled"); print("FILLED",texts(r),flush=True)
+    cands=[n for n in nodes(r) if (n.get("content-desc") or "").strip()=="Log in"]
+    if not cands: raise RuntimeError(f"no Log in {texts(r)}")
+    cands.sort(key=lambda n:center(n)[1]); tap_node(cands[-1]); time.sleep(7)
+    r=dump(tag+"-after-setup"); print("AFTER SETUP",texts(r),flush=True); r=dismiss_dialogs(r,tag)
+    if find(r,substr="Couldn't connect to server"):
+        try_tap([],["OK"],tag+"-conn-ok"); time.sleep(4); r=dump(tag+"-after-ok")
+    if find(r,substr="Use custom server"):
+        raise RuntimeError(f"still login {texts(r)}")
+def set_unit_lb(tag):
+    """Expand detailed options, tap weight-unit selector, choose lbs, close."""
+    for pg in range(4):
+        r=dump(tag+f"-unit-probe{pg}"); print("UNIT PROBE",texts(r),flush=True)
+        t=str(texts(r))
+        if any(k in t for k in ("Weight unit","lbs","lb","kg")): break
+        # expand toggle / scroll
+        if not try_tap([],["Detailed options","Options","More options","Show more"],tag+"-expand"):
+            adb("shell","input","swipe","540","1800","540","900","400"); time.sleep(1.5)
+    r=dump(tag+"-unit-screen"); print("UNIT SCREEN",texts(r),flush=True)
+    # tap selector showing kg (weight unit row) - prefer node with kg text/desc clickable
+    tapped=False
+    for lab in ["Weight unit","kg","Weight"]:
+        if try_tap([],[lab],tag+"-unit-selector"): tapped=True; break
+    time.sleep(2); r=dump(tag+"-unit-popup"); print("UNIT POPUP",texts(r),flush=True)
+    for lab in ["lbs","lb","Pounds","pound","LB"]:
+        if try_tap([],[lab],tag+"-pick-lb"): break
+    time.sleep(2); r=dump(tag+"-unit-picked"); print("UNIT PICKED",texts(r),flush=True)
+    # close popup if still open
+    for lab in ["Close","Done","OK","Save"]:
+        if exact_nodes(r,lab): try_tap([],[lab],tag+"-unit-close"); time.sleep(1.5); break
+    else:
+        hide_kb()
+    r=dump(tag+"-unit-after-close"); print("UNIT AFTER CLOSE (revert check)",texts(r),flush=True)
+def type_entry(tag):
+    r=dump(tag+"-entryform"); edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
+    print("entry edits",[(n.get("text"),n.get("bounds")) for n in edits],flush=True)
+    for idx,val in [(0,"5"),(1,"100")]:
+        for attempt in range(3):
+            r=dump(tag+f"-entry-{idx}-{attempt}")
+            if find(r,substr="An Error Occurred"):
+                try_tap([],["OK"],tag+"-err-ok"); time.sleep(2); continue
+            edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
+            if idx>=len(edits): break
+            if (edits[idx].get("text") or "")==val: break
+            tap_node(edits[idx]); time.sleep(.8)
+            adb("shell","input","keycombination","113","29"); time.sleep(.4)
+            for ch in val:
+                type_value(ch); time.sleep(.6)
+                r=dump(tag+f"-entry-{idx}-ch")
+                edits2=[n for n in nodes(r) if "EditText" in n.get("class","")]
+                if idx<len(edits2): tap_node(edits2[idx]); time.sleep(.6)
+    hide_kb(); dump(tag+"-before-save")
+def do_task(tag,second=False):
+    r=dump(tag+"-dashboard"); print("DASH",texts(r),flush=True)
+    if exact_nodes(r,"Go to detail page"): tap_any([],["Go to detail page"],tag+"-routine")
+    else: tap_any([],["Parity Routine 1100","Workout","Routines","Training"],tag+"-routine")
+    time.sleep(3); r=dump(tag+"-routine-detail"); print("ROUTINE",texts(r),flush=True)
+    if exact_nodes(r,"Day 1"):
+        tap_any([],["Day 1"],tag+"-day1"); time.sleep(3); r=dump(tag+"-day-open"); print("DAY",texts(r),flush=True)
+        if exact_nodes(r,"Start"):
+            tap_any([],["Start"],tag+"-start"); time.sleep(3); r=dump(tag+"-workout"); print("WORKOUT",texts(r),flush=True)
+    for pg in range(4):
+        r=dump(tag+f"-gym{pg}"); print("GYM",texts(r),flush=True)
+        if any(k in str(texts(r)) for k in ("New entry","Weight","Repetitions")): break
+        adb("shell","input","tap","1010","2280"); time.sleep(2)
+    if second:
+        type_entry(tag); set_unit_lb(tag)
+    else:
+        set_unit_lb(tag); type_entry(tag)
+    dump(tag+"-before-save2")
+    tap_any(["save","done"],["Save","Done","Add"],tag+"-save"); time.sleep(3); dump(tag+"-after-save")
+    for pg in range(3):
+        if try_tap([],["Finish","Finish workout","Complete","Done"],tag+"-finish"): break
+        adb("shell","input","tap","1010","2280"); time.sleep(2); dump(tag+f"-finish-adv{pg}")
+    time.sleep(4); dump(tag+"-after-finish")
+def arm(apk,tag,second=False):
+    before=seed(); print(tag,"before",before,flush=True)
+    pkg=install_discover(apk,tag,"de.wger.flutter"); launch(pkg,tag)
+    wger_setup(tag); time.sleep(6); dump(tag+"-ready")
+    do_task(tag,second=second); time.sleep(5)
+    after=get(); print(tag,"after",after,flush=True)
+    return {"tag":tag,"before":before,"after":after}
+if __name__=="__main__": run_main(arm)
