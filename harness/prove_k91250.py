@@ -11,8 +11,77 @@ from teamB_common import k9_setup, dismiss_anr
 PORT, PKG = 12910, "com.fsck.k9"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 
+def _exact_rid(r, rid):
+    return [n for n in nodes(r)
+            if (n.get("resource-id") or "").endswith("/" + rid)]
+def tap_rid_exact(rid, name):
+    r = dump(name + "-probe"); print("UI", name, texts(r)[:12], flush=True)
+    hit = _exact_rid(r, rid)
+    if not hit:
+        raise RuntimeError(f"k9 gate: rid {rid} absent at {name} ui={texts(r)}")
+    tap_node(hit[0]); time.sleep(2.5)
+def fill_rid_exact(rid, val, name):
+    r = dump(name + "-probe")
+    hit = [n for n in _exact_rid(r, rid) if "EditText" in n.get("class", "")]
+    if not hit:
+        raise RuntimeError(f"k9 gate: field {rid} absent at {name} ui={texts(r)}")
+    tap_node(hit[0]); time.sleep(0.8); clear_field(); type_value(val)
+    hide_kb(); time.sleep(0.8)
+    r = dump(name + "-check")
+    got = [n.get("text") or "" for n in _exact_rid(r, rid)]
+    masked = got and set(got[0]) <= {"\u2022", "*"} and got[0]
+    print("FIELD", name, rid, "ok" if (val in got or masked) else got,
+          flush=True)
+    if val not in got and not masked:
+        raise RuntimeError(f"k9 gate: field {rid}={got} want set at {name}")
+def server_screen(tag, kind, port):
+    # Security first: choosing None resets the port field, so port
+    # must be typed after it (51715186915: port stayed 993/465,
+    # connect to 10.0.2.2:143 failed, walker looped adding accounts;
+    # substring rid also matched account_server_label before the
+    # field, and password was typed into username).
+    tap_rid_exact("account_security_type", tag + f"-{kind}-sec")
+    tap_any([], ["None"], tag + f"-{kind}-sec-none"); time.sleep(2)
+    fill_rid_exact("account_server", "10.0.2.2", tag + f"-{kind}-server")
+    fill_rid_exact("account_port", str(port), tag + f"-{kind}-port")
+    fill_rid_exact("account_username", USER, tag + f"-{kind}-user")
+    fill_rid_exact("account_password", PASS, tag + f"-{kind}-pass")
+    r = dump(tag + f"-{kind}-verify")
+    vals = {rid: [n.get("text") for n in _exact_rid(r, rid)]
+            for rid in ("account_server", "account_port",
+                        "account_username", "account_security_type")}
+    sec = [n.get("text") for n in nodes(r)
+           if (n.get("resource-id") or "").endswith("/text1")]
+    print("SERVER VERIFY", kind, vals, "spinner-texts", sec, flush=True)
+    tap_rid_exact("next", tag + f"-{kind}-next"); time.sleep(8)
+    r = dump(tag + f"-{kind}-after-next")
+    t = " ".join((n.get("text") or "") for n in nodes(r))
+    print("AFTER NEXT", kind, texts(r)[:10], flush=True)
+    if "Setup could not finish" in t or "Cannot connect" in t:
+        raise RuntimeError(f"k9 gate: {kind} setup could not finish: {t[:300]}")
 def mail_setup(tag, second=False):
-    k9_setup(tag, 12910, 12912, grant=False)
+    # Deterministic old-K9 (5.108/5.109) account setup by exact rid.
+    try_tap([], ["OK"], tag + "-old-android-ok"); time.sleep(2)
+    tap_rid_exact("next", tag + "-welcome-next")
+    fill_rid_exact("account_email", "parity@example.invalid", tag + "-email")
+    tap_rid_exact("manual_setup", tag + "-manual")
+    tap_rid_exact("imap", tag + "-imap-type")
+    server_screen(tag, "imap", 12910)
+    server_screen(tag, "smtp", 12912)
+    tap_rid_exact("next", tag + "-options-next"); time.sleep(3)
+    tap_rid_exact("done", tag + "-done"); time.sleep(3)
+    r = dump(tag + "-after-done")
+    t = " ".join((n.get("text") or "") for n in nodes(r))
+    if "almost done" in t:
+        fill_rid_exact("account_description", "Parity", tag + "-acct-name")
+        fill_rid_exact("account_name", "Parity", tag + "-your-name")
+        tap_rid_exact("done", tag + "-done2"); time.sleep(3)
+    try_tap([], ["OK"], tag + "-changelog-ok"); time.sleep(3)
+    r = dump(tag + "-accounts"); print("ACCOUNTS UI", texts(r)[:14], flush=True)
+    if _exact_rid(r, "folders"):
+        tap_rid_exact("folders", tag + "-folders"); time.sleep(4)
+    r = dump(tag + "-folder-list")
+    print("FOLDER UI", texts(r)[:16], flush=True)
 
 import imaplib, email
 SUBJ = "Parity original 1250"
