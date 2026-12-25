@@ -127,6 +127,10 @@ def do_task(tag, second=False):
         dismiss_gotit(tag)
         reader_advance(tag, "next-p2"); dismiss_gotit(tag+"-p2")
         reader_advance(tag, "next-book2p1"); dismiss_gotit(tag+"-b2")
+        # 51748956501: end screen Finished/Next; tap Next book card
+        if not try_tap([], ["Parity Book 2", "Next", "Continue"], tag + "-next-book"):
+            adb("shell","input","tap","540","1400"); time.sleep(2)
+        time.sleep(3); dismiss_gotit(tag+"-b2p1")
         dump(tag + "-reader-book2")
         if second:
             adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(2)
@@ -167,6 +171,9 @@ def do_task(tag, second=False):
     dismiss_gotit(tag+"-p2")
     reader_advance(tag, "next-book2p1")  # switches book2 p1 (bug)
     dismiss_gotit(tag+"-b2")
+    if not try_tap([], ["Parity Book 2", "Next", "Continue"], tag + "-next-book"):
+        adb("shell","input","tap","540","1400"); time.sleep(2)
+    time.sleep(3); dismiss_gotit(tag+"-b2p1")
     dump(tag + "-reader-book2")
     if second:  # alt: exit via back twice instead of reader close control
         adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(2)
