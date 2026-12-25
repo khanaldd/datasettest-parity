@@ -22,6 +22,7 @@ jobs:
           case = "${{ inputs.case }}"; band = "${{ inputs.band }}"
           c = json.load(open(f"cases/{case}/case.json"))
           dests = [f"main_dataset/{band}/{case}/apk",
+                   f"proved_dataset/{band}/{case}/apk",
                    f"proved_dataset/10-or-above-steps/{case}/apk"]
           PART = 64 * 1024 * 1024
           readme = ["# APK parts", "",
@@ -48,7 +49,7 @@ jobs:
         run: |
           git config user.name "parity-prove"
           git config user.email "parity-prove@users.noreply.github.com"
-          git add "main_dataset/${{ inputs.band }}/${{ inputs.case }}/apk" "proved_dataset/10-or-above-steps/${{ inputs.case }}/apk"
+          git add "main_dataset/${{ inputs.band }}/${{ inputs.case }}/apk" "proved_dataset/${{ inputs.band }}/${{ inputs.case }}/apk" "proved_dataset/10-or-above-steps/${{ inputs.case }}/apk"
           git diff --cached --stat
           git commit -m "proved ${{ inputs.case }} APK parts (main+10-or-above, >100MB split)" || echo "nothing to commit"
           for i in 1 2 3 4 5; do
