@@ -1,7 +1,7 @@
 # batch3 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
 services:
   nextcloud:
-    image: library/nextcloud:25.0.13-apache
+    image: library/nextcloud:33.0.0-apache
     ports: ["127.0.0.1:12307:80"]
     environment:
       NEXTCLOUD_ADMIN_USER: ${NC_ADMIN_USER:-parity}
