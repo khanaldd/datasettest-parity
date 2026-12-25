@@ -83,7 +83,14 @@ with sync_playwright() as p:
         # 51734781924: right-click at group centre (1100,182, on the
         # Seeders stats) opened no menu. Right-click the announce
         # line itself, then dispatch contextmenu on it as fallback.
-        pg.mouse.click(880, 170, button="right")
+        # select entry first, then right-click the entry element
+        try:
+            pg.click(".inspector_tracker_entry", timeout=4000)
+            pg.wait_for_timeout(600)
+            pg.click(".inspector_tracker_entry", button="right", timeout=4000)
+        except Exception as e:
+            print("entry click fail", str(e)[:200], flush=True)
+            pg.mouse.click(880, 170, button="right")
         pg.wait_for_timeout(1200); dump_dom(pg, "3g-row-context")
         if "Add tracker" not in pg.inner_text("body"):
             print("contextmenu dispatch announce", pg.evaluate("""() => {
