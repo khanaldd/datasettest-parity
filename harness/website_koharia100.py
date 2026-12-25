@@ -25,9 +25,17 @@ with sync_playwright() as p:
             if lab == "Read":
                 # page through book1 (6pp) into book2 to page 4
                 dump_dom(pg, "before-save")
-                for i in range(9):
+                for i in range(10):
                     pg.keyboard.press("ArrowRight")
                     pg.wait_for_timeout(1800); dump_dom(pg, f"reader-next{i}")
+        # 51734794441: 9 arrows landed book2 page 3; need page 4.
+        for extra in range(3):
+            if "page=4" in pg.url:
+                break
+            pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(1800)
+            dump_dom(pg, f"reader-extra{extra}")
+        print("reader final url", pg.url, flush=True)
+        pg.wait_for_timeout(3000)
         dump_dom(pg, "after-save")
     b.close()
 after = get(); write_result(before, after)
