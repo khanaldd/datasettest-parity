@@ -163,7 +163,7 @@ def koh72_setup(tag):
     for step in range(16):
         r = dump(tag + f"-koh72-{step}"); r = dismiss_dialogs(r, tag)
         print("KOH72 UI", step, texts(r)[:14], flush=True)
-        if exact_nodes(r, "Parity Series") or exact_nodes(r, "Get started"):
+        if exact_nodes(r, "Parity Series"):
             return
         if exact_nodes(r, "Server address") and exact_nodes(r, "Username"):
             _koh72_row(tag, "Server address", APP_URL, "url")
