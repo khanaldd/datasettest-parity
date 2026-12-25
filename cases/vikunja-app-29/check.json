@@ -1,0 +1,1 @@
+{"endpoint":"GET /api/v1/tasks/{id}","field":"description","port":13041,"right":"empty / no text","status":"CONTINUE-3E attempt NOT PROVEN","wrong":"original list text retained plus appended newline"}

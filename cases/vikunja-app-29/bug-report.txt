@@ -1,0 +1,8 @@
+Source: https://github.com/go-vikunja/app/issues/29 (nblock, 2026-12-19, app 1.0.0-beta.2, Android 17, server 2.9.1)
+Verbatim steps/expectation:
+"1. Create a new task and add a description with a list (unordered, task, …) and save it
+2. Open the task and open the description field.
+3. Long tap to \"Select All\", the description content is now selected
+4. Hit delete/back on the virtual keyboard and notice that the screen flashes a bit and the text is kept as is
+What did you expect? All selected text is deleted, regardless of their markup.
+What happened instead? The list is kept and a newline is appended"
