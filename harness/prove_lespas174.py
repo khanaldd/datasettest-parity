@@ -18,6 +18,7 @@ def seed():
     print("mkcol lespas", dav(cu, "MKCOL", f"/remote.php/dav/files/{USER}/lespas/")[0], flush=True)
     print("delete prior album", cu.req("DELETE", f"/remote.php/dav/files/{USER}/lespas/{ALBUM}/")[0], flush=True)
     print("mkcol album", dav(cu, "MKCOL", f"/remote.php/dav/files/{USER}/lespas/{ALBUM}/")[0], flush=True)
+    print("delete root album", cu.req("DELETE", f"/remote.php/dav/files/{USER}/{ALBUM}/")[0], flush=True)
     print("mkcol root album (web parity)", dav(cu, "MKCOL", f"/remote.php/dav/files/{USER}/{ALBUM}/")[0], flush=True)
     print("delete prior", cu.req("DELETE", f"/remote.php/dav/files/{USER}/{ALBUM}/{FN}")[0], flush=True)
     print("SEED GATE: LesPas remote root/album mapping + EXIF-absent fixture; web mtime preservation confirm", flush=True)
