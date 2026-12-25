@@ -84,7 +84,7 @@ def tasks_setup(tag):
     try:
         set_field(["server", "url", "host", "address"],
                   ["Server URL", "Server", "URL", "Host", "Address"],
-                  APP_URL + "/", tag + "-server")  # root discovery; dav path save was no-op
+                  APP_URL + "/remote.php/dav/", tag + "-server")  # 51734843859 root URL save no-op; dav path per tasks1407
     except Exception as e:
         print("tasks server field miss, trying bare URL", e, flush=True)
         set_field(["server", "url"], ["Server"], APP_URL, tag + "-server2")
@@ -105,7 +105,12 @@ def tasks_setup(tag):
         try_tap([], ["Nextcloud"], tag + "-nextcloud-type"); time.sleep(2)
     r = dump(tag + "-submit-probe2")
     if exact_nodes(r, "Add account"):
-        adb("shell", "input", "tap", "72", "200"); print("tasks submit via save icon", flush=True)
+        for attempt in range(3):
+            adb("shell", "input", "tap", "72", "200"); print("tasks submit via save icon", attempt, flush=True)
+            time.sleep(6); r = dump(tag + f"-after-submit{attempt}")
+            print("AFTER SUBMIT", texts(r), flush=True)
+            if not exact_nodes(r, "Add account"):
+                break
     else:
         tap_any(["login", "connect", "save", "done", "next"],
                 ["Log in", "Login", "Sign in", "Connect", "Save", "Done", "Next"],
