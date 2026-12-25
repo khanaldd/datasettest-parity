@@ -3,7 +3,7 @@
 PROVEN / ROUTE-DEPENDENT only (buggy wrong 3/3, fixed right 3/3, website right), full-agent steps >=10 (login included). Samarg direction 2026-12-23.
 Each case folder: apk/before.apk + apk/after.apk (companion.apk where needed; linkwarden-1621/1617 as 64 MiB parts), docker config, check.json, bug report, evidence, screenshots.
 
-Total: **72 cases — 69 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
+Total: **73 cases — 70 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
 
 | Case | Status | Full-agent steps |
 |---|---|---|
@@ -55,6 +55,7 @@ Total: **72 cases — 69 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337,
 | openhab-1107 | PROVEN | 14 |
 | paperless-mobile-120 | PROVEN | 14 |
 | shiori-49 | PROVEN | 14 |
+| shiori-53 | PROVEN | 12 |
 | qbitcontroller-108 | PROVEN | 13 |
 | element-1757 | PROVEN | 11 |
 | kitshn-352 | PROVEN | 11 |

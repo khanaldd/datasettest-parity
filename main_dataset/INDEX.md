@@ -4,8 +4,7 @@ All PROVEN / ROUTE-DEPENDENT datasets combined. Samarg direction 2026-12-23.
 Each case is a separate dataset (own app/report/pack/server/verdict). All: buggy wrong 3/3, fixed right 3/3, website right.
 Source of truth for verdicts: ../proved_dataset/INDEX.md.
 
-Total: **76 cases — 73 PROVEN + 3 ROUTE-DEPENDENT** (folder truth; proved_dataset has 75, one above-15 pack pending main copy) (lagrange-288, lissen-337, paperless-mobile-303).
-Bands by full-agent steps (login included): 50 above-15-steps, 24 15-or-below-steps (folder truth; some rows pending backfill). 70 cases in ../proved_dataset/10-or-above-steps/.
+Total: **77 cases** (folder truth 2026-12-25: 50 above-15-steps + 27 15-or-below-steps; proved_dataset has 78, one above-15 pack pending main copy; some rows pending backfill). 73 cases in ../proved_dataset/10-or-above-steps/.
 
 Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (actual APK binaries, Samarg approved 2026-12-23; companion.apk where the case needs one) plus docker config, check.json, bug report, evidence and screenshots. 102 logical APKs (98 .apk files + linkwarden-1621/1617 before/after as 64 MiB parts), ~3104 MB total in main_dataset/.
 
@@ -62,6 +61,7 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 | openhab-1107 | PROVEN | 14 | 15-or-below-steps | 4.9 MB | 5.4 MB | — |
 | paperless-mobile-120 | PROVEN | 14 | 15-or-below-steps | 54.1 MB | 54.4 MB | — |
 | shiori-49 | PROVEN | 14 | 15-or-below-steps | 15.1 MB | 15.1 MB | — |
+| shiori-53 | PROVEN | 12 | 15-or-below-steps | 3.1 MB (part1) | 3.9 MB (part1) | Firefox companion pinned in case.json (in-runner download, >100MB) |
 | qbitcontroller-108 | PROVEN | 13 | 15-or-below-steps | 4.7 MB | 4.1 MB | — |
 | element-1757 | PROVEN | 11 | 15-or-below-steps | 49.5 MB | 50.7 MB | — |
 | kitshn-352 | PROVEN | 11 | 15-or-below-steps | 7.6 MB | 7.6 MB | — |
