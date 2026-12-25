@@ -4,10 +4,9 @@
 # pinning changes only:
 #  1. wger source cloned at that exact commit (compose git context
 #     cannot also pin the react bundle).
-#  2. react bundle built from pinned commit
-#     db926fe9184618e5debd325d73339fbe0f7cbfa8 (2025-11-04) instead
-#     of upstream's unpinned react master.zip, which no longer
-#     builds with yarn (packageManager npm) and is not era website.
+#  2. JS build follows upstream Nov-2025 npm flow (packageManager
+#     npm@10.5.0; yarn install fails 51734758692), react-components
+#     version pinned by package.json at that commit.
 # Base image pinned by digest (wger/base:latest 2026-12-01).
 FROM wger/base@sha256:789d2001dd7a7d4533b3ac6e7e7299b39b9531b364ac9a954e5811529db99b5c AS builder
 ARG DEBIAN_FRONTEND=noninteractive
@@ -43,17 +42,16 @@ RUN --mount=type=tmpfs,target=/root/.cargo \
       --wheel-dir /wheels \
       --group docker . \
     && ln -s /usr/bin/sassc /usr/bin/sass
-RUN yarn install \
-    && yarn build:css:sass \
-    && cd .. \
-    && wget https://github.com/wger-project/react/archive/db926fe9184618e5debd325d73339fbe0f7cbfa8.zip \
-    && unzip db926fe9184618e5debd325d73339fbe0f7cbfa8.zip \
-    && cd react-db926fe9184618e5debd325d73339fbe0f7cbfa8 \
-    && yarn config set --home enableTelemetry 0 \
-    && yarn config set nodeLinker node-modules \
-    && yarn install \
-    && WGER_STATIC_FOLDER="/root/src/wger/core/static/react" yarn build \
-    && rm -rf /root/src/node_modules
+# Nov-2025 upstream switched yarn->npm and react bundle -> pinned
+# @wger-project/react-components npm package (production Dockerfile
+# at f5f14503); follow it exactly instead of building react source.
+RUN npm ci --production \
+    && npm run build:css:sass \
+    && PACKAGE_NAME="@wger-project/react-components" \
+    && PACKAGE_VERSION=$(node -p "require('./package.json').devDependencies['$PACKAGE_NAME']") \
+    && TARBALL=$(npm pack ${PACKAGE_NAME}@${PACKAGE_VERSION}) \
+    && mkdir -p node_modules/${PACKAGE_NAME} \
+    && tar -xzf ${TARBALL} -C node_modules/${PACKAGE_NAME} --strip-components=1
 
 FROM wger/base@sha256:789d2001dd7a7d4533b3ac6e7e7299b39b9531b364ac9a954e5811529db99b5c AS final
 LABEL org.opencontainers.image.authors="wger team <hello@wger.de>"
