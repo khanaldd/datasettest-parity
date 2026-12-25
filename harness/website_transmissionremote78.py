@@ -113,7 +113,7 @@ with sync_playwright() as p:
       const urls=['/transmission/web/javascript/inspector.js','/transmission/web/javascript/transmission.js'];
       const out={};
       for (const u of urls){ try{ const t=await (await fetch(u)).text();
-        out[u]=[...t.matchAll(/.{0,60}tracker.{0,80}/gi)].slice(0,20).map(m=>m[0]); }
+        out[u]={len:t.length,add:[...t.matchAll(/.{0,40}(addTracker|trackerAdd|Add tracker|tracker-add).{0,60}/gi)].map(m=>m[0])}; }
         catch(e){ out[u]=String(e); } }
       return out; }"""), flush=True)
     print("add tracker els", pg.evaluate("""() =>
