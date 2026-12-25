@@ -79,7 +79,7 @@ def get():
     if food == "oil" and unit == "olive":
         return {"food_unit": "oil / olive (split)"}
     return {"food": food, "unit": unit, "amount": amount}
-def _pick_unit(tag):
+def _pick_unit(tag, unit_text='tbsp'):
     """Unit via suggestion picker: tap Unit field (right half of
     amount row, 51364889851), type tbsp, tap the tbsp suggestion
     row below the field, verify field shows tbsp. Typing alone
@@ -87,12 +87,12 @@ def _pick_unit(tag):
     picker step and must be verified, not assumed."""
     adb("shell", "input", "tap", "800", "650"); time.sleep(2)
     dump(tag + "-unit-field")
-    type_value("tbsp"); time.sleep(2)
+    type_value(unit_text); time.sleep(2)
     r = dump(tag + "-unit-suggestions")
     print("UNIT SUGGESTIONS", texts(r)[:20], flush=True)
     # Suggestion row is the exact 'tbsp' node below the field
     # (field itself also contains tbsp); pick lowest exact node.
-    cands = [n for n in exact_nodes(r, "tbsp")]
+    cands = [n for n in exact_nodes(r, unit_text)]
     print("tbsp nodes", [(n.get("class"), n.get("bounds")) for n in cands],
           flush=True)
     if len(cands) > 1:
@@ -104,7 +104,7 @@ def _pick_unit(tag):
     print("UNIT PICKED UI", texts(r)[:20], flush=True)
     hide_kb()
 
-def do_task(tag, second=False, food='olive oil', amount='2', unit=False):
+def do_task(tag, second=False, food='olive oil', amount='2', unit=False, unit_text='tbsp'):
     for i in range(6):  # welcome onboarding Next (desc) 51301687953
         r = dump(tag + f"-onboard{i}")
         if exact_nodes(r, "Shopping") or exact_nodes(r, "Shopping list"):
@@ -130,12 +130,12 @@ def do_task(tag, second=False, food='olive oil', amount='2', unit=False):
         time.sleep(2); dump(tag+"-after-pick"); hide_kb()
     if second:
         if amount: set_field(["amount"], ["Amount"], amount, tag+"-amount"); hide_kb()
-        if unit: _pick_unit(tag)
+        if unit: _pick_unit(tag, unit_text)
         _food()
     else:
         _food()
         if amount: set_field(["amount"], ["Amount"], amount, tag+"-amount"); hide_kb()
-        if unit: _pick_unit(tag)
+        if unit: _pick_unit(tag, unit_text)
     dump(tag+"-before-save")
     tap_any(["save","add"], ["Save", "Add", "Confirm"], tag+"-save"); time.sleep(5); dump(tag+"-after-save")
 
@@ -150,14 +150,14 @@ def arm(apk, tag, second=False):
     if os.environ.get("MODE") == "explore":
         # Parser-trigger hunt (51353762479 full: separate fields saved
         # right 3/3; report: selecting ingredient splits name).
-        for i,(food,amount,unit) in enumerate([
-                ("olive oil", None, False),      # food only
-                ("coconut milk", "2", False),    # food+amount, no unit
-                ("brown sugar", None, True)]):   # food+unit, no amount
-            do_task(f"{tag}-v{i}", food=food, amount=amount, unit=unit)
+        for i,(food,amount,unit,ut) in enumerate([
+                ("olive oil", "2", True, "tablespoons"),
+                ("extra virgin olive oil", "2", True, "tbsp"),
+                ("olive oil", "0.5", True, "tbsp")]):
+            do_task(f"{tag}-v{i}", food=food, amount=amount, unit=unit, unit_text=ut)
             time.sleep(4)
-            print("VARIANT", i, food, amount, unit,
-                  json.dumps(_list(client(), "/api/shopping-list-entry/"))[:2000], flush=True)
+            print("VARIANT", i, food, amount, unit, ut,
+                  json.dumps(_list(client(), "/api/shopping-list-entry/"))[:3000], flush=True)
     else:
         do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", str(after)[:900], flush=True)
