@@ -262,6 +262,14 @@ def login_mealie(tag):
                     tap_node(hit[-1]); time.sleep(5); break
             r = dump(tag + "-login-after")
             print("MEALIE LOGIN AFTER", texts(r), flush=True)
+            if _contains(r, "Household & shopping list"):
+                hit = _contains(r, "Save")
+                if hit: tap_node(hit[0]); time.sleep(5)
+                r = dump(tag + "-login-household-after")
+                print("MEALIE HOUSEHOLD AFTER", texts(r), flush=True)
+                if not _contains(r, "Household & shopping list"):
+                    return
+                continue
             if not _contains(r, "Please configure"):
                 return
             continue
