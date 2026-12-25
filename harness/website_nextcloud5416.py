@@ -40,7 +40,7 @@ with sync_playwright() as p:
             pg.mouse.click(358, 68)  # + circle in breadcrumb (screenshot)
         pg.wait_for_timeout(1500); dump_dom(pg, "new-menu")
         print("new menu body", pg.inner_text("body")[:2000], flush=True)
-        if not try_click(pg, ["text=New text file", "text=New file",
+        if not try_click(pg, ["text=New text document", "text=New text file", "text=New file",
                               "text=Markdown file", "text=Text file"], "new-file"):
             raise RuntimeError("New text file menu item not found (see new-menu dump)")
         pg.wait_for_timeout(2000); dump_dom(pg, "name-form")
