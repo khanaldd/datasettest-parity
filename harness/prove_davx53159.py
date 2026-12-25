@@ -30,7 +30,10 @@ def seed():
     return get()
 
 def _wall(txt, field):
-    m = re.search(rf"^{field}([^:\r\n]*):([0-9T]+)(Z?)\s*$", txt or "", re.M)
+    # explore 51771406058: VTIMEZONE STANDARD DTSTART:1991... matched first
+    vevent = re.search(r"BEGIN:VEVENT(.*?)END:VEVENT", txt or "", re.S)
+    txt = vevent.group(1) if vevent else (txt or "")
+    m = re.search(rf"^{field}([^:\r\n]*):([0-9T]+)(Z?)\s*$", txt, re.M)
     if not m:
         return None
     params, val, z = m.group(1), m.group(2), m.group(3)
