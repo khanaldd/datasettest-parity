@@ -40,12 +40,6 @@ with sync_playwright() as p:
     if q: q.click(); q.fill("2")
     try_click(pg, ["#btn-ok", ".wc-backbone-modal button.button-primary", "button:has-text('Add')"], "confirm-add")
     pg.wait_for_timeout(3000); dump_dom(pg, "item-added")
-    # quantity 2 (select same product twice == qty 2 on one line in admin)
-    qty = pg.query_selector(".order_line_items .quantity input, input.quantity, .line_cost")
-    print("qty element", qty, flush=True)
-    q = pg.query_selector("tr.item .quantity input, .order_line_items input[type=number]")
-    if q:
-        q.click(); q.fill("2"); pg.keyboard.press("Tab"); pg.wait_for_timeout(1000)
     dump_dom(pg, "qty2")
     try_click(pg, ["button.calculate-action", "text=Recalculate"], "recalculate")
     pg.wait_for_timeout(3000); dump_dom(pg, "before-save")
