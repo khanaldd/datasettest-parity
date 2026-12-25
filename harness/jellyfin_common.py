@@ -122,7 +122,7 @@ def generate_fixture(case, duration_s, subtitles=False):
         cmd += ["-i", srt]
     cmd += ["-map", "0:v", "-map", "1:a"]
     if subtitles:
-        cmd += ["-map", "2:s", "-c:s", "microdvd",
+        cmd += ["-map", "2:s", "-c:s", "dvbsub",
                 "-metadata:s:s:0", "language=eng",
                 "-disposition:s:0", "default"]
     cmd += ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "35",
