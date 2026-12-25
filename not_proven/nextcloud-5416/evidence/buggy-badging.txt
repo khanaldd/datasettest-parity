@@ -1,0 +1,5 @@
+package: name='com.nextcloud.client' versionCode='30100190' versionName='3.10.1' platformBuildVersionName='10' platformBuildVersionCode='29' compileSdkVersion='29' compileSdkVersionCodename='10'
+sdkVersion:'16'
+targetSdkVersion:'29'
+uses-permission: name='android.permission.GET_ACCOUNTS' maxSdkVersion='22'
+uses-permission: name='android.permission.READ_CONTACTS'
