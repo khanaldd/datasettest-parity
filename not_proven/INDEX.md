@@ -2,7 +2,7 @@
 
 Completed proof attempts that did NOT prove. Not counted as proved.
 
-Total: **26 cases** (folder truth; some older rows pending backfill).
+Total: **28 cases** (folder truth; some older rows pending backfill).
 
 | case | status | buggy wrong | fixed right | website right | verified steps | run |
 |---|---|---|---|---|---|---|
@@ -27,3 +27,5 @@ Total: **26 cases** (folder truth; some older rows pending backfill).
 | transmissionremote-78 | NOT_PROVEN (CONT2F-RETRY oracle-impossible: app buggy wrong 3/3 fixed right 3/3, Transmission WebUI 3.00+4.0.6 has no add-tracker) | 3/3 | 3/3 | False | 10-12 claimed, not verified (oracle impossible) | https://github.com/khanaldd/datasettest-parity/actions/runs/51335655773 (website 51781335122, 51785116820) |
 | nextcloud-deck-354 | NOT_PROVEN | 27 | 3/3 | 0/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51788260748 |
 | calendula-248 | NOT_PROVEN | 37 | 3/3 | 0/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51785573951 |
+| tasks-3011 | NOT_PROVEN (CONTINUE-3B: buggy 15.7.2 saves right CATEGORIES 3/3 full; 1 explore wrong) | 0/3 | 3/3 | True | 16-19 claimed, not verified | https://github.com/khanaldd/datasettest-parity/actions/runs/51758609870 |
+| mealie-54 | NOT_PROVEN (CONTINUE-3B: buggy Save creates no server mealplan entry x3 explores; website scale 2.0) | 0/3 explore | — | True | 16-18 claimed, not verified | https://github.com/khanaldd/datasettest-parity/actions/runs/51800423333 |

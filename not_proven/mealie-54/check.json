@@ -1,0 +1,10 @@
+{
+  "api": "GET /api/households/mealplans?start_date=<seeded-date>&end_date=<seeded-date>",
+  "field": "items[].recipeScale",
+  "right": 2.0,
+  "wrong": 1.0,
+  "also_check": "GET /api/recipes/parity-stew recipeServings == 4 in all arms",
+  "note": "AF1: website scale-carry resolved PR8701; recount 11/12 tier-A unproven; feature-label ruling needed. Token env only. NOT YET RUN.",
+  "verdict": "HOLD-A",
+  "port": 9900
+}

@@ -1,0 +1,4 @@
+APK AFTER — tasks-3011
+Package: org.tasks
+Version: first release containing fix 3b4702b1b0fd (2026-06-26) UNVERIFIED
+URL/Size/Signer/SHA-256: UNKNOWN. NOT downloaded.

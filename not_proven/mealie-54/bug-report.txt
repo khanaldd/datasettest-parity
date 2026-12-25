@@ -1,0 +1,44 @@
+Retrieved verbatim 2026-12-22 via GitHub API. Body 200 words.
+Title: Feature request: Preserve selected serving size when adding a recipe to the meal planner
+Link: https://github.com/Walfrosch92/Mealie-Recipes-APP/issues/54
+Opened: 2026-12-03T06:14:15Z  Closed: 2026-12-05T07:28:38Z
+
+THE REPORT
+----------------------------------------------------------------
+First of all, thank you for the fantastic app! I've recently started using Mealie Recipes and have been really impressed with it.
+
+### Current behavior
+
+1. Open a recipe with a default serving size of 4.
+2. Adjust the serving size to 8.
+3. Add the recipe to the meal planner.
+4. The planned meal uses the original 4 servings instead of the selected 8.
+
+The serving size can be adjusted afterward by tapping the serving size within the meal planner.
+
+### Requested behavior
+
+When adding a recipe to the meal planner, automatically carry over the currently selected serving size.
+
+The ability to adjust servings afterward should remain available, and the original recipe's default serving size should remain unchanged.
+
+### Use case
+
+My household frequently prepares extra portions for dinner so we can eat leftovers for lunch the following day. Preserving the selected serving size would make meal planning more intuitive and reduce unnecessary steps.
+
+### Environment
+
+- Platform: Android
+- Mealie server: v3.31.0
+
+### AI disclosure
+
+This feature request was drafted with assistance from ChatGPT. The reported behavior and use case are based on my own hands-on testing and experience, not AI-generated test results. No source-code investigation was performed.
+----------------------------------------------------------------
+Fix evidence: maintainer comment 2026-12-04 "Already in beta testing"; release
+1.27.16 (2026-12-05) notes: "Adding a recipe to the meal plan now keeps the
+servings you picked in the recipe (e.g. 8 instead of 4) – the recipe itself
+stays unchanged and you can still adjust the servings in the meal plan.
+Requires Mealie 3.29 or newer." FLAG: report is labelled a feature request
+(user hands-on Android report of wrong saved servings; parent ruling needed
+on whether feature-labelled reports count).
