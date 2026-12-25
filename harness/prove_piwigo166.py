@@ -99,6 +99,24 @@ def get():
     gps=("51.5" in s)
     print("metadata check date_ok",ok,"gps_ok",gps,flush=True)
     return {"metadata":"seeded EXIF DateTimeOriginal+GPS" if (ok and gps) else "missing/default"}
+
+def fill_idx(idx,val,tag):
+    for attempt in range(4):
+        r=dump(tag+f"-fill{idx}-{attempt}")
+        edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
+        edits.sort(key=lambda n:center(n)[1])
+        print("fill_idx",idx,attempt,len(edits),[n.get("text") for n in edits],flush=True)
+        if len(edits)<=idx: raise RuntimeError(f"fill_idx {idx} edits {len(edits)}")
+        tap_node(edits[idx]); time.sleep(0.8); clear_field(); type_value(val); time.sleep(0.8)
+        r=dump(tag+f"-filled{idx}-{attempt}")
+        edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
+        edits.sort(key=lambda n:center(n)[1])
+        got=(edits[idx].get("text") or "") if len(edits)>idx else ""
+        ok=(got==val) or (set(got)=={"\u2022"} and len(got)==len(val))
+        print("fill check",idx,repr(got)[:60],"ok",ok,flush=True)
+        hide_kb(); time.sleep(0.8)
+        if ok: return
+    raise RuntimeError(f"field {idx} typing garbled want {val!r}")
 def piwigo_setup(tag):
     r=dump(tag+"-login-probe"); print("LOGIN UI",texts(r),flush=True)
     proto=[n for n in nodes(r) if "https://" in (n.get("content-desc") or "")]
@@ -107,15 +125,7 @@ def piwigo_setup(tag):
         hit=[n for n in nodes(r) if (n.get("text") or "") in ("http://","http") or (n.get("content-desc") or "") in ("http://","http")]
         if hit: tap_node(hit[0]); time.sleep(1.5)
     vals=[APP_URL.replace("http://",""),USER,PASS]
-    for idx,(val,nm) in enumerate(zip(vals,["server","user","pass"])):
-        r=dump(tag+f"-fields{idx}")  # fresh coords: keyboard shifts form
-        edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
-        edits.sort(key=lambda n:center(n)[1])
-        print("edits",nm,len(edits),[n.get("bounds") for n in edits],flush=True)
-        if len(edits)<3: raise RuntimeError(f"login fields gone at {nm} ui={texts(r)}")
-        tap_node(edits[idx]); time.sleep(0.8); clear_field()
-        adb("shell","input","text",val); time.sleep(0.8)
-        dump(tag+"-"+nm+"-positional")
+    for idx,val in enumerate(vals): fill_idx(idx,val,tag+"-login")
     hide_kb(); time.sleep(1); r=dump(tag+"-before-save-login"); print("BEFORE LOGIN TAP",texts(r),flush=True)
     hit=[n for n in nodes(r) if (n.get("text") or "").strip()=="Login" or (n.get("content-desc") or "").strip()=="Login"]
     if not hit: raise RuntimeError("exact Login button not found "+str(texts(r)))
@@ -128,6 +138,9 @@ def piwigo_setup(tag):
         r2=_common.dismiss_dialogs(r,tag)
         if r2 is not r: time.sleep(2); continue
         break
+    r=dump(tag+"-setup-assert")
+    if not any("Albums" in ((n.get("text") or "")+(n.get("content-desc") or "")) for n in nodes(r)):
+        raise RuntimeError("login failed, not on Albums: "+str(texts(r)))
 def do_task(tag,second=False):
     jpg=base64.b64decode(FIXTURE_B64)
     tmp=os.path.join(tempfile.gettempdir(),FIXTURE_NAME); open(tmp,"wb").write(jpg)
@@ -184,18 +197,7 @@ def do_task(tag,second=False):
     # Positional form fill (Flutter edits unlabeled; set_field spliced
     # name/author/desc all into Title in 51740790678)
     for idx,(val,nm) in enumerate([("Parity Piwigo 12916","title"),("Parity Author","author"),("Parity description","desc")]):
-        r=dump(tag+f"-formfields{idx}")
-        edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
-        edits.sort(key=lambda n:center(n)[1])
-        print("form edits",nm,len(edits),[n.get("bounds") for n in edits],flush=True)
-        if len(edits)<3:
-            swipe("up",tag+f"-formscroll{idx}"); time.sleep(1)
-            r=dump(tag+f"-formfields{idx}b")
-            edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
-            edits.sort(key=lambda n:center(n)[1])
-            print("form edits retry",nm,len(edits),flush=True)
-        tap_node(edits[idx]); time.sleep(0.8); clear_field(); type_value(val); time.sleep(0.8)
-        dump(tag+"-"+nm+"-filled"); hide_kb(); time.sleep(1)
+        fill_idx(idx,val,tag+"-"+nm)
     hide_kb(); time.sleep(1)
     # Privacy dropdown
     r=dump(tag+"-privacy-probe"); print("PRIVACY PROBE",texts(r),flush=True)
