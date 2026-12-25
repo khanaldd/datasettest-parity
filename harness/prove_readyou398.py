@@ -200,7 +200,7 @@ def compose_account_setup(tag, url, user, password):
         adb("shell", "input", "tap", "825", "1682")
     for _ci in range(4):  # account Name dialog may lag sync
         time.sleep(6); r = dump(tag + "-account-added")
-        if exact_nodes(r, "Confirm"):
+        if [n for n in nodes(r) if (n.get("text") or "") == "Confirm"]:
             tap_any([], ["Confirm"], tag + "-name-confirm")
             time.sleep(8); dump(tag + "-account-confirmed"); break
 
