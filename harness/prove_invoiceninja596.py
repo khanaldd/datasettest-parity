@@ -49,6 +49,9 @@ def get():
             and str(r.get("amount")) in ("120", "120.0", "120.00")]
     print("raw recurring120", mine, "usd_id", usd, "eur_id", eur,
           flush=True)
+    print("raw expenses120", [r for r in rows(c, "/api/v1/expenses?per_page=100")
+          if isinstance(r, dict) and str(r.get("amount")) in ("120", "120.0", "120.00")],
+          flush=True)
     if not mine:
         return {"invoice_currency_kind": None}
     cid = mine[-1].get("invoice_currency_id")
