@@ -1,0 +1,11 @@
+package: it.niedermann.nextcloud.deck
+version: 0.0.15 (2019-12-20)
+source: F-Droid archive (Izzy mirror listing) https://apt.izzysoft.de/fdroid/index/apk/it.niedermann.nextcloud.deck?repo=archive
+role: fixed candidate (first archive release after issue closed 2019-12-06 with referencing commit; commit->version mapping date-inferred, not tag-verified)
+x86_64: UNVERIFIED (no ABIs listed for 0.0.x; likely pure-Java universal)
+cleartext http://10.0.2.2: UNVERIFIED
+downloaded: NO (screening only; list + wait for Samarg OK before any download)
+Size: UNKNOWN
+Signer: UNKNOWN - verify both APKs same signer at download
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).

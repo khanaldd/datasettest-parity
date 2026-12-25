@@ -1,0 +1,38 @@
+{
+  "case": "nextcloud-deck-204",
+  "tier": "B",
+  "port": 12904,
+  "extra_ports": [],
+  "compose": "cases/nextcloud-deck-204/docker/compose.yml",
+  "health": "http://127.0.0.1:12904/status.php",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/it.niedermann.nextcloud.deck_12.apk",
+    "size_bytes": 4235928,
+    "version": "0.0.12"
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/it.niedermann.nextcloud.deck_15.apk",
+    "size_bytes": 4322643,
+    "version": "0.0.15"
+  },
+  "app_script": "harness/prove_nextclouddeck204.py",
+  "web_script": "harness/website_nextclouddeck204.py",
+  "wrong": {
+    "duedate_time": "12:00",
+    "stack": "Stack B"
+  },
+  "right": {
+    "duedate_time": "09:30",
+    "stack": "Stack B"
+  },
+  "status": "LOCAL PREP ONLY NOT PROVEN",
+  "note": "Buggy move resets due time: server readback 12:00 UTC (reporter saw 0:00 local); pre-move 09:30 verified in full 51740767061 buggy-1. Files SSO companion 3.10.1. Buggy move maps 09:30->12:00 (12h HOUR bug, explore 51742212933); fixed/website keep 09:30.",
+  "companion_apk": {
+    "name": "Nextcloud Files",
+    "url": "https://github.com/nextcloud/android/releases/download/stable-3.10.1/nextcloud-30100190.apk",
+    "size_bytes": 16454013,
+    "version": "3.10.1",
+    "env": "COMPANION_APK",
+    "note": "51294* Files-not-installed dialog: no companion was pinned. 3.10.1 pin copied from cases/nextcloud-5416/case.json buggy_apk (same URL/size); era mismatch vs server app must be recorded, SSO companion only, not the case APK pair."
+  }
+}
