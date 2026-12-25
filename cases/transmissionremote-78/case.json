@@ -16,7 +16,7 @@
     "size_bytes": 5480695,
     "version": "0.9.11.3"
   },
-  "docker_image": "linuxserver/transmission:3.00-r8-ls151@sha256:c8e8b02a4c051b332fe8f5b59e18eba38ea86600809fff0756ade325294d11c0",
+  "docker_image": "ghcr.io/linuxserver/transmission:4.0.6-r0-ls248@sha256:794c381a61a758485fca90f94a4a366ac3e6a3a54d5ef0c1fc507d01640aec7f",
   "check_field": "torrent-get trackers[].announce for Parity Tracker 78",
   "seed": {
     "torrent": "Parity Tracker 78 (synthetic paused .torrent, no trackers)",
@@ -40,5 +40,6 @@
     "server must store mangled http://udp:// URL, not reject it (report says stored)",
     "docker digest is amd64 manifest for alias version-3.00-r8 (=3.00-r8-ls151 release); verify at first pull, fallback pin in compose comment"
   ],
-  "status": "READY-B ready-to-prove, NOT PROVEN, local prep only (not pushed/dispatched/run)"
+  "status": "READY-B ready-to-prove, NOT PROVEN, local prep only (not pushed/dispatched/run)",
+  "note": " CONT2F-RETRY: server moved 3.00->4.0.6 all arms because 3.00 WebUI has no add-tracker (run 51781335122 inspector.js probe empty); disclosed, app-side prepend bug."
 }
