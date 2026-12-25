@@ -18,7 +18,13 @@ with sync_playwright() as p:
     pg.goto(BASE + "/apps/spreed/", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(5000); dump_dom(pg, "spreed")
     if MODE != "explore":
-        click_any(pg, ["button:has-text('New conversation')",
+        # 51721760976: What's-new modal overlays; entry button reads
+        # 'Create a new conversation', not 'New conversation'.
+        try_click(pg, ["button[aria-label='Close']",
+                       "button:has-text('Close')"], "close-modal")
+        pg.wait_for_timeout(1500); dump_dom(pg, "spreed-after-close")
+        click_any(pg, ["button:has-text('Create a new conversation')",
+                       "button:has-text('New conversation')",
                        "[aria-label*='new conversation' i]"], "new")
         pg.wait_for_timeout(2000); dump_dom(pg, "new-form")
         fill_by_label(pg, "name", ROOM, "name")
