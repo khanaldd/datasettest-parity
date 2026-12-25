@@ -53,7 +53,11 @@ with sync_playwright() as p:
           return 'no-close:'+btns.map(e=>e.className).slice(0,10).join('|'); }"""), flush=True)
         pg.wait_for_timeout(1200)
         dump_dom(pg, "sidebar-closed")
-        try_click(pg, ["text=Settings"], "files-settings")
+        print("settings js", pg.evaluate("""() => {
+          const els=[...document.querySelectorAll('a,button')].filter(e=>e.textContent.trim()==='Settings');
+          const el=els.find(e=>e.getBoundingClientRect().y>700) || els[els.length-1];
+          if(el){ el.click(); return els.length+' y='+el.getBoundingClientRect().y; }
+          return 'none'; }"""), flush=True)
         pg.wait_for_timeout(1500); dump_dom(pg, "files-settings")
         print("settings body", pg.inner_text("body")[:1500], flush=True)
         try_click(pg, ["text=Show hidden files", "label:has-text('hidden')"],
