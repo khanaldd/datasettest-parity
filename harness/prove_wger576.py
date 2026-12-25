@@ -157,8 +157,13 @@ def wger_setup(tag):
         tap_any([], ["Use custom server"], tag + "-custom"); time.sleep(2)
     # Fill EditTexts in order as they appear: username, password, server
     # (server prefilled https://wger.de). Identify server by its value.
-    for attempt in range(4):
+    for attempt in range(6):
         r = dump(tag + f"-form{attempt}"); print("WGER FORM", texts(r), flush=True)
+        if exact_nodes(r, "An Error Occurred!"):
+            # Fixed 1.9.0 first-launch/sync error dialog over login form
+            # (full 51746383616 fixed-1); OK returns to form.
+            tap_any([], ["OK"], tag + "-setup-error-ok"); time.sleep(3)
+            continue
         edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
         vals = [(n.get("text") or "") for n in edits]
         print("wger edits", vals, flush=True)
