@@ -173,7 +173,7 @@ def koh72_setup(tag):
             if not try_tap([], ["Save", "Connect", "Done"], tag + "-koh72-save"):
                 adb("shell", "input", "tap", "1000", "215")
             time.sleep(8); dump(tag + "-koh72-saved")
-            back(); time.sleep(3); continue
+            back(); time.sleep(3); return
         acted = False
         for lab in ("Add server", "Komga", "Next", "Continue", "Done", "Skip"):
             if exact_nodes(r, lab):
