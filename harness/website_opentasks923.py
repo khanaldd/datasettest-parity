@@ -70,27 +70,24 @@ with sync_playwright() as p:
                 val = locs.nth(idx).input_value()
                 print("pane input", idx, box, repr(val), flush=True)
                 want = date_val if filled == 0 else time_val
-                # 51733505254: click+Control+A+type reverted (selection
-                # failed, append invalid). fill() sets value+input event.
+                # 51733505254 Control+A+type reverted; 51734579719
+                # fill() showed right value but checkmark committed old
+                # internal value. Real keys: select-all via Home/Shift+End.
                 locs.nth(idx).click(); pg.wait_for_timeout(600)
-                dump_dom(pg, tag + f"-popup{filled}")
-                try:
-                    locs.nth(idx).fill(want)
-                except Exception as e:
-                    print("fill miss", want, str(e)[:160], flush=True)
-                    locs.nth(idx).click(click_count=3)
-                    pg.keyboard.type(want, delay=60)
+                pg.keyboard.press("Home")
+                pg.keyboard.press("Shift+End")
+                pg.keyboard.type(want, delay=80)
                 pg.wait_for_timeout(600)
-                print("after fill", tag, want, repr(locs.nth(idx).input_value()), flush=True)
-                pg.keyboard.press("Enter"); pg.wait_for_timeout(1200)
-                print("after enter", tag, want, repr(locs.nth(idx).input_value()), flush=True)
+                print("after type", tag, want, repr(locs.nth(idx).input_value()), flush=True)
+                pg.keyboard.press("Tab"); pg.wait_for_timeout(1200)
+                print("after tab", tag, want, repr(locs.nth(idx).input_value()), flush=True)
+                dump_dom(pg, tag + f"-typed{filled}")
                 filled += 1
                 if filled == 2:
                     break
-            pg.keyboard.press("Enter"); pg.wait_for_timeout(1500)
-            # commit checkmark at right of date/time row, else click pane
-            pg.mouse.click(1215, (texts_in[0]["y"]+17) if texts_in else 137); pg.wait_for_timeout(1500)
-            pg.keyboard.press("Escape"); pg.wait_for_timeout(1000)
+            # commit checkmark at right of date/time row (no Escape:
+            # may cancel the edit)
+            pg.mouse.click(1215, (texts_in[0]["y"]+17) if texts_in else 137); pg.wait_for_timeout(2500)
             pg.mouse.click(1050, 700); pg.wait_for_timeout(2000)
             dump_dom(pg, tag + "-filled"); inputs(pg, tag + "-filled")
 
