@@ -172,7 +172,18 @@ def do_task(tag, second=False):
     tap_xy(880, 210, tag + "-plan-icon", wait=4)
     r = dump(tag + "-plan-dialog")
     print("MEALIE PLAN DIALOG", texts(r), flush=True)
-    raise RuntimeError("mealie coordinate explore: inspect plan dialog shot")
+    # Dialog shot 51786374581: Meal Dinner dropdown ~(540,1310),
+    # Save ~(785,1490). Second route: Lunch via dropdown.
+    if second:
+        tap_xy(540, 1310, tag + "-meal-dropdown", wait=3)
+        dump(tag + "-meal-options")
+        # lunch guess below dropdown; shot in artifact locks it
+        tap_xy(540, 1450, tag + "-lunch", wait=3)
+        dump(tag + "-plan-dialog2")
+    dump(tag + "-before-save")
+    tap_xy(785, 1490, tag + "-save-plan", wait=5)
+    r = dump(tag + "-after-save")
+    print("MEALIE AFTER SAVE", texts(r), flush=True)
 
 def _contains(r, sub):
     return [n for n in nodes(r)
