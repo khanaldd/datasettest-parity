@@ -208,18 +208,25 @@ def login_mealie(tag):
             print("LOGIN EDITS", [(n.get("text"), n.get("bounds"))
                                    for n in edits], flush=True)
             vals = [APP_URL, EMAIL, MEALIE_PASS]
-            # fill in order; skip fields already holding a value
-            vi = 0
-            for e in edits:
-                cur = (e.get("text") or "").strip()
-                if cur in vals:
-                    vi = vals.index(cur) + 1
-                    continue
-                if vi >= len(vals):
-                    break
-                tap_node(e); time.sleep(1)
-                type_value(vals[vi]); hide_kb(); vi += 1
-                time.sleep(1)
+            for idx, val in enumerate(vals):
+                for attempt in range(3):
+                    r = dump(f"{tag}-login-field{idx}-{attempt}")
+                    edits = [n for n in nodes(r)
+                             if "EditText" in n.get("class", "")]
+                    print("FIELD", idx, attempt,
+                          [(n.get("text"), n.get("bounds")) for n in edits],
+                          flush=True)
+                    if idx < len(edits) and \
+                            (edits[idx].get("text") or "") == val:
+                        break
+                    if idx >= len(edits):
+                        swipe("up", f"{tag}-login-field-scroll{idx}")
+                        continue
+                    tap_node(edits[idx]); time.sleep(1)
+                    adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
+                    for _ in range(40):
+                        adb("shell", "input", "keyevent", "KEYCODE_DEL")
+                    type_value(val); hide_kb(); time.sleep(1)
             r = dump(tag + "-login-filled")
             print("MEALIE LOGIN FILLED", texts(r), flush=True)
             hit = _contains(r, "Let the app create an API key")
@@ -228,22 +235,7 @@ def login_mealie(tag):
             swipe("up", tag + "-login-scroll")
             r = dump(tag + "-login-bottom")
             print("MEALIE LOGIN BOTTOM", texts(r), flush=True)
-            # fill any newly revealed empty fields
-            edits = [n for n in nodes(r)
-                     if "EditText" in n.get("class", "")]
-            present = " ".join((n.get("text") or "") for n in edits)
-            for val in vals:
-                if val not in present:
-                    empty = [e for e in edits
-                             if not (e.get("text") or "").strip()]
-                    if empty:
-                        tap_node(empty[0]); time.sleep(1)
-                        type_value(val); hide_kb(); time.sleep(1)
-                        r = dump(tag + "-login-refill")
-                        edits = [n for n in nodes(r)
-                                 if "EditText" in n.get("class", "")]
-                        present = " ".join((n.get("text") or "")
-                                           for n in edits)
+            pass  # fields verified above
             for lab in ["Connect", "Login", "Log in", "Sign in", "Save",
                         "Continue", "Done"]:
                 hit = [n for n in _contains(r, lab)
