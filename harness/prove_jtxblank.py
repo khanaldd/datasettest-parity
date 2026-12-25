@@ -63,7 +63,7 @@ def do_task(tag, second=False):
     print("EDITOR UI", texts(r), flush=True)
     swipe("down", tag + "-editor-top"); time.sleep(1)
     r = dump(tag + "-editor2"); print("EDITOR2 UI", texts(r), flush=True)
-    def change_collection():
+    def change_collection(target=DST):
         swipe("down", tag + "-coll-top"); time.sleep(1)
         r = dump(tag + "-coll-probe")
         print("COLL PROBE", texts(r), flush=True)
@@ -71,16 +71,18 @@ def do_task(tag, second=False):
                        tag + "-coll-open"):
             dump(tag + "-coll-miss"); return False
         time.sleep(2); dump(tag + "-collections")
-        ok = try_tap([], [DST, "parity-dst"], tag + "-pick-dst")
+        ok = try_tap([], [target], tag + "-pick-" + target)
         time.sleep(2); dump(tag + "-after-coll")
         return ok
     if second:
-        change_collection()
         _type_title(tag)
+        change_collection(SRC)
+        change_collection(DST)
     else:
+        change_collection(SRC)
         _type_title(tag)
         dump(tag + "-titled")
-        change_collection()
+        change_collection(DST)
     r = dump(tag + "-before-save")
     print("BEFORE SAVE UI", texts(r), flush=True)
     tap_any(["save", "done"], ["Save", "Done"], tag + "-save")
