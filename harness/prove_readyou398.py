@@ -198,7 +198,10 @@ def compose_account_setup(tag, url, user, password):
     if not try_tap([], ["Add", "Save", "Log in", "Login", "Sign in", "Done"],
                    tag + "-account-add"):
         adb("shell", "input", "tap", "825", "1682")
-    time.sleep(8); dump(tag + "-account-added")
+    time.sleep(8); r = dump(tag + "-account-added")
+    if exact_nodes(r, "Confirm"):  # account Name dialog
+        tap_any([], ["Confirm"], tag + "-name-confirm")
+        time.sleep(8); dump(tag + "-account-confirmed")
 
 def readyou_setup(tag, url, user, password):
     """Welcome terms Agree (51304065653) -> account type -> generic setup."""
