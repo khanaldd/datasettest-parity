@@ -43,6 +43,23 @@ with sync_playwright() as p:
           row.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}));
           return 'contextmenu'; }""")
         print("row actions", opened, flush=True)
+        # Show hidden files via Files settings, then row is visible
+        try_click(pg, ["text=Settings"], "files-settings")
+        pg.wait_for_timeout(1500); dump_dom(pg, "files-settings")
+        print("settings body", pg.inner_text("body")[:1500], flush=True)
+        try_click(pg, ["text=Show hidden files", "label:has-text('hidden')"],
+                  "show-hidden")
+        pg.wait_for_timeout(2000); dump_dom(pg, "hidden-shown")
+        print("hidden shown body", pg.inner_text("body")[:1200], flush=True)
+        opened2 = pg.evaluate("""() => {
+          const rows=[...document.querySelectorAll('tr,[data-file]')];
+          const row=rows.find(r=>r.textContent.includes('.ParityTrip'));
+          if(!row) return 'no-row';
+          const btn=row.querySelector('.fileactions,a.action-menu,button[aria-label*="Actions" i],[class*="action"]');
+          if(btn){ btn.click(); return 'clicked:'+(btn.className||btn.tagName); }
+          return 'no-btn:'+row.innerHTML.slice(0,300); }""")
+        print("row actions2", opened2, flush=True)
+        pg.wait_for_timeout(1500); dump_dom(pg, "row-menu2")
         pg.wait_for_timeout(1500); dump_dom(pg, "row-menu")
         # 51736170774: hidden folder not in list; row-actions opened
         # the details sidebar for .ParityTrip. Rename is under the
