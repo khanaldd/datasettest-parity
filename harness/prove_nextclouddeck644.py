@@ -105,12 +105,15 @@ def pick_labels(tag):
         r=dump(tag+f"-labels-{lab}"); print("LABELS",lab,texts(r),flush=True)
         fld=[n for n in nodes(r) if (n.get("resource-id") or "").endswith("/labels")]
         if not fld: print("no labels field",flush=True); return
-        tap_node(fld[0]); time.sleep(2.5); dump(tag+f"-label-tap-{lab}"); type_value(lab[:1]); time.sleep(2.5)
+        tap_node(fld[0]); time.sleep(2.5); r=dump(tag+f"-label-tap-{lab}"); print("LABEL TAP",lab,texts(r),flush=True); type_value(lab); time.sleep(2.5)
         r=dump(tag+f"-label-dropdown-{lab}"); print("DROPDOWN",lab,texts(r),flush=True)
-        if exact_nodes(r,lab):
-            try_tap([],[lab],tag+f"-pick-{lab}"); time.sleep(2)
+        # dropdown item is a second exact node besides the field itself
+        hits=[n for n in exact_nodes(r,lab) if not (n.get("resource-id") or "").endswith("/labels")]
+        if hits:
+            tap_node(hits[-1]); time.sleep(2)
         else:
-            print("dropdown miss",lab,flush=True); hide_kb()
+            print("dropdown miss, Enter",lab,flush=True)
+            adb("shell","input","keyevent","KEYCODE_ENTER"); time.sleep(2)
         r=dump(tag+f"-picked-{lab}"); print("PICKED",lab,texts(r),flush=True)
     hide_kb()
 def reopen_edit_save(tag):
