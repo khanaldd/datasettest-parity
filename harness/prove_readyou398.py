@@ -183,6 +183,10 @@ def do_task(tag, second=False):
         time.sleep(2); dump(tag + "-mark-menu-open")
         tap_any([], ["Mark All as Read", "Mark all as read"],
                 tag + "-mark-all2")  # BUG STEP
+    time.sleep(3)
+    # Mark All opens time-range sheet; tap its Mark All as Read.
+    try_tap([], ["Mark All as Read", "Mark all as read"],
+            tag + "-mark-all-sheet")
     time.sleep(4); dump(tag + "-after-save")
     # Sync back to server: pull-refresh on category page, wait.
     swipe("down", tag + "-refresh"); time.sleep(12)
