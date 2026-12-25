@@ -70,7 +70,7 @@ with sync_playwright() as p:
             "() => [...document.querySelectorAll('input[type=checkbox]')].map(e=>e.id+'='+e.checked)"), flush=True)
         pg.wait_for_timeout(2000); dump_dom(pg, "hidden-shown")
         print("hidden shown body", pg.inner_text("body")[:1200], flush=True)
-        pg.mouse.click(1075, 237)
+        pg.mouse.click(400, 237, button="right")
         pg.wait_for_timeout(1500); dump_dom(pg, "row-menu2")
         print("row menu body", pg.inner_text("body")[:1200], flush=True)
         pg.wait_for_timeout(1500); dump_dom(pg, "row-menu")
