@@ -1,6 +1,6 @@
 # Proved dataset
 
-Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/ (8 cases).
+Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/ (9 cases).
 
 Total: **39 cases — 37 PROVEN + 2 ROUTE-DEPENDENT** (lagrange-288, paperless-mobile-303).
 All: buggy wrong 3/3, fixed right 3/3, website right, second route checked.
@@ -59,3 +59,16 @@ All: buggy wrong 3/3, fixed right 3/3, website right, second route checked.
 | tremotesf-292 | PROVEN | 3/3 | 3/3 | True | 7-8 pack | https://github.com/khanaldd/datasettest-parity/actions/runs/51267232257 |
 | tremotesf-294 | PROVEN | 3/3 | 3/3 | True | 2-3 pack | https://github.com/khanaldd/datasettest-parity/actions/runs/51316967447 |
 | tremotesf-53 | PROVEN | 3/3 | 3/3 | True | 8 pack | https://github.com/khanaldd/datasettest-parity/actions/runs/51275826351 |
+
+
+## Full-agent step audit (2026-12-25, CONTINUE-7)
+
+Step = one agent action in the app, login included (type username + type password + tap Login = 3, plus server entry/navigation/confirm/scroll). Band folders above still use the older verified post-sign-in counts in the tables; cases were NOT moved on floor estimates alone.
+
+Full-agent floor recount: **25 PROVEN + 1 ROUTE-DEPENDENT above 15** (of 37+2), **12 PROVEN + 1 ROUTE-DEPENDENT at 15 or below**, **36 cases at 10 or above** full-agent floor.
+
+In `15-or-below-steps/` by old count but above 15 full-agent floor (15): immich-4691 (26), transdroid-618 (26), kashcal-363 (24), jtx-1815 (23), nextcloud-deck-1887 (22), nextcloud-talk-4248 (21), nextcloud-7925 (21), nextcloud-deck-1720 (20), qbitcontroller-254 (19), nextcloud-talk-2280 (19), kashcal-292 (19), lespas-105 (18), immich-26280 (16), pinkt-335 (16), tempus-969 (16).
+
+At 10+ full-agent floor but not in `10-or-above-steps/` (10): transdroid-618 (26), tempus-969 (16), lagrange-288 (15, route-dependent), paperless-mobile-120 (14), qbitcontroller-108 (13), moememos-399 (11), kitshn-352 (11), element-1757 (11), tremotesf-53 (10), tremotesf-292 (10).
+
+Integrity audit: all 39 verdict.json show buggy wrong 3/3, fixed right 3/3, website right, second route checked; 37 PROVEN + 2 ROUTE-DEPENDENT. APKs present in main_dataset/ for all 39 (linkwarden-1621 as 64 MiB parts with sha256 in apk/README.md) and in 10-or-above-steps/ for all 26 there.

@@ -7,7 +7,7 @@ Source of truth for verdicts: ../proved_dataset/INDEX.md.
 Total: **39 cases — 37 PROVEN + 2 ROUTE-DEPENDENT** (lagrange-288, paperless-mobile-303).
 Bands: 11 above-15-steps, 28 15-or-below-steps. 26 cases in ../proved_dataset/10-or-above-steps/.
 
-Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (actual APK binaries, Samarg approved 2026-12-23; companion.apk where the case needs one) plus docker config, check.json, bug report, evidence and screenshots. 84 APK paths, 2131.4 MB total in main_dataset/.
+Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (actual APK binaries, Samarg approved 2026-12-23; companion.apk where the case needs one) plus docker config, check.json, bug report, evidence and screenshots. 84 logical APKs (82 .apk files + linkwarden-1621 before/after as 64 MiB parts), 2233.5 MB total in main_dataset/. Band folders use older verified post-sign-in step counts; full-agent floor audit is in ../proved_dataset/INDEX.md.
 
 | Case | Status | Steps | Band | APK before | APK after | Companion |
 |---|---|---|---|---|---|---|

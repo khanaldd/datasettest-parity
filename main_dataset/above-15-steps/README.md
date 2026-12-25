@@ -1,3 +1,3 @@
 # Above 15 steps
 
-Proved cases with >15 honest post-sign-in actions go here. Proven: qbitcontroller-254 (16). In progress: waterfly-795 (18), jtx-1583 (~18), tempus-800 (17).
+11 cases (10 PROVEN + 1 ROUTE-DEPENDENT paperless-mobile-303) by verified post-sign-in step count. See ../INDEX.md for the full-agent (login-included) step audit; band folders were not moved on floor estimates alone.
