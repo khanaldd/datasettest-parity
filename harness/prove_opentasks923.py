@@ -227,7 +227,7 @@ def do_task(tag, second=False):
             time.sleep(2); r=dump(tag+f"-longpress{attempt}")
             print("LONGPRESS",attempt,texts(r)[:14],flush=True)
             if "keeps stopping" in " ".join((n.get("text") or "") for n in nodes(r)):
-                print("LOGCAT-LP",adb("shell","logcat","-d","-t","600").stdout[-9000:],flush=True)
+                print("LOGCAT-LP",adb("shell","logcat","-d","-t","3000","AndroidRuntime:E","*:S").stdout[-9000:],flush=True)
             if try_tap([],["Edit","Edit task"],tag+f"-menu-edit{attempt}"):
                 time.sleep(3); continue
             back(); time.sleep(1); continue
