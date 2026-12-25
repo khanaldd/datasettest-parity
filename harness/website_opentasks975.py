@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 before = seed(seed_task=False); print("website before", before, flush=True)
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
-    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    pg = b.new_page(viewport={"width": 1600, "height": 1000})
     pg.goto(BASE + "/login", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
     dismiss_nc_wizard(pg)
@@ -30,9 +30,10 @@ with sync_playwright() as p:
         print("NOTES ELS", pg.evaluate("""() => [...document.querySelectorAll('button,a,[role=tab],li,div,span')]
           .filter(e=>e.textContent.trim()==='Notes')
           .map(e=>({tag:e.tagName,cls:e.className,role:e.getAttribute('role'),x:Math.round(e.getBoundingClientRect().x),y:Math.round(e.getBoundingClientRect().y),w:Math.round(e.getBoundingClientRect().width)}))"""), flush=True)
-        pg.evaluate("""() => { const els=[...document.querySelectorAll('[role=tab],button,a')];
-          const c=els.filter(e=>e.textContent.trim()==='Notes');
-          if(c.length) c[c.length-1].click(); return c.length; }""")
+        try:
+            pg.locator("button[role='tab']").filter(has_text="Notes").first.click(force=True, timeout=8000)
+            print("clicked Notes tab force", flush=True)
+        except Exception as e: print("notes tab force miss", e, flush=True)
         pg.wait_for_timeout(2000); dump_dom(pg,"notes-tab")
         print("EDITABLES", pg.evaluate("""() => [...document.querySelectorAll('textarea,[contenteditable],input')]
           .map(e=>({tag:e.tagName,cls:e.className,vis:e.offsetParent!==null,ph:e.placeholder||'',x:Math.round(e.getBoundingClientRect().x),y:Math.round(e.getBoundingClientRect().y)}))"""), flush=True)
