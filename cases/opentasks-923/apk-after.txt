@@ -1,7 +1,1 @@
-APK AFTER — opentasks-923: org.dmfs.tasks 1.3.0 vc80800, 3M, F-Droid archive https://ftp.lysator.liu.se/pub/fdroid/archive/org.dmfs.tasks_80800.apk. First release containing fix d31a19184a. No APK downloaded in screening.
-Package: UNKNOWN - verify at download
-Version: UNKNOWN - see bug.md pair, verify at download
-Size: UNKNOWN
-Signer: UNKNOWN - verify both APKs same signer at download
-SHA-256: UNKNOWN - compute at download
-NOT downloaded (screening only).
+APK AFTER — opentasks-923: org.dmfs.tasks 1.3.0 vc80100, 3180601B, F-Droid archive https://f-droid.org/archive/org.dmfs.tasks_80100.apk (first release containing fix d31a19184a; badging versionName 1.3.0 in run 51745256847).
