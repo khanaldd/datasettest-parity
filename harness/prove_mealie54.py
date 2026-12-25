@@ -223,6 +223,17 @@ def login_mealie(tag):
                 if hit:
                     tap_node(hit[-1]); time.sleep(4); break
             continue
+        if _contains(r, "AI recipe import"):
+            hit = _contains(r, "Same as app language")
+            if hit: tap_node(hit[0]); time.sleep(2)
+            r = dump(tag + "-login-ai-after")
+            print("MEALIE AI AFTER", texts(r), flush=True)
+            for lab in ["Continue", "Save", "Done", "Finish", "Next",
+                        "Skip"]:
+                hit = _contains(r, lab)
+                if hit:
+                    tap_node(hit[-1]); time.sleep(4); break
+            continue
         if _contains(r, "Welcome to Mealie"):
             hit = _contains(r, "English")
             if hit: tap_node(hit[0]); time.sleep(1)
