@@ -1,0 +1,23 @@
+{
+  "endpoint": "CardDAV PROPFIND all address books / GET contact .vcf",
+  "field": "contact presence + FN/TEL/EMAIL/ADR/NOTE",
+  "port": 11020,
+  "right": {
+    "present": true,
+    "fn": "Connect104",
+    "tel": "5550104104",
+    "email": "parity104@example.com",
+    "address": "104 Parity Street",
+    "note": "Note 104"
+  },
+  "status": "PROVEN",
+  "verdict": "PROVEN run 51752287182: buggy absent 3/3, fixed present fn=Connect104 3/3, website right, second-route edit-save absent. https://github.com/khanaldd/datasettest-parity/actions/runs/51752287182",
+  "wrong": {
+    "present": false,
+    "fn": null,
+    "tel": null,
+    "email": null,
+    "address": null,
+    "note": null
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "tag": "website",
+  "before": {
+    "present": false,
+    "fn": null,
+    "tel": null,
+    "email": null,
+    "address": null,
+    "note": null
+  },
+  "after": {
+    "present": true,
+    "fn": "Connect104",
+    "tel": "5550104104",
+    "email": "parity104@example.com",
+    "address": "104 Parity Street",
+    "note": "Note 104"
+  }
+}

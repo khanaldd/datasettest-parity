@@ -1,3 +1,7 @@
+# connectyou-104 — PROVEN (run 51752287182, verified 25 steps / 21 floor)
+
+PROVEN: buggy absent 3/3, fixed present fn=Connect104 3/3, website right, second-route absent. See validation.md. Original screening notes below (historical, superseded where they say NOT PROVEN).
+
 # connectyou-104 — new contact added to wrong account, never syncs (HOLD-A, screening only, NOT PROVEN)
 - Issue: https://github.com/you-apps/ConnectYou/issues/104 (2023-03-13, 153w incl template, user Tobias-Lauerbach, Connect You 2.3/Android 13; bug-report.txt)
 - Wrong server-saved data: new contact created with DAVx5 account selected is added to a different/new local account, so it never reaches the CardDAV server (missing server entry). Correct: contact in selected DAVx5 account and synced to server address book.

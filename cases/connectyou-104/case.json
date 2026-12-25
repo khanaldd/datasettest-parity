@@ -1,46 +1,48 @@
 {
- "app_script": "harness/prove_connectyou104.py",
- "buggy_apk": {
-  "size_bytes": 1926207,
-  "url": "https://github.com/you-apps/ConnectYou/releases/download/v2.3/app-release.apk",
-  "version": "v2.3 (14), reported buggy"
- },
- "case": "connectyou-104",
- "companion_apk": {
-  "env": "COMPANION_APK",
-  "name": "DAVx5",
-  "size_bytes": 16308448,
-  "url": "https://github.com/bitfireAT/davx5-ose/releases/download/v4.4.3.2-ose/davx5-ose-4.4.3.2-ose-release.apk",
-  "version": "4.4.3.2-ose (proven companion, same pin as jtx-1583; companion version not bug-relevant)"
- },
- "compose": "cases/connectyou-104/docker/compose.yml",
- "fixed_apk": {
-  "size_bytes": 1935576,
-  "url": "https://github.com/you-apps/ConnectYou/releases/download/v2.4/app-release.apk",
-  "version": "v2.4, first fixed (a8bbb938a4)"
- },
- "health": "http://127.0.0.1:11020/status.php",
- "note": "Missing-save class: buggy contact saved to wrong local account, absent from CardDAV. Package com.bnyro.contacts assumed from current listings, verify from workflow aapt badging. Companion switched 4.3.1-ose -> proven DAVx5-ose 4.4.3.2-ose (jtx-1583 pin, 16308448B) after explore CI 51724832518: 4.3.1 email-login form drift broke davx5_common walk (URL typed into email field, login gate still-on-form). Companion is sync plumbing only, not bug-relevant; bug is ConnectYou account selection v2.3 vs v2.4. NC Contacts app version unpinned (enable_app installs NC26-compatible). Explore 51726204243: FAB tap hit Local bottom tab, editor never opened, fields overwrote Search EditText, no picker on screen. Fixed harness: FAB-node tap + editor-label gate, label->EditText mapping with anti-overwrite verify, exact labels First name/Last Name/Phone/E-mail/Address/Note (no organization field in v2.3/v2.4, judged ADR replaces ORG), seed contact PUT to server book so DAVx5 sync creates a raw contact (ConnectYou account list derives only from existing contacts; empty book = no Account type button), Contacts collection switch state checked, seed-pull raw-contact gate. Website arm must rerun for ADR right-data (prior website_right was ORG-shaped). Explore + website modes first. Judged FN aligned to 'Connect104': fixed explore present with fn='Connect104' (DAVx5 FN from family name, N:Connect104;;;;) vs prior website right fn first+last; app fields remain first=Parity last=Connect104 (local display_name first+last), website fullname creates 'Connect104'.",
- "port": 11020,
- "right": {
-  "present": true,
-  "fn": "Connect104",
-  "tel": "5550104104",
-  "email": "parity104@example.com",
-  "address": "104 Parity Street",
-  "note": "Note 104"
- },
- "status": "LOCAL PREP ONLY NOT PROVEN",
- "steps_claimed_full_agent": 21,
- "steps_note": "Full-agent incl DAVx5 login/setup: login-with-url, continue, type URL/user/pass, login, finish, enable Contacts, sync (9) + tap +, first, last, phone, email, address, note, account selector, select DAVx5 account, save, open DAVx5, sync (12) = 21. Verified count pending locked run; do not quote as verified.",
- "tier": "A",
- "web_script": "harness/website_connectyou104.py",
- "wrong": {
-  "present": false,
-  "fn": null,
-  "tel": null,
-  "email": null,
-  "address": null,
-  "note": null
- }
+  "app_script": "harness/prove_connectyou104.py",
+  "buggy_apk": {
+    "size_bytes": 1926207,
+    "url": "https://github.com/you-apps/ConnectYou/releases/download/v2.3/app-release.apk",
+    "version": "v2.3 (14), reported buggy"
+  },
+  "case": "connectyou-104",
+  "companion_apk": {
+    "env": "COMPANION_APK",
+    "name": "DAVx5",
+    "size_bytes": 16308448,
+    "url": "https://github.com/bitfireAT/davx5-ose/releases/download/v4.4.3.2-ose/davx5-ose-4.4.3.2-ose-release.apk",
+    "version": "4.4.3.2-ose (proven companion, same pin as jtx-1583; companion version not bug-relevant)"
+  },
+  "compose": "cases/connectyou-104/docker/compose.yml",
+  "fixed_apk": {
+    "size_bytes": 1935576,
+    "url": "https://github.com/you-apps/ConnectYou/releases/download/v2.4/app-release.apk",
+    "version": "v2.4, first fixed (a8bbb938a4)"
+  },
+  "health": "http://127.0.0.1:11020/status.php",
+  "note": "PROVEN run 51752287182: buggy v2.3 contact absent from CardDAV 3/3 (saved under account_name=account_type at.bitfire.davdroid.address_book, never syncs), fixed v2.4 present fn=Connect104 tel=5550104104 email=parity104@example.com address=104 Parity Street note=Note 104 3/3, website right, second-route edit-save still absent. Verified 25 agent actions incl DAVx5 login/onboarding (21 floor excl 4 onboarding Next taps; field tap+type = one typing action; harness picker re-verify, seed-pull and resync polls excluded). Package com.bnyro.contacts, buggy 2.3 (14) sha256 f2758751795ebc91b7977a6a12eb21e610b03a4445e4b6df6a857f849ac69c2c, fixed 2.4 (15) sha256 9b1b50c6a6ec15b64b2e95436dcf6ad789eabf35552bc982c90d98caf185999e, same signer O=Bnyro. Server Nextcloud 26.0.2 + Contacts app, DAVx5-ose 4.4.3.2-ose companion.",
+  "port": 11020,
+  "right": {
+    "present": true,
+    "fn": "Connect104",
+    "tel": "5550104104",
+    "email": "parity104@example.com",
+    "address": "104 Parity Street",
+    "note": "Note 104"
+  },
+  "status": "PROVEN",
+  "steps_claimed_full_agent": 21,
+  "steps_note": "Verified from full-run log buggy-1 step list: DAVx5 Next x4 onboarding, Add account, Continue, type Base URL, type User name, type Password, Login, Finish, CardDAV tab, Synchronize now (13); ConnectYou tap +, type First name, type Last Name, type Phone, type E-mail, type Address, type Note, tap Account type, select Contacts (parity) #1, Save, open DAVx5, Synchronize now (12) = 25. Floor 21 excluding 4 onboarding Next taps. Contacts collection switch was already checked=true in log, so no enable tap counted. Harness verification excluded: picker reopen/re-pick, seed-contact PUT/pull, pre-sync/resync/confirm-sync polls, API checks.",
+  "tier": "A",
+  "web_script": "harness/website_connectyou104.py",
+  "wrong": {
+    "present": false,
+    "fn": null,
+    "tel": null,
+    "email": null,
+    "address": null,
+    "note": null
+  },
+  "verified_steps": 25,
+  "verified_steps_floor_excl_davx5_onboarding": 21
 }

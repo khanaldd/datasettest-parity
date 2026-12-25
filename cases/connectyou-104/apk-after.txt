@@ -1,6 +1,8 @@
-APK AFTER — connectyou-104
-Package: UNKNOWN labelled (verify at download approval)
-Version: v2.4 (first fixed; released 2023-03-18, contains a8bbb938a4)
+APK AFTER — connectyou-104 (PROVEN run 51752287182)
+Package: com.bnyro.contacts
+Version: 2.4 (versionCode 15), first fixed (a8bbb938a4)
 URL: https://github.com/you-apps/ConnectYou/releases/download/v2.4/app-release.apk
-Size: 1,935,576 bytes (GitHub release asset listing). Version code/SHA-256/signer/x86_64: UNKNOWN. NOT downloaded.
-Companion: same DAVx5-ose 4.4.3.2-ose both arms (proven pin; not bug-relevant).
+Size: 1,935,576 bytes
+SHA-256: 9b1b50c6a6ec15b64b2e95436dcf6ad789eabf35552bc982c90d98caf185999e (evidence/apk-sha256.txt)
+Signer: V2 O=Bnyro, cert SHA-256 49116531dbcff3cb7861e96a75709ea14cd79052fdffa9bea383b416ecfeb5ee (same as buggy)
+Companion: same DAVx5-ose 4.4.3.2-ose both arms.

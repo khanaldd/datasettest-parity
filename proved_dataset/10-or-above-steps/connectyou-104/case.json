@@ -1,0 +1,48 @@
+{
+  "app_script": "harness/prove_connectyou104.py",
+  "buggy_apk": {
+    "size_bytes": 1926207,
+    "url": "https://github.com/you-apps/ConnectYou/releases/download/v2.3/app-release.apk",
+    "version": "v2.3 (14), reported buggy"
+  },
+  "case": "connectyou-104",
+  "companion_apk": {
+    "env": "COMPANION_APK",
+    "name": "DAVx5",
+    "size_bytes": 16308448,
+    "url": "https://github.com/bitfireAT/davx5-ose/releases/download/v4.4.3.2-ose/davx5-ose-4.4.3.2-ose-release.apk",
+    "version": "4.4.3.2-ose (proven companion, same pin as jtx-1583; companion version not bug-relevant)"
+  },
+  "compose": "cases/connectyou-104/docker/compose.yml",
+  "fixed_apk": {
+    "size_bytes": 1935576,
+    "url": "https://github.com/you-apps/ConnectYou/releases/download/v2.4/app-release.apk",
+    "version": "v2.4, first fixed (a8bbb938a4)"
+  },
+  "health": "http://127.0.0.1:11020/status.php",
+  "note": "PROVEN run 51752287182: buggy v2.3 contact absent from CardDAV 3/3 (saved under account_name=account_type at.bitfire.davdroid.address_book, never syncs), fixed v2.4 present fn=Connect104 tel=5550104104 email=parity104@example.com address=104 Parity Street note=Note 104 3/3, website right, second-route edit-save still absent. Verified 25 agent actions incl DAVx5 login/onboarding (21 floor excl 4 onboarding Next taps; field tap+type = one typing action; harness picker re-verify, seed-pull and resync polls excluded). Package com.bnyro.contacts, buggy 2.3 (14) sha256 f2758751795ebc91b7977a6a12eb21e610b03a4445e4b6df6a857f849ac69c2c, fixed 2.4 (15) sha256 9b1b50c6a6ec15b64b2e95436dcf6ad789eabf35552bc982c90d98caf185999e, same signer O=Bnyro. Server Nextcloud 26.0.2 + Contacts app, DAVx5-ose 4.4.3.2-ose companion.",
+  "port": 11020,
+  "right": {
+    "present": true,
+    "fn": "Connect104",
+    "tel": "5550104104",
+    "email": "parity104@example.com",
+    "address": "104 Parity Street",
+    "note": "Note 104"
+  },
+  "status": "PROVEN",
+  "steps_claimed_full_agent": 21,
+  "steps_note": "Verified from full-run log buggy-1 step list: DAVx5 Next x4 onboarding, Add account, Continue, type Base URL, type User name, type Password, Login, Finish, CardDAV tab, Synchronize now (13); ConnectYou tap +, type First name, type Last Name, type Phone, type E-mail, type Address, type Note, tap Account type, select Contacts (parity) #1, Save, open DAVx5, Synchronize now (12) = 25. Floor 21 excluding 4 onboarding Next taps. Contacts collection switch was already checked=true in log, so no enable tap counted. Harness verification excluded: picker reopen/re-pick, seed-contact PUT/pull, pre-sync/resync/confirm-sync polls, API checks.",
+  "tier": "A",
+  "web_script": "harness/website_connectyou104.py",
+  "wrong": {
+    "present": false,
+    "fn": null,
+    "tel": null,
+    "email": null,
+    "address": null,
+    "note": null
+  },
+  "verified_steps": 25,
+  "verified_steps_floor_excl_davx5_onboarding": 21
+}
