@@ -2,7 +2,7 @@
 
 Completed proof attempts that did NOT prove. Not counted as proved.
 
-Total: **18 cases** (folder truth; some older rows pending backfill).
+Total: **17 cases** (folder truth; some older rows pending backfill).
 
 | case | status | buggy wrong | fixed right | website right | verified steps | run |
 |---|---|---|---|---|---|---|
@@ -14,7 +14,6 @@ Total: **18 cases** (folder truth; some older rows pending backfill).
 | waterfly-795 | NOT_PROVEN | 0/3 | 3/3 | True | 15 | https://github.com/khanaldd/datasettest-parity/actions/runs/51618346031 |
 | tasks-1672 | NOT_PROVEN (oracle-impossible: NC Tasks 0.18.1 has no global tag rename) | — | — | False | — | https://github.com/khanaldd/datasettest-parity/actions/runs/51716688725 |
 | paperless-mobile-634 | NOT_PROVEN (missing-save: buggy PATCH Bad Request, nothing saves) | — | 1/1 explore | True | 19-21 claimed, not verified (class failed first) | https://github.com/khanaldd/datasettest-parity/actions/runs/51720713891 |
-| nextcloud-talk-5420 | NOT_PROVEN | 0/3 | 3/3 | True | 17-20 claimed, not verified (buggy right) | https://github.com/khanaldd/datasettest-parity/actions/runs/51721760976 |
 | readyou-562 | NOT_PROVEN (buggy route disabled in official 0.9.11; GReader support shipped in fixed 0.9.12) | — | — | True | 12-14 claimed, not verified (route unavailable) | https://github.com/khanaldd/datasettest-parity/actions/runs/51747308462 |
 | nextcloud-notes-1205 | NOT_PROVEN (buggy saves right title Test.txt x4 explores) | 0/4 explore | — | False | 11-14 claimed, not verified (buggy right) | https://github.com/khanaldd/datasettest-parity/actions/runs/51748679935 |
 | invoiceninja-596 | NOT_PROVEN (buggy saves USD 3/3; React oracle cannot set invoice_currency_id) | 0/3 | 3/3 | False | 18 | https://github.com/khanaldd/datasettest-parity/actions/runs/51752270768 |
