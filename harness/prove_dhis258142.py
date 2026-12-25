@@ -59,6 +59,20 @@ search, tap register on the results, refill any non-carried
 attributes, then org/partner/enroll as above. Then add event, accept date, fill 4 data elements,
 Complete, sync. Verified count comes from the locked run's
 recorded steps, never an estimate here.
+CI 51753110411: enrollment lands on the TEI dashboard ('Edit parity
+person', Not synced/Sync, stage card 'Parity Visit' 0 events,
+addStageButton [912,986][1038,1112] with desc 'New event'). Tapping
+it opens a menu (Schedule new / Add new / Referral), NOT the event
+form; the event-pre loop scrolled (dismissing the menu), then
+_select_org_unit mistook the dashboard summary 'Enrolled in: Parity
+Org Unit' for a selector -- bare 'org unit' is a substring of the OU
+name itself -- and looped tapping it (fake steps 15-32) until the
+'Visit reason' wait timed out on the dashboard. Event-pre now taps
+'Add new' on that menu before any org/scroll handling, re-taps
+addStageButton by exact rid if back on the dashboard (the generic
+FAB hunt requires cy>1200, the stage '+' sits at cy~1049), and
+_select_org_unit refuses dashboard summaries / plain non-clickable
+OU text. Then partner select, DE fill, Complete, sync as below.
 Second route: same, but AOC selected AFTER filling data elements
 (order swap; bug is 'not stored after event completion').
 Explore-first: every screen dumped; a missing selector/field is a
@@ -660,21 +674,49 @@ def _select_org_unit(r, tag):
     """Org-unit selector if present on this screen: a labelled field /
     placeholder, or the OU name itself as a tappable field value.
     Opens it, picks Parity Org Unit, confirms. True if handled."""
+    # Dashboard summary is NOT a selector (51753110411): 'Enrolled
+    # in: Parity Org Unit' under 'Edit parity person' / Not synced
+    # is plain TextView text; tapping it is a no-op and looping on
+    # it starved the add-event menu handling until timeout.
+    if _is_dashboard(r) or any(
+            (n.get("text") or "").strip().startswith("Enrolled in")
+            for n in nodes(r)):
+        return False
     lab, node = _exact_action(r, ORG_LABELS)
     if node is None:
         # Placeholder/value under an org label the exact list missed,
         # or OU already shown as the field value: only act if an
         # org-ish label is anywhere on screen (never tap a bare OU
-        # mention in e.g. a header).
+        # mention in e.g. a header). Bare 'org unit' must NOT be a
+        # trigger: it is a substring of OU_NAME itself, so every
+        # screen merely mentioning the OU passed this check.
         flat = ui_text(r).lower()
         if not any(k in flat for k in ("organisation unit",
                                        "organization unit",
-                                       "org unit")):
+                                       "enrolling ou",
+                                       "select org")):
             return False
         lab, node = _exact_action(
             r, (seed_mod.OU_NAME, "Select", "Select one"))
         if node is None:
             return False
+        # OU name as selector only if it is a real field: clickable,
+        # an input/spinner, or rid-bearing. Plain summary TextView
+        # (no rid, not clickable) is display text, not a control.
+        if lab == seed_mod.OU_NAME and \
+                node.get("clickable") != "true" and \
+                not node.get("resource-id") and \
+                "EditText" not in (node.get("class") or "") and \
+                "Spinner" not in (node.get("class") or ""):
+            print("ORG UNIT plain text only, not a selector",
+                  node.get("bounds"), flush=True)
+            return False
+    if node.get("enabled") == "false":
+        # Already-filled disabled field (Enrolling OU on the
+        # enrollment form): value is set, tapping counts fake steps.
+        print("ORG UNIT field disabled/already set via", lab,
+              node.get("bounds"), flush=True)
+        return False
     print("ORG UNIT selector via", lab, node.get("bounds"),
           flush=True)
     # If the label itself is not clickable, tap the field below it.
@@ -995,6 +1037,36 @@ def _open_form(tag):
                        f"ui={texts(r)} clickables={_clickables(r)}")
 
 
+def _tap_add_event(r, tag):
+    """Tap the dashboard add-event control, True if tapped.
+    CI 51753110411: stage card 'Parity Visit' 0 events with
+    com.dhis2:id/addStageButton ComposeView [912,986][1038,1112]
+    (clickable) wrapping desc 'New event' [944,1018][1007,1081].
+    Exact rid first; the generic _fab_action cannot see it (its
+    bottom-FAB window requires cy>1200, this '+' is at cy~1049,
+    mid-screen beside the stage row), which is why the old
+    dashboard fallback in event-pre never fired. Tapping it opens
+    the Schedule new / Add new / Referral menu -- the caller must
+    then tap 'Add new'; this alone does not open the event form."""
+    node = _exact_rid_node(r, "addStageButton")
+    lab = "addStageButton"
+    if node is None:
+        lab, node = _exact_action(
+            r, ("Add event", "New event", "Add new event"))
+    if node is None:
+        lab, node = _fab_action(r)
+        if node is not None:
+            lab = f"FAB {lab}"
+    if node is None:
+        return False
+    print("ADD EVENT TAP", tag, lab, node.get("bounds"), flush=True)
+    dump(tag + "-before-add-event")
+    tap_node(node)
+    step("tap New event (add event)")
+    time.sleep(3)
+    return True
+
+
 def do_task(tag, first_name, second=False):
     selected_at = []
     opened = _open_form(tag)
@@ -1266,30 +1338,24 @@ def do_task(tag, first_name, second=False):
     r = dump(tag + "-dashboard2")
     print("DASHBOARD UI", texts(r), flush=True)
     print("DASHBOARD CLICKABLES", _clickables(r), flush=True)
-    lab, node = _exact_action(
-        r, ("Add event", "New event", "Add new event", "Add", "+"))
-    if node is None:
+    if not _tap_add_event(r, tag + "-dashboard"):
+        # No addStageButton/New-event/FAB: tap the stage row itself
+        # (may expand the stage to reveal its add action), retry.
         lab, node = _exact_action(r, (seed_mod.STAGE_NAME,))
-        if node is not None:
-            tap_node(node)
-            step("tap stage")
-            time.sleep(2)
-            r = dump(tag + "-stage-open")
-            print("STAGE UI", texts(r), flush=True)
-            print("STAGE CLICKABLES", _clickables(r), flush=True)
-            lab, node = _exact_action(
-                r, ("Add event", "New event", "Add new event",
-                    "Add", "+"))
         if node is None:
-            lab, node = _fab_action(r)
-            if node is None:
-                raise RuntimeError(
-                    f"dashboard gate: no stage/add-event/FAB "
-                    f"ui={texts(r)} clickables={_clickables(r)}")
-            lab = f"FAB {lab}"
-    tap_node(node)
-    step("add event")
-    time.sleep(3)
+            raise RuntimeError(
+                f"dashboard gate: no stage/add-event/FAB "
+                f"ui={texts(r)} clickables={_clickables(r)}")
+        tap_node(node)
+        step("tap stage")
+        time.sleep(2)
+        r = dump(tag + "-stage-open")
+        print("STAGE UI", texts(r), flush=True)
+        print("STAGE CLICKABLES", _clickables(r), flush=True)
+        if not _tap_add_event(r, tag + "-stage"):
+            raise RuntimeError(
+                f"dashboard gate: stage tapped but no add-event/FAB "
+                f"ui={texts(r)} clickables={_clickables(r)}")
     # Event-pre: date picker, org/category dialog, or sectioned
     # event form (Event data section -> DE section) may interpose
     # before the DE labels. Navigate sections to the DE form:
@@ -1302,13 +1368,32 @@ def do_task(tag, first_name, second=False):
     # tapping it before DEs are filled would save an empty event).
     tapped_headers = set()
     event_scrolled = False
-    for i in range(10):
+    menu_taps = org_taps = accept_taps = dash_taps = 0
+    for i in range(14):
         r = dump(tag + f"-event-pre{i}")
         r = dismiss_dialogs(r, tag)
         print("EVENT PRE UI", i, texts(r), flush=True)
         print("EVENT PRE CLICKABLES", i, _clickables(r), flush=True)
         if _label_nodes(r, "Visit reason"):
             break
+        # Add-event menu (51753110411): Schedule new / Add new /
+        # Referral. 'Add new' is the immediate-event action; handle
+        # it BEFORE partner/org/scroll -- a scroll swipe dismisses
+        # the menu back to the dashboard, and org handling there
+        # used to loop on the 'Enrolled in' summary. Menu context
+        # required so a stray 'Add new' elsewhere is not tapped.
+        flat = ui_text(r)
+        lab, node = _exact_action(r, ("Add new",))
+        if node is not None and menu_taps < 2 and \
+                ("Schedule new" in flat or "Referral" in flat):
+            print("EVENT MENU tap Add new", node.get("bounds"),
+                  flush=True)
+            dump(tag + f"-event-menu{i}")
+            tap_node(node)
+            step("tap Add new (event menu)")
+            menu_taps += 1
+            time.sleep(3)
+            continue
         if _confirm_date_picker(r, tag + f"-event-pre{i}"):
             continue
         if (seed_mod.CATEGORY_NAME in ui_text(r)
@@ -1321,7 +1406,8 @@ def do_task(tag, first_name, second=False):
                     select_partner(tag, "event"):
                 selected_at.append("event")
                 continue
-        if _select_org_unit(r, tag + "-event"):
+        if org_taps < 2 and _select_org_unit(r, tag + "-event"):
+            org_taps += 1
             continue
         if _section_headers(r) and not event_scrolled:
             # DE section may already be expanded below the fold;
@@ -1348,19 +1434,33 @@ def do_task(tag, first_name, second=False):
                     "tap event section"):
                 event_scrolled = False
                 continue
-        if accept_if_present(tag + f"-event-date{i}",
-                             ["Accept", "Done", "OK"],
-                             "accept event date"):
+        # Event-creation dialog confirm (date/OU/partner dialog
+        # after Add new): partner handling above already ran, so
+        # Done/Create here commits the dialog into the DE form.
+        # Capped: a validation-blocked dialog must gate, not loop
+        # counting fake confirm steps.
+        if accept_taps < 2 and accept_if_present(
+                tag + f"-event-date{i}",
+                ["Accept", "Done", "OK", "Create"],
+                "confirm event creation"):
+            accept_taps += 1
             continue
-        if _is_dashboard(r):
-            fab_lab, fab_node = _fab_action(r)
-            if fab_node is not None:
-                print("EVENT PRE FAB TAP (add event)", fab_lab,
-                      fab_node.get("bounds"), flush=True)
-                tap_node(fab_node)
-                step(f"tap dashboard FAB {fab_lab} (add event)")
-                time.sleep(3)
+        if _is_dashboard(r) and dash_taps < 2:
+            # Back on the TEI dashboard (menu dismissed / add tap
+            # was a no-op): re-tap addStageButton by exact rid via
+            # _tap_add_event -- _fab_action's cy>1200 window misses
+            # the stage '+' at cy~1049 (51753110411).
+            if _tap_add_event(r, tag + f"-event-pre-dash{i}"):
+                dash_taps += 1
                 continue
+        if len(texts(r)) <= 6:
+            # Small menu/dialog we do not recognise: scrolling
+            # would dismiss it and lose the evidence (exactly how
+            # the Add-new menu vanished in 51753110411). Gate with
+            # the full dump instead.
+            raise RuntimeError(
+                f"event-pre gate: unrecognised menu/dialog "
+                f"ui={texts(r)} clickables={_clickables(r)}")
         # Flat DE form below the fold, or a screen we have not
         # classified: scroll to reveal, loop re-classifies.
         adb("shell", "input", "swipe", "540", "1800", "540",

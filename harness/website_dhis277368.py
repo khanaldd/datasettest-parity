@@ -207,7 +207,21 @@ input -- name=dueDate, empty and disabled
 on the fill timeout. Tracker date marking now skips
 disabled/readonly inputs and only ever marks an enabled
 eventDate/report-date input (never dueDate/enrollmentDate);
-the fill itself re-checks and skips instead of crashing."""
+the fill itself re-checks and skips instead of crashing.
+Fix16 CI 51753922701: tracker X-No probe FOUND the anchored
+pair (noLabel='No', name='285') but every click attempt died in
+scroll_into_view_if_needed (label, radio, and label-dom -- the
+DOM fallback never ran because the scroll gate preceded it),
+ending "X No label/radio not clickable"; the x-miss DOM also
+shows duplicate hidden event-form copies (radio names 284/285
+and 204/205) and yVisible=False despite Y rendering in the
+body, i.e. the probe anchored to a hidden copy. Fix: x_no_state
+prefers the VISIBLE anchored pair / visible Y candidate (with
+rect/visibility diagnostics), and select_x_no drops the scroll
+gate for a verified ladder -- label coordinate mouse click,
+label JS click, radio JS click, radio coordinates, force
+click/check -- continuing until No is checked AND Y is
+mandatory+visible, never on a click that merely did not throw."""
 import datetime
 import json
 import os
@@ -398,6 +412,23 @@ def x_no_state(fr):
                         e.removeAttribute('data-parity-x-no-label');
                         e.removeAttribute('data-parity-x-yes'); });
       const norm = s => (s || '').replace(/\\s+/g, ' ').trim();
+      // CI 51753922701: duplicate hidden form copies exist, so
+      // visibility (non-zero rect + rendered) decides which copy
+      // is the live one; a bare getClientRects() can be 0-size.
+      const vis = e => {
+        if (!e) return false;
+        const r = e.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) return false;
+        const s = getComputedStyle(e);
+        return s.display !== 'none' && s.visibility !== 'hidden'
+          && s.opacity !== '0';
+      };
+      const rectOf = e => {
+        if (!e) return null;
+        const r = e.getBoundingClientRect();
+        return {x: Math.round(r.x), y: Math.round(r.y),
+                w: Math.round(r.width), h: Math.round(r.height)};
+      };
       const labelOf = inp => (inp.labels && inp.labels[0])
         || inp.closest('label')
         || (inp.id && document.querySelector(
@@ -414,7 +445,12 @@ def x_no_state(fr):
       };
       const radiosIn = box => [...box.querySelectorAll(
         'input[type=radio]')].filter(r => kindOf(r));
-      let pair = null;
+      // Collect EVERY anchored pair (hidden duplicates included),
+      // then pick the visible one: label visible outweighs radio
+      // visible (Capture radios are often visually hidden behind
+      // a visible label), then the X label itself being visible.
+      const pairs = [];
+      const seenNo = new Set();
       const xCands = [...document.querySelectorAll(
           'label,div,span,p,td,th')]
         .filter(e => norm(e.textContent)
@@ -423,20 +459,31 @@ def x_no_state(fr):
                         - b.querySelectorAll('*').length);
       for (const cand of xCands) {
         let box = cand;
-        for (let i = 0; i < 8 && box && !pair;
+        for (let i = 0; i < 8 && box;
              i++, box = box.parentElement) {
           const rs = radiosIn(box);
           const no = rs.find(r => kindOf(r) === 'no');
-          if (no) pair = {no, yes: rs.find(r => kindOf(r) === 'yes')
-                                  || null, anchored: true};
+          if (no && !seenNo.has(no)) {
+            seenNo.add(no);
+            pairs.push({no,
+                        yes: rs.find(r => kindOf(r) === 'yes')
+                             || null,
+                        anchored: true, xVisible: vis(cand)});
+          }
+          if (no) break;  // tightest box for this candidate
         }
-        if (pair) break;
       }
+      const score = p => (vis(labelOf(p.no)) ? 4 : 0)
+        + (vis(p.no) ? 2 : 0) + (p.xVisible ? 2 : 0)
+        + (p.yes ? 1 : 0);
+      pairs.sort((a, b) => score(b) - score(a));
+      let pair = pairs[0] || null;
       if (!pair) {  // fallback only if globally unambiguous
         const nos = radiosIn(document)
           .filter(r => kindOf(r) === 'no');
         if (nos.length === 1) pair = {no: nos[0], yes: null,
-                                      anchored: false};
+                                      anchored: false,
+                                      xVisible: false};
       }
       // Y mandatory marker: label text "Parity77368 Y choice *"
       // (search the label + 2 ancestors, not the whole form, so
@@ -446,8 +493,11 @@ def x_no_state(fr):
           'label,div,span,p,td,th')]
         .filter(e => norm(e.textContent)
           .startsWith('Parity77368 Y choice'))
-        .sort((a, b) => a.querySelectorAll('*').length
-                        - b.querySelectorAll('*').length);
+        // Visible copy first (hidden duplicates sorted last),
+        // then smallest element as before.
+        .sort((a, b) => (vis(b) - vis(a))
+                        || (a.querySelectorAll('*').length
+                            - b.querySelectorAll('*').length));
       let yMandatory = !!(yInput && (yInput.required
         || yInput.getAttribute('aria-required') === 'true'));
       let yText = '';
@@ -462,9 +512,8 @@ def x_no_state(fr):
         }
         if (!yText) yText = norm(yCands[0].textContent).slice(0, 120);
       }
-      const yVisible = !!((yCands.length
-          && yCands[0].getClientRects().length)
-        || (yInput && yInput.getClientRects().length));
+      const yVisible = !!((yCands.length && vis(yCands[0]))
+        || vis(yInput));
       if (!pair) return {found: false, yMandatory, yVisible, yText,
                          radios: radiosIn(document).length};
       pair.no.setAttribute('data-parity-x-no', '1');
@@ -472,56 +521,115 @@ def x_no_state(fr):
       if (noLabel) noLabel.setAttribute('data-parity-x-no-label', '1');
       if (pair.yes) pair.yes.setAttribute('data-parity-x-yes', '1');
       return {found: true, anchored: pair.anchored,
+              pairs: pairs.length,
               noChecked: !!pair.no.checked,
               yesChecked: pair.yes ? !!pair.yes.checked : null,
               noId: pair.no.id || '', noName: pair.no.name || '',
               noValue: pair.no.value || '',
               noLabel: noLabel ? norm(noLabel.textContent) : '',
+              noVisible: vis(pair.no),
+              labelVisible: vis(noLabel),
+              noRect: rectOf(pair.no),
+              labelRect: rectOf(noLabel),
               yMandatory, yVisible, yText};
     }""", DE_Y)
 
 
+def _x_no_verified(state):
+    return bool(state.get("noChecked")
+                and state.get("yesChecked") is not True
+                and state.get("yMandatory")
+                and state.get("yVisible"))
+
+
+def _x_no_click(pg, fr, desc):
+    """One X=No click attempt; True if it actually dispatched.
+
+    CI 51753922701: scroll_into_view_if_needed timed out on the
+    label, the radio AND the DOM fallback (it gated all three),
+    so no click ever landed. No scroll gate here: coordinate
+    clicks JS-scroll then mouse-click the rect centre, JS clicks
+    dispatch directly, force click/check bypass actionability."""
+    sel = ("[data-parity-x-no-label='1']" if "label" in desc
+           else "[data-parity-x-no='1']")
+    if desc.endswith("-js"):
+        return bool(fr.evaluate("""(sel) => {
+          const e = document.querySelector(sel);
+          if (!e) return false;
+          e.click();
+          return true;
+        }""", sel))
+    if desc.endswith("-coords"):
+        pt = fr.evaluate("""(sel) => {
+          const e = document.querySelector(sel);
+          if (!e) return null;
+          e.scrollIntoView({block: 'center', inline: 'center'});
+          const r = e.getBoundingClientRect();
+          if (r.width <= 0 || r.height <= 0) return null;
+          const x = r.x + r.width / 2, y = r.y + r.height / 2;
+          if (x < 0 || y < 0 || x > innerWidth
+              || y > innerHeight) return null;
+          return {x, y, w: r.width, h: r.height};
+        }""", sel)
+        print("x-no coords", desc, pt, flush=True)
+        if not pt:
+            return False
+        ox = oy = 0
+        if fr is not pg.main_frame:
+            box = fr.frame_element().bounding_box()
+            if box:
+                ox, oy = box["x"], box["y"]
+        pg.mouse.click(pt["x"] + ox, pt["y"] + oy)
+        return True
+    loc = fr.locator(sel)
+    if loc.count() == 0:
+        return False
+    if desc == "radio-check-force":
+        loc.first.check(timeout=4000, force=True)
+    else:
+        loc.first.click(timeout=4000, force=True)
+    return True
+
+
 def select_x_no(pg, fr):
-    """Answer X=No by clicking its radio LABEL (real click, so
-    React state updates), then gate on: No radio actually checked
-    (Yes unchecked) AND Y still visible + mandatory ("Y choice *",
-    the !X SETMANDATORYFIELD rule). Never proceed on a click that
-    merely did not throw."""
+    """Answer X=No, then gate on: No radio actually checked
+    (Yes unchecked) AND Y visible + mandatory ("Y choice *",
+    the !X SETMANDATORYFIELD rule). Click ladder (label coords,
+    label JS, radio JS, radio coords, force click/check) runs
+    until that verified state, not merely a checked DOM radio:
+    a JS click can check the input without the framework model
+    (and its mandatory-Y rule) ever updating, and re-clicking
+    an already-checked radio is idempotent. Never proceed on
+    a click that merely did not throw."""
     state = x_no_state(fr)
     print("x-no probe", state, flush=True)
     if not state.get("found"):
         dump_app(pg, "x-miss")
         raise RuntimeError("web gate: no X Yes/No radio pair found "
                            f"near X trigger: {state}")
-    if not state.get("noChecked"):
+    if not _x_no_verified(state):
         clicked = False
-        # 1) label click (the visible control), 2) radio check
-        # (force: Capture radios are often visually hidden),
-        # 3) DOM label.click() as last resort. Verified after each.
-        for desc, sel, act in (
-                ("label", "[data-parity-x-no-label='1']", "click"),
-                ("radio", "[data-parity-x-no='1']", "check"),
-                ("label-dom", "[data-parity-x-no-label='1']", "dom")):
-            x_no_state(fr)  # re-mark; a prior attempt may re-render
-            loc = fr.locator(sel)
+        for desc in ("label-coords", "label-js", "radio-js",
+                     "radio-coords", "label-force",
+                     "radio-check-force"):
+            state = x_no_state(fr)  # re-mark; attempts re-render
+            if _x_no_verified(state):
+                break
             try:
-                if loc.count() == 0:
+                if not _x_no_click(pg, fr, desc):
+                    print("x-no click miss", desc, state,
+                          flush=True)
                     continue
-                loc.first.scroll_into_view_if_needed(timeout=3000)
-                if act == "click":
-                    loc.first.click(timeout=4000)
-                elif act == "check":
-                    loc.first.check(timeout=4000, force=True)
-                else:
-                    loc.first.evaluate("e => e.click()")
-                clicked = True
-                print("x-no clicked via", desc, flush=True)
             except Exception as e:
                 print("x-no click fail", desc,
                       str(e).splitlines()[0][:200], flush=True)
                 continue
+            clicked = True
+            print("x-no clicked via", desc, flush=True)
             pg.wait_for_timeout(1000)
-            if x_no_state(fr).get("noChecked"):
+            state = x_no_state(fr)
+            print("x-no after", desc, state, flush=True)
+            if _x_no_verified(state):
                 break
         if not clicked:
             dump_app(pg, "x-miss")
@@ -530,8 +638,7 @@ def select_x_no(pg, fr):
     # Rules re-evaluate async: poll for checked + Y mandatory.
     for _ in range(15):
         state = x_no_state(fr)
-        if state.get("noChecked") and state.get("yesChecked") is not True \
-                and state.get("yMandatory") and state.get("yVisible"):
+        if _x_no_verified(state):
             print("x-no verified (No checked, Y mandatory):", state,
                   flush=True)
             return state
@@ -2093,40 +2200,48 @@ def tracker_date(pg, fr, tag):
 
 
 def tracker_x_no(pg, fr):
-    """X=No, then gate on Y visible (mandatory marker logged;
-    the binding mandatory gate is Complete blocking below)."""
+    """X=No via the JS/coords ladder, verified: No checked AND
+    Y mandatory + visible. select_x_no gates on the x_no_state
+    marker ("Y choice *"); if that detector misses Tracker's
+    marker rendering, the tracker field detector may still
+    verify mandatory -- but No-checked alone never passes."""
     state = x_no_state(fr)
     print("tracker x-no radio probe", state, flush=True)
+    verified = False
     if state.get("found"):
         try:
-            select_x_no(pg, fr)  # radio build: reuse Capture gate
+            select_x_no(pg, fr)  # JS/coords ladder + verified gate
+            verified = True
         except RuntimeError as e:
-            # Tracker mandatory marker may not read "Y choice *"
-            # the Capture way; No-checked + Y-visible below is
-            # enough here, Complete-block is the binding gate.
-            if not x_no_state(fr).get("noChecked"):
-                raise
-            print("tracker select_x_no gate miss but No is "
-                  "checked; continuing to Y check:", e,
+            state = x_no_state(fr)
+            y = tracker_mark_field(fr, "Parity77368 Y choice")
+            print("tracker select_x_no gate miss; rechecking "
+                  "checked + Y mandatory/visible:", e, state, y,
                   flush=True)
+            if not (state.get("noChecked")
+                    and state.get("yesChecked") is not True
+                    and state.get("yVisible")
+                    and y and y.get("mandatory")):
+                raise
+            verified = True
     else:
         tracker_choose(pg, fr, "Parity77368 X trigger", "No",
                        "tracker-x")
     for _ in range(15):
         y = tracker_mark_field(fr, "Parity77368 Y choice")
-        print("tracker Y after X=No", y, flush=True)
-        if y:
-            if not y.get("mandatory"):
-                print("tracker WARNING: Y visible but no * "
-                      "mandatory marker detected; Complete-block "
-                      "check below is the binding gate",
-                      flush=True)
+        state = x_no_state(fr)
+        print("tracker Y after X=No", y, state, flush=True)
+        if y and (verified or _x_no_verified(state)
+                  or (state.get("noChecked") and y.get("mandatory")
+                      and state.get("yVisible"))):
+            print("tracker x-no verified (No checked, Y "
+                  "mandatory visible):", state, y, flush=True)
             return y
         pg.wait_for_timeout(1000)
     dump_app(pg, "tracker-y-absent")
-    raise RuntimeError("tracker gate: Y field absent after X=No "
-                       "(same failure shape as web Capture "
-                       "2.42.7.1)")
+    raise RuntimeError("tracker gate: X=No / Y mandatory-visible "
+                       "not verified after X=No (same failure "
+                       "shape as web Capture 2.42.7.1)")
 
 
 def tracker_complete(pg, fr, tag):
