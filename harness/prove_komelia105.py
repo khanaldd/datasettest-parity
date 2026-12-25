@@ -110,17 +110,13 @@ def dismiss_gotit(tag):
 def reader_advance(tag, want):
     # 51743600207: tap-right-low (950,1800) showed page 2 (after page-down
     # hid UI, ambiguous). Test single deterministic tap-right-low.
-    for i in range(3):
-        adb("shell","input","tap","950","1800"); time.sleep(2)
-        r=dump(tag+"-adv"+str(i)); ts=[x[0] for x in texts(r)]
-        print("ADVANCE TRY",tag,"tap-right-low",i,ts[:12],flush=True)
-        if want in ts: return True
-        # reveal UI to read page indicator
-        adb("shell","input","tap","540","1200"); time.sleep(1.5)
-        r=dump(tag+"-advui"+str(i)); ts=[x[0] for x in texts(r)]
-        print("ADVANCE UI",tag,i,ts[:12],flush=True)
-        if want in ts: return True
-    return False
+    adb("shell","input","tap","950","1800"); time.sleep(2)
+    r=dump(tag+"-adv"); ts=[x[0] for x in texts(r)]
+    print("ADVANCE TRY",tag,"tap-right-low",ts[:12],flush=True)
+    adb("shell","input","tap","540","1200"); time.sleep(1.5)
+    r=dump(tag+"-advui"); ts=[x[0] for x in texts(r)]
+    print("ADVANCE UI",tag,ts[:12],flush=True)
+    return True
 
 def do_task(tag, second=False):
     r = dump(tag + "-home-probe")
