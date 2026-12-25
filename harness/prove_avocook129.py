@@ -77,16 +77,17 @@ def do_task(tag, second=False):
             try_tap([], ["Wait"], tag + "-anr-wait2"); time.sleep(5)
             r = dump(tag + "-connect-form2")
             print("CONNECT2 UI", texts(r), flush=True)
-    # custom login: EditTexts y-order address/username/app-password
-    r = dump(tag + "-login-form")
-    eds = sorted([n for n in nodes(r)
-                  if "EditText" in n.get("class", "")],
-                 key=lambda n: center(n)[1])
-    print("LOGIN EDITS", [(e.get("text"), e.get("content-desc"))
-                          for e in eds], flush=True)
-    for node, val in zip(eds, [APP_URL, USER, PASS]):
-        tap_node(node); time.sleep(0.8)
-        clear_field(); type_value(val); hide_kb()
+    # custom login fresh-dump per field by content-desc
+    for desc, val in [("Nextcloud address", APP_URL),
+                      ("Username", USER), ("App password", PASS)]:
+        r = dump(tag + "-login-" + desc.split()[0])
+        eds = [n for n in nodes(r) if "EditText" in n.get("class", "")
+               and n.get("content-desc") == desc]
+        print("LOGIN FIELD", desc, len(eds), flush=True)
+        if not eds:
+            raise RuntimeError("avocook gate: no login field " + desc)
+        tap_node(eds[0]); time.sleep(1)
+        clear_field(); type_value(val); hide_kb(); time.sleep(1)
     r = dump(tag + "-login-filled")
     print("LOGIN FILLED", texts(r), flush=True)
     tap_any([], ["Sign in"], tag + "-sign-in")
