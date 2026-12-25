@@ -51,8 +51,9 @@ with sync_playwright() as p:
     print("CHIP INFO", json.dumps(chipinfo)[:5000], flush=True)
     for attempt in range(3):
         clicked = pg.evaluate("""(attempt) => {
-          const els=[...document.querySelectorAll('.v-chip,button,[role=button]')]
-            .filter(e=>/As written|Serves/.test(e.textContent||''));
+          const els=[...document.querySelectorAll('.v-card')]
+            .filter(e=>/Serves/.test(e.textContent||'')
+              && !e.className.includes('disabled'));
           const info=els.map(e=>({t:e.textContent.trim(), cls:e.className}));
           const target=els[attempt % Math.max(els.length,1)];
           if(target){target.click(); return {clicked:target.textContent.trim(), info};}
