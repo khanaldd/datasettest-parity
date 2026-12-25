@@ -138,6 +138,22 @@ def do_task(tag,second=False):
         if any("Parity Album" in ((n.get("text") or "")+(n.get("content-desc") or "")) for n in nodes(r)): break
         swipe("down",tag+f"-albums-refresh{i}"); time.sleep(4)
     r=dump(tag+"-albums-final"); print("ALBUMS FINAL",texts(r),flush=True)
+    # Metadata-upload setting must be ON in both arms (fixed arm
+    # 51741875501 still stripped with default). Gear top-left.
+    adb("shell","input","tap","70","200"); time.sleep(3)
+    r=dump(tag+"-settings"); print("SETTINGS UI",texts(r),flush=True)
+    for _i in range(3):
+        hit=[n for n in nodes(r) if "metadata" in ((n.get("text") or "")+(n.get("content-desc") or "")).lower()]
+        if hit:
+            print("metadata setting node",hit[0].get("bounds"),hit[0].get("checked"),flush=True)
+            if str(hit[0].get("checked")).lower() not in ("true","1"):
+                tap_node(hit[0]); time.sleep(2)
+                r=dump(tag+"-settings-after"); print("SETTINGS AFTER",texts(r),flush=True)
+            break
+        swipe("up",tag+f"-settings-scroll{_i}"); time.sleep(2)
+        r=dump(tag+f"-settings{_i}"); print("SETTINGS UI",texts(r),flush=True)
+    adb("shell","input","keyevent","KEYCODE_BACK"); time.sleep(3)
+
     if not second and any("Parity Album" in ((n.get("text") or "")+(n.get("content-desc") or "")) for n in nodes(r)):
         tap_any([],["Parity Album"],tag+"-album"); time.sleep(3); dump(tag+"-album-open")
     # overflow menu dump (admin upload entry may live there)
