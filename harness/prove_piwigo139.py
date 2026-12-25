@@ -292,7 +292,9 @@ def do_task(tag, second=False):
     if conf:
         tap_node(conf[0])
     else:
-        adb("shell","input","keyevent","KEYCODE_BACK")
+        # Fixed modal Confirm button bottom (51760883137 screenshot);
+        # Back may discard return value.
+        adb("shell","input","tap","540","2225")
     time.sleep(2)
     r=dump(tag+"-tags-closed"); print("TAGS CLOSED",texts(r),flush=True)
     if "Enter a name for this new tag" in _flat(r):
@@ -322,10 +324,12 @@ def do_task(tag, second=False):
     else:
         print("upload icon tap 990,200",flush=True)
         adb("shell","input","tap","990","200")
-    for wait_i in range(6):
+    for wait_i in range(12):
         time.sleep(5); r=dump(tag+f"-after-save{wait_i}"); print("AFTER SAVE",wait_i,texts(r),flush=True)
         cur=get(); print("upload poll",wait_i,cur,flush=True)
-        if cur.get("tags")!="none":
+        if cur.get("tags")=="all 3":
+            break
+        if cur.get("tags")!="none" and wait_i>=5:
             break
     else:
         print("no upload on server; retry upload tap",flush=True)
