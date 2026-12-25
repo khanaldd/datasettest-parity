@@ -182,6 +182,11 @@ def wger_setup(tag):
             swipe("up", tag + "-form-scroll"); continue
         break
     hide_kb(); r = dump(tag + "-setup-filled"); print("WGER FILLED", texts(r), flush=True)
+    for _ in range(3):
+        if not exact_nodes(r, "An Error Occurred!"):
+            break
+        tap_any([], ["OK"], tag + "-setup-error-ok2"); time.sleep(3)
+        r = dump(tag + "-setup-filled2"); print("WGER FILLED2", texts(r), flush=True)
     # Log in button is desc-only; tap lowest exact desc.
     cands = [n for n in nodes(r) if (n.get("content-desc") or "").strip() == "Log in"]
     if not cands: raise RuntimeError(f"wger setup: no Log in button ui={texts(r)}")
