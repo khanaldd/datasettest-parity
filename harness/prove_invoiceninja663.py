@@ -31,25 +31,28 @@ def drawer(tag):
     r = dump(tag + "-drawer"); print("INV DRAWER", texts(r), flush=True)
 
 def do_task(tag, second=False):
+    # Form mapped 51716654030 screenshot: Details rows Vendor 562,
+    # Client 717, Project 872, Category 1027, User 1189, Amount 1350;
+    # labels not in semantics, so coordinate taps for picker fields.
+    # Mark paid / payment type are on the Settings tab (900,338).
     drawer(tag)
     tap_any([], ["Expenses"], tag+"-expenses"); time.sleep(3); dump(tag+"-expenses-list")
-    # FAB + bottom-right (51715174295 screenshot); "+" label substring-
-    # matched the empty-list text, so tap coordinates directly.
-    adb("shell", "input", "tap", "963", "2205")
+    adb("shell", "input", "tap", "963", "2205")  # FAB +
     time.sleep(3); dump(tag+"-form")
-    if not try_tap([], ["Vendor"], tag+"-vendor-field"):
-        adb("shell", "input", "tap", "540", "560")
-    time.sleep(2); dump(tag+"-vendor-picker")
+    adb("shell", "input", "tap", "540", "562"); time.sleep(2); dump(tag+"-vendor-picker")
     tap_any([], ["Parity Vendor"], tag+"-pick-vendor"); time.sleep(2); dump(tag+"-vendor-picked")
-    set_field(["amount"], ["Amount"], "75", tag+"-amount"); hide_kb()
-    tap_any([], ["Category"], tag+"-cat-field"); time.sleep(2); dump(tag+"-cat-picker")
+    adb("shell", "input", "tap", "540", "1027"); time.sleep(2); dump(tag+"-cat-picker")
     tap_any([], ["Parity Category"], tag+"-pick-cat"); time.sleep(2); dump(tag+"-cat-picked")
+    set_field(["amount"], ["Amount"], "75", tag+"-amount"); hide_kb(); time.sleep(1)
+    adb("shell", "input", "tap", "900", "338"); time.sleep(3); dump(tag+"-settings")
     toggle_near("Mark paid", True, tag+"-paid-on"); time.sleep(2); dump(tag+"-paid-on-form")
-    try:
-        scroll_to("Payment type", tag+"-paytype-scroll")
-    except Exception as e:
-        print("paytype scroll miss", e, flush=True)
-    tap_any([], ["Payment type", "Payment Type"], tag+"-paytype-field"); time.sleep(2); dump(tag+"-paytype-picker")
+    if not try_tap([], ["Payment type", "Payment Type"], tag+"-paytype-field"):
+        try:
+            scroll_to("Payment type", tag+"-paytype-scroll")
+            tap_any([], ["Payment type", "Payment Type"], tag+"-paytype-field2")
+        except Exception as e:
+            print("paytype field miss", e, flush=True); raise
+    time.sleep(2); dump(tag+"-paytype-picker")
     tap_any([], ["Cash"], tag+"-pick-cash"); time.sleep(2); dump(tag+"-cash-picked")
     toggle_near("Mark paid", False, tag+"-paid-off"); time.sleep(2); dump(tag+"-paid-off-form")  # BUG STEP
     dump(tag+"-before-save")
