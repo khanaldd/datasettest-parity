@@ -162,8 +162,20 @@ def do_task(tag, second=False):
     if not try_tap([], ["Upload Photos","Upload from gallery", "Gallery", "Choose photo","From gallery"], tag+"-gallery"):
         r=dump(tag+"-gallery-probe"); print("GALLERY PROBE",texts(r),flush=True)
     time.sleep(3); r=dump(tag+"-picker"); print("PICKER",texts(r),flush=True)
-    if not try_tap([], [fn, "parity-piwigo"], tag+"-pick-photo"):
-        # system photo picker grid: first thumbnail top-left
+    r=dump(tag+"-picker2"); print("PICKER2",texts(r),flush=True)
+    hit=[n for n in nodes(r) if fn in ((n.get("text") or "")+(n.get("content-desc") or ""))]
+    if hit:
+        x,y=center(hit[0]); print("pick file node",hit[0].get("bounds"),x,y,flush=True)
+        adb("shell","input","tap",str(min(x+350,950)),str(y)); time.sleep(3)
+        r=dump(tag+"-pick-row"); print("PICK ROW",texts(r),flush=True)
+        if any("photos_photofragment" in (n.get("resource-id") or "") for n in nodes(r)):
+            adb("shell","input","keyevent","KEYCODE_BACK"); time.sleep(2)
+            r=dump(tag+"-picker-back"); print("PICKER BACK",texts(r),flush=True)
+            hit=[n for n in nodes(r) if fn in ((n.get("text") or "")+(n.get("content-desc") or ""))]
+            if hit:
+                x,y=center(hit[0]); adb("shell","input","tap",str(x),str(y)); time.sleep(3)
+                print("PICK RETRY",texts(dump(tag+"-pick-retry")),flush=True)
+    else:
         adb("shell","input","tap","180","600"); time.sleep(3)
         r=dump(tag+"-pick-thumb"); print("PICK THUMB",texts(r),flush=True)
         try_tap([], ["Done","Select","Add","OK","Confirm"], tag+"-pick-confirm")
@@ -189,10 +201,17 @@ def piwigo_setup(tag):
         tap_node(proto[0]); time.sleep(1.5); r=dump(tag+"-proto"); print("PROTO",texts(r),flush=True)
         hit=[n for n in nodes(r) if (n.get("text") or "") in ("http://","http") or (n.get("content-desc") or "") in ("http://","http")]
         if hit: tap_node(hit[0]); time.sleep(1.5)
-    # v1.2.1 has no protocol selector and prepends https:// to a bare
-    # host (51742604862 handshake WRONG_VERSION); type full http URL.
-    # v2.1.0 selector switched to http above, host only.
-    vals=[APP_URL.replace("http://","") if proto else APP_URL,USER,PASS]
+    if not proto:
+        # v1.2.1: protocol toggle is the prefix inside the focused server
+        # field (LoginViewPage prefix InkWell); tap field then prefix.
+        edits0=[n for n in nodes(r) if "EditText" in n.get("class","")]
+        edits0.sort(key=lambda n:center(n)[1])
+        if edits0:
+            tap_node(edits0[0]); time.sleep(1.5); r=dump(tag+"-server-focus")
+            print("SERVER FOCUS",texts(r),flush=True)
+            x,y=center(edits0[0]); adb("shell","input","tap",str(x-320),str(y)); time.sleep(1.5)
+            r=dump(tag+"-proto-toggle"); print("PROTO TOGGLE",texts(r),flush=True)
+    vals=[APP_URL.replace("http://",""),USER,PASS]
     for idx,(val,nm) in enumerate(zip(vals,["server","user","pass"])):
         r=dump(tag+f"-fields{idx}")  # fresh coords: keyboard shifts form
         edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
