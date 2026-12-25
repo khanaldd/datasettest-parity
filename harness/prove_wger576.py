@@ -219,7 +219,8 @@ def do_task(tag, second=False):
     vals = [(n.get("text") or "") for n in edits]
     print("ing edits", vals, flush=True)
     # date/time defaults are goal; identify by value shape
-    date_v = next((v for v in vals if len(v) == 10 and v[4] == "-"), None)
+    allv = [(n.get("text") or "") for n in nodes(r)]
+    date_v = next((v for v in allv if len(v) == 10 and v[4] == "-"), None)
     time_v = next((v for v in vals if len(v) == 5 and v[2] == ":"), None)
     print("goal date/time fields", date_v, time_v, flush=True)
     if date_v and time_v:
@@ -227,9 +228,12 @@ def do_task(tag, second=False):
     # search field = first EditText
     tap_node(edits[0]); time.sleep(0.8); type_value("Parity576"); time.sleep(4)
     r = dump(tag + "-ing-search"); print("ING SEARCH", texts(r), flush=True)
-    hits = [n for n in nodes(r) if ING in (n.get("text") or "")]
+    hits = [n for n in nodes(r) if ING in (n.get("text") or "")
+            or ING in (n.get("content-desc") or "")]
     if not hits:
-        hits = [n for n in nodes(r) if "Parity576" in (n.get("text") or "")
+        hits = [n for n in nodes(r)
+                if ("Parity576" in (n.get("text") or "")
+                    or "Parity576" in (n.get("content-desc") or ""))
                 and "EditText" not in n.get("class", "")]
     if not hits:
         raise RuntimeError(f"ingredient suggestion not found ui={texts(r)}")
@@ -238,7 +242,8 @@ def do_task(tag, second=False):
     edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
     vals = [(n.get("text") or "") for n in edits]
     print("ing edits after select", vals, flush=True)
-    date_v = next((v for v in vals if len(v) == 10 and v[4] == "-"), date_v)
+    allv = [(n.get("text") or "") for n in nodes(r)]
+    date_v = next((v for v in allv if len(v) == 10 and v[4] == "-"), date_v)
     time_v = next((v for v in vals if len(v) == 5 and v[2] == ":"), time_v)
     if date_v and time_v:
         _goal = (date_v, time_v)

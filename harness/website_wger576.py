@@ -26,11 +26,15 @@ with sync_playwright() as p:
     pg = ctx.new_page()
     # Direct nutrition URL -> login redirect with next (51716742261:
     # landing page register form ate the generic login).
-    pg.goto(BASE + "/en/nutrition/overview/", wait_until="networkidle", timeout=90000)
+    pg.goto(BASE + "/en/user/login", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(2500); dump_dom(pg, "login-page")
-    pg.fill("#id_username", USER); pg.fill("#id_password", PASS)
-    pg.click("#submit-id-submit")
-    pg.wait_for_timeout(4000)
+    fill_any(pg, ["#id_username", "input[name=username]"], USER, "web-user")
+    fill_any(pg, ["#id_password", "input[name=password]"], PASS, "web-pass")
+    click_any(pg, ["#submit-id-submit", "input[type=submit]",
+                   "button[type=submit]"], "web-submit")
+    pg.wait_for_timeout(4000); dump_dom(pg, "post-login")
+    pg.goto(BASE + "/en/nutrition/overview/", wait_until="networkidle", timeout=90000)
+    pg.wait_for_timeout(3000)
     dump_dom(pg, "after-login")
     # navigate to nutrition
     for sel in ["a:has-text('Nutrition')", "text=Nutrition",
