@@ -49,10 +49,24 @@ with sync_playwright() as p:
               const el = els[els.length-1]; if (el) { el.focus(); } }""")
             pg.keyboard.type("bob", delay=120); pg.wait_for_timeout(3000)
             dump_dom(pg, "bob-results")
-            if try_click(pg, ["text=bob", "[role=option]:has-text('bob')",
-                              "li:has-text('bob')",
-                              "button:has-text('bob')"], "pick-bob"):
-                break
+            # 51743927811: bob listed in modal but text=bob also
+            # matches sidebar conversation (full mode) -> strict
+            # timeout. Click exact-text bob inside modal area x>300.
+            picked = pg.evaluate("""() => {
+              const els=[...document.querySelectorAll('*')].filter(e =>
+                e.children.length===0 &&
+                (e.textContent||'').trim()==='bob' &&
+                e.offsetParent!==null);
+              const inModal=els.filter(e =>
+                e.getBoundingClientRect().x>300);
+              const el=inModal[inModal.length-1]||els[els.length-1];
+              if(!el) return null;
+              const r=el.getBoundingClientRect();
+              (el.closest('li,button,[role=option],div')||el).click();
+              return {x:r.x,y:r.y,n:els.length}; }""")
+            print("pick-bob modal click", picked, flush=True)
+            if picked:
+                pg.wait_for_timeout(1500); break
             pg.keyboard.press("Control+a"); pg.keyboard.press("Backspace")
         else:
             raise RuntimeError("harness gate: bob participant not listed")
