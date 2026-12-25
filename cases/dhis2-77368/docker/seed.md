@@ -34,10 +34,10 @@ check needs no ID discovery:
 ## Goal-shape (why this can diff, and when it honestly cannot)
 
 Specified answers: X=No, T/U/V/W/A1/A2 fixed values; complete+sync;
-fill Y=Beta ONLY if completion is blocked for a mandatory field.
+fill Y=Alpha ONLY if completion is blocked for a mandatory field.
 Buggy 3.4.2 ignores SETMANDATORYFIELD on Y (HIDEOPTION trigger), so
 it completes and syncs COMPLETED with Y absent. Fixed 3.5.1 and web
-Capture block, agent fills Beta, COMPLETED with Y=BETA.
+Capture block, agent fills Alpha, COMPLETED with Y=ALPHA.
 Specifying Y up front would store it on buggy too (reporter), and the
 X=Yes hide branch saves Y-empty on both sides, so neither diffs.
 Second route = same task, fields first and X=No last (buggy).

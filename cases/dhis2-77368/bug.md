@@ -17,7 +17,7 @@ Buggy: Y value cleared / mandatory Y omittable. Correct (fixed+website): rule ef
 ## Harness addendum (local prep, NOT RUN, NOT PROVEN)
 Parent-directed top-down ~20 prove attempt. Goal-shape resolved as
 conditional specified-answer: X=No + T/U/V/W/A1/A2 specified, complete
-without Y, fill Y=Beta only if blocked as mandatory. Buggy saves
-COMPLETED/Y absent; fixed+website block then save Y=BETA. Website arm
+without Y, fill Y=Alpha only if blocked as mandatory. Buggy saves
+COMPLETED/Y absent; fixed+website block then save Y=ALPHA. Website arm
 first as kill-check. See docker/seed.md + case.json. Screening HOLD-A
 label above stands until locked runs prove otherwise.

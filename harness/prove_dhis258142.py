@@ -257,7 +257,8 @@ def login(tag):
     for i in range(15):
         r = dump(tag + "-login0")
         r = dismiss_dialogs(r, tag)
-        if all(_exact_rid_node(r, rid) for rid, _ in LOGIN_FIELDS):
+        if all(_exact_rid_node(r, rid) is not None
+               for rid, _ in LOGIN_FIELDS):
             break
         print("LOGIN WAIT", i, texts(r), flush=True)
         time.sleep(2)

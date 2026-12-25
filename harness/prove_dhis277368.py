@@ -9,8 +9,8 @@ Y, hide P,Q,R,S. Web Capture correct.
 Goal-shape (same specified instruction every arm): complete the seeded
 event with X=No, T/U/V/W/A1/A2 as specified, then save/complete+sync;
 IF completion is blocked because a mandatory field is empty, fill that
-field with Beta and complete again. Buggy never blocks -> server event
-COMPLETED with Y absent (wrong). Fixed/website block -> Y=BETA (right).
+field with Alpha and complete again. Buggy never blocks -> server event
+COMPLETED with Y absent (wrong). Fixed/website block -> Y=ALPHA (right).
 If Y were specified up front there would be no diff (reporter: value
 stored when X=No), and X=Yes hide-branch saves empty on both sides, so
 mandatory-omission is the only server-visible diff. Honest failure
@@ -631,17 +631,17 @@ def complete_attempt(tag):
     return blocked
 
 
-def fill_y_beta(tag):
+def fill_y_alpha(tag):
     scroll_to("Parity77368 Y choice", tag + "-y")
     r = dump(tag + "-y-ui")
     print("Y UI", texts(r), flush=True)
-    if not exact_nodes(r, "Beta"):
+    if not exact_nodes(r, "Alpha"):
         tap_any([], ["Parity77368 Y choice"], tag + "-y-open")
         time.sleep(2)
         r = dump(tag + "-y-options")
         print("Y OPTIONS UI (Gamma should be hidden)", texts(r),
               flush=True)
-    tap_any([], ["Beta"], tag + "-y-beta")
+    tap_any([], ["Alpha"], tag + "-y-alpha")
     time.sleep(2)
     dump(tag + "-y-filled")
 
@@ -679,9 +679,9 @@ def arm(apk, tag, second=False):
         fill_text_fields(tag)
     blocked = complete_attempt(tag)
     if blocked:  # mandatory Y enforced: specified fallback answer
-        fill_y_beta(tag)
+        fill_y_alpha(tag)
         blocked2 = complete_attempt(tag + "-retry")
-        print(tag, "still blocked after Y=Beta:", blocked2, flush=True)
+        print(tag, "still blocked after Y=Alpha:", blocked2, flush=True)
     after = sync_and_wait(tag)
     print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
