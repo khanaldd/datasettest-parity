@@ -217,6 +217,7 @@ def do_task(tag, second=False):
                for n in nodes(r)) and TITLE in flat:
             opened=True; break
         if "keeps stopping" in flat:
+            print("LOGCAT",adb("shell","logcat","-d","-t","400").stdout[-6000:],flush=True)
             try_tap([],["Close app"],tag+f"-close{attempt}"); time.sleep(2)
             launch(PKG,tag+f"-relaunch{attempt}"); time.sleep(3); continue
         if TITLE in flat:
