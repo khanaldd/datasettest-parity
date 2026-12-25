@@ -182,6 +182,9 @@ def run_once(apk, tag, target="file"):
         if toks1: break
         time.sleep(2)
     print(tag, "after first share tokens", [hashlib.sha256(t.encode()).hexdigest()[:12] for t in toks1], flush=True)
+    if not toks1:
+        st, allb = req("GET", "/api/v2.1/share-links/?repo_id=" + repo_id)
+        print("repo-wide share-links", st, [(x.get("path"), hashlib.sha256((x.get("token") or "").encode()).hexdigest()[:12]) for x in allb] if isinstance(allb, list) else str(allb)[:300], flush=True)
     dump(tag + "-after-save-1")
     if not toks1: raise RuntimeError("no share link after first share")
     # dismiss any result dialog / return to list
