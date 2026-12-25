@@ -11,7 +11,7 @@ services:
     ports:
       - "127.0.0.1:13041:3456"
     environment:
-      VIKUNJA_SERVICE_PUBLICURL: "http://127.0.0.1:13041/"
+      VIKUNJA_SERVICE_PUBLICURL: "http://10.0.2.2:13041/"
       VIKUNJA_DATABASE_TYPE: sqlite
       VIKUNJA_DATABASE_PATH: /db/vikunja.db
       VIKUNJA_SERVICE_SECRET: parity-madeup-secret-1234567890
