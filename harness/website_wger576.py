@@ -115,6 +115,26 @@ with sync_playwright() as p:
         print("datetime default value", v, flush=True)
         if "T" in v:
             P._goal = (v.split("T")[0], v.split("T")[1][:5])
+    all_inputs = pg.evaluate("""() => [...document.querySelectorAll('input')]
+      .map(e=>({id:e.id,name:e.name,type:e.type,value:e.value,
+                ph:e.placeholder,
+                label:(e.labels&&e.labels[0]?e.labels[0].textContent.trim():'')}))""")
+    print("ALLINPUTS", all_inputs, flush=True)
+    if not P._goal:
+        import re as _re, datetime as _dt
+        for inp in all_inputs:
+            v = inp.get("value") or ""
+            m = _re.match(r"(\d{2})/(\d{2})/(\d{4})\s+(\d{1,2}):(\d{2})\s*([AP]M)?", v)
+            if m:
+                mo, da, yr, hh, mm, ap = m.groups()
+                hh = int(hh)
+                if ap == "PM" and hh != 12: hh += 12
+                if ap == "AM" and hh == 12: hh = 0
+                P._goal = (f"{yr}-{mo}-{da}", f"{hh:02d}:{mm}")
+                break
+            m = _re.match(r"(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})", v)
+            if m:
+                P._goal = (v[:10], v[11:16]); break
     print("web goal", P._goal, flush=True)
     dump_dom(pg, "before-save")
     try_click(pg, ["button:has-text('Save')", "button[type=submit]",

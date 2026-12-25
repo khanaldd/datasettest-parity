@@ -1,21 +1,51 @@
-# wger-576: era server wger/server:2.3-dev digest (2.3 release 2025-04-05; app 1.8.4/1.9.0 Aug-Sep 2025; 2.4 gave 'Update needed' in explore 51717943328) + TIME_ZONE=Europe/Berlin (docker default, pinned).
-# batch7 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
-# Screening only, NOT RUN. Same pin as merged wger-1084 (Docker Hub verified 2026-12-22).
+# wger-576: era server built pinned from git commit
+# fc05154c1a0ce1af8908694afc47f6366dfab9bc (2025-09-11, "Set a default
+# value for the nutritional plan start"; VERSION 2.4.0-alpha1,
+# MIN_APP_VERSION 1.8.0, plan start/end fields present).
+# Why not a Docker Hub tag: 2.3-dev (2025-04-05) plan API has no
+# start/end, fixed app 1.9.0 NutritionalPlan.fromJson requires them
+# (MissingRequiredKeysException, explore-fixed 51729520952); 2.4
+# (2026-01-18) MIN_APP_VERSION 1.10.0 blocks buggy 1.8.4 with
+# "Update needed" (explore 51717943328). No intermediate Hub tag
+# exists, so build from pinned source commit (wger-790 precedent).
+# TIME_ZONE=Europe/Berlin pinned (wger docker default).
+# Made-up env defaults only.
+x-wger-build: &wger-build
+  build:
+    context: https://github.com/wger-project/wger.git#fc05154c1a0ce1af8908694afc47f6366dfab9bc
+    dockerfile: extras/docker/production/Dockerfile
+x-wger-env: &wger-env
+  environment:
+    - "SECRET_KEY=${WGER_SECRET_KEY:-parity-madeup-secret-key-5765765765}"
+    - "SIGNING_KEY=parity-madeup-signing-key-5765765765"
+    - "SITE_URL=http://127.0.0.1:12950"
+    - "CSRF_TRUSTED_ORIGINS=http://127.0.0.1:12950,http://10.0.2.2:12950"
+    - "TIME_ZONE=Europe/Berlin"
+    - "TZ=Europe/Berlin"
+    - "DJANGO_DEBUG=False"
+    - "DJANGO_PERFORM_MIGRATIONS=True"
+    - "DJANGO_CLEAR_STATIC_FIRST=False"
+    - "WGER_USE_GUNICORN=True"
+    - "USE_CELERY=True"
+    - "CELERY_BROKER=redis://cache:6379/2"
+    - "CELERY_BACKEND=redis://cache:6379/2"
+    - "DJANGO_CACHE_BACKEND=django_redis.cache.RedisCache"
+    - "DJANGO_CACHE_LOCATION=redis://cache:6379/1"
+    - "DJANGO_CACHE_TIMEOUT=1296000"
+    - "DJANGO_CACHE_CLIENT_CLASS=django_redis.client.DefaultClient"
+    - "ACCESS_TOKEN_LIFETIME=240"
 services:
   web:
-    image: wger/server:2.3-dev@sha256:c63947d589c115e777b99154422599a5b23e9314268c9603210bbd047598a9f9
-    environment: ["SECRET_KEY=${WGER_SECRET_KEY:-parity-madeup-secret-key-5765765765}", "TIME_ZONE=Europe/Berlin", "SITE_URL=http://127.0.0.1:12950", "CSRF_TRUSTED_ORIGINS=http://127.0.0.1:12950,http://10.0.2.2:12950"]
+    <<: [*wger-build, *wger-env]
     volumes: [static:/home/wger/static, media:/home/wger/media]
     depends_on: [db, cache]
   celery_worker:
-    image: wger/server:2.3-dev@sha256:c63947d589c115e777b99154422599a5b23e9314268c9603210bbd047598a9f9
+    <<: [*wger-build, *wger-env]
     command: /start-worker
-    environment: ["SECRET_KEY=${WGER_SECRET_KEY:-parity-madeup-secret-key-5765765765}", "TIME_ZONE=Europe/Berlin"]
     depends_on: [db, cache, web]
   celery_beat:
-    image: wger/server:2.3-dev@sha256:c63947d589c115e777b99154422599a5b23e9314268c9603210bbd047598a9f9
+    <<: [*wger-build, *wger-env]
     command: /start-beat
-    environment: ["SECRET_KEY=${WGER_SECRET_KEY:-parity-madeup-secret-key-5765765765}", "TIME_ZONE=Europe/Berlin"]
     depends_on: [celery_worker]
   nginx:
     image: nginx:1.27-alpine
@@ -24,7 +54,7 @@ services:
     depends_on: [web]
   db:
     image: postgres:15.14-alpine
-    environment: ["POSTGRES_DB=wger", "POSTGRES_USER=wger", "POSTGRES_PASSWORD=${WGER_DB_PASSWORD:-parity-madeup-pass-123}"]
+    environment: ["POSTGRES_DB=wger", "POSTGRES_USER=wger", "POSTGRES_PASSWORD=parity-madeup-db-pass-576"]
     volumes: [postgres-data:/var/lib/postgresql/data]
   cache:
     image: redis:7.4-alpine
