@@ -383,7 +383,8 @@ def setup_collect(tag):
 def open_form(tag):
     tap_step(["Fill Blank Form"], tag + "-fill")
     time.sleep(2)
-    r = dump(tag + "-blank-list"); print("BLANK LIST", texts(r), flush=True)
+    r = dismiss_dialogs(dump(tag + "-blank-list"), tag)
+    r = dump(tag + "-blank-list2"); print("BLANK LIST", texts(r), flush=True)
     if not find(r, substr=FORM_TITLE):
         # download route: back, Get Blank Form, select, Get Selected
         back(); step("back")
@@ -478,6 +479,8 @@ def arm(apk, tag, second=False):
     before_ids = seed()
     print(tag, "before submissions", len(before_ids), flush=True)
     pkg = install_discover(apk, tag, PKG)
+    adb("shell", "pm", "grant", pkg,
+        "android.permission.POST_NOTIFICATIONS")
     launch(pkg, tag)
     setup_collect(tag)
     open_form(tag)
