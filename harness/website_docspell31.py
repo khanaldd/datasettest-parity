@@ -44,9 +44,9 @@ with sync_playwright() as p:
             print("file inputs", files.count(), flush=True)
             files.first.set_input_files(pdf)
         pg.wait_for_timeout(2500); dump_dom(pg, "before-save")
-        click_any(pg, ["button:has-text('Submit')",
-                       "button:has-text('Upload')",
-                       "button[type=submit]"], "step2-submit")
+        # Submit is a non-button element (51742745886)
+        pg.get_by_text("Submit", exact=True).first.click(timeout=8000)
+        print("clicked step2-submit text", flush=True)
         pg.wait_for_timeout(5000); dump_dom(pg, "after-save")
     b.close()
 after = get()
