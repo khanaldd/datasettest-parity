@@ -16,7 +16,7 @@ def seed():
     c = nc_client(PORT)
     if not enable_app(c, "notes"):
         print("SEED: Notes server app via occ", flush=True)
-    ensure_trusted_and_app(PORT, "notes")
+    ensure_trusted_and_app(PORT, "notes"); occ(PORT, "app:disable", "firstrunwizard")
     cu = nc_client(PORT)
     code, notes = cu.json("GET", "/index.php/apps/notes/api/v1/notes")
     for n in notes if isinstance(notes, list) else []:

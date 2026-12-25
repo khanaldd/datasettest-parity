@@ -6,7 +6,7 @@ Check DESCRIPTION via CalDAV GET. Second route: create task in app typing desc."
 import os, sys, time, re
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
-from nc_common import nc_client, enable_app, mkcalendar, all_ics, delete_matching, put_ics
+from nc_common import nc_client, enable_app, mkcalendar, all_ics, delete_matching, put_ics, occ
 from davx5_common import setup_davx5, davx5_sync
 PORT, PKG = 12972, "org.dmfs.tasks"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
@@ -20,7 +20,7 @@ def _norm(d):
     while lines and not lines[-1]: lines.pop()
     return "\n".join(lines)
 def seed(seed_task=True):
-    c = nc_client(PORT); enable_app(c, "tasks")
+    c = nc_client(PORT); enable_app(c, "tasks"); occ(PORT, "app:disable", "firstrunwizard")
     mkcalendar(c, USER, "parity975", "Parity975", components="VTODO")
     delete_matching(c, USER, ["parity975"], TITLE)
     if seed_task:
