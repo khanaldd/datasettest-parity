@@ -161,8 +161,9 @@ def pick_tz(tag):
     r,title=scroll_to(tag,"TIME ZONE")
     cur=[n.get("text") for n in nodes(r) if "GMT" in (n.get("text") or "")]
     print("TZ current",cur,flush=True)
-    if cur and ("Berlin" in cur[0] or "Central European" in cur[0]):
-        return
+    if cur and ("Berlin" in cur[0] or "Central European" in cur[0]
+                or "GMT+01:00" in cur[0]):
+        print("TZ accepted (CET/CEST zone)",cur,flush=True); return
     ty=center(title)[1]
     sp=[n for n in nodes(r) if (n.get("resource-id") or "").endswith("integer_choices_spinner")
         and 0<center(n)[1]-ty<320]

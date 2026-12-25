@@ -61,7 +61,7 @@ with sync_playwright() as p:
             # date+time inputs are the first two text inputs in pane
             texts_in = [i for i in di if i["type"] in ("text", "date", "time", "")]
             print("ROW INPUTS", tag, texts_in, flush=True)
-            locs = pg.locator("input:visible")
+            locs = pg.locator("input[placeholder='Set date'], input[placeholder='Set time']")
             filled = 0
             for idx in range(locs.count()):
                 box = locs.nth(idx).bounding_box()
@@ -82,7 +82,7 @@ with sync_playwright() as p:
                     break
             pg.keyboard.press("Enter"); pg.wait_for_timeout(1500)
             # commit checkmark at right of date/time row, else click pane
-            pg.mouse.click(1215, 137); pg.wait_for_timeout(1500)
+            pg.mouse.click(1215, (texts_in[0]["y"]+17) if texts_in else 137); pg.wait_for_timeout(1500)
             pg.keyboard.press("Escape"); pg.wait_for_timeout(1000)
             pg.mouse.click(1050, 700); pg.wait_for_timeout(2000)
             dump_dom(pg, tag + "-filled"); inputs(pg, tag + "-filled")
