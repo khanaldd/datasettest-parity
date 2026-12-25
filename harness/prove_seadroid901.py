@@ -114,6 +114,9 @@ def install(apk):
 
 def login(tag):
     r = dump(tag + "-launch"); print("UI launch", texts(r), flush=True)
+    if find(r, substr="Add Account"):
+        tap_text("Add Account", tag + "-addaccount"); time.sleep(2)
+        r = dump(tag + "-choose"); print("UI choose", texts(r), flush=True)
     if find(r, substr="Other Seafile Server"):
         tap_text("Other Seafile Server", tag + "-other"); time.sleep(2)
     r = dump(tag + "-login"); print("UI login", texts(r), flush=True)
