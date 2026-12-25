@@ -170,10 +170,10 @@ def do_task(tag, second=False):
     if not try_tap([], ["Feeds", "Groups", "Subscriptions"], tag + "-feeds"):
         dump(tag + "-home")
     time.sleep(2); dump(tag + "-feeds-open")
-    tap_any([], ["Parity"], tag + "-category"); time.sleep(3)
+    tap_any([], ["Parity", "All"], tag + "-category"); time.sleep(3)
     dump(tag + "-category-open")
     if not second:
-        tap_any([], ["Parity Feed", "Parity"], tag + "-feed"); time.sleep(3)
+        try_tap([], ["Parity Feed", "Parity"], tag + "-feed"); time.sleep(3)
         dump(tag + "-feed-open")
         try_tap([], ["Unread"], tag + "-unread"); time.sleep(2)
         dump(tag + "-unread-open")
