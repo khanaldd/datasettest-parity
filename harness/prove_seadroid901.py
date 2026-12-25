@@ -162,6 +162,10 @@ def open_share_menu(item_text, tag):
     exact = [n for n in find(r, substr="Share link") if n.get("text", "").strip() == "Share link"]
     if exact: tap_node(exact[0])
     else: tap_text("Share link", tag + "-sharelink")
+    # app chooser appears; Copy link is what runs GetShareLinkTask
+    time.sleep(1.5)
+    r = dump(tag + "-chooser"); print("UI chooser", texts(r), flush=True)
+    tap_text("Copy link", tag + "-copylink")
 
 def run_once(apk, tag, target="file"):
     repo_id = seed()
