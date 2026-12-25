@@ -159,7 +159,7 @@ def do_task(tag, second=False):
         adb("shell","input","tap","950","2150"); time.sleep(2)
         r=dump(tag+"-fab-probe"); print("FAB PROBE",texts(r),flush=True)
     time.sleep(2); dump(tag+"-upload-menu")
-    if not try_tap([], ["Upload from gallery", "Gallery", "Choose photo","From gallery"], tag+"-gallery"):
+    if not try_tap([], ["Upload Photos","Upload from gallery", "Gallery", "Choose photo","From gallery"], tag+"-gallery"):
         r=dump(tag+"-gallery-probe"); print("GALLERY PROBE",texts(r),flush=True)
     time.sleep(3); r=dump(tag+"-picker"); print("PICKER",texts(r),flush=True)
     if not try_tap([], [fn, "parity-piwigo"], tag+"-pick-photo"):
