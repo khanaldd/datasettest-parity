@@ -103,6 +103,22 @@ NEXT explicitly instead of via the dashboard FAB fallback
 (_is_dashboard no longer matches the New event screen's stage
 name). Fixed DE header showed '... | Parity Partner A', buggy
 did not -- the dropped AOC is visible before completion.
+CI 51767251377 (explore-fixed): dashboard 'Sync' does NOT upload;
+it opens a bottom sheet 'Sync needed / Do you want to send your
+changes for this Parity Person / ... | Parity Partner A / Tap
+here to explore / Not now / Send' (Send text [870,2187][954,2236]
+inside clickable [807,2149][1017,2275]). _confirm_sync_if_asked
+only knew Sync now/Synchronize/Manual sync/Yes, never tapped
+Send, so the TEI stayed local 'Not synced' through the dashboard
+poll; the settings loop then tapped the sheet's 'sync' icon 5x
+(fake steps 27-31) and back() dismissed the sheet unsent. That
+is the upload blocker -- not sync period (manual Send bypasses
+it), org unit, or program access (seed assigns capture/dataView/
+teiSearch OU, program OPEN + OU-linked, rwrw sharing). Confirm
+now taps Send on that sheet (and re-taps if it reappears during
+the poll), the sheet is excluded from overflow/settings triggers,
+polls are longer, sync-status text is logged every round, and
+unfiltered server TEI/event counts are printed pre/post sync.
 """
 import importlib.util
 import os
@@ -1755,11 +1771,55 @@ def _dismiss_post_complete_dialogs(tag, info):
         f"ui={texts(r)} clickables={_clickables(r)}")
 
 
+def _sync_sheet(r):
+    """The manual-send bottom sheet (51767251377): dashboard Sync
+    opens it, nothing uploads until 'Send' is tapped. Identified
+    by its copy, never by a bare 'Sync'/'Send' label alone."""
+    flat = ui_text(r).lower()
+    return ("sync needed" in flat
+            or "send your changes" in flat) \
+        and _exact_action(r, ("Send",))[1] is not None
+
+
+def _sync_status_texts(r):
+    """Sync-state lines on screen (status screen / dashboard /
+    sheet), for the log + detail: Not synced, Sync needed,
+    Syncing, error/rejection copy, last-sync lines."""
+    keys = ("sync", "not synced", "synced", "error", "failed",
+            "rejected", "attribute option combo", "send your")
+    out = []
+    for t in texts(r):
+        s = (t[0] or t[1] or "").strip()
+        if s and any(k in s.lower() for k in keys) \
+                and s not in out:
+            out.append(s)
+    return out
+
+
+def _tap_send_sheet(r, info, where):
+    """Tap 'Send' on the sync-needed sheet; record the force."""
+    lab, node = _exact_action(r, ("Send",))
+    if node is None:
+        return False
+    print("SYNC SEND TAP", where, node.get("bounds"),
+          "status", _sync_status_texts(r), flush=True)
+    tap_node(node)
+    step("confirm sync (Send)")
+    info["sync_confirmed"] = True
+    info.setdefault("sync_confirm_labels", []).append("Send")
+    time.sleep(3)
+    return True
+
+
 def _poll_server(tag, first_name, seconds, info, sync_error):
     """Poll server + log UI state each round (51757790582 fixed
     poll UI was unlogged, so whether dashboard Sync opened a
     confirm, ran, or errored is unknown). Early-return RIGHT, or
-    TEI-present + AOC sync-error text (rejection confirmed)."""
+    TEI-present + AOC sync-error text (rejection confirmed).
+    51767251377: log sync-status text every round and force the
+    upload if the Send sheet (re)appears mid-poll; print
+    unfiltered server counts at the end so a filtered-readback
+    miss cannot masquerade as absence."""
     after, detail = seed_mod.get_state(first_name)
     t0 = time.time()
     while time.time() - t0 < seconds:
@@ -1771,35 +1831,67 @@ def _poll_server(tag, first_name, seconds, info, sync_error):
         if after == seed_mod.RIGHT:
             break
         r = dump(tag + "-sync-state")
+        status = _sync_status_texts(r)
+        info["sync_status_texts"] = status
         print("SYNC POLL UI", texts(r)[:20], flush=True)
+        print("SYNC STATUS", tag, status, flush=True)
+        if _sync_sheet(r):
+            # Confirm was missed or the app re-asked: force data
+            # sync now instead of polling an unsent TEI.
+            _tap_send_sheet(r, info, "poll")
+            continue
         flat = ui_text(r)
-        if "attribute option combo" in flat.lower():
+        low = flat.lower()
+        if "attribute option combo" in low or \
+                ("sync" in low and any(k in low for k in
+                                       ("error", "failed",
+                                        "rejected"))):
             sync_error = flat[:1000]
             print("SYNC ERROR TEXT", sync_error, flush=True)
             if detail.get("tei_present"):
                 after, detail = seed_mod.get_state(first_name)
                 break
+    info["server_counts"] = seed_mod.server_counts(first_name)
     detail.update(info)
     return after, detail, sync_error
 
 
 def _confirm_sync_if_asked(tag, info):
-    """After a sync trigger tap, a confirm sheet/dialog may ask
-    Sync now / Synchronize / Yes. Dismiss post-complete dialogs
-    first if they reappeared; tap only exact sync-confirm labels
-    on a screen mentioning sync. Returns True if confirmed."""
-    r = _dismiss_post_complete_dialogs(tag + "-confirm", info)
-    print("SYNC CONFIRM UI", texts(r), _clickables(r), flush=True)
-    if "sync" not in ui_text(r).lower():
-        return False
-    lab, node = _exact_action(
-        r, ("Sync now", "Synchronize", "Manual sync", "Yes"))
-    if node is None:
-        return False
-    tap_node(node)
-    step(f"confirm sync ({lab})")
-    time.sleep(3)
-    return True
+    """After a sync trigger tap, confirm the upload. Dashboard
+    Sync opens the 'Sync needed ... Not now / Send' sheet
+    (51767251377: never tapping Send was the whole blocker);
+    other triggers may ask Sync now / Synchronize / Yes.
+    Dismiss post-complete dialogs first if they reappeared; tap
+    'Send' only on that sheet, other labels only on a screen
+    mentioning sync. Loops in case a second confirm stacks.
+    Returns True if any confirm was tapped."""
+    confirmed = False
+    for i in range(3):
+        r = _dismiss_post_complete_dialogs(
+            tag + f"-confirm{i}", info)
+        status = _sync_status_texts(r)
+        info["sync_status_texts"] = status
+        print("SYNC CONFIRM UI", i, texts(r), _clickables(r),
+              flush=True)
+        print("SYNC STATUS", tag, status, flush=True)
+        if _sync_sheet(r):
+            if _tap_send_sheet(r, info, "confirm"):
+                confirmed = True
+                continue
+            return confirmed
+        if "sync" not in ui_text(r).lower():
+            return confirmed
+        lab, node = _exact_action(
+            r, ("Sync now", "Synchronize", "Manual sync", "Yes"))
+        if node is None:
+            return confirmed
+        tap_node(node)
+        step(f"confirm sync ({lab})")
+        info["sync_confirmed"] = True
+        info.setdefault("sync_confirm_labels", []).append(lab)
+        confirmed = True
+        time.sleep(3)
+    return confirmed
 
 
 def sync_and_read(tag, first_name):
@@ -1814,12 +1906,15 @@ def sync_and_read(tag, first_name):
     combo prompt to any trigger; fixed tapped dashboard Sync
     once, poll unlogged, TEI/event still absent."""
     info = {"sync_triggered": False, "sync_triggers": [],
+            "sync_confirmed": False, "sync_confirm_labels": [],
+            "sync_status_texts": [], "server_counts": None,
             "combo_prompt_seen": False,
             "generate_dialog_seen": False}
     sync_error = None
     after, detail = seed_mod.get_state(first_name)
     print("PRE SYNC POLL", tag, after, detail.get("tei_present"),
           detail.get("event_present"), flush=True)
+    info["server_counts"] = seed_mod.server_counts(first_name)
     if after == seed_mod.RIGHT:
         detail.update(info)
         return after, detail, sync_error
@@ -1841,12 +1936,18 @@ def sync_and_read(tag, first_name):
     # a back never spins on the combo prompt again.
     for i in range(5):
         r = _dismiss_post_complete_dialogs(tag + f"-dash{i}", info)
+        if _sync_sheet(r):
+            # Sheet already open (dashboard Sync tapped earlier /
+            # re-asked): Send is the force, not another trigger.
+            if triggered("dashboard-send", 120):
+                return after, detail, sync_error
+            break
         sync_node = _exact_rid_node(r, "syncButton") or \
             _exact_rid_node(r, "sync_button")
         if sync_node is not None:
             tap_node(sync_node)
             step("tap sync (syncButton)")
-            if triggered("syncbutton", 60):
+            if triggered("syncbutton", 120):
                 return after, detail, sync_error
             break
         lab, node = _exact_action(r, ("Sync now", "Sync"))
@@ -1856,7 +1957,7 @@ def sync_and_read(tag, first_name):
                   flush=True)
             tap_node(node)
             step("tap sync (dashboard)")
-            if triggered("dashboard", 60):
+            if triggered("dashboard", 120):
                 return after, detail, sync_error
             break
         if not _in_app(r):
@@ -1871,7 +1972,12 @@ def sync_and_read(tag, first_name):
     # (b) Overflow (moreOptions) -> Sync now, on whatever
     # in-app screen the dashboard attempt left us.
     r = _dismiss_post_complete_dialogs(tag + "-overflow", info)
-    if _in_app(r):
+    if _sync_sheet(r):
+        # 51767251377: sheet still up = upload never sent; force
+        # it here instead of hunting overflow behind the sheet.
+        if triggered("overflow-send", 120):
+            return after, detail, sync_error
+    elif _in_app(r):
         overflow = _exact_rid_node(r, "moreOptions") or \
             _exact_action(r, ("More options",))[1]
         if overflow is not None:
@@ -1886,7 +1992,7 @@ def sync_and_read(tag, first_name):
             if node is not None:
                 tap_node(node)
                 step("tap sync (overflow)")
-                if triggered("overflow", 60):
+                if triggered("overflow", 120):
                     return after, detail, sync_error
             else:
                 print("OVERFLOW no sync item; closing menu",
@@ -1907,12 +2013,20 @@ def sync_and_read(tag, first_name):
         r = _dismiss_post_complete_dialogs(tag + f"-home{i}", info)
         print("SETTINGS SYNC UI", i, texts(r), _clickables(r),
               flush=True)
+        print("SYNC STATUS", tag, _sync_status_texts(r),
+              flush=True)
+        if _sync_sheet(r):
+            # Never tap the sheet's 'sync' icon as a settings row
+            # (51767251377 fake steps 27-31): Send forces upload.
+            if triggered("settings-send", 120):
+                return after, detail, sync_error
+            break
         lab, node = _exact_action(
             r, ("Sync now", "Synchronize", "Manual sync"))
         if node is not None:
             tap_node(node)
             step("tap sync (settings)")
-            if triggered("settings", 80):
+            if triggered("settings", 120):
                 return after, detail, sync_error
             break
         lab, node = _exact_action(r, ("Settings",))
@@ -1922,6 +2036,7 @@ def sync_and_read(tag, first_name):
             time.sleep(3)
             continue
         if "sync" in ui_text(r).lower() and not _is_dashboard(r) \
+                and not _sync_sheet(r) \
                 and "Not synced" not in ui_text(r):
             # Settings-section Sync row only: on the TEI dashboard
             # the same exact 'Sync' is trigger (a), already tried;
@@ -1952,7 +2067,7 @@ def sync_and_read(tag, first_name):
             f"overflow/settings all absent) ui={texts(r)} "
             f"clickables={_clickables(r)} info={info}")
     after, detail, sync_error = _poll_server(
-        tag, first_name, 30, info, sync_error)
+        tag, first_name, 60, info, sync_error)
     print("SYNC DONE", tag, after, info, flush=True)
     return after, detail, sync_error
 
@@ -1981,6 +2096,14 @@ def arm(apk, tag, second=False):
                        "sync_error_seen": bool(sync_error),
                        "sync_triggered": detail.get("sync_triggered"),
                        "sync_triggers": detail.get("sync_triggers"),
+                       "sync_confirmed":
+                           detail.get("sync_confirmed"),
+                       "sync_confirm_labels":
+                           detail.get("sync_confirm_labels"),
+                       "sync_status_texts":
+                           detail.get("sync_status_texts"),
+                       "server_counts":
+                           detail.get("server_counts"),
                        "combo_prompt_seen":
                            detail.get("combo_prompt_seen"),
                        "generate_dialog_seen":
