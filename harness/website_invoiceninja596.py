@@ -1,44 +1,74 @@
 #!/usr/bin/env python3
-"""Invoice Ninja React web oracle: recurring expense 120, vendor,
-convert currency to US Dollar. Right = invoice_currency_id USD."""
-import os, sys
+"""invoiceninja-596 React web recurring expense: same task as app
+(vendor, amount 120, monthly default, Convert currency on, select
+US Dollar, save). Company EUR seeded by seed(). Right: USD id.
+Form mapped run 51734673049: /recurring_expenses/create, combobox
+Vendor nth(1), amount number, switches Should-be-invoiced/Mark Paid/
+Convert/Add-Documents. React only; Flutter-web shares buggy code."""
+import os, sys, json
 sys.path.insert(0, os.path.dirname(__file__))
-from prove_invoiceninja596 import seed, get, BASE
-from common import USER, PASS
-from web_common import *  # noqa
+from prove_invoiceninja596 import seed, get, PORT
+from common import PASS
+from web_common import *  # noqa: F401,F403
 from playwright.sync_api import sync_playwright
-before = seed(); print("website before", before, flush=True)
+WEB = f"http://127.0.0.1:{PORT}/"
+
+def combo(pg, nth, value, tag):
+    box = pg.locator("input[id^='headlessui-combobox-input-']").nth(nth)
+    box.click(); pg.wait_for_timeout(800); dump_dom(pg, tag + "-open")
+    box.fill(value); pg.wait_for_timeout(1500); dump_dom(pg, tag + "-typed")
+    opt = pg.locator("[role='option']", has_text=value).first
+    opt.click(timeout=10000); pg.wait_for_timeout(1000)
+    print("combo picked", tag, box.input_value(), flush=True)
+    dump_dom(pg, tag + "-picked")
+
+before = seed(); print("website before", str(before)[:900], flush=True)
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
-    pg = b.new_page(viewport={"width":1400,"height":1000})
-    pg.goto(BASE+"/", wait_until="networkidle", timeout=90000)
-    pg.wait_for_timeout(3000); dump_dom(pg,"landing")
-    try: login_generic(pg, "parity@example.invalid", PASS, "web-login")
-    except Exception as e: print("login miss", e, flush=True)
-    pg.wait_for_timeout(4000); dump_dom(pg,"home")
-    for url in ["/expenses/recurring/create","/expenses/create","/expenses"]:
-        pg.goto(BASE+url, wait_until="networkidle", timeout=90000)
-        pg.wait_for_timeout(3000); info=dump_dom(pg,"route"+url.replace("/","-"))
-        if "Recurring" in str(info) or "Vendor" in str(info):
+    pg = b.new_page(viewport={"width": 1400, "height": 1000})
+    pg.goto(WEB, wait_until="networkidle", timeout=90000)
+    pg.wait_for_timeout(3000); dump_dom(pg, "landing")
+    login_generic(pg, "parity@example.invalid", PASS, "web-login")
+    pg.wait_for_timeout(3000); dump_dom(pg, "home")
+    print("WEB GATE: React UI only (Flutter-web shares buggy code)",
+          flush=True)
+    pg.goto(WEB + "recurring_expenses/create",
+            wait_until="networkidle", timeout=90000)
+    pg.wait_for_timeout(3000); dump_dom(pg, "form")
+    combo(pg, 1, "Parity Vendor", "vendor")
+    amt = pg.locator("input[type='number']").first
+    amt.click(); amt.fill("120"); pg.keyboard.press("Tab")
+    pg.wait_for_timeout(800); dump_dom(pg, "amount-done")
+    print("amount value", amt.input_value(), flush=True)
+    sw = pg.locator("[role='switch']").nth(2)  # Convert currency
+    print("convert before", sw.get_attribute("aria-checked"), flush=True)
+    if sw.get_attribute("aria-checked") != "true":
+        sw.click(); pg.wait_for_timeout(1500)
+    print("convert after", sw.get_attribute("aria-checked"), flush=True)
+    assert sw.get_attribute("aria-checked") == "true"
+    dump_dom(pg, "convert-form")
+    picked = False
+    sels = pg.locator("select")
+    print("select count", sels.count(), flush=True)
+    for i in range(sels.count()):
+        opts = sels.nth(i).evaluate(
+            "e => [...e.options].map(o => o.text)")
+        print("select", i, opts[:8], flush=True)
+        if any("US Dollar" in o or o.strip() == "USD" for o in opts):
+            lab = [o for o in opts if "US Dollar" in o][0] \
+                if any("US Dollar" in o for o in opts) else "USD"
+            sels.nth(i).select_option(label=lab)
+            pg.wait_for_timeout(1000); picked = True
+            print("currency select picked", lab,
+                  sels.nth(i).input_value(), flush=True)
             break
-    try_click(pg,["text=Recurring Expenses","text=Recurring"],"recurring")
-    pg.wait_for_timeout(2000); dump_dom(pg,"recurring")
-    try_click(pg,["text=New Recurring Expense","text=New Expense","button:has-text('New')"],"new")
-    pg.wait_for_timeout(3000); dump_dom(pg,"form")
-    # Vendor combobox
-    try_click(pg,["text=Vendor"],"vendor-label"); pg.wait_for_timeout(1000)
-    try_click(pg,["text=Parity Vendor"],"vendor-pick"); pg.wait_for_timeout(1000)
-    dump_dom(pg,"vendor-done")
-    try: fill_by_label(pg,"amount","120","amount")
-    except Exception as e: print("amount miss",e,flush=True)
-    dump_dom(pg,"amount-done")
-    check_by_label(pg,"convert",True,"convert")
-    try_click(pg,["text=Convert currency","text=Convert Currency"],"convert-label")
-    pg.wait_for_timeout(1500); dump_dom(pg,"convert-done")
-    try_click(pg,["text=US Dollar"],"usd"); pg.wait_for_timeout(1500)
-    dump_dom(pg,"before-save")
-    try_click(pg,["button:has-text('Save')","text=Save"],"save")
-    pg.wait_for_timeout(5000); dump_dom(pg,"after-save")
-    print("after state", get(), flush=True)
+    if not picked:
+        n = pg.locator("input[id^='headlessui-combobox-input-']").count()
+        print("combobox count", n, flush=True)
+        combo(pg, n - 1, "US Dollar", "currency")
+    dump_dom(pg, "before-save")
+    click_any(pg, ["button:has-text('Save')", "button[type=submit]"],
+              "save")
+    pg.wait_for_timeout(5000); dump_dom(pg, "after-save")
     b.close()
 after = get(); write_result(before, after)
