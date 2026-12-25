@@ -12,7 +12,7 @@ PORT, PKG = 12910, "com.fsck.k9"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 
 def mail_setup(tag, second=False):
-    k9_setup(tag, 12910, 12912)
+    k9_setup(tag, 12910, 12912, grant=False)
 
 import imaplib, email
 SUBJ = "Parity original 1250"
@@ -59,7 +59,15 @@ def do_task(tag, second=False):
     mail_setup(tag, second)
     try_tap([], ["INBOX", "Inbox"], tag+"-inbox"); time.sleep(4); dump(tag+"-inbox-open")
     tap_any([], [SUBJ], tag+"-open-msg"); time.sleep(3); dump(tag+"-msg-open")
-    tap_any(["reply"], ["Reply"], tag+"-reply"); time.sleep(3); dump(tag+"-composer")
+    if second:
+        # Second route: overflow menu -> Reply (fallback direct Reply).
+        if try_tap([], ["More options"], tag+"-overflow"):
+            time.sleep(2); dump(tag+"-overflow-open")
+        if not try_tap(["reply"], ["Reply"], tag+"-reply2"):
+            tap_any(["reply"], ["Reply"], tag+"-reply")
+    else:
+        tap_any(["reply"], ["Reply"], tag+"-reply")
+    time.sleep(3); dump(tag+"-composer")
     set_field(["body","message","compose"], ["Message", "Body"], "Parity reply 1250", tag+"-body"); hide_kb()
     dump(tag+"-before-save")
     tap_any(["send"], ["Send"], tag+"-send"); time.sleep(6); dump(tag+"-after-save")
@@ -67,15 +75,23 @@ def do_task(tag, second=False):
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:900], flush=True)
-    pkg = install_discover(apk, tag, PKG)
-    # Pre-grant contacts (only dangerous perm, targetSdk22) so the
-    # blank permissioncontroller grant screen may not appear.
-    for perm in ("READ_CONTACTS", "WRITE_CONTACTS", "GET_ACCOUNTS",
-                 "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE",
-                 "READ_CALENDAR", "WRITE_CALENDAR"):
-        adb("shell", "pm", "grant", PKG, f"android.permission.{perm}")
-        adb("shell", "cmd", "appops", "set", "--uid", PKG,
-            perm, "allow")
+    # Legacy targetSdk22: pm grant after install + pm clear left a
+    # blank, inert permissioncontroller ReviewPermissions screen
+    # (51387374513: empty list, Continue/Cancel taps inert x43).
+    # Install with -g (auto-grant all runtime perms at install,
+    # Appium autoGrantPermissions equivalent) and do NOT pm clear
+    # or pm grant afterwards, so review is already satisfied.
+    adb("uninstall", PKG)
+    r = adb("install", "-g", "-r", apk)
+    print("install -g", apk, r.stdout, r.stderr, flush=True)
+    if "Success" not in r.stdout:
+        raise RuntimeError("install -g failed " + r.stdout + r.stderr)
+    pkg = PKG
+    dump_pkg = adb("shell", "dumpsys", "package", PKG).stdout
+    print("pkg review/granted lines",
+          [ln.strip() for ln in dump_pkg.splitlines()
+           if "review" in ln.lower() or "granted=true" in ln][:20],
+          flush=True)
     launch(pkg, tag)
     pass  # setup inside do_task (mail_setup)
     time.sleep(5); dump(tag + "-ready")

@@ -53,15 +53,17 @@ def fill_present(pairs, tag):
             print("fill_present miss", name, e, flush=True)
     return filled
 
-def k9_setup(tag, imap_port, smtp_port):
+def k9_setup(tag, imap_port, smtp_port, grant=True):
     """K-9 welcome (24.0: Get started) and old 5.108 permission/account
     flow. Stepwise: fill whatever fields exist, advance exact labels,
     stop when mailbox/subject UI appears or form exhausted."""
-    for perm in ("READ_CONTACTS", "WRITE_CONTACTS", "READ_EXTERNAL_STORAGE",
-                 "WRITE_EXTERNAL_STORAGE", "POST_NOTIFICATIONS",
-                 "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "READ_MEDIA_AUDIO"):
-        adb("shell", "pm", "grant", "com.fsck.k9",
-            f"android.permission.{perm}")
+    if grant:
+        for perm in ("READ_CONTACTS", "WRITE_CONTACTS",
+                     "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE",
+                     "POST_NOTIFICATIONS", "READ_MEDIA_IMAGES",
+                     "READ_MEDIA_VIDEO", "READ_MEDIA_AUDIO"):
+            adb("shell", "pm", "grant", "com.fsck.k9",
+                f"android.permission.{perm}")
     # Old targetSdk runtime-permission group screen.
     _perm_repeats = 0
     for step in range(44):
@@ -85,11 +87,20 @@ def k9_setup(tag, imap_port, smtp_port):
             _perm_repeats += 1
             print("k9 permissioncontroller screen repeat", _perm_repeats,
                   flush=True)
-            if _perm_repeats <= 2:
+            if _perm_repeats == 1:
                 tap_exact(["Continue"], tag + "-k9-perm-continue")
-            else:
+            elif _perm_repeats == 2:
                 tap_exact(["Cancel"], tag + "-k9-perm-cancel")
-                _perm_repeats = 0
+            elif _perm_repeats == 3:
+                print("k9 blank review: back + relaunch", flush=True)
+                back(); time.sleep(2)
+                adb("shell", "monkey", "-p", "com.fsck.k9", "-c",
+                    "android.intent.category.LAUNCHER", "1")
+                time.sleep(5)
+            else:
+                raise RuntimeError(
+                    "k9 gate: blank permissioncontroller review screen "
+                    f"inert after Continue/Cancel/back+relaunch ui={texts(r)}")
             time.sleep(3); continue
         if "Choose what to allow" in t:
             if tap_exact(["Continue", "Allow", "Done", "Next"], tag + "-k9-perm"):
