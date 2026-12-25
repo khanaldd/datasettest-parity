@@ -100,6 +100,7 @@ def get():
     u = user_client()
     for href in event_hrefs(u):
         code, txt = u.req("GET", href)
+        txt = re.sub(r"\r?\n[ \t]", "", txt)  # unfold ICS lines (CONT8A)
         sm = re.search(r"^SUMMARY[^:]*:(.+)$", txt, re.M)
         print("ics summary raw", sm.group(1).strip() if sm else None,
               "href", href, flush=True)
@@ -108,7 +109,7 @@ def get():
         m = re.search(r"^ORGANIZER[^:]*:(.+)$", txt, re.M)
         org = m.group(1).strip() if m else None
         print("ics organizer raw", org, flush=True)
-        if org and "principals/users" in org:
+        if org and "principals/" in org:
             org = "mailto:/remote.php/dav/principals/users/organizer@example.com/"
         return {"organizer": org}
     return {"organizer": None}
