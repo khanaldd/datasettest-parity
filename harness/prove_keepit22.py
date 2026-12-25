@@ -113,20 +113,14 @@ def do_task(tag, second=False):
         if i < len(LINES)-1:
             adb("shell","input","keyevent","KEYCODE_ENTER"); time.sleep(0.5)
     time.sleep(1); r=dump(tag+"-body-typed"); print("KEEPIT BODY",texts(r),flush=True)
-    # select all + copy via long press on body text
-    try:
-        long_press_text(LINES[0][:12], tag+"-body-long")
-    except Exception as e:
-        print("long press miss",e,flush=True)
-        adb("shell","input","swipe","300","560","300","560","900"); time.sleep(1.5)
-        r=dump(tag+"-body-long2"); print("KEEPIT LONG2",texts(r),flush=True)
-    try_tap([], ["Select all"], tag+"-select-all"); time.sleep(1)
+    # 51747693155: no selection toolbar in dump; KEYCODE_COPY copied
+    # selected word only. Use Ctrl+A keycombination + COPY keyevent.
+    adb("shell","input","keycombination","113","29"); time.sleep(1)
     r=dump(tag+"-selected"); print("KEEPIT SEL",texts(r),flush=True)
-    if not try_tap([], ["Copy"], tag+"-copy"):
-        adb("shell","input","keyevent","KEYCODE_COPY"); time.sleep(1)
-    time.sleep(1); r=dump(tag+"-copied"); print("KEEPIT COPIED",texts(r),flush=True)
+    adb("shell","input","keyevent","KEYCODE_COPY"); time.sleep(1)
+    r=dump(tag+"-copied"); print("KEEPIT COPIED",texts(r),flush=True)
     # delete body text so switch-to-checklist cannot convert lines
-    adb("shell","input","keyevent","KEYCODE_CTRL_LEFT","KEYCODE_A"); time.sleep(0.5)
+    adb("shell","input","keycombination","113","29"); time.sleep(0.5)
     adb("shell","input","keyevent","KEYCODE_DEL"); time.sleep(1)
     r=dump(tag+"-body-cleared"); print("KEEPIT CLEARED",texts(r),flush=True)
     hide_kb(); time.sleep(1)
