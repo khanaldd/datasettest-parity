@@ -2,19 +2,19 @@
 # nginx.conf (this dir) proxies to web:8000 - explore-lock wger web port.
 services:
   web:
-    image: wger/server:2.4@sha256:fd2302524d6fd7c2ddd647d1aa90d6848b98fe1e712906d49feab5ec88f3aaa9
+    image: wger/server:2.5
     environment: ["SECRET_KEY=${WGER_SECRET_KEY:-parity-madeup-secret-key-0123456789}", "SITE_URL=http://127.0.0.1:13100", "CSRF_TRUSTED_ORIGINS=http://127.0.0.1:13100,http://10.0.2.2:13100", "DJANGO_DEBUG=False"]
     volumes: [static:/home/wger/static, media:/home/wger/media]
     depends_on: [db, cache]
     restart: "no"
   celery_worker:
-    image: wger/server:2.4@sha256:fd2302524d6fd7c2ddd647d1aa90d6848b98fe1e712906d49feab5ec88f3aaa9
+    image: wger/server:2.5
     command: /start-worker
     environment: ["SECRET_KEY=${WGER_SECRET_KEY:-parity-madeup-secret-key-0123456789}"]
     depends_on: [db, cache, web]
     restart: "no"
   celery_beat:
-    image: wger/server:2.4@sha256:fd2302524d6fd7c2ddd647d1aa90d6848b98fe1e712906d49feab5ec88f3aaa9
+    image: wger/server:2.5
     command: /start-beat
     environment: ["SECRET_KEY=${WGER_SECRET_KEY:-parity-madeup-secret-key-0123456789}"]
     depends_on: [celery_worker]

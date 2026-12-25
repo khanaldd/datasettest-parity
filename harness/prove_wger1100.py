@@ -103,7 +103,7 @@ def seed():
     print("day",code,day,flush=True); did=day.get("id")
     code,slot=c.json("POST","/api/v2/slot/",{"day":did,"order":1,"comment":""})
     sid=slot.get("id"); print("slot",code,slot,flush=True)
-    code,entry=c.json("POST","/api/v2/slot-entry/",{"slot":sid,"exercise":ex,"order":1,"type":"normal","comment":"","weight_unit":2,"repetition_unit":1})
+    code,entry=c.json("POST","/api/v2/slot-entry/",{"slot":sid,"exercise":ex,"order":1,"type":"normal","comment":"","weight_unit":1,"repetition_unit":1})
     eid=entry.get("id"); print("entry",code,entry,flush=True)
     for route,val in [("sets-config",1),("repetitions-config",5),("weight-config",100)]:
         print(route,c.json("POST",f"/api/v2/{route}/",{"slot_entry":eid,"iteration":1,"value":val}),flush=True)
@@ -171,25 +171,6 @@ def set_unit_lb(tag):
                 if "Weight unit" in (n.get("content-desc") or ""):
                     tap_node(n); break
             time.sleep(2); r=dump(tag+"-unit-popup2"); print("UNIT POPUP2",texts(r),flush=True)
-    for lab in ["kg"]:
-        if exact_nodes(r,lab) and try_tap([],[lab],tag+"-pick-kg"): break
-    time.sleep(2); r=dump(tag+"-unit-kg-picked"); print("UNIT KG PICKED",texts(r),flush=True)
-    # re-expand and pick lb back
-    if exact_nodes(r,"Set units and RiR"):
-        tap_any([],["Set units and RiR"],tag+"-units-switch3"); time.sleep(2.5)
-        r=dump(tag+"-unit-screen3"); print("UNIT SCREEN3",texts(r),flush=True)
-        for n in nodes(r):
-            if "Weight unit" in (n.get("content-desc") or ""):
-                tap_node(n); break
-        time.sleep(2); r=dump(tag+"-unit-popup3"); print("UNIT POPUP3",texts(r),flush=True)
-        if not exact_nodes(r,"lb"):
-            if exact_nodes(r,"Set units and RiR"):
-                tap_any([],["Set units and RiR"],tag+"-units-switch4"); time.sleep(2.5)
-                r=dump(tag+"-unit-screen4"); print("UNIT SCREEN4",texts(r),flush=True)
-                for n in nodes(r):
-                    if "Weight unit" in (n.get("content-desc") or ""):
-                        tap_node(n); break
-                time.sleep(2); r=dump(tag+"-unit-popup4"); print("UNIT POPUP4",texts(r),flush=True)
     for lab in ["lbs","lb","Pounds","Imperial (pound)","LB"]:
         if exact_nodes(r,lab) and try_tap([],[lab],tag+"-pick-lb"): break
     time.sleep(2); r=dump(tag+"-unit-picked"); print("UNIT PICKED",texts(r),flush=True)
