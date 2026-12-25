@@ -1,1 +1,46 @@
-{"app_script":"harness/prove_connectyou104.py","buggy_apk":{"size_bytes":1926207,"url":"https://github.com/you-apps/ConnectYou/releases/download/v2.3/app-release.apk","version":"v2.3 (14), reported buggy"},"case":"connectyou-104","companion_apk":{"env":"COMPANION_APK","name":"DAVx5","size_bytes":16308448,"url":"https://github.com/bitfireAT/davx5-ose/releases/download/v4.4.3.2-ose/davx5-ose-4.4.3.2-ose-release.apk","version":"4.4.3.2-ose (proven companion, same pin as jtx-1583; companion version not bug-relevant)"},"compose":"cases/connectyou-104/docker/compose.yml","fixed_apk":{"size_bytes":1935576,"url":"https://github.com/you-apps/ConnectYou/releases/download/v2.4/app-release.apk","version":"v2.4, first fixed (a8bbb938a4)"},"health":"http://127.0.0.1:11020/status.php","note":"Missing-save class: buggy contact saved to wrong local account, absent from CardDAV. Package com.bnyro.contacts assumed from current listings, verify from workflow aapt badging. Companion switched 4.3.1-ose -> proven DAVx5-ose 4.4.3.2-ose (jtx-1583 pin, 16308448B) after explore CI 51724832518: 4.3.1 email-login form drift broke davx5_common walk (URL typed into email field, login gate still-on-form). Companion is sync plumbing only, not bug-relevant; bug is ConnectYou account selection v2.3 vs v2.4. NC Contacts app version unpinned (enable_app installs NC26-compatible). Explore + website modes first.","port":11020,"right":{"email":"parity104@example.com","fn":"Parity Connect104","note":"Note 104","org":"Parity Org 104","present":true,"tel":"5550104104"},"status":"LOCAL PREP ONLY NOT PROVEN","steps_claimed_full_agent":21,"steps_note":"Full-agent incl DAVx5 login/setup: login-with-url, continue, type URL/user/pass, login, finish, enable Contacts, sync (9) + tap +, first, last, phone, email, org, note, account selector, select DAVx5 account, save, open DAVx5, sync (12) = 21. Verified count pending locked run; do not quote as verified.","tier":"A","web_script":"harness/website_connectyou104.py","wrong":{"email":null,"fn":null,"note":null,"org":null,"present":false,"tel":null}}
+{
+ "app_script": "harness/prove_connectyou104.py",
+ "buggy_apk": {
+  "size_bytes": 1926207,
+  "url": "https://github.com/you-apps/ConnectYou/releases/download/v2.3/app-release.apk",
+  "version": "v2.3 (14), reported buggy"
+ },
+ "case": "connectyou-104",
+ "companion_apk": {
+  "env": "COMPANION_APK",
+  "name": "DAVx5",
+  "size_bytes": 16308448,
+  "url": "https://github.com/bitfireAT/davx5-ose/releases/download/v4.4.3.2-ose/davx5-ose-4.4.3.2-ose-release.apk",
+  "version": "4.4.3.2-ose (proven companion, same pin as jtx-1583; companion version not bug-relevant)"
+ },
+ "compose": "cases/connectyou-104/docker/compose.yml",
+ "fixed_apk": {
+  "size_bytes": 1935576,
+  "url": "https://github.com/you-apps/ConnectYou/releases/download/v2.4/app-release.apk",
+  "version": "v2.4, first fixed (a8bbb938a4)"
+ },
+ "health": "http://127.0.0.1:11020/status.php",
+ "note": "Missing-save class: buggy contact saved to wrong local account, absent from CardDAV. Package com.bnyro.contacts assumed from current listings, verify from workflow aapt badging. Companion switched 4.3.1-ose -> proven DAVx5-ose 4.4.3.2-ose (jtx-1583 pin, 16308448B) after explore CI 51724832518: 4.3.1 email-login form drift broke davx5_common walk (URL typed into email field, login gate still-on-form). Companion is sync plumbing only, not bug-relevant; bug is ConnectYou account selection v2.3 vs v2.4. NC Contacts app version unpinned (enable_app installs NC26-compatible). Explore 51726204243: FAB tap hit Local bottom tab, editor never opened, fields overwrote Search EditText, no picker on screen. Fixed harness: FAB-node tap + editor-label gate, label->EditText mapping with anti-overwrite verify, exact labels First name/Last Name/Phone/E-mail/Address/Note (no organization field in v2.3/v2.4, judged ADR replaces ORG), seed contact PUT to server book so DAVx5 sync creates a raw contact (ConnectYou account list derives only from existing contacts; empty book = no Account type button), Contacts collection switch state checked, seed-pull raw-contact gate. Website arm must rerun for ADR right-data (prior website_right was ORG-shaped). Explore + website modes first.",
+ "port": 11020,
+ "right": {
+  "present": true,
+  "fn": "Parity Connect104",
+  "tel": "5550104104",
+  "email": "parity104@example.com",
+  "address": "104 Parity Street",
+  "note": "Note 104"
+ },
+ "status": "LOCAL PREP ONLY NOT PROVEN",
+ "steps_claimed_full_agent": 21,
+ "steps_note": "Full-agent incl DAVx5 login/setup: login-with-url, continue, type URL/user/pass, login, finish, enable Contacts, sync (9) + tap +, first, last, phone, email, address, note, account selector, select DAVx5 account, save, open DAVx5, sync (12) = 21. Verified count pending locked run; do not quote as verified.",
+ "tier": "A",
+ "web_script": "harness/website_connectyou104.py",
+ "wrong": {
+  "present": false,
+  "fn": null,
+  "tel": null,
+  "email": null,
+  "address": null,
+  "note": null
+ }
+}

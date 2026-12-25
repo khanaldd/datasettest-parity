@@ -7,9 +7,10 @@
 - Server/website: Nextcloud 26.0.2-apache (tag verified listed; digest UNKNOWN) + Contacts app pin at seed. Website: create same contact in same address book -> present via CardDAV.
 - Missing-save class: buggy outcome is absent server entry (cf photoprism-223 HOLD ruling shape) = HOLD gate. Deterministic account-selection bug, no timing dependence evidenced.
 - Cap: ConnectYou connectyou-70 tracked 1/3; this + connectyou-138 would fill 3/3 if both retained - parent to choose. Dedupe: not in merged 216.
-- Honest actions 12 tier A (post-sign-in): 1 tap +, 2 type first name, 3 type last name, 4 type phone, 5 type email, 6 type organization, 7 type note, 8 tap account selector, 9 select DAVx5 account, 10 save, 11 open DAVx5, 12 sync. Fields are genuine contact-creation fields; audit may recount floor if organization/note ruled padding (then tier B).
+- Honest actions 12 tier A (post-sign-in): 1 tap +, 2 type first name, 3 type last name, 4 type phone, 5 type email, 6 type address, 7 type note, 8 tap account selector, 9 select DAVx5 account, 10 save, 11 open DAVx5, 12 sync. Fields are genuine contact-creation fields; audit may recount floor if address/note ruled padding (then tier B).
 - NOT reproduced/proven. Screening only.
 ## Neutral goal
-Create a new contact with the given name, phone number, email address, organization and note in the synced account, then sync it to the server.
+Create a new contact with the given name, phone number, email address, street address and note in the synced account, then sync it to the server.
 ## Saved data
 Buggy: no contact in server address book (saved to wrong local account). Correct (fixed+website): contact present with given fields.
+- Explore 51726204243 root cause: create-FAB tap (955,2225) hit the Local bottom-nav tab (FAB centre ~(965,2075) above the NavigationBar), editor never opened, set_field label fallback typed all fields into the Search EditText, account 'picker' was the Device/Local tab bar. Also: v2.3/v2.4 editor has NO organization field (First name/Last Name/Phone/E-mail/Address/Event/Note; judged field is ADR, website arm rerun needed), and ConnectYou's account list derives only from existing contacts (empty address book = no 'Account type' button/DAVx5 row), so harness seeds a distinct server contact for DAVx5 to pull before creating. Picker row shows account name, not 'DAVx5'.
