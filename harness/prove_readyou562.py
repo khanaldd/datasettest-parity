@@ -70,6 +70,32 @@ def _edit(c, item_id, add=None, remove=None):
     if remove: body["r"] = remove
     code, txt = c.req("POST", "/api/greader.php/reader/api/0/edit-tag", body, form=True)
     print("edit-tag", code, str(txt)[:200], flush=True)
+def backdate_entries():
+    """FreshRSS entry id = received microtimestamp; website
+    Older-than-one-day filters idMax, so freshly received A/B
+    (pubDate 2d ago) are not marked (51745900732). Backdate A/B
+    entry id+date to 2d ago, C to 30m ago, in the sqlite DB."""
+    import subprocess, time as _t
+    ps=subprocess.run(["docker","ps","--filter",f"publish={PORT}",
+                       "--format","{{.Names}}"],capture_output=True,text=True)
+    names=[n for n in ps.stdout.split() if n]
+    print("backdate containers",names,flush=True)
+    if not names: return
+    now=int(_t.time())
+    php=f"""
+$db=new PDO('sqlite:/var/www/FreshRSS/data/users/parity/db.sqlite');
+$db->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);
+foreach($db->query("SELECT id,title,date FROM entry") as $r){{echo $r['id'].' '.$r['title'].' '.$r['date']."\n";}}
+$upd=$db->prepare("UPDATE entry SET id=:id, date=:date WHERE title=:title");
+foreach([['Parity A',{now-2*86400}],['Parity B',{now-2*86400+60}],['Parity C',{now-1800}]] as $x){{
+  $upd->execute([':id'=>$x[1]*1000000,':date'=>$x[1],':title'=>$x[0]]);
+  echo $x[0].' rows '.$upd->rowCount()."\n";
+}}
+"""
+    r=subprocess.run(["docker","exec",names[0],"php","-r",php],
+                     capture_output=True,text=True)
+    print("backdate",r.returncode,r.stdout[-800:],r.stderr[-400:],flush=True)
+
 def seed():
     c = client()
     code, txt = c.req("POST", "/api/greader.php/reader/api/0/subscription/quickadd",
@@ -81,6 +107,8 @@ def seed():
         time.sleep(5)
     if len(items) != 3:
         raise RuntimeError(f"seed gate: Parity A/B/C not in GReader stream: {items}")
+    backdate_entries()
+    items = _items(c)
     _edit(c, items["A"]["id"], add="user/-/state/com.google/read")
     for k in ("B", "C"):
         _edit(c, items[k]["id"], remove="user/-/state/com.google/read")

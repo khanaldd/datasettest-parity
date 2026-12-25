@@ -43,8 +43,7 @@ with sync_playwright() as p:
             return m ? m.closest('form,div').outerHTML.slice(0,2500) : null; }"""),
             flush=True)
         # Real dropdown open, then real click on Older than one day
-        try_click(pg, [".dropdown-toggle", "[class*=dropdown] > a",
-                       "button[class*=toggle]"], "dropdown-toggle")
+        try_click(pg, ["a[href='#dropdown-read']"], "dropdown-toggle")
         pg.wait_for_timeout(1500); dump_dom(pg, "dropdown-open")
         clicked = try_click(pg, ["button:has-text('Older than one day')",
                                  "text=Older than one day"], "older-real")
