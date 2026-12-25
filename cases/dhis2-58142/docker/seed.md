@@ -1,4 +1,4 @@
-# Seed — dhis2-58142 (harness built, NOT YET RUN, NOT PROVEN)
+# Seed — dhis2-58142 (PROVEN run 51773898856; see validation.md)
 
 - Stack: `dhis2/core:2.40.3` (reporter-confirmed server era; tag in
   DHIS2 40.3.0 patch announcement) + `postgis/postgis:15-3.4`,

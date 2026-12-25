@@ -1,0 +1,44 @@
+# dhis2-58142 prove server (LOCAL PREP, NOT RUN, NOT PROVEN).
+# Server pin: dhis2/core:2.40.3 -- reporter confirmed bug persists on
+# server 2.40.3 with app 2.9.1 and 2.9.0 unaffected; DHIS2 patch
+# announcement lists `docker pull dhis2/core:2.40.3`. Record the image
+# digest at prove time; never float to a newer 2.40.x (web Capture
+# bundled version / AOC support is part of the kill-check).
+# DHIS2_HOME: >=2.39 images use /opt/dhis2 (was /DHIS2_home).
+# Blank DB: DHIS2 creates admin/district + default category combo on
+# first boot; seed.py creates all case metadata + assigns admin the OU.
+# First boot schema creation takes minutes; harness seed waits up to
+# 15 min for /api/system/info (workflow health loop alone is too short).
+# PostGIS (not plain postgres): DHIS2 geometry columns need the
+# extension; official compose uses a postgis image. Tag existence to
+# be confirmed by the compose pull step (fail = harness, not verdict).
+services:
+  db:
+    image: postgis/postgis:15-3.4
+    command: postgres -c max_locks_per_transaction=100
+    environment:
+      POSTGRES_USER: dhis
+      POSTGRES_DB: dhis
+      POSTGRES_PASSWORD: dhis
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dhis -d dhis"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  web:
+    image: dhis2/core:2.40.3
+    ports:
+      - "127.0.0.1:12942:8080"
+    volumes:
+      - ./dhis.conf:/opt/dhis2/dhis.conf:ro
+    environment:
+      DHIS2_HOME: /opt/dhis2
+      # Runner also hosts the emulator (4G); cap the DHIS2 heap.
+      JAVA_OPTS: "-Xmx1536m -Ddhis2.home=/opt/dhis2"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  pg-data:

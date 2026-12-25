@@ -1,0 +1,9 @@
+{
+  "tag": "website",
+  "before": {
+    "attribute_option_combo": null
+  },
+  "after": {
+    "attribute_option_combo": "Parity Partner A"
+  }
+}

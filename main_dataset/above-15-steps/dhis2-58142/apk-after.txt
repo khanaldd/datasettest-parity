@@ -1,0 +1,7 @@
+APK AFTER — dhis2-58142 (PROVEN run 51773898856)
+Package: com.dhis2
+Version: 2.9.1.1 (versionCode 131), first fixed (ANDROAPP-6160)
+URL: https://github.com/dhis2/dhis2-android-capture-app/releases/download/2.9.1.1/dhis2-v2.9.1.1.apk
+Size: 78,217,055 bytes (identical size to buggy, sha256 differs)
+SHA-256: 4c531cec637d6421487fcc66a33b2fa197c6307582c6cda17e9f5bade072ba80 (evidence/apk-sha256.txt)
+Signer: V3 CN=DHIS 2, OU=HISP, O=University of Oslo, cert SHA-256 8de95a62f47d533d8e882a01c4020bac239033686a196f7528fc23c6453bd888 (same as buggy)

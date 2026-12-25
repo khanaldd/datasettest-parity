@@ -1,0 +1,703 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "attribute_option_combo": null
+    },
+    "after": {
+      "attribute_option_combo": null
+    },
+    "detail": {
+      "event_present": false,
+      "tei_present": true,
+      "status": null,
+      "aoc_uid": null,
+      "sync_error_seen": true,
+      "sync_triggered": true,
+      "sync_triggers": [
+        "dashboard"
+      ],
+      "sync_confirmed": true,
+      "sync_confirm_labels": [
+        "Send"
+      ],
+      "sync_status_texts": [],
+      "server_counts": {
+        "tei_program_ou": 1,
+        "tei_program_ou_names": [
+          "Paritybuggy158142"
+        ],
+        "tei_ou_only": 0,
+        "tei_ou_only_names": [],
+        "events_program": 0,
+        "event_statuses": [],
+        "event_org_units": [],
+        "first_name": "Paritybuggy158142",
+        "first_name_on_server": true,
+        "admin_scopes": {
+          "organisationUnits": [
+            "ParityOU581"
+          ],
+          "dataViewOrganisationUnits": [
+            "ParityOU581"
+          ],
+          "teiSearchOrganisationUnits": [
+            "ParityOU581"
+          ]
+        },
+        "codes": [
+          200,
+          409,
+          200,
+          200
+        ]
+      },
+      "combo_prompt_seen": true,
+      "generate_dialog_seen": true,
+      "aoc_selected_at": [
+        "event"
+      ],
+      "steps": [
+        "type server URL",
+        "type username",
+        "type password",
+        "tap Log in",
+        "type first name",
+        "type last name",
+        "type age",
+        "type village",
+        "tap form FAB com.dhis2:id/searchButton (search/enroll)",
+        "tap Create new (register after search)",
+        "confirm enrollment date (Accept)",
+        "tap Next (enrollment section)",
+        "tap form FAB com.dhis2:id/save (search/enroll)",
+        "tap New event (add event)",
+        "tap Add new (event menu)",
+        "open Implementing partner selector (event)",
+        "select Parity Partner A (event)",
+        "tap NEXT (new event)",
+        "type Visit reason",
+        "type Weight kg",
+        "type Temperature",
+        "type Visit notes",
+        "tap Complete FAB FAB com.dhis2:id/actionButton",
+        "confirm complete",
+        "tap Cancel (partner combo prompt)",
+        "tap Cancel (generate new event)",
+        "tap sync (dashboard)",
+        "confirm sync (Send)",
+        "tap Sync (settings section)",
+        "tap Sync (settings section)",
+        "tap Sync (settings section)",
+        "tap Sync (settings section)",
+        "tap Sync (settings section)"
+      ],
+      "step_count": 33
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "attribute_option_combo": null
+    },
+    "after": {
+      "attribute_option_combo": null
+    },
+    "detail": {
+      "event_present": false,
+      "tei_present": true,
+      "status": null,
+      "aoc_uid": null,
+      "sync_error_seen": true,
+      "sync_triggered": true,
+      "sync_triggers": [
+        "dashboard"
+      ],
+      "sync_confirmed": true,
+      "sync_confirm_labels": [
+        "Send"
+      ],
+      "sync_status_texts": [],
+      "server_counts": {
+        "tei_program_ou": 2,
+        "tei_program_ou_names": [
+          "Paritybuggy158142",
+          "Paritybuggy258142"
+        ],
+        "tei_ou_only": 0,
+        "tei_ou_only_names": [],
+        "events_program": 0,
+        "event_statuses": [],
+        "event_org_units": [],
+        "first_name": "Paritybuggy258142",
+        "first_name_on_server": true,
+        "admin_scopes": {
+          "organisationUnits": [
+            "ParityOU581"
+          ],
+          "dataViewOrganisationUnits": [
+            "ParityOU581"
+          ],
+          "teiSearchOrganisationUnits": [
+            "ParityOU581"
+          ]
+        },
+        "codes": [
+          200,
+          409,
+          200,
+          200
+        ]
+      },
+      "combo_prompt_seen": true,
+      "generate_dialog_seen": true,
+      "aoc_selected_at": [
+        "event"
+      ],
+      "steps": [
+        "type server URL",
+        "type username",
+        "type password",
+        "tap Log in",
+        "type first name",
+        "type last name",
+        "type age",
+        "type village",
+        "tap form FAB com.dhis2:id/searchButton (search/enroll)",
+        "tap Create new (register after search)",
+        "confirm enrollment date (Accept)",
+        "tap Next (enrollment section)",
+        "tap form FAB com.dhis2:id/save (search/enroll)",
+        "tap New event (add event)",
+        "tap Add new (event menu)",
+        "open Implementing partner selector (event)",
+        "select Parity Partner A (event)",
+        "tap NEXT (new event)",
+        "type Visit reason",
+        "type Weight kg",
+        "type Temperature",
+        "type Visit notes",
+        "tap Complete FAB FAB com.dhis2:id/actionButton",
+        "confirm complete",
+        "tap Cancel (partner combo prompt)",
+        "tap Cancel (generate new event)",
+        "tap sync (dashboard)",
+        "confirm sync (Send)",
+        "tap Sync (settings section)",
+        "tap Sync (settings section)",
+        "tap Sync (settings section)",
+        "tap Sync (settings section)",
+        "tap Sync (settings section)"
+      ],
+      "step_count": 33
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "attribute_option_combo": null
+    },
+    "after": {
+      "attribute_option_combo": null
+    },
+    "detail": {
+      "event_present": false,
+      "tei_present": true,
+      "status": null,
+      "aoc_uid": null,
+      "sync_error_seen": true,
+      "sync_triggered": true,
+      "sync_triggers": [
+        "dashboard"
+      ],
+      "sync_confirmed": true,
+      "sync_confirm_labels": [
+        "Send"
+      ],
+      "sync_status_texts": [],
+      "server_counts": {
+        "tei_program_ou": 3,
+        "tei_program_ou_names": [
+          "Paritybuggy158142",
+          "Paritybuggy258142",
+          "Paritybuggy358142"
+        ],
+        "tei_ou_only": 0,
+        "tei_ou_only_names": [],
+        "events_program": 0,
+        "event_statuses": [],
+        "event_org_units": [],
+        "first_name": "Paritybuggy358142",
+        "first_name_on_server": true,
+        "admin_scopes": {
+          "organisationUnits": [
+            "ParityOU581"
+          ],
+          "dataViewOrganisationUnits": [
+            "ParityOU581"
+          ],
+          "teiSearchOrganisationUnits": [
+            "ParityOU581"
+          ]
+        },
+        "codes": [
+          200,
+          409,
+          200,
+          200
+        ]
+      },
+      "combo_prompt_seen": true,
+      "generate_dialog_seen": true,
+      "aoc_selected_at": [
+        "event"
+      ],
+      "steps": [
+        "type server URL",
+        "type username",
+        "type password",
+        "tap Log in",
+        "type first name",
+        "type last name",
+        "type age",
+        "type village",
+        "tap form FAB com.dhis2:id/searchButton (search/enroll)",
+        "tap Create new (register after search)",
+        "confirm enrollment date (Accept)",
+        "tap Next (enrollment section)",
+        "tap form FAB com.dhis2:id/save (search/enroll)",
+        "tap New event (add event)",
+        "tap Add new (event menu)",
+        "open Implementing partner selector (event)",
+        "select Parity Partner A (event)",
+        "tap NEXT (new event)",
+        "type Visit reason",
+        "type Weight kg",
+        "type Temperature",
+        "type Visit notes",
+        "tap Complete FAB FAB com.dhis2:id/actionButton",
+        "confirm complete",
+        "tap Cancel (partner combo prompt)",
+        "tap Cancel (generate new event)",
+        "tap sync (dashboard)",
+        "confirm sync (Send)",
+        "tap Sync (settings section)",
+        "tap Sync (settings section)",
+        "tap Sync (settings section)",
+        "tap Sync (settings section)",
+        "tap Sync (settings section)"
+      ],
+      "step_count": 33
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "attribute_option_combo": null
+    },
+    "after": {
+      "attribute_option_combo": "Parity Partner A"
+    },
+    "detail": {
+      "event_present": true,
+      "tei_present": true,
+      "status": "COMPLETED",
+      "aoc_uid": "I6vnSPmx32a",
+      "sync_error_seen": false,
+      "sync_triggered": true,
+      "sync_triggers": [
+        "dashboard"
+      ],
+      "sync_confirmed": true,
+      "sync_confirm_labels": [
+        "Send"
+      ],
+      "sync_status_texts": [],
+      "server_counts": {
+        "tei_program_ou": 4,
+        "tei_program_ou_names": [
+          "Paritybuggy158142",
+          "Paritybuggy258142",
+          "Paritybuggy358142",
+          "Parityfixed158142"
+        ],
+        "tei_ou_only": 0,
+        "tei_ou_only_names": [],
+        "events_program": 1,
+        "event_statuses": [
+          "COMPLETED"
+        ],
+        "event_org_units": [
+          "ParityOU581"
+        ],
+        "first_name": "Parityfixed158142",
+        "first_name_on_server": true,
+        "admin_scopes": {
+          "organisationUnits": [
+            "ParityOU581"
+          ],
+          "dataViewOrganisationUnits": [
+            "ParityOU581"
+          ],
+          "teiSearchOrganisationUnits": [
+            "ParityOU581"
+          ]
+        },
+        "codes": [
+          200,
+          409,
+          200,
+          200
+        ]
+      },
+      "combo_prompt_seen": false,
+      "generate_dialog_seen": true,
+      "aoc_selected_at": [
+        "event"
+      ],
+      "steps": [
+        "type server URL",
+        "type username",
+        "type password",
+        "tap Log in",
+        "type first name",
+        "type last name",
+        "type age",
+        "type village",
+        "tap form FAB com.dhis2:id/searchButton (search/enroll)",
+        "tap Create new (register after search)",
+        "confirm enrollment date (Accept)",
+        "tap Next (enrollment section)",
+        "tap form FAB com.dhis2:id/save (search/enroll)",
+        "tap New event (add event)",
+        "tap Add new (event menu)",
+        "open Implementing partner selector (event)",
+        "select Parity Partner A (event)",
+        "tap NEXT (new event)",
+        "type Visit reason",
+        "type Weight kg",
+        "type Temperature",
+        "type Visit notes",
+        "tap Complete FAB FAB com.dhis2:id/actionButton",
+        "confirm complete",
+        "tap Cancel (generate new event)",
+        "tap sync (dashboard)",
+        "confirm sync (Send)"
+      ],
+      "step_count": 27
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "attribute_option_combo": null
+    },
+    "after": {
+      "attribute_option_combo": "Parity Partner A"
+    },
+    "detail": {
+      "event_present": true,
+      "tei_present": true,
+      "status": "COMPLETED",
+      "aoc_uid": "I6vnSPmx32a",
+      "sync_error_seen": false,
+      "sync_triggered": true,
+      "sync_triggers": [
+        "dashboard"
+      ],
+      "sync_confirmed": true,
+      "sync_confirm_labels": [
+        "Send"
+      ],
+      "sync_status_texts": [],
+      "server_counts": {
+        "tei_program_ou": 5,
+        "tei_program_ou_names": [
+          "Paritybuggy158142",
+          "Paritybuggy258142",
+          "Paritybuggy358142",
+          "Parityfixed158142",
+          "Parityfixed258142"
+        ],
+        "tei_ou_only": 0,
+        "tei_ou_only_names": [],
+        "events_program": 2,
+        "event_statuses": [
+          "COMPLETED",
+          "COMPLETED"
+        ],
+        "event_org_units": [
+          "ParityOU581",
+          "ParityOU581"
+        ],
+        "first_name": "Parityfixed258142",
+        "first_name_on_server": true,
+        "admin_scopes": {
+          "organisationUnits": [
+            "ParityOU581"
+          ],
+          "dataViewOrganisationUnits": [
+            "ParityOU581"
+          ],
+          "teiSearchOrganisationUnits": [
+            "ParityOU581"
+          ]
+        },
+        "codes": [
+          200,
+          409,
+          200,
+          200
+        ]
+      },
+      "combo_prompt_seen": false,
+      "generate_dialog_seen": true,
+      "aoc_selected_at": [
+        "event"
+      ],
+      "steps": [
+        "type server URL",
+        "type username",
+        "type password",
+        "tap Log in",
+        "type first name",
+        "type last name",
+        "type age",
+        "type village",
+        "tap form FAB com.dhis2:id/searchButton (search/enroll)",
+        "tap Create new (register after search)",
+        "confirm enrollment date (Accept)",
+        "tap Next (enrollment section)",
+        "tap form FAB com.dhis2:id/save (search/enroll)",
+        "tap New event (add event)",
+        "tap Add new (event menu)",
+        "open Implementing partner selector (event)",
+        "select Parity Partner A (event)",
+        "tap NEXT (new event)",
+        "type Visit reason",
+        "type Weight kg",
+        "type Temperature",
+        "type Visit notes",
+        "tap Complete FAB FAB com.dhis2:id/actionButton",
+        "confirm complete",
+        "tap Cancel (generate new event)",
+        "tap sync (dashboard)",
+        "confirm sync (Send)"
+      ],
+      "step_count": 27
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "attribute_option_combo": null
+    },
+    "after": {
+      "attribute_option_combo": "Parity Partner A"
+    },
+    "detail": {
+      "event_present": true,
+      "tei_present": true,
+      "status": "COMPLETED",
+      "aoc_uid": "I6vnSPmx32a",
+      "sync_error_seen": false,
+      "sync_triggered": true,
+      "sync_triggers": [
+        "dashboard"
+      ],
+      "sync_confirmed": true,
+      "sync_confirm_labels": [
+        "Send"
+      ],
+      "sync_status_texts": [],
+      "server_counts": {
+        "tei_program_ou": 6,
+        "tei_program_ou_names": [
+          "Paritybuggy158142",
+          "Paritybuggy258142",
+          "Paritybuggy358142",
+          "Parityfixed158142",
+          "Parityfixed258142",
+          "Parityfixed358142"
+        ],
+        "tei_ou_only": 0,
+        "tei_ou_only_names": [],
+        "events_program": 3,
+        "event_statuses": [
+          "COMPLETED",
+          "COMPLETED",
+          "COMPLETED"
+        ],
+        "event_org_units": [
+          "ParityOU581",
+          "ParityOU581",
+          "ParityOU581"
+        ],
+        "first_name": "Parityfixed358142",
+        "first_name_on_server": true,
+        "admin_scopes": {
+          "organisationUnits": [
+            "ParityOU581"
+          ],
+          "dataViewOrganisationUnits": [
+            "ParityOU581"
+          ],
+          "teiSearchOrganisationUnits": [
+            "ParityOU581"
+          ]
+        },
+        "codes": [
+          200,
+          409,
+          200,
+          200
+        ]
+      },
+      "combo_prompt_seen": false,
+      "generate_dialog_seen": true,
+      "aoc_selected_at": [
+        "event"
+      ],
+      "steps": [
+        "type server URL",
+        "type username",
+        "type password",
+        "tap Log in",
+        "type first name",
+        "type last name",
+        "type age",
+        "type village",
+        "tap form FAB com.dhis2:id/searchButton (search/enroll)",
+        "tap Create new (register after search)",
+        "confirm enrollment date (Accept)",
+        "tap Next (enrollment section)",
+        "tap form FAB com.dhis2:id/save (search/enroll)",
+        "tap New event (add event)",
+        "tap Add new (event menu)",
+        "open Implementing partner selector (event)",
+        "select Parity Partner A (event)",
+        "tap NEXT (new event)",
+        "type Visit reason",
+        "type Weight kg",
+        "type Temperature",
+        "type Visit notes",
+        "tap Complete FAB FAB com.dhis2:id/actionButton",
+        "confirm complete",
+        "tap Cancel (generate new event)",
+        "tap sync (dashboard)",
+        "confirm sync (Send)"
+      ],
+      "step_count": 27
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "attribute_option_combo": null
+    },
+    "after": {
+      "attribute_option_combo": null
+    },
+    "detail": {
+      "event_present": false,
+      "tei_present": true,
+      "status": null,
+      "aoc_uid": null,
+      "sync_error_seen": true,
+      "sync_triggered": true,
+      "sync_triggers": [
+        "dashboard"
+      ],
+      "sync_confirmed": true,
+      "sync_confirm_labels": [
+        "Send"
+      ],
+      "sync_status_texts": [],
+      "server_counts": {
+        "tei_program_ou": 7,
+        "tei_program_ou_names": [
+          "Paritybuggy158142",
+          "Paritybuggy258142",
+          "Paritybuggy358142",
+          "Parityfixed158142",
+          "Parityfixed258142",
+          "Parityfixed358142",
+          "Paritysecondroute58142"
+        ],
+        "tei_ou_only": 0,
+        "tei_ou_only_names": [],
+        "events_program": 3,
+        "event_statuses": [
+          "COMPLETED",
+          "COMPLETED",
+          "COMPLETED"
+        ],
+        "event_org_units": [
+          "ParityOU581",
+          "ParityOU581",
+          "ParityOU581"
+        ],
+        "first_name": "Paritysecondroute58142",
+        "first_name_on_server": true,
+        "admin_scopes": {
+          "organisationUnits": [
+            "ParityOU581"
+          ],
+          "dataViewOrganisationUnits": [
+            "ParityOU581"
+          ],
+          "teiSearchOrganisationUnits": [
+            "ParityOU581"
+          ]
+        },
+        "codes": [
+          200,
+          409,
+          200,
+          200
+        ]
+      },
+      "combo_prompt_seen": true,
+      "generate_dialog_seen": true,
+      "aoc_selected_at": [
+        "event-mandatory-pre-de"
+      ],
+      "steps": [
+        "type server URL",
+        "type username",
+        "type password",
+        "tap Log in",
+        "type first name",
+        "type last name",
+        "type age",
+        "type village",
+        "tap form FAB com.dhis2:id/searchButton (search/enroll)",
+        "tap Create new (register after search)",
+        "confirm enrollment date (Accept)",
+        "tap Next (enrollment section)",
+        "tap form FAB com.dhis2:id/save (search/enroll)",
+        "tap New event (add event)",
+        "tap Add new (event menu)",
+        "open Implementing partner selector (event)",
+        "select Parity Partner A (event)",
+        "tap NEXT (new event)",
+        "type Visit reason",
+        "type Weight kg",
+        "type Temperature",
+        "type Visit notes",
+        "tap Complete FAB FAB com.dhis2:id/actionButton",
+        "confirm complete",
+        "tap Cancel (partner combo prompt)",
+        "tap Cancel (generate new event)",
+        "tap sync (dashboard)",
+        "confirm sync (Send)",
+        "tap Sync (settings section)",
+        "tap Sync (settings section)",
+        "tap Sync (settings section)",
+        "tap Sync (settings section)",
+        "tap Sync (settings section)"
+      ],
+      "step_count": 33
+    }
+  }
+]

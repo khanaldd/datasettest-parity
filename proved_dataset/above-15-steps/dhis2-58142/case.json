@@ -1,0 +1,29 @@
+{
+  "app_script": "harness/prove_dhis258142.py",
+  "buggy_apk": {
+    "size_bytes": 78217055,
+    "url": "https://github.com/dhis2/dhis2-android-capture-app/releases/download/2.9.1/dhis2-v2.9.1.apk",
+    "version": "2.9.1"
+  },
+  "case": "dhis2-58142",
+  "compose": "cases/dhis2-58142/docker/compose.yml",
+  "fixed_apk": {
+    "size_bytes": 78217055,
+    "url": "https://github.com/dhis2/dhis2-android-capture-app/releases/download/2.9.1.1/dhis2-v2.9.1.1.apk",
+    "version": "2.9.1.1"
+  },
+  "health": "http://127.0.0.1:12942/",
+  "note": "PROVEN run 51773898856: buggy 2.9.1 (129) AOC null/absent 3/3 (TEI on server, no event, sync_error_seen, combo prompt), fixed 2.9.1.1 (131) Parity Partner A 3/3 (COMPLETED event, aoc_uid I6vnSPmx32a), website (web Capture) Parity Partner A right, second-route null/absent. Verified 28 agent actions incl login on buggy-1 log (STEP 1-28 to confirm sync Send; raw 33 incl 5 harness settings-sync re-taps STEP 29-33 excluded as resync verification; fixed arm 27, no partner-combo prompt). Package com.dhis2, both APKs 78,217,055 B, sha256 differ (buggy ada6e395900ced6ac0f947bd4632cae4cb289ceaa0dd363fc94b4721d6501f2d, fixed 4c531cec637d6421487fcc66a33b2fa197c6307582c6cda17e9f5bade072ba80), same signer CN=DHIS 2 cert sha256 8de95a62f47d533d8e882a01c4020bac239033686a196f7528fc23c6453bd888. Server dhis2/core:2.40.3 + postgis, port 12942.",
+  "port": 12942,
+  "right": {
+    "attribute_option_combo": "Parity Partner A"
+  },
+  "status": "PROVEN",
+  "tier": "A",
+  "web_script": "harness/website_dhis258142.py",
+  "wrong": {
+    "attribute_option_combo": null
+  },
+  "verified_steps": 28,
+  "steps_note": "Verified from full-run log buggy-1 STEP list: 1 type server URL, 2 type username, 3 type password, 4 tap Log in, 5 type first name, 6 type last name, 7 type age, 8 type village, 9 tap search FAB, 10 tap Create new, 11 confirm enrollment date Accept, 12 tap Next (enrollment section), 13 tap save FAB, 14 tap New event, 15 tap Add new, 16 open Implementing partner selector, 17 select Parity Partner A, 18 tap NEXT, 19 type Visit reason, 20 type Weight kg, 21 type Temperature, 22 type Visit notes, 23 tap Complete FAB, 24 confirm complete, 25 tap Cancel (partner combo prompt, buggy only), 26 tap Cancel (generate new event), 27 tap sync (dashboard), 28 confirm sync (Send) = 28. Excluded: STEP 29-33 five repeated tap Sync (settings section) harness resync-verification re-taps after sync already triggered+confirmed, seed/API polls."
+}

@@ -1,1 +1,13 @@
-{"endpoint":"GET /api/tracker/events?program=ParityPrg58&fields=event,attributeOptionCombo,status,enrollment,trackedEntity,dataValues","field":"attribute_option_combo","note":"NOT YET RUN. Wrong canonicalizes no-server-event (sync rejected: 'Valid attribute option combo must be specified') and event-with-null-AOC; harness detail.event_present/status/sync_error_seen distinguishes. Website kill-check first.","right":{"attribute_option_combo":"Parity Partner A"},"wrong":{"attribute_option_combo":null}}
+{
+  "endpoint": "GET /api/tracker/events?program=ParityPrg58&fields=event,attributeOptionCombo,status,enrollment,trackedEntity,dataValues",
+  "field": "attribute_option_combo",
+  "note": "Wrong = no server event after sync (sync rejected, AOC not stored) canonicalized attribute_option_combo=null, detail.event_present=false, tei_present=true, sync_error_seen=true; right = COMPLETED event attribute_option_combo=Parity Partner A.",
+  "right": {
+    "attribute_option_combo": "Parity Partner A"
+  },
+  "wrong": {
+    "attribute_option_combo": null
+  },
+  "status": "PROVEN",
+  "verdict": "PROVEN run 51773898856: buggy AOC null/absent (no server event) 3/3, fixed Parity Partner A 3/3, website right, second-route null/absent. https://github.com/khanaldd/datasettest-parity/actions/runs/51773898856"
+}

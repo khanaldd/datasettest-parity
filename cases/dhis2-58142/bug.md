@@ -1,3 +1,7 @@
+# dhis2-58142 — PROVEN (run 51773898856, verified 28 steps)
+
+PROVEN: buggy AOC null/absent 3/3, fixed Parity Partner A 3/3, website right, second-route null/absent. See validation.md. Original screening notes below (historical, superseded where they say NOT PROVEN).
+
 # dhis2-58142 — attribute option combination not stored, sync fails (HARNESS BUILT, NOT PROVEN)
 - Report: https://community.dhis2.org/t/58142 (2024-04-15, ACoetzer1988, verbatim in bug-report.txt). Buggy Capture 2.9.1 (2.9.0 ok), persists on server 2.40.3; fixed 2.9.1.1 (ANDROAPP-6160 "Attribute option combo is not saved in events", SDK 1.9.1) + 3.0; reporter confirms fix.
 - Wrong data: AOC (Implementing partner) not saved with the event; sync rejected with 'Valid attribute option combo must be specified since program does not have the default category combo' — server receives no event (or null AOC). Pack HOLD-A gate (missing-record vs wrong-value) is parent's call; harness canonicalizes both manifestations as wrong with detail distinguishing.
