@@ -235,7 +235,7 @@ def seed():
                 raise RuntimeError(f"form upload failed {code}")
         # wait enketoId (worker pushes form to enketo after publish)
         enketo_id = None
-        for _ in range(60):
+        for _ in range(36):
             code, form = c.json("GET", f"/v1/projects/{pid}/forms/{FORM_ID}")
             enketo_id = form.get("enketoId") if isinstance(form, dict) else None
             print("form enketoId", enketo_id, flush=True)
@@ -243,6 +243,10 @@ def seed():
                 break
             time.sleep(10)
         if not enketo_id:
+            docker_exec_service("node", "-e",
+                "require('http').get('http://enketo:8005/-/',r=>{"
+                "console.log('enketo status',r.statusCode);r.resume()})"
+                ".on('error',e=>console.log('enketo err',e.message))")
             raise RuntimeError("enketoId never appeared (worker/enketo logs)")
         code, roles = c.json("GET", "/v1/roles")
         print("roles", code, roles, flush=True)
