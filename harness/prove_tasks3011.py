@@ -55,99 +55,147 @@ def get():
     return {"task1_categories": cats.get(T1),
             "task2_categories": cats.get(T2)}
 
-def sync(tag):
-    # DAVx5 sync via its UI (proven helper path in davx5_common)
-    from davx5_common import davx5_sync
-    davx5_sync(tag)
-    launch(PKG, tag + "-relaunch"); time.sleep(2)
-    dump(tag + "-synced")
+def tap_exact(tag, labels):
+    r = dump(tag + "-probe")
+    for lab in labels:
+        hit = exact_nodes(r, lab)
+        if hit:
+            print("tap_exact", tag, lab, hit[0].get("bounds"), flush=True)
+            tap_node(hit[0]); time.sleep(2); return True
+    print("tap_exact miss", tag, labels, "ui=", texts(r), flush=True)
+    return False
+
+def onboard(tag):
+    for i in range(6):
+        r = dump(f"{tag}-onboard{i}")
+        print("ONBOARD", i, texts(r), flush=True)
+        if exact_nodes(r, "My Tasks") or exact_nodes(r, "Create new task"):
+            return
+        if exact_nodes(r, "Continue without sync"):
+            tap_exact(tag + "-cont", ["Continue without sync"]); continue
+        if exact_nodes(r, "Next"):
+            tap_exact(tag + "-next", ["Next"]); continue
+        if exact_nodes(r, "Add account"):
+            # DAVx5 account already exists; continue without sync is
+            # the row below, handled above. Wait for it.
+            time.sleep(3); continue
+        time.sleep(2)
 
 def create_task(tag, title, desc, new_tag, second=False):
-    # actions: tap add, type title, [type description], tap tags,
-    # type new tag, confirm tag, save
+    # Locked actions: tap Create-new-task FAB, type title,
+    # [scroll, tap description row, type description],
+    # tap Add tags, type new tag, tap create/confirm, back, tap Save.
+    onboard(tag)
     r = dump(tag + "-list"); print("TASKS LIST", texts(r), flush=True)
-    if not try_tap([], ["Add task", "New task", "Create task", "+"],
-                   tag + "-add"):
-        # FAB bottom-right
+    if not tap_exact(tag + "-add", ["Create new task"]):
         adb("shell", "input", "tap", "955", "2225"); time.sleep(2)
     r = dump(tag + "-form"); print("TASKS FORM", texts(r), flush=True)
-    # title field: first EditText / Title label
-    try:
-        set_field(["title", "name"], ["Title", "Task name", "Name"],
-                  title, tag + "-title")
-    except Exception as e:
-        print("title field miss, type into focused", e, flush=True)
-        type_value(title)
+    # title EditText labelled "Task name" (explore 51735152481)
+    hit = [n for n in exact_nodes(r, "Task name")
+           if "EditText" in n.get("class", "")]
+    if hit:
+        tap_node(hit[0]); time.sleep(1); type_value(title)
+    else:
+        set_field([], ["Task name"], title, tag + "-title")
     hide_kb(); r = dump(tag + "-title-typed")
     print("TASKS TITLE", texts(r), flush=True)
+    if not exact_nodes(r, title):
+        raise RuntimeError(f"tasks title gate {title} ui={texts(r)}")
     if desc:
-        try:
-            set_field(["description", "notes"],
-                      ["Description", "Notes", "Add description"],
-                      desc, tag + "-desc")
-            hide_kb()
-        except Exception as e:
-            print("desc miss", e, flush=True)
-            r = dump(tag + "-desc-miss"); print("DESC UI", texts(r), flush=True)
-    # tags row
-    r = dump(tag + "-pretag"); print("TASKS PRETAG", texts(r), flush=True)
-    if not try_tap(["tag", "tags", "categor"],
-                   ["Tags", "Tag", "Categories", "Add tag", "Labels"],
-                   tag + "-tags-open"):
-        swipe("up", tag + "-form-scroll")
-        r = dump(tag + "-pretag2"); print("TASKS PRETAG2", texts(r), flush=True)
-        try_tap(["tag", "tags", "categor"],
-                ["Tags", "Tag", "Categories", "Add tag", "Labels"],
-                tag + "-tags-open2")
-    time.sleep(2); r = dump(tag + "-tags")
-    print("TASKS TAGS", texts(r), flush=True)
-    # new tag input: type + enter/confirm
-    try:
-        set_field(["tag", "new_tag", "name"],
-                  ["New tag", "Tag name", "Add tag", "Tags", "Name"],
-                  new_tag, tag + "-newtag")
-    except Exception as e:
-        print("newtag field miss, type focused", e, flush=True)
-        type_value(new_tag)
+        # description row is below the fold; scroll form
+        for i in range(4):
+            r = dump(f"{tag}-desc-probe{i}")
+            print("DESC PROBE", i, texts(r), flush=True)
+            cand = [n for n in nodes(r)
+                    if "description" in ((n.get("text") or "") + " " +
+                    (n.get("content-desc") or "")).lower()
+                    or (n.get("text") or "") in ("Notes", "Add notes")]
+            if cand:
+                tap_node(cand[0]); time.sleep(2)
+                r = dump(tag + "-desc-open")
+                print("DESC OPEN", texts(r), flush=True)
+                edits = [n for n in nodes(r)
+                         if "EditText" in n.get("class", "")
+                         and title not in (n.get("text") or "")]
+                if edits:
+                    tap_node(edits[-1]); time.sleep(1)
+                type_value(desc); hide_kb()
+                break
+            swipe("up", f"{tag}-desc-scroll{i}")
+        r = dump(tag + "-desc-typed")
+        print("TASKS DESC", texts(r), flush=True)
+        # scroll back to top for Add tags row
+        for i in range(3):
+            if exact_nodes(dump(f"{tag}-top{i}"), "Add tags"):
+                break
+            swipe("down", f"{tag}-scroll-top{i}")
+    # Add tags row (exact; explore: generic tag tap overwrote title)
+    for i in range(4):
+        if tap_exact(f"{tag}-tags-open{i}", ["Add tags", "Tags"]):
+            break
+        swipe("up", f"{tag}-tags-scroll{i}")
+    r = dump(tag + "-tags"); print("TASKS TAGS", texts(r), flush=True)
+    if exact_nodes(r, title) and exact_nodes(r, "Add tags"):
+        raise RuntimeError(f"tasks tag picker did not open ui={texts(r)}")
+    # tag picker: type into its EditText (search/create), then confirm
+    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    print("TAG EDITS", [(n.get("text"), n.get("bounds")) for n in edits],
+          flush=True)
+    if edits:
+        tap_node(edits[0]); time.sleep(1)
+    type_value(new_tag); time.sleep(1.5)
     r = dump(tag + "-tag-typed"); print("TASKS TAG TYPED", texts(r), flush=True)
     if second:
-        # second route: confirm via keyboard enter instead of button
-        adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(1.5)
+        adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(2)
     else:
-        if not try_tap([], ["Create", "Add", "OK", "Done", "Save", "+"],
-                       tag + "-tag-confirm"):
-            adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(1.5)
+        # create option usually "Create tag \"x\"" / + row / checkbox
+        done = False
+        for lab in [f'Create tag "{new_tag}"', f"Create \"{new_tag}\"",
+                    "Create tag", "Create", "Add tag", new_tag]:
+            rr = dump(tag + "-tag-confirm-probe")
+            hit = exact_nodes(rr, lab)
+            # for bare new_tag, only tap a non-EditText row
+            hit = [n for n in hit if "EditText" not in n.get("class", "")]
+            if hit:
+                print("tag confirm via", lab, hit[0].get("bounds"), flush=True)
+                tap_node(hit[0]); time.sleep(2); done = True; break
+        if not done:
+            print("tag confirm: no create row, pressing enter", flush=True)
+            adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(2)
     hide_kb(); r = dump(tag + "-tag-done")
     print("TASKS TAG DONE", texts(r), flush=True)
-    # back to form if tag picker is separate screen
+    # back to form if picker separate; title must be intact
+    for i in range(3):
+        r = dump(f"{tag}-back-form{i}")
+        if exact_nodes(r, title):
+            break
+        back(); time.sleep(2)
+    r = dump(tag + "-before-save")
+    print("TASKS BEFORE SAVE", texts(r), flush=True)
     if not exact_nodes(r, title):
-        back(); time.sleep(2); r = dump(tag + "-back-form")
-        print("TASKS BACK FORM", texts(r), flush=True)
-    dump(tag + "-before-save")
-    if not try_tap(["save", "done"], ["Save", "Done", "Create task"],
-                   tag + "-save"):
-        # checkmark top-right / FAB
-        adb("shell", "input", "tap", "984", "212"); time.sleep(2)
+        raise RuntimeError(f"tasks pre-save title gate ui={texts(r)}")
+    dump(tag + "-before-save-shot")
+    if not tap_exact(tag + "-save", ["Save"]):
+        adb("shell", "input", "tap", "74", "212"); time.sleep(2)
     time.sleep(3); r = dump(tag + "-after-save")
     print("TASKS AFTER SAVE", texts(r), flush=True)
 
 def do_task(tag, second=False):
-    r = dump(tag + "-ready"); print("TASKS READY", texts(r), flush=True)
-    # onboarding / account picker: choose DAVx5 list if presented
-    for lab in [COLL, "parity", "DAVx5", "CalDAV", "Get started",
-                "Continue", "Next", "Skip", "Not now"]:
-        rr = dump(tag + "-onboard-probe")
-        if exact_nodes(rr, lab) and lab in (COLL,):
-            try_tap([], [lab], tag + "-pick-list"); time.sleep(2); break
+    onboard(tag)
     create_task(tag + "-t1", T1, None, TAG1, second=second)
     create_task(tag + "-t2", T2, "Parity description two", TAG2,
                 second=second)
-    sync(tag + "-sync")
-    for i in range(6):
+    # DAVx5 syncs on change; poll server end-state (no UI sync:
+    # explore davx5 relaunch landed on its welcome screen and burned
+    # minutes; the created task still reached the server).
+    for i in range(12):
         state = get(); print("poll", i, state, flush=True)
-        if state.get("task2_categories"):
+        if state.get("task1_categories") and state.get("task2_categories"):
             break
-        time.sleep(5); sync(f"{tag}-poll-sync{i}")
+        if i == 5:
+            # nudge: relaunch Tasks (triggers provider sync check)
+            launch(PKG, tag + "-nudge"); time.sleep(3)
+        time.sleep(10)
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
