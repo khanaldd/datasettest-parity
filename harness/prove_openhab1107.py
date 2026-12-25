@@ -65,7 +65,11 @@ def _try_typed(tag, r):
         if vals:
             tap_node(vals[0]); time.sleep(1); r = dump(tag + "-typed0"); edits = _edits(r)
     if not edits: return False
-    _type_into(edits[0], "72", tag + "-typed"); return True
+    _type_into(edits[0], "72", tag + "-typed")
+    # NumberPicker parses typed text only on focus loss/Enter;
+    # without this SET sent the old picker value 50 (51744898532).
+    adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(1)
+    dump(tag + "-typed-committed"); return True
 
 def _try_picker_swipe(tag, r):
     pickers = [n for n in nodes(r) if "NumberPicker" in n.get("class", "")]
