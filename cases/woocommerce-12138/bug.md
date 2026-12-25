@@ -1,0 +1,11 @@
+# woocommerce-12138 — order creation total wrong by a cent with tax-inclusive products
+- Status: PROVE ATTEMPT despite REJECT audit (pack AUDIT.md in merged pool). NOT PROVEN.
+- Issue: https://github.com/woocommerce/woocommerce-android/issues/12138 opened 2024-07-25 by maintainer staskus; closed 2026-06-15 by malinajirka as not reproduced on dev 24.9-rc-3 ($16 product qty2 = $32.00), reopen if reproducible with specific tax setup. No linked fix PR/commit in timeline; search "12138" returns only the issue.
+- Candidate fix: PR #14134 "[WOOMOB-207] Increase Decimal Places in Order Creation Requests" merged 2025-06-05 (f2fec57ed199705af5ad19650363c0f9b031b41e), fixes sibling #13861 (same tax-inclusive 0.01-off order-creation rounding, $6 at 9%). Adds dp=8 to create/update order requests. NOT linked to 12138 — candidacy is root-cause inference, to be tested empirically.
+- Buggy: 22.4 (2025-06-02, last stable before fix merge; compare fix...22.4 = behind 494). Era build at report: 19.5 (2024-07-22).
+- Fixed: 22.6 (2025-06-30, first stable containing merge; 22.5 diverged ahead11/behind168 without it, 22.6-rc-1 ahead429/behind0).
+- APKs: official GitHub release universal APKs (x86_64 included), sizes in case.json; signer verified in CI (apksigner evidence). Cleartext: network_security_config cleartextTrafficPermitted=true at tags 19.5 and 22.6 (checked via contents API).
+- Server: WordPress 6.8.1 + WooCommerce plugin 9.9.5 (2025-06-23) + MariaDB 11.4, docker/compose.yml port 127.0.0.1:12938. Seed: prices include tax, 10% standard rate US:CA (report omits rate — seed choice), $16 product. WP_ENVIRONMENT_TYPE=local for application-password login over http.
+- Saved data: buggy total 32.01 vs correct 32.00 (GET /wp-json/wc/v3/orders). Wrong total also visible pre-save per report.
+- Honest journey: login (site+user+pass+continue) + Orders + Add + Add products + select x2 + Done + Create ≈ 11 agent actions incl login; short case.
+- Website: WP Admin create order same product qty2, total 32.00 expected (kill-check first).
