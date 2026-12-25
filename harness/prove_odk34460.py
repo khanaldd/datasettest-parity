@@ -466,7 +466,10 @@ def tap_choice_below(tag, label, choice):
         return tap_choice_below(tag + "b", label, choice)
     cands.sort(key=lambda n: center(n)[1])
     print("CHOICE", label, choice, "checked-before",
-          cands[0].get("checked"), flush=True)
+          cands[0].get("checked"),
+          [(n.get("text"), n.get("checked")) for n in nodes(r)
+           if (n.get("text") or "").strip() in ("No information", "Good")],
+          flush=True)
     tap_node(cands[0]); step(f"tap {choice} for {label}")
     time.sleep(1)
 
@@ -557,4 +560,11 @@ def arm(apk, tag, second=False):
             "step_list": list(STEPS)}
 
 if __name__ == "__main__":
-    run_main(arm)
+    if os.environ.get("MODE") == "explore-second":
+        import json as _json
+        res = [arm(os.environ["BUGGY_APK"], "explore-second", second=True)]
+        _json.dump(res, open(os.path.join(EVID, "app-results.json"), "w"),
+                   indent=2)
+        print(_json.dumps(res, indent=2))
+    else:
+        run_main(arm)
