@@ -1,0 +1,41 @@
+# Pinned WP 6.8.1 + WooCommerce plugin 9.9.5 (2025-06-23, between buggy
+# app 22.4 2025-06-02 and fixed app 22.6 2025-06-30) + MariaDB 11.4.
+# Made-up disposable account only. Port 12938 (not 8780-8782).
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: parity-madeup-db-pass
+      MARIADB_ROOT_PASSWORD: parity-madeup-root-pass
+    volumes: ["woo-db:/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    restart: "no"
+  wordpress:
+    image: wordpress:6.8.1-php8.2-apache
+    ports: ["127.0.0.1:12938:80"]
+    volumes: ["woo-wp:/var/www/html"]
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: parity-madeup-db-pass
+      WORDPRESS_DB_NAME: wordpress
+    depends_on:
+      db: {condition: service_healthy}
+    restart: "no"
+  init:
+    image: wordpress:6.8.1-php8.2-apache
+    entrypoint: ["bash", "/setup.sh"]
+    volumes:
+      - "woo-wp:/var/www/html"
+      - "./setup.sh:/setup.sh:ro"
+    depends_on:
+      db: {condition: service_healthy}
+    restart: "no"
+volumes: {woo-db: {}, woo-wp: {}}
