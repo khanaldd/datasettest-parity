@@ -50,6 +50,9 @@ def do_task(tag, second=False):
     jpg = base64.b64decode("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==")
     tmp = os.path.join(tempfile.gettempdir(), FN); open(tmp, "wb").write(jpg)
     print("push fixture", adb("push", tmp, f"/sdcard/Pictures/{FN}").stdout, flush=True)
+    # report picture had old timestamp on phone; set device mtime old
+    print("touch fixture", adb("shell", "touch", "-t", "202406081210.00",
+          f"/sdcard/Pictures/{FN}").stdout, flush=True)
     adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", f"file:///sdcard/Pictures/{FN}")
     adb("shell", "content", "call", "--uri", "content://media",
         "--method", "scan_volume", "--arg", "external_primary")
