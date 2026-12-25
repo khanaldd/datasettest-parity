@@ -197,7 +197,17 @@ load without working data; the probe records HTTP status,
 /api/apps entries and body markers so that outcome is explicit
 evidence, not a silent selector miss. If absent, the decision
 needed is a 2.41.x core (seed/APK compat unverified), which
-this arm does not take on its own."""
+this arm does not take on its own.
+Fix15 CI 51752298139: tracker form WAS reached (Report date *
+eventDate prefilled today, X/Y/T/U/V/W/A1/A2 rendered), but the
+form-reached date scan took the first visible EMPTY yyyy-mm-dd
+input -- name=dueDate, empty and disabled
+(ng-disabled="!eventEditable() || currentEvent.eventDate ||
+!schedulingEnabled") -- and _tracker_fill_marked_date crashed
+on the fill timeout. Tracker date marking now skips
+disabled/readonly inputs and only ever marks an enabled
+eventDate/report-date input (never dueDate/enrollmentDate);
+the fill itself re-checks and skips instead of crashing."""
 import datetime
 import json
 import os
@@ -579,22 +589,49 @@ def fill_field(fr, label, val, tag):
                            f"!= {val!r}")
 
 
-def fill_date_if_empty(fr, tag):
+def fill_date_if_empty(fr, tag, strict_report=False):
     """Event/report date: leave a prefilled date, fill today only
-    if the yyyy-mm-dd input is present and empty."""
+    if an enabled event/report-date input is present and empty.
+
+    Fix15 (CI 51752298139): never mark a disabled/readonly date
+    input, and never dueDate/enrollmentDate -- the tracker form's
+    empty dueDate is disabled once eventDate is set, and filling
+    it timed out and crashed the arm. strict_report (tracker)
+    marks only an enabled eventDate/report-date input; the
+    Capture fallback keeps its unnamed yyyy-mm-dd report-date
+    input, preferring an identified event/report date and an
+    empty input over a prefilled one (a prefilled enrollmentDate
+    must not mask an empty eventDate)."""
     today = datetime.date.today().isoformat()
-    marked = fr.evaluate("""() => {
+    marked = fr.evaluate("""(strict) => {
       document.querySelectorAll('[data-parity-fill]')
         .forEach(e => e.removeAttribute('data-parity-fill'));
-      const el = [...document.querySelectorAll('input')]
-        .find(e => e.offsetParent !== null
-          && /yyyy-mm-dd/i.test(e.placeholder || ''));
+      const ident = e => [(e.name || ''), (e.id || ''),
+        e.getAttribute('aria-label') || '',
+        e.getAttribute('ng-model') || ''].join(' ');
+      const eligible = [...document.querySelectorAll('input')]
+        .filter(e => e.offsetParent !== null
+          && !e.disabled && !e.readOnly
+          && e.getAttribute('aria-disabled') !== 'true'
+          && !/dueDate|enrollmentDate/i.test(ident(e))
+          && (/yyyy-mm-dd/i.test(e.placeholder || '')
+              || /eventDate|report[ _-]?date/i.test(ident(e))));
+      const report = eligible.filter(e =>
+        /eventDate|report[ _-]?date/i.test(ident(e)));
+      const pool = strict ? report
+        : (report.length ? report : eligible);
+      const el = pool.find(e => !(e.value || '').trim())
+        || pool[0] || null;
       if (!el) return null;
       el.setAttribute('data-parity-fill', '1');
-      return {value: el.value || ''};
-    }""")
+      return {name: el.name || '', id: el.id || '',
+              value: el.value || '',
+              disabled: !!el.disabled, readOnly: !!el.readOnly};
+    }""", strict_report)
     print("date probe", tag, marked, flush=True)
-    if marked and not marked.get("value"):
+    if marked and not marked.get("value") \
+            and not marked.get("disabled") \
+            and not marked.get("readOnly"):
         loc = fr.locator("[data-parity-fill='1']")
         loc.fill(today, timeout=4000)
         loc.press("Tab", timeout=2000)
@@ -1851,6 +1888,8 @@ def tracker_mark_field(fr, label):
                   tag: el.tagName, id: el.id || '',
                   cls: norm(el.className).slice(0, 120),
                   type: el.type || '',
+                  disabled: !!el.disabled,
+                  readOnly: !!el.readOnly,
                   value: el.value !== undefined
                     ? String(el.value).slice(0, 60) : '',
                   selectedText: norm(selOpt),
@@ -2026,11 +2065,16 @@ def tracker_fill(pg, fr, label, val, tag):
 
 def tracker_date(pg, fr, tag):
     """Event/report date: keep a prefilled date, fill today into
-    an empty yyyy-mm-dd or Event/Report-date input. In Tracker
-    Capture specifying the date can create/autosave the event."""
-    fill_date_if_empty(fr, tag)
+    an empty enabled eventDate/report-date input only (Fix15:
+    never the disabled empty dueDate). In Tracker Capture
+    specifying the date can create/autosave the event."""
+    fill_date_if_empty(fr, tag, strict_report=True)
     for label in ("Event date", "Report date", "Date of event"):
         info = tracker_mark_field(fr, label)
+        if info and (info.get("disabled") or info.get("readOnly")):
+            print("tracker date skip disabled/readonly", tag,
+                  label, info, flush=True)
+            continue
         if info and info.get("tag") in ("INPUT", "TEXTAREA") \
                 and not (info.get("value") or "").strip():
             today = datetime.date.today().isoformat()
@@ -2256,14 +2300,28 @@ def _tracker_new_probe(fr):
           + 'input[type=submit]')].filter(visible);
       const exactIn = (root, lab) => clickable(root).find(e =>
         norm(e.textContent || e.value) === lab);
+      // Fix15 (CI 51752298139): only an enabled, editable
+      // eventDate/report-date input may be marked. The form's
+      // empty dueDate is disabled once eventDate is set (and
+      // is never ours to fill); enrollmentDate likewise.
+      // Inside this dialog -- already scoped to "Add new
+      // event ... Report date" -- an unnamed date-shaped
+      // input is that report date; a named non-report date
+      // (dueDate etc.) is not.
+      const dateIdent = e => [(e.name || ''), (e.id || ''),
+        e.getAttribute('aria-label') || '',
+        e.getAttribute('ng-model') || ''].join(' ');
       const emptyDateIn = root =>
         [...root.querySelectorAll('input')].find(e =>
           visible(e) && !(e.value || '').trim()
-          && e.name !== 'enrollmentDate'
-          && (e.type === 'date'
-            || /yyyy-mm-dd/i.test(e.placeholder || '')
-            || /date/i.test((e.name || '') + ' ' + (e.id || '')
-                 + ' ' + (e.getAttribute('aria-label') || ''))));
+          && !e.disabled && !e.readOnly
+          && e.getAttribute('aria-disabled') !== 'true'
+          && !/dueDate|enrollmentDate/i.test(dateIdent(e))
+          && (/eventDate|report[ _-]?date/i.test(dateIdent(e))
+              || (!/date/i.test(dateIdent(e))
+                  && (e.type === 'date'
+                      || /yyyy-mm-dd/i.test(
+                           e.placeholder || '')))));
       // (1) Visible new-event dialog: date first, then confirm.
       const dialogs = [...document.querySelectorAll(
           '[role=dialog], [role=alertdialog], .modal, '
@@ -2277,6 +2335,13 @@ def _tracker_new_probe(fr):
       for (const dlg of dialogs) {
         const info = {
           dialog: norm(dlg.textContent).slice(0, 240),
+          dateInputs: [...dlg.querySelectorAll('input')]
+            .filter(e => /date/i.test(dateIdent(e))
+              || /yyyy-mm-dd/i.test(e.placeholder || ''))
+            .map(e => ({name: e.name || '', id: e.id || '',
+                        value: e.value || '',
+                        disabled: !!e.disabled,
+                        readOnly: !!e.readOnly})).slice(0, 8),
           buttons: clickable(dlg)
             .map(e => norm(e.textContent || e.value))
             .filter(t => t).slice(0, 12)};
@@ -2335,18 +2400,56 @@ def _tracker_new_probe(fr):
 def _tracker_fill_marked_date(pg, fr, tag):
     """Fill today into the probe-marked empty event-date input.
 
-    Scoped on purpose: fill_date_if_empty/tracker_date take the
+    Scoped on purpose: fill_date_if_empty/tracker_date took the
     first visible yyyy-mm-dd input, which on this dashboard is
     the prefilled enrollmentDate (CI 51748465873 date probes
     read 2026-12-25 while no event existed) -- a no-op that
     would also mask an empty event/report date on the form.
+
+    Fix15 (CI 51752298139): re-check the marked input here too.
+    A disabled/readonly or dueDate/enrollmentDate mark is
+    skipped and logged, never filled -- filling the disabled
+    empty dueDate timed out and crashed the arm after the form
+    had been reached. Returns True only on an actual fill.
     """
+    state = fr.evaluate("""() => {
+      const el = document.querySelector(
+        '[data-parity-tracker-date="1"]');
+      if (!el) return null;
+      return {name: el.name || '', id: el.id || '',
+              value: el.value || '',
+              disabled: !!el.disabled, readOnly: !!el.readOnly,
+              ariaDisabled: el.getAttribute('aria-disabled'),
+              ngModel: el.getAttribute('ng-model') || ''};
+    }""")
+    ident = " ".join(str(state.get(k) or "") for k in
+                     ("name", "id", "ngModel")) if state else ""
+    if not state or state.get("disabled") \
+            or state.get("readOnly") \
+            or state.get("ariaDisabled") == "true" \
+            or "dueDate" in ident or "enrollmentDate" in ident:
+        print("tracker event date skip (not an enabled "
+              "event/report date)", tag, state, flush=True)
+        return False
+    if (state.get("value") or "").strip():
+        print("tracker event date already filled, skip", tag,
+              state, flush=True)
+        return False
     today = datetime.date.today().isoformat()
     loc = fr.locator("[data-parity-tracker-date='1']").first
-    loc.fill(today, timeout=4000)
-    loc.press("Tab", timeout=2000)
+    try:
+        loc.fill(today, timeout=4000)
+        loc.press("Tab", timeout=2000)
+    except Exception as e:
+        # Became disabled/covered between mark and fill: log
+        # and let the caller's probe/Complete gate judge,
+        # instead of crashing the arm (CI 51752298139).
+        print("tracker event date fill fail, skipping", tag,
+              state, str(e).splitlines()[0][:200], flush=True)
+        return False
     pg.wait_for_timeout(1000)
     print("tracker event date filled", tag, today, flush=True)
+    return True
 
 
 def tracker_new_event(pg, fr):
@@ -2392,30 +2495,49 @@ def tracker_new_event(pg, fr):
         if "X trigger" in body:
             print("tracker event form reached", flush=True)
             dump_app(pg, "tracker-form")
-            # Empty event/report date only; never enrollmentDate
-            # (see _tracker_fill_marked_date). Reuse the probe's
-            # date marking via a dialog-free scan.
+            # Empty enabled event/report date only (Fix15,
+            # CI 51752298139: this scan marked the empty
+            # DISABLED dueDate -- eventDate was prefilled --
+            # and the fill crashed). Never dueDate/
+            # enrollmentDate, never disabled/readonly, and an
+            # unnamed date input on the form is not enough:
+            # only eventDate/report-date identity qualifies.
             marked = fr.evaluate("""() => {
               document.querySelectorAll(
                   '[data-parity-tracker-date]')
                 .forEach(e => e.removeAttribute(
                   'data-parity-tracker-date'));
+              const ident = e => [(e.name || ''), (e.id || ''),
+                e.getAttribute('aria-label') || '',
+                e.getAttribute('ng-model') || ''].join(' ');
+              const dateInputs = [...document
+                  .querySelectorAll('input')]
+                .filter(e => /date/i.test(ident(e))
+                  || /yyyy-mm-dd/i.test(e.placeholder || ''))
+                .map(e => ({name: e.name || '',
+                            id: e.id || '',
+                            value: e.value || '',
+                            disabled: !!e.disabled,
+                            readOnly: !!e.readOnly}))
+                .slice(0, 12);
               const el = [...document.querySelectorAll('input')]
                 .find(e => e.getClientRects().length
                   && !(e.value || '').trim()
-                  && e.name !== 'enrollmentDate'
-                  && (e.type === 'date'
-                    || /yyyy-mm-dd/i.test(e.placeholder || '')
-                    || /date/i.test((e.name || '') + ' '
-                         + (e.id || '') + ' '
-                         + (e.getAttribute('aria-label')
-                            || ''))));
-              if (!el) return null;
+                  && !e.disabled && !e.readOnly
+                  && e.getAttribute('aria-disabled') !== 'true'
+                  && !/dueDate|enrollmentDate/i.test(ident(e))
+                  && /eventDate|report[ _-]?date/i
+                       .test(ident(e)));
+              if (!el) return {eligible: null, dateInputs};
               el.setAttribute('data-parity-tracker-date', '1');
-              return {name: el.name || '', id: el.id || ''};
+              return {eligible: {name: el.name || '',
+                                 id: el.id || '',
+                                 disabled: !!el.disabled,
+                                 readOnly: !!el.readOnly},
+                      dateInputs};
             }""")
             print("tracker event-date probe", marked, flush=True)
-            if marked:
+            if marked and marked.get("eligible"):
                 _tracker_fill_marked_date(
                     pg, fr, "tracker-event-date")
             return tracker_frame(pg)
