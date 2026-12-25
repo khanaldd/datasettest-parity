@@ -170,9 +170,25 @@ def do_task(tag, second=False):
             tap_node(search[0]); time.sleep(2)
             r = dump(tag + "-search-open"); print("SEARCH OPEN", texts(r), flush=True)
             adb("shell", "input", "text", TITLE.replace(" ", "%s"))
-            time.sleep(3); hide_kb()
+            time.sleep(2)
+            adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+            time.sleep(6); hide_kb()
             r = dump(tag + "-search-results")
             print("SEARCH", texts(r), flush=True)
+            if not [n for n in nodes(r)
+                    if TITLE in ((n.get("text") or "") + (n.get("content-desc") or ""))
+                    and "EditText" not in n.get("class", "")]:
+                # 51719493968: search said 'No matches found' for the exact
+                # title. Fall back to Documents list row (still same task).
+                print("search no result row, falling back to list", flush=True)
+                back(); time.sleep(2)
+                r = dump(tag + "-docs-fallback")
+                tab = [n for n in nodes(r)
+                       if (n.get("content-desc") or "").startswith("Documents")]
+                if tab:
+                    tap_node(tab[-1]); time.sleep(3)
+                    r = dump(tag + "-docs-open2")
+                print("DOCS FALLBACK", texts(r), flush=True)
     for i in range(3):
         hit = [n for n in nodes(r)
                if TITLE in ((n.get("text") or "") + (n.get("content-desc") or ""))
