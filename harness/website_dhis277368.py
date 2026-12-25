@@ -136,7 +136,38 @@ closed) with requiredError still up is returned to
 complete_until_saved for ONE server-judged Complete test
 instead of being cleared; if Complete blocks again with the
 chip present that is logged as form-state-empty evidence,
-never as a save."""
+never as a save.
+Fix12 CI 51729622321: that Complete test DID block (server
+all-null, form still open), and the DOM body text settles
+whose error it is: exactly ONE 'This field is required' in
+y-filled / complete2-1-after / complete2-1-unsaved, sitting
+'Y choice * > Beta > x > This field is required > T note'.
+The only mandatory fields are Report date * (input value
+2026-12-25), Organisation unit * (ParityOrg77368) and Y
+choice * -- so the error is Y's, not date/org/other, and
+the old global requiredError (body.innerText.includes) was
+a true positive here, not a false one. But the keyboard
+selection -- the one commit path never actually exercised
+-- silently never pressed Enter: focused_option_text
+returned focused=None on all 6 ArrowDowns while
+aria-activedescendant cycled react-select-2--option-0/1,
+because the virtualized-select options have id='' (so
+getElementById(activedescendant) is null) and class
+'virtualized-select-option' (so .Select-option.is-focused
+never matches). Every chip that run came from a mouse
+method (coordinate / type-filter click / wrap2 click;
+mousedown-only did not even chip). Fix: resolve the
+focused option from the activedescendant option INDEX
+(--option-N -> Nth menu option in DOM order, Alpha=0 /
+Beta=1 in the logged menu) so ArrowDown x2 + Enter on
+Beta actually runs, with Tab as a second keyboard commit
+only if Enter leaves the menu open unchipped; and scope
+requiredError to Y's field container (error element whose
+ancestor chain reaches the Y input before any other field
+label), reporting requiredErrorGlobal / requiredCount /
+requiredContexts alongside, so a future other-field error
+cannot masquerade as Y's (global text remains the fallback
+only if no error element is found at all)."""
 import datetime
 import json
 import os
@@ -619,7 +650,24 @@ def y_state(fr):
     wrapper, whose autosize sizer div contains the typed filter
     text, so value='Beta' + menuOptions=['Beta'] read as a Beta
     chip and the pick false-verified before any commit. wrapText
-    likewise excludes the input/sizer and the open menu."""
+    likewise excludes the input/sizer and the open menu.
+
+    Fix12 (CI 51729622321): requiredError is scoped to Y.
+    It used to be a GLOBAL body-text search, so in principle
+    another mandatory field's error (Report date *,
+    Organisation unit *) would read as Y uncommitted. That
+    run's body text proves it did not happen there -- one
+    required line, directly under 'Y choice * Beta x', date
+    input filled, org unit set -- but scope it anyway: an
+    error element counts as Y's only if walking up from it
+    reaches an ancestor containing the Y input before any
+    ancestor that also spans another field (T note / Report
+    date / Organisation unit label). requiredErrorGlobal /
+    requiredCount / requiredContexts are reported beside it;
+    if the global text is present but no error ELEMENT is
+    found, requiredError falls back to the global reading
+    (requiredScope='global-fallback') rather than clearing
+    the gate on a scoping miss."""
     return fr.evaluate("""(deY) => {
       const norm = s => (s || '').replace(/\\s+/g, ' ').trim();
       const inp = document.getElementById(deY);
@@ -649,6 +697,47 @@ def y_state(fr):
           + '.Select-menu [role=option],'
           + '[class*="Select-menu"] [class*="Select-option"]')]
         .map(e => norm(e.textContent)).filter(t => t).slice(0, 20);
+      // Fix12: scope the required error to Y's field (see
+      // docstring). Minimal error elements only (no descendant
+      // with the same exact text), each classified by the
+      // first ancestor that contains the Y input vs another
+      // field's label.
+      const reqText = 'This field is required';
+      const reqEls = [...document.querySelectorAll(
+          'div, span, p, label, small')]
+        .filter(e => norm(e.textContent) === reqText
+          && ![...e.querySelectorAll('*')].some(
+               c => norm(c.textContent) === reqText));
+      const otherField = /Parity77368 T note|Report date|Organisation unit/;
+      const requiredContexts = reqEls.map(e => {
+        let scope = 'other';
+        let ctx = '';
+        for (let box = e.parentElement, i = 0;
+             box && i < 10; box = box.parentElement, i++) {
+          const t = norm(box.textContent);
+          if (!ctx && t.length > reqText.length)
+            ctx = t.slice(0, 160);
+          if (inp && box.contains(inp)
+              && !otherField.test(t)) {
+            scope = 'y';
+            ctx = t.slice(0, 160);
+            break;
+          }
+          if (otherField.test(t)
+              && !(inp && box.contains(inp)
+                   && /Y choice/.test(t)
+                   && !/Parity77368 T note/.test(t)))
+            break;  // spans other fields: not Y-scoped
+        }
+        return {scope, ctx};
+      });
+      const requiredErrorGlobal = document.body.innerText
+        .includes(reqText);
+      const yScoped = requiredContexts
+        .some(c => c.scope === 'y');
+      const requiredScope = yScoped ? 'y'
+        : requiredContexts.length ? 'other'
+        : requiredErrorGlobal ? 'global-fallback' : 'none';
       return {value: inp ? inp.value || '' : null,
               readOnly: inp ? !!inp.readOnly : null,
               disabled: inp ? !!inp.disabled : null,
@@ -660,8 +749,11 @@ def y_state(fr):
                   '[role=option],[role=menuitem]')]
                 .map(e => norm(e.textContent)).filter(t => t)
                 .slice(0, 20),
-              requiredError: document.body.innerText
-                .includes('This field is required')};
+              requiredError: yScoped
+                || requiredScope === 'global-fallback',
+              requiredErrorGlobal,
+              requiredCount: requiredContexts.length,
+              requiredScope, requiredContexts};
     }""", DE_Y)
 
 
@@ -894,25 +986,53 @@ def log_menu_options(fr, tag):
 
 
 def focused_option_text(fr):
-    """Text of the react-select focused option, via
-    .is-focused / aria-activedescendant / aria-selected."""
+    """Text of the react-select focused option.
+
+    Fix12 (CI 51729622321): resolve via the activedescendant
+    option INDEX first. The virtualized-select options carry
+    id='' and class 'virtualized-select-option', so the old
+    getElementById('react-select-2--option-1') was null and
+    '.Select-option.is-focused' never matched: focused was
+    None on all 6 ArrowDowns (activedescendant cycling
+    --option-0/1 over menu [Alpha, Beta]) and Enter was
+    never pressed -- the keyboard commit path was never
+    actually tried. --option-N is the Nth menu option in
+    DOM order (Alpha=0, Beta=1 in the logged menu); the
+    class/id/aria-selected probes remain as fallbacks and
+    the raw index + menu are returned for the log."""
     try:
         return fr.evaluate("""(deY) => {
           const norm = s => (s || '').replace(/\\s+/g, ' ').trim();
           const inp = document.getElementById(deY);
           const ad = inp && inp.getAttribute(
             'aria-activedescendant');
+          const opts = [...document.querySelectorAll(
+            '.Select-menu-outer [role=option],'
+            + '.Select-menu [role=option],'
+            + '[class*="Select-menu"] [class*="Select-option"],'
+            + '[class*="virtualized-select-option"]')];
+          const menuOptions = opts
+            .map(e => norm(e.textContent)).filter(t => t);
+          const m = ad && ad.match(/--option-(\\d+)$/);
+          const optionIndex = m ? parseInt(m[1], 10) : null;
+          const byIndex = (optionIndex !== null
+              && optionIndex < menuOptions.length)
+            ? menuOptions[optionIndex] : null;
           const byId = ad && document.getElementById(ad);
           const el = document.querySelector(
               '.Select-option.is-focused,'
-              + '[class*="Select-option"][class*="focused"]')
+              + '[class*="Select-option"][class*="focused"],'
+              + '[class*="virtualized-select-option"]'
+              + '[class*="focused"]')
             || (byId && /option/i.test(byId.className || '')
                 ? byId : null)
             || document.querySelector(
               '.Select-menu-outer [aria-selected="true"]');
-          return {focused: el ? norm(el.textContent) : null,
+          return {focused: byIndex
+                    || (el ? norm(el.textContent) : null),
                   cls: el ? el.className : null,
                   activedescendant: ad || null,
+                  optionIndex, menuOptions,
                   expanded: inp ? inp.getAttribute(
                     'aria-expanded') : null};
         }""", DE_Y)
@@ -925,7 +1045,15 @@ def keyboard_pick_beta(pg, fr, tag):
     until the FOCUSED option reads Beta (never Enter on Alpha),
     then Enter -- react-select's own onChange path, no mouse
     events on the option/control at all. CI 51728209713's
-    focus-arrowdown only opened the menu, then mouse-clicked."""
+    focus-arrowdown only opened the menu, then mouse-clicked.
+    Fix12: focused is resolved from the activedescendant
+    option index (CI 51729622321 never pressed Enter at all,
+    focused=None x6 -- see focused_option_text), so this now
+    really runs: ArrowDown -> --option-0 Alpha, ArrowDown ->
+    --option-1 Beta, Enter. If Enter leaves the menu open
+    with Beta still focused and no chip, Tab is the second
+    keyboard commit (react-select selects the focused option
+    on Tab) before giving up to the mouse methods."""
     fr.locator(f"#{DE_Y}").first.focus(timeout=3000)
     pg.wait_for_timeout(500)
     for step in range(6):
@@ -942,7 +1070,24 @@ def keyboard_pick_beta(pg, fr, tag):
             state = y_state(fr)
             print("y after keyboard Enter", tag, state,
                   flush=True)
-            return y_is_beta(state)
+            if y_is_beta(state):
+                return True
+            # Enter did not chip: if the menu is still open
+            # with Beta focused, Tab is react-select's other
+            # keyboard commit. Never Tab on Alpha / a closed
+            # menu (that would just blur an empty Y).
+            foc2 = focused_option_text(fr)
+            print("y keyboard Enter no chip; refocus probe",
+                  tag, foc2, flush=True)
+            if foc2.get("focused") == "Beta" \
+                    and state.get("menuOptions"):
+                pg.keyboard.press("Tab")
+                pg.wait_for_timeout(1000)
+                state = y_state(fr)
+                print("y after keyboard Tab", tag, state,
+                      flush=True)
+                return y_is_beta(state)
+            return False
         if y_is_beta(y_state(fr)):
             return True
     print("y keyboard: Beta never focused, no Enter pressed",

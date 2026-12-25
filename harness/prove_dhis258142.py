@@ -26,6 +26,7 @@ harness gate (raise), never a verdict.
 """
 import importlib.util
 import os
+import shlex
 import sys
 import time
 
@@ -67,23 +68,236 @@ def wait_for(substrs, tag, timeout=180):
                        f"ui={texts(dump(tag + '-timeout'))}")
 
 
+# Login fields are addressed by EXACT resource-id only (CI
+# 51730441711). Root cause of that failure: server_url_edit and
+# user_name_edit are AutoCompleteTextView, not EditText, so
+# common.set_field's verify (EditText-class nodes only) saw just the
+# password field's "Password" hint and reported it as the server
+# field's value on every retry -- the check, not necessarily the
+# typing, was spliced. common.clear_field is also unsafe here: its
+# Ctrl+A keycombination types stray characters into AutoComplete
+# fields (openhab_common, 51314079290). So login does its own
+# tap-exact-rid / clear-without-Ctrl+A / type-slowly / verify-by-rid
+# per field and never submits on a mismatch. The server field is
+# prefilled with a real "https://" prefix (not a hint); username /
+# password expose their hints ("Username"/"Password") as text.
+LOGIN_FIELDS = (("server_url_edit", "server"),
+                ("user_name_edit", "user"),
+                ("user_pass_edit", "pass"))
+
+
+def _exact_rid_node(r, rid):
+    hits = [n for n in nodes(r)
+            if (n.get("resource-id") or "").endswith("/" + rid)]
+    return hits[0] if hits else None
+
+
+def _field_text(r, rid):
+    n = _exact_rid_node(r, rid)
+    return (n.get("text") or "").strip() if n is not None else None
+
+
+def _field_matches(got, want, secret=False):
+    if got is None:
+        return False
+    if got == want or ("://" in want and got == want.rstrip("/") + "/"):
+        return True  # URL trailing-slash normalization only, never https
+    # Masked password: bullets of the right length ("Password" hint
+    # is letters, so it can never pass this even at equal length).
+    return bool(secret and len(got) == len(want)
+                and set(got) <= {"\u2022", "\u25cf", "*"})
+
+
+def _ensure_kb_hidden():
+    """Back only while the IME is actually shown, rechecked after
+    each press: one back may merely close the AutoComplete dropdown
+    and leave the keyboard covering LOG IN (bounds y~2169), while a
+    blind extra back would leave the login form. common.hide_kb
+    also keys off mShowRequested, which can outlive the keyboard."""
+    for _ in range(3):
+        out = adb("shell", "dumpsys", "input_method").stdout
+        if "mInputShown=true" not in out:
+            return
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(0.8)
+
+
+def _type_slow(value):
+    """One adb input-text per character (ui.type_value escaping)."""
+    for ch in str(value):
+        esc = "%%" if ch == "%" else "%s" if ch == " " else ch
+        adb("shell", f"input text {shlex.quote(esc)}")
+        time.sleep(0.12)
+    time.sleep(0.6)
+
+
+def _clear_focused(cur, want, hint, node, tag, attempt):
+    """Clear without Ctrl+A: MOVE_END + DELs, then MOVE_HOME +
+    FWD_DELs, so cursor position cannot matter. On a retry with
+    real content still present, long-press select-all first
+    (openhab_common pattern) in case keyevents are being eaten."""
+    if attempt >= 1 and cur not in ("", hint) and node is not None:
+        x, y = center(node)
+        adb("shell", "input", "swipe", str(x), str(y), str(x), str(y),
+            "900")
+        time.sleep(1)
+        r = dump(tag + "-selectall")
+        hit = [n for n in nodes(r)
+               if (n.get("text") or "") == "Select all"
+               or (n.get("content-desc") or "") == "Select all"]
+        if hit:
+            tap_node(hit[0])
+            time.sleep(0.8)
+            adb("shell", "input", "keyevent", "KEYCODE_DEL")
+            time.sleep(0.5)
+            return
+        print("LOGIN clear: no Select all, keyevent clear", tag,
+              flush=True)
+        tap_node(node)  # long-press may have left a selection/menu
+        time.sleep(0.8)
+    n = min(90, max(len(cur or ""), len(want)) + 24)
+    dels = "; ".join(["input keyevent 67"] * n)    # KEYCODE_DEL
+    fwds = "; ".join(["input keyevent 112"] * n)   # KEYCODE_FORWARD_DEL
+    adb("shell", f"input keyevent 123; {dels}; "   # MOVE_END ... DEL
+                 f"input keyevent 122; {fwds}")    # MOVE_HOME, FWD_DEL
+    time.sleep(0.6)
+
+
+def _fill_login_field(rid, want, hint, tag, secret=False):
+    shown = f"<{len(want)} chars>" if secret else repr(want)
+    got = None
+    for attempt in range(3):
+        r = dump(f"{tag}-probe{attempt}")
+        r = dismiss_dialogs(r, tag)
+        node = _exact_rid_node(r, rid)
+        if node is None:
+            raise RuntimeError(f"login gate: {rid} absent ui={texts(r)}")
+        before = _field_text(r, rid)
+        print("LOGIN FIELD", rid, "attempt", attempt, "before",
+              f"<{len(before or '')} chars>" if secret else repr(before),
+              "want", shown, flush=True)
+        if _field_matches(before, want, secret):
+            return
+        # Tap the exact field and prove focus before typing anything:
+        # typing into whichever field kept focus is the splice class.
+        focused = None
+        for tap_try in range(2):
+            tap_node(node)
+            time.sleep(1)
+            r = dump(f"{tag}-focused{attempt}-{tap_try}")
+            focused = _exact_rid_node(r, rid)
+            if focused is not None and \
+                    focused.get("focused") == "true":
+                break
+            print("LOGIN FIELD", rid, "not focused after tap",
+                  tap_try, "ui=", texts(r), flush=True)
+            node = focused or node  # fresh bounds (keyboard shift)
+        if focused is None or focused.get("focused") != "true":
+            got = before
+            _ensure_kb_hidden()  # dropdown/keyboard
+            continue
+        cur = _field_text(r, rid) or ""
+        if rid == "server_url_edit" and cur in ("https://", "http://") \
+                and want.startswith("http://"):
+            # Prefilled scheme prefix: edit it in place rather than
+            # fighting a watcher that may re-add it after a clear.
+            # https:// -> http:// is deleting the 's' at index 4.
+            if cur == "https://":
+                adb("shell", "input keyevent 122; "  # MOVE_HOME
+                             "input keyevent 22; input keyevent 22; "
+                             "input keyevent 22; input keyevent 22; "
+                             "input keyevent 112")   # FWD_DEL the 's'
+                time.sleep(0.5)
+            adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
+            time.sleep(0.3)
+            _type_slow(want[len("http://"):])
+        else:
+            _clear_focused(cur, want, hint, focused, tag, attempt)
+            r = dump(f"{tag}-cleared{attempt}")
+            cleared = _field_text(r, rid)
+            print("LOGIN FIELD", rid, "after clear",
+                  f"<{len(cleared or '')} chars>" if secret
+                  else repr(cleared), flush=True)
+            if cleared not in ("", hint):
+                got = cleared
+                if rid == "server_url_edit" and \
+                        cleared in ("https://", "http://") and \
+                        want.startswith("http://"):
+                    # Clear worked but the app re-added the scheme
+                    # prefix; next attempt edits it in place.
+                    _ensure_kb_hidden()
+                    continue
+                print("LOGIN FIELD", rid, "clear failed, retrying",
+                      flush=True)
+                _ensure_kb_hidden()
+                continue
+            if attempt < 2:
+                _type_slow(want)
+            else:
+                type_value(want)  # whole-string path as last resort
+        r = dump(f"{tag}-check{attempt}")
+        got = _field_text(r, rid)
+        print("FIELD CHECK", tag, rid, "want", shown, "got",
+              f"<{len(got or '')} chars>" if secret else repr(got),
+              flush=True)
+        _ensure_kb_hidden()  # must not eat the next tap
+        if _field_matches(got, want, secret):
+            return
+        print("FIELD CHECK mismatch, retry", tag, rid,
+              "attempt", attempt, flush=True)
+    raise RuntimeError(
+        f"login gate: field check failed {tag} {rid}: want {shown} "
+        f"got {f'<{len(got or '')} chars>' if secret else repr(got)} "
+        f"(refusing to submit)")
+
+
 def login(tag):
-    r = dump(tag + "-login0")
+    # Wait for all three exact fields (login screen can lag launch).
+    r = None
+    for i in range(15):
+        r = dump(tag + "-login0")
+        r = dismiss_dialogs(r, tag)
+        if all(_exact_rid_node(r, rid) for rid, _ in LOGIN_FIELDS):
+            break
+        print("LOGIN WAIT", i, texts(r), flush=True)
+        time.sleep(2)
+    else:
+        raise RuntimeError(f"login gate: fields never appeared "
+                           f"ui={texts(r)}")
     print("LOGIN UI", texts(r), flush=True)
-    r = dismiss_dialogs(r, tag)
-    set_field(["server", "url", "host"],
-              ["Server URL", "Server", "URL"], seed_mod.APP_URL,
-              tag + "-server")
+    _fill_login_field("server_url_edit", seed_mod.APP_URL, "",
+                      tag + "-server")
     step("type server URL")
-    set_field(["username", "user"], ["Username", "User name"],
-              seed_mod.USER, tag + "-user")
+    _fill_login_field("user_name_edit", seed_mod.USER, "Username",
+                      tag + "-user")
     step("type username")
-    set_field(["password"], ["Password"], seed_mod.PASS, tag + "-pass")
+    _fill_login_field("user_pass_edit", seed_mod.PASS, "Password",
+                      tag + "-pass", secret=True)
     step("type password")
-    hide_kb()
-    dump(tag + "-login-filled")
-    tap_any(["login", "log_in", "signin"],
-            ["Log in", "Login", "Sign in"], tag + "-submit")
+    _ensure_kb_hidden()
+    # Re-verify all three by exact rid in one dump before submit:
+    # an autocomplete acceptance or focus slip between fields must
+    # gate here, not become a wrong-server/wrong-user login attempt.
+    r = dump(tag + "-login-filled")
+    print("LOGIN FILLED", texts(r), flush=True)
+    for rid, want, secret in (
+            ("server_url_edit", seed_mod.APP_URL, False),
+            ("user_name_edit", seed_mod.USER, False),
+            ("user_pass_edit", seed_mod.PASS, True)):
+        got = _field_text(r, rid)
+        if not _field_matches(got, want, secret):
+            raise RuntimeError(
+                f"login gate: pre-submit {rid} want "
+                f"{f'<{len(want)} chars>' if secret else repr(want)} got "
+                f"{f'<{len(got or '')} chars>' if secret else repr(got)} "
+                f"ui={texts(r)}")
+    node = _exact_rid_node(r, "login")
+    if node is not None:
+        tap_node(node)
+        time.sleep(1.2)
+    else:
+        tap_any(["login"], ["LOG IN", "Log in", "Login"],
+                tag + "-submit")
     step("tap Log in")
     # First login downloads metadata; program card is the ready gate.
     wait_for([seed_mod.PROGRAM_NAME], tag + "-home", timeout=300)
