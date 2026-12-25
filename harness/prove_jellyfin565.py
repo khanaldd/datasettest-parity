@@ -62,8 +62,8 @@ def play_stop(tag, seek_label):
     adb("shell", "input", "tap", "365", "1210")
     time.sleep(4)
     r = dump(tag + "-chooser"); print("JF CHOOSER", texts(r), flush=True)
-    if exact_nodes(r, "Always"):
-        # 51737604274 second chooser: Open with mpv / Just once / Always
+    if exact_nodes(r, "Open with mpv"):
+        # second chooser: Open with mpv / Just once / Always
         try_tap([], ["Always"], tag + "-chooser-always"); time.sleep(5)
     elif exact_nodes(r, "Open with"):
         adb("shell", "input", "tap", "165", "1925"); time.sleep(1)
