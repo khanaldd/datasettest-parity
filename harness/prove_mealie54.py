@@ -174,12 +174,14 @@ def do_task(tag, second=False):
     print("MEALIE PLAN DIALOG", texts(r), flush=True)
     # Dialog shot 51786374581: Meal Dinner dropdown ~(540,1310),
     # Save ~(785,1490). Second route: Lunch via dropdown.
+    # explicitly select meal type (defaults may not register)
+    tap_xy(540, 1310, tag + "-meal-dropdown", wait=3)
+    dump(tag + "-meal-options")
     if second:
-        tap_xy(540, 1310, tag + "-meal-dropdown", wait=3)
-        dump(tag + "-meal-options")
-        # lunch guess below dropdown; shot in artifact locks it
         tap_xy(540, 1450, tag + "-lunch", wait=3)
-        dump(tag + "-plan-dialog2")
+    else:
+        tap_xy(540, 1600, tag + "-dinner", wait=3)
+    dump(tag + "-plan-dialog2")
     dump(tag + "-before-save")
     tap_xy(785, 1490, tag + "-save-plan", wait=5)
     r = dump(tag + "-after-save")
