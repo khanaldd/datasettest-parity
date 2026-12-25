@@ -7,6 +7,9 @@
 #  2. JS build follows upstream Nov-2025 npm flow (packageManager
 #     npm@10.5.0; yarn install fails 51734758692), react-components
 #     version pinned by package.json at that commit.
+#  3. Editable install: non-editable excludes wger/settings_global.py
+#     (hatchling/.gitignore), bootstrap fails, / 500 (51735670012;
+#     same as wger-576).
 # Base image pinned by digest (wger/base:latest 2026-12-01).
 FROM wger/base@sha256:789d2001dd7a7d4533b3ac6e7e7299b39b9531b364ac9a954e5811529db99b5c AS builder
 ARG DEBIAN_FRONTEND=noninteractive
@@ -70,7 +73,7 @@ RUN cp extras/docker/production/settings.py /home/wger/src/settings.py \
 USER wger
 RUN --mount=type=bind,from=builder,source=/wheels,target=/wheels \
     pip3 install --break-system-packages --no-cache-dir --user /wheels/* \
-    && pip3 install --break-system-packages --user . \
+    && pip3 install --break-system-packages --user -e . \
     && mkdir -p ~/media ~/static ~/beat ~/db \
     && cd wger \
     && django-admin compilemessages
