@@ -52,6 +52,7 @@ def powersync_setup():
     if _ps_done:
         return
     _ps_done = True
+    client()  # wait for web healthy (migrations) before manage.py exec
     compose = "cases/wger-1197/docker/compose.yml"
     for cmd in (["docker", "compose", "-f", compose, "exec", "-T", "web",
                  "./manage.py", "setup-powersync-storage"],
