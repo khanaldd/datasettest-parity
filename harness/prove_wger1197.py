@@ -408,14 +408,13 @@ def do_task(tag, second=False):
                 if tgt is not None:
                     step(f"type protein={new_val}")
                     tap_node(tgt); time.sleep(0.8)
-                    if "fixed" in tag:
-                        # ctrl-a select-all does not replace in 2.0 form
-                        # (150160 appended, explore-fixed 51729980625)
-                        clear_field()
-                    else:
-                        # buggy form crashes on empty parse; select+type
-                        adb("shell", "input", "keycombination", "113", "29")
-                        time.sleep(0.4)
+                    # Delete only the old digits (clear_field's 120 DELs
+                    # crash the form on empty parse, full 51757969214;
+                    # ctrl-a does not replace in 2.0, 51729980625)
+                    adb("shell", "input", "keyevent", "123")
+                    for _ in range(len(old) + 2):
+                        adb("shell", "input", "keyevent", "67")
+                    time.sleep(0.4)
                     type_value(new_val); hide_kb()
                     time.sleep(0.8)
                     break
