@@ -11,7 +11,7 @@ on:
 jobs:
   prove:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 180  # findroid-406: 7 arms x 660s gate exceeds 120
     steps:
       - uses: actions/checkout@v4
       - name: Case config
