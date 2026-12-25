@@ -77,15 +77,19 @@ with sync_playwright() as p:
                     locs.nth(idx).fill(time_val)
                     filled = 2
                     break
-            pg.keyboard.press("Enter"); pg.wait_for_timeout(2500)
+            pg.keyboard.press("Enter"); pg.wait_for_timeout(1500)
+            # commit checkmark at right of date/time row, else click pane
+            pg.mouse.click(1215, 137); pg.wait_for_timeout(1500)
+            pg.keyboard.press("Escape"); pg.wait_for_timeout(1000)
+            pg.mouse.click(1050, 700); pg.wait_for_timeout(2000)
             dump_dom(pg, tag + "-filled"); inputs(pg, tag + "-filled")
 
-        set_datetime_row("Set start date", "07/15/2026", "7:00 PM", "start")
+        set_datetime_row("Set start date", "Jul 15, 2026", "7:00 PM", "start")
         # Status -> Completed, then look for completion-date row
-        try_click(pg, ["text=Select a status"], "status-open")
+        pg.locator("input[placeholder='Select a status']").first.click()
         pg.wait_for_timeout(2000); dump_dom(pg, "status-open")
         inputs(pg, "status-open")
-        try_click(pg, ["text=Completed"], "status-completed")
+        pg.get_by_text("Completed", exact=True).last.click()
         pg.wait_for_timeout(3000); dump_dom(pg, "status-set")
         inputs(pg, "status-set")
         body = pg.inner_text("body")
@@ -93,7 +97,7 @@ with sync_playwright() as p:
         for label in ["Set completion date", "Completion date",
                       "Completed on", "Set completed date"]:
             if label in body:
-                set_datetime_row(label, "07/15/2026", "8:00 PM", "completed")
+                set_datetime_row(label, "Jul 15, 2026", "8:00 PM", "completed")
                 break
         dump_dom(pg, "before-save"); inputs(pg, "before-save")
         pg.mouse.click(500, 400); pg.wait_for_timeout(4000)

@@ -199,17 +199,13 @@ def do_task(tag, second=False):
     pick_tz(tag)
     set_date(tag+"-start","START")
     set_time(tag+"-start","START",19,0)
+    # COMPLETED in same create editor (report: beginning+ending, save).
+    # Reopen route crashed buggy app "keeps stopping" 51721558246.
+    set_date(tag+"-completed","COMPLETED")
+    set_time(tag+"-completed","COMPLETED",20,0)
     dump(tag + "-before-save")
     tap_any(["editor_action_save"], ["SAVE"], tag + "-save")
     time.sleep(3); dump(tag + "-after-save")
-    tap_any([], [TITLE], tag + "-open"); time.sleep(2); dump(tag + "-detail")
-    try_tap(["edit_task"], ["Edit task"], tag + "-edit"); time.sleep(2); dump(tag + "-edit-form")
-    pick_tz(tag+"-edit")
-    set_date(tag+"-completed","COMPLETED")
-    set_time(tag+"-completed","COMPLETED",20,0)
-    dump(tag + "-before-save2")
-    tap_any(["editor_action_save"], ["SAVE"], tag + "-save2")
-    time.sleep(3); dump(tag + "-after-save2")
     sync_davx5(tag)
 
 def sync_davx5(tag):
