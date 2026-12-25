@@ -59,6 +59,13 @@ def seed():
     return get()
 
 def get():
+    # 51754050366 fixed-2: UI had 3 items, server raw None (sync lag).
+    for _try in range(10):
+        out = _get_once()
+        if out["checklist_items"] is not None: return out
+        time.sleep(4)
+    return out
+def _get_once():
     c = auth_client(); path, out = discover(c)
     found = None
     if isinstance(out, list):
