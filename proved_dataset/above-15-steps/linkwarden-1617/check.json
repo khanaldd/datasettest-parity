@@ -1,0 +1,1 @@
+{"auth":"Authorization: Bearer <seed access token from env>","endpoint":"/api/v1/links/{id}","field":"tags[].name","method":"GET","note":"assert name/collection.name/description/url identical across runs; NOT YET RUN","right":["Nature"],"wrong":[]}

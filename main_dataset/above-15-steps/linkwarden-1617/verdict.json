@@ -1,0 +1,394 @@
+{
+  "case": "linkwarden-1617",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "collection_present": true,
+        "nature_tag_present": false,
+        "link": {
+          "name": "Example Domain",
+          "collection": "Unorganized",
+          "description": "",
+          "url": "https://example.com/parity-linkwarden-1617",
+          "tags": []
+        }
+      },
+      "after": {
+        "name": "Parity Linkwarden 1617",
+        "collection": "Reading Parity",
+        "description": "Tag creation check",
+        "url": "https://example.com/parity-linkwarden-1617",
+        "tags": []
+      },
+      "login_steps": [
+        "tap Get Started",
+        "tap Change server",
+        "tap server field",
+        "type server URL",
+        "tap username field",
+        "type username",
+        "tap password field",
+        "type password",
+        "tap Login"
+      ],
+      "steps": [
+        "tap Links tab",
+        "tap link card",
+        "tap reader overflow",
+        "tap Edit",
+        "tap Name field",
+        "clear+type name",
+        "tap collection row",
+        "tap Reading Parity",
+        "tap tags row",
+        "tap Search tags",
+        "type Nature",
+        "tap Back (tag picker)",
+        "tap Description field",
+        "type description",
+        "tap Save"
+      ]
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "collection_present": true,
+        "nature_tag_present": false,
+        "link": {
+          "name": "Example Domain",
+          "collection": "Unorganized",
+          "description": "",
+          "url": "https://example.com/parity-linkwarden-1617",
+          "tags": []
+        }
+      },
+      "after": {
+        "name": "Parity Linkwarden 1617",
+        "collection": "Reading Parity",
+        "description": "Tag creation check",
+        "url": "https://example.com/parity-linkwarden-1617",
+        "tags": []
+      },
+      "login_steps": [
+        "tap Get Started",
+        "tap Change server",
+        "tap server field",
+        "type server URL",
+        "tap username field",
+        "type username",
+        "tap password field",
+        "type password",
+        "tap Login"
+      ],
+      "steps": [
+        "tap Links tab",
+        "tap link card",
+        "tap reader overflow",
+        "tap Edit",
+        "tap Name field",
+        "clear+type name",
+        "tap collection row",
+        "tap Reading Parity",
+        "tap tags row",
+        "tap Search tags",
+        "type Nature",
+        "tap Back (tag picker)",
+        "tap Description field",
+        "type description",
+        "tap Save"
+      ]
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "collection_present": true,
+        "nature_tag_present": false,
+        "link": {
+          "name": "Example Domain",
+          "collection": "Unorganized",
+          "description": "",
+          "url": "https://example.com/parity-linkwarden-1617",
+          "tags": []
+        }
+      },
+      "after": {
+        "name": "Parity Linkwarden 1617",
+        "collection": "Reading Parity",
+        "description": "Tag creation check",
+        "url": "https://example.com/parity-linkwarden-1617",
+        "tags": []
+      },
+      "login_steps": [
+        "tap Get Started",
+        "tap Change server",
+        "tap server field",
+        "type server URL",
+        "tap username field",
+        "type username",
+        "tap password field",
+        "type password",
+        "tap Login"
+      ],
+      "steps": [
+        "tap Links tab",
+        "tap link card",
+        "tap reader overflow",
+        "tap Edit",
+        "tap Name field",
+        "clear+type name",
+        "tap collection row",
+        "tap Reading Parity",
+        "tap tags row",
+        "tap Search tags",
+        "type Nature",
+        "tap Back (tag picker)",
+        "tap Description field",
+        "type description",
+        "tap Save"
+      ]
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "collection_present": true,
+        "nature_tag_present": false,
+        "link": {
+          "name": "Example Domain",
+          "collection": "Unorganized",
+          "description": "",
+          "url": "https://example.com/parity-linkwarden-1617",
+          "tags": []
+        }
+      },
+      "after": {
+        "name": "Parity Linkwarden 1617",
+        "collection": "Reading Parity",
+        "description": "Tag creation check",
+        "url": "https://example.com/parity-linkwarden-1617",
+        "tags": [
+          "Nature"
+        ]
+      },
+      "login_steps": [
+        "tap Get Started",
+        "tap Change server",
+        "tap server field",
+        "type server URL",
+        "tap username field",
+        "type username",
+        "tap password field",
+        "type password",
+        "tap Login"
+      ],
+      "steps": [
+        "tap Links tab",
+        "tap link card",
+        "tap reader overflow",
+        "tap Edit",
+        "tap Name field",
+        "clear+type name",
+        "tap collection row",
+        "tap Reading Parity",
+        "tap tags row",
+        "tap Search tags",
+        "type Nature",
+        "tap Add tag \"Nature\"",
+        "tap Back (tag picker)",
+        "tap Description field",
+        "type description",
+        "tap Save"
+      ]
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "collection_present": true,
+        "nature_tag_present": false,
+        "link": {
+          "name": "Example Domain",
+          "collection": "Unorganized",
+          "description": "",
+          "url": "https://example.com/parity-linkwarden-1617",
+          "tags": []
+        }
+      },
+      "after": {
+        "name": "Parity Linkwarden 1617",
+        "collection": "Reading Parity",
+        "description": "Tag creation check",
+        "url": "https://example.com/parity-linkwarden-1617",
+        "tags": [
+          "Nature"
+        ]
+      },
+      "login_steps": [
+        "tap Get Started",
+        "tap Change server",
+        "tap server field",
+        "type server URL",
+        "tap username field",
+        "type username",
+        "tap password field",
+        "type password",
+        "tap Login"
+      ],
+      "steps": [
+        "tap Links tab",
+        "tap link card",
+        "tap reader overflow",
+        "tap Edit",
+        "tap Name field",
+        "clear+type name",
+        "tap collection row",
+        "tap Reading Parity",
+        "tap tags row",
+        "tap Search tags",
+        "type Nature",
+        "tap Add tag \"Nature\"",
+        "tap Back (tag picker)",
+        "tap Description field",
+        "type description",
+        "tap Save"
+      ]
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "collection_present": true,
+        "nature_tag_present": false,
+        "link": {
+          "name": "Example Domain",
+          "collection": "Unorganized",
+          "description": "",
+          "url": "https://example.com/parity-linkwarden-1617",
+          "tags": []
+        }
+      },
+      "after": {
+        "name": "Parity Linkwarden 1617",
+        "collection": "Reading Parity",
+        "description": "Tag creation check",
+        "url": "https://example.com/parity-linkwarden-1617",
+        "tags": [
+          "Nature"
+        ]
+      },
+      "login_steps": [
+        "tap Get Started",
+        "tap Change server",
+        "tap server field",
+        "type server URL",
+        "tap username field",
+        "type username",
+        "tap password field",
+        "type password",
+        "tap Login"
+      ],
+      "steps": [
+        "tap Links tab",
+        "tap link card",
+        "tap reader overflow",
+        "tap Edit",
+        "tap Name field",
+        "clear+type name",
+        "tap collection row",
+        "tap Reading Parity",
+        "tap tags row",
+        "tap Search tags",
+        "type Nature",
+        "tap Add tag \"Nature\"",
+        "tap Back (tag picker)",
+        "tap Description field",
+        "type description",
+        "tap Save"
+      ]
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "collection_present": true,
+        "nature_tag_present": false,
+        "link": {
+          "name": "Example Domain",
+          "collection": "Unorganized",
+          "description": "",
+          "url": "https://example.com/parity-linkwarden-1617",
+          "tags": []
+        }
+      },
+      "after": {
+        "name": "Parity Linkwarden 1617",
+        "collection": "Reading Parity",
+        "description": "Tag creation check",
+        "url": "https://example.com/parity-linkwarden-1617",
+        "tags": []
+      },
+      "login_steps": [
+        "tap Get Started",
+        "tap Change server",
+        "tap server field",
+        "type server URL",
+        "tap username field",
+        "type username",
+        "tap password field",
+        "type password",
+        "tap Login"
+      ],
+      "steps": [
+        "tap Links tab",
+        "long-press link card",
+        "tap Edit (long-press menu)",
+        "tap Name field",
+        "clear+type name",
+        "tap collection row",
+        "tap Reading Parity",
+        "tap tags row",
+        "tap Search tags",
+        "type Nature",
+        "tap Back (tag picker)",
+        "tap Description field",
+        "type description",
+        "tap Save"
+      ]
+    },
+    {
+      "tag": "website",
+      "before": {
+        "collection_present": true,
+        "nature_tag_present": false,
+        "link": {
+          "missing": true,
+          "name": null,
+          "collection": null,
+          "description": null,
+          "url": null,
+          "tags": []
+        }
+      },
+      "after": {
+        "name": "Parity Linkwarden 1617",
+        "collection": "Reading Parity",
+        "description": "Tag creation check",
+        "url": "https://example.com/parity-linkwarden-1617",
+        "tags": [
+          "Nature"
+        ]
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "name": "Parity Linkwarden 1617",
+      "collection": "Reading Parity",
+      "description": "Tag creation check",
+      "url": "https://example.com/parity-linkwarden-1617",
+      "tags": []
+    }
+  }
+}

@@ -1,0 +1,8 @@
+Download URL: https://github.com/linkwarden/builds/releases/download/apk-v1.2.1/linkwarden-v1.2.1.apk
+Release page: https://github.com/linkwarden/builds/releases/tag/apk-v1.2.1
+Package: app.linkwarden
+Version name: 1.2.1 (2026-03-24, "Support for Linkwarden 2.14")
+Size: 139220622 bytes (GitHub release asset metadata)
+Signer/SHA-256: unknown, pending download approval; must match after-APK signer or install fresh
+ABI: single universal APK, no abiFilters in Expo config; verify lib/x86_64 at download
+Cleartext: usesCleartextTraffic=true in apps/mobile/app.json at v2.14.0 source tag (app 1.2.2 era)

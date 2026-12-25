@@ -1,1 +1,38 @@
-{"app_script":"harness/prove_linkwarden1617.py","buggy_apk":{"size_bytes":139220622,"url":"https://github.com/linkwarden/builds/releases/download/apk-v1.2.1/linkwarden-v1.2.1.apk","version":"1.2.1"},"case":"linkwarden-1617","compose":"cases/linkwarden-1617/docker/compose.yml","fixed_apk":{"size_bytes":139098601,"url":"https://github.com/linkwarden/builds/releases/download/apk-v1.2.3/linkwarden-v1.2.3.apk","version":"1.2.3"},"health":"http://127.0.0.1:10060/login","port":10060,"right":{"collection":"Reading Parity","description":"Tag creation check","name":"Parity Linkwarden 1617","tags":["Nature"],"url":"https://example.com/parity-linkwarden-1617"},"tier":"A","web_script":"harness/website_linkwarden1617.py","wrong":{"collection":"Reading Parity","description":"Tag creation check","name":"Parity Linkwarden 1617","tags":[],"url":"https://example.com/parity-linkwarden-1617"}}
+{
+  "app_script": "harness/prove_linkwarden1617.py",
+  "buggy_apk": {
+    "size_bytes": 139220622,
+    "url": "https://github.com/linkwarden/builds/releases/download/apk-v1.2.1/linkwarden-v1.2.1.apk",
+    "version": "1.2.1"
+  },
+  "case": "linkwarden-1617",
+  "compose": "cases/linkwarden-1617/docker/compose.yml",
+  "fixed_apk": {
+    "size_bytes": 139098601,
+    "url": "https://github.com/linkwarden/builds/releases/download/apk-v1.2.3/linkwarden-v1.2.3.apk",
+    "version": "1.2.3"
+  },
+  "health": "http://127.0.0.1:10060/login",
+  "port": 10060,
+  "right": {
+    "collection": "Reading Parity",
+    "description": "Tag creation check",
+    "name": "Parity Linkwarden 1617",
+    "tags": [
+      "Nature"
+    ],
+    "url": "https://example.com/parity-linkwarden-1617"
+  },
+  "tier": "A",
+  "web_script": "harness/website_linkwarden1617.py",
+  "wrong": {
+    "collection": "Reading Parity",
+    "description": "Tag creation check",
+    "name": "Parity Linkwarden 1617",
+    "tags": [],
+    "url": "https://example.com/parity-linkwarden-1617"
+  },
+  "status": "PROVEN",
+  "verified_steps": 24,
+  "note": "PROVEN run 51731503165: buggy 1.2.1 wrong 3/3 tags=[], fixed 1.2.3 right 3/3 tags=[Nature], website right, second-route (long-press Edit) wrong. Verified 24 agent actions incl login on buggy journey (9 login/server + 15 organise; fixed 25 incl Add-tag tap). Route deviation from pack: 1.2.1 has no add-link UI on Dashboard/Links/Collection screens (explores 51720753384, 51722225295), so the saved URL is seeded unorganised via API and the agent organises the existing link in EditLinkSheet (report branch 1), where the fix lives. Server ghcr.io/linkwarden/linkwarden:v2.14.1+postgres16+meili1.12.8."
+}

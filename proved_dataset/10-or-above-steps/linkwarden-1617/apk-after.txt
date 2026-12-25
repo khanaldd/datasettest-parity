@@ -1,0 +1,9 @@
+Download URL: https://github.com/linkwarden/builds/releases/download/apk-v1.2.3/linkwarden-v1.2.3.apk
+Release page: https://github.com/linkwarden/builds/releases/tag/apk-v1.2.3
+Package: app.linkwarden
+Version name: 1.2.3 (2026-04-22)
+Size: 139098601 bytes (GitHub release asset metadata)
+Signer/SHA-256: unknown, pending download approval
+ABI: single universal APK; verify lib/x86_64 at download
+Cleartext: usesCleartextTraffic=true in apps/mobile/app.json at v2.14.1 (version 1.2.3)
+Fix evidence: release notes "Added the ability to create tags while editing links"

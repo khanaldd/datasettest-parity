@@ -1,0 +1,24 @@
+{
+  "tag": "website",
+  "before": {
+    "collection_present": true,
+    "nature_tag_present": false,
+    "link": {
+      "missing": true,
+      "name": null,
+      "collection": null,
+      "description": null,
+      "url": null,
+      "tags": []
+    }
+  },
+  "after": {
+    "name": "Parity Linkwarden 1617",
+    "collection": "Reading Parity",
+    "description": "Tag creation check",
+    "url": "https://example.com/parity-linkwarden-1617",
+    "tags": [
+      "Nature"
+    ]
+  }
+}
