@@ -1,0 +1,34 @@
+{
+  "case": "etar-1686",
+  "tier": "B-attempt (CONTINUE-3C despite cap 4th Etar + oracle shape; steps incl DAVx5 login)",
+  "port": 13032,
+  "compose": "cases/etar-1686/docker/compose.yml",
+  "health": "http://127.0.0.1:13032/",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/ws.xsoh.etar_46.apk",
+    "size_bytes": 7463268,
+    "version": "1.0.46"
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/ws.xsoh.etar_47.apk",
+    "size_bytes": 7512763,
+    "version": "1.0.47"
+  },
+  "app_script": "harness/prove_etar1686.py",
+  "web_script": "harness/website_etar1686.py",
+  "wrong": {
+    "calendar_preserved": false
+  },
+  "right": {
+    "calendar_preserved": true
+  },
+  "status": "ATTEMPT NOT PROVEN - website kill-check first, then explore",
+  "note": "PR1689 fix. App: yearly all-day in OFFLINE calendar, edit+save; preserved=no server event. Website: yearly all-day in Personal, edit+save; preserved=still Personal (no offline cal on web, shape labelled). DAVx5 companion.",
+  "companion_apk": {
+    "name": "DAVx5",
+    "url": "https://github.com/bitfireAT/davx5-ose/releases/download/v4.4.3.2-ose/davx5-ose-4.4.3.2-ose-release.apk",
+    "size_bytes": 16308448,
+    "version": "4.4.3.2-ose",
+    "env": "COMPANION_APK"
+  }
+}

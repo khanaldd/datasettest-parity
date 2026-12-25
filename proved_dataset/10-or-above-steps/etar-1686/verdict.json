@@ -1,0 +1,87 @@
+{
+  "case": "etar-1686",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "calendar_preserved": true
+      },
+      "after": {
+        "calendar_preserved": false
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "calendar_preserved": true
+      },
+      "after": {
+        "calendar_preserved": false
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "calendar_preserved": true
+      },
+      "after": {
+        "calendar_preserved": false
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "calendar_preserved": true
+      },
+      "after": {
+        "calendar_preserved": true
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "calendar_preserved": true
+      },
+      "after": {
+        "calendar_preserved": true
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "calendar_preserved": true
+      },
+      "after": {
+        "calendar_preserved": true
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "calendar_preserved": true
+      },
+      "after": {
+        "calendar_preserved": false
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "calendar_preserved": true
+      },
+      "after": {
+        "calendar_preserved": true
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "calendar_preserved": false
+    }
+  }
+}

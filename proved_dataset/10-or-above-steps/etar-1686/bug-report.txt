@@ -1,0 +1,24 @@
+Offline calendar changed to online calendar when editing yearly recurring all-day event
+https://github.com/Etar-Group/Etar-Calendar/issues/1686
+
+It's great that the calendar can now be changed when editing an event, but there seems to be a bug.
+
+Prerequisite:
+* You need to have an offline calendar and an online calendar.
+
+How to reproduce:
+* Create an all-day event with yearly recurrence in the offline calendar.
+* Edit the event. Select "Change all events in this series" (which is the only choice available; another bug?).
+
+Expected result:
+* As calendar the offline calendar is shown/chosen.
+
+Actual result:
+* The online calendar is shown/chosen as calendar.
+* The list of calendars contains only online calendars. This explains the first observation, but it's obviously wrong.
+
+This bug can have serious consequences. By editing an event containing sensitive data one could inadvertently publish it in a shared calendar if one doesn't notice that the calendar changed.
+
+Oddly, the problem doesn't occur for a non-recurring event.
+
+I'm using Etar 1.0.46 installed from F-Droid.

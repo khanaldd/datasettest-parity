@@ -1,0 +1,9 @@
+{
+  "endpoint": "CalDAV REPORT /remote.php/dav/calendars/{user}/{online-calendar}/ (title/UID search)",
+  "field": "calendar membership of yearly all-day event",
+  "right": "absent from server calendar (stays offline)",
+  "wrong": "present in online/server calendar after edit+save",
+  "status": "NOT YET RUN",
+  "verdict": "HOLD-B",
+  "port": 9740
+}
