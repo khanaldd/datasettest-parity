@@ -83,10 +83,15 @@ def seed():
                                        ("weight-config", 40)]:
                         code, out = c.json("POST", f"/api/v2/{route}/",
                                            {"slot_entry": eid, "iteration": 1,
-                                            "value": val})
+                                            "value": val, "operation": "r",
+                                            "step": "abs", "repeat": False})
                         print(route, eid, code, out, flush=True)
+    # CONT2F-RETRY: prior log YESTERDAY like proven wger-1084
+    # (51780045904 today-log seed -> routine never synced, empty
+    # Routines). Copy-previous is from a previous day in the report.
     code, out = c.json("POST", "/api/v2/workoutlog/",
-                       {"exercise": _ex, "date": today.isoformat(),
+                       {"exercise": _ex,
+                        "date": (today - datetime.timedelta(days=1)).isoformat(),
                         "repetitions": 8, "weight": 40,
                         "repetitions_unit": 1, "weight_unit": 1,
                         "rir": None, "routine": rid, "slot_entry": eid})
@@ -145,50 +150,80 @@ def wger_setup(tag):
         raise RuntimeError(f"wger setup gate: still on login ui={texts(r)}")
 
 def do_task(tag, second=False):
-    # Gym-mode route as wger-1084 (51344829698): dashboard routine ->
-    # Day 1 -> Start -> exercise detail -> next-arrow log page -> copy
-    # previous set -> save. Dumps at every page for label locking.
-    time.sleep(30)  # exercise/routine sync (app never GET routine)
-    swipe("down", tag+"-dash-refresh"); time.sleep(10)
-    # Restart app to force routine sync (51750438412 empty Routines)
-    adb("shell","am","force-stop",PKG); time.sleep(2)
-    launch(PKG, tag+"-relaunch"); time.sleep(10)
-    r = dump(tag+"-relaunch-probe")
-    if find(r, substr="Couldn't connect"):
-        try_tap([], ["OK"], tag+"-relaunch-ok"); time.sleep(6)
+    # Gym-mode copy-previous as proven wger-1084: dashboard routine ->
+    # Day 1 -> Start -> exercise detail -> next-arrow log page -> tap
+    # past-log tile "8 x 40 kg/<date>" (copies into New entry; buggy
+    # RiR becomes 0) -> Save.
+    import re as _re
+    def routine_visible(r):
+        return bool(exact_nodes(r, "Go to detail page")
+                    or find(r, substr="Parity Routine"))
     r = dump(tag + "-dashboard"); print("WGER990 DASH", texts(r), flush=True)
-    # 51741461954: dashboard "You have no routines"; go Workout tab
-    # and wait for sync before looking for the routine.
-    for i in range(3):
-        if exact_nodes(r, "Parity Routine 990") or find(r, substr="Parity Routine"):
+    for attempt in range(8):
+        if routine_visible(r):
             break
-        adb("shell","input","tap","324","2263"); time.sleep(6)  # Workout tab bounds [216,2190][432,2337]
-        r = dump(tag+f"-workout{i}"); print("WGER990 WORKOUT", i, texts(r), flush=True)
-        swipe("down", tag+"-workout-refresh"); time.sleep(6)
-        r = dump(tag+f"-workout-refresh{i}"); print("WGER990 WORKOUT R", i, texts(r), flush=True)
+        print("routine not synced, refresh attempt", attempt, flush=True)
+        swipe("down", tag + f"-dash-refresh{attempt}"); time.sleep(8)
+        r = dump(tag + f"-dash{attempt}"); print("WGER990 DASH R", texts(r), flush=True)
+        if routine_visible(r):
+            break
+        adb("shell", "input", "tap", "324", "2263"); time.sleep(6)  # Workout tab
+        swipe("down", tag + f"-workout-refresh{attempt}"); time.sleep(8)
+        r = dump(tag + f"-workout{attempt}"); print("WGER990 WORKOUT", texts(r), flush=True)
+        if routine_visible(r):
+            break
+        if attempt == 3:
+            adb("shell", "am", "force-stop", PKG); time.sleep(2)
+            launch(PKG, tag + "-relaunch"); time.sleep(12)
+            r = dump(tag + "-relaunch-probe")
+            if find(r, substr="Couldn't connect"):
+                try_tap([], ["OK"], tag + "-relaunch-ok"); time.sleep(6)
+        else:
+            adb("shell", "input", "tap", "108", "2263"); time.sleep(5)  # Dashboard tab
+        r = dump(tag + f"-dash-back{attempt}"); print("WGER990 DASH B", texts(r), flush=True)
+    if not routine_visible(r):
+        raise RuntimeError(f"wger routine sync gate: ui={texts(r)}")
     if exact_nodes(r, "Go to detail page"):
         tap_any([], ["Go to detail page"], tag + "-routine")
     else:
-        tap_any([], ["Parity Routine 990", "Workout", "Routines"], tag + "-routine")
+        tap_any([], ["Parity Routine 990"], tag + "-routine")
     time.sleep(3); r = dump(tag + "-routine-detail"); print("WGER990 ROUTINE", texts(r), flush=True)
     if exact_nodes(r, "Day 1"):
         tap_any([], ["Day 1"], tag + "-day1"); time.sleep(3)
         r = dump(tag + "-day-open"); print("WGER990 DAY", texts(r), flush=True)
     if exact_nodes(r, "Start"):
         tap_any([], ["Start"], tag + "-start"); time.sleep(3)
-    for pg in range(4):
+        r = dump(tag + "-gym-open"); print("WGER990 GYM", texts(r), flush=True)
+    if second:
+        # second route: leave gym mode, re-enter via routine, then copy
+        adb("shell", "input", "tap", "70", "200"); time.sleep(3)
+        r = dump(tag + "-second-left"); print("WGER990 SECOND LEFT", texts(r), flush=True)
+        for lab in ["Go to detail page", "Parity Routine 990", "Day 1", "Start"]:
+            r = dump(tag + "-second-probe")
+            if exact_nodes(r, lab):
+                tap_any([], [lab], tag + f"-second-{lab}"); time.sleep(3)
+    copied = False
+    for pg in range(5):
         r = dump(f"{tag}-gympage{pg}"); print("WGER990 GYM PAGE", texts(r), flush=True)
-        if any(k in str(texts(r)) for k in ("Copy", "Previous", "Weight", "Reps", "RiR", "Add set")):
+        for n in nodes(r):
+            d = (n.get("content-desc") or "").strip()
+            if _re.fullmatch(r"8 \u00d7 40 kg\n\d{1,2}/\d{1,2}/\d{4}", d) \
+                    and "Button" in n.get("class", ""):
+                print("wger990 copy previous log", repr(d), n.get("bounds"), flush=True)
+                tap_node(n); time.sleep(2.5); copied = True; break
+        if copied:
             break
-        adb("shell", "input", "tap", "1010", "2280"); time.sleep(2)
+        if any(k in str(texts(r)) for k in ("New entry", "Add set")):
+            # on log page but tile below fold
+            adb("shell", "input", "swipe", "540", "1800", "540", "700", "400"); time.sleep(1.5)
+            continue
+        adb("shell", "input", "tap", "1010", "2280"); time.sleep(2)  # next arrow
+    r = dump(tag + "-after-copy"); print("WGER990 AFTER COPY", texts(r), flush=True)
+    if not copied:
+        raise RuntimeError(f"wger990 copy gate: past-log tile not found ui={texts(r)}")
+    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    print("wger990 entry edits", [(n.get("text"), n.get("bounds")) for n in edits], flush=True)
     dump(tag + "-before-save")
-    if not try_tap([], ["Copy", "Copy previous", "Previous entry", "Previous entries"], tag + "-copy"):
-        # previous-entries affordance may be an icon / menu item
-        r = dump(tag + "-copy-probe"); print("WGER990 COPY PROBE", texts(r), flush=True)
-        adb("shell", "input", "tap", "1010", "200"); time.sleep(2)
-        r = dump(tag + "-menu"); print("WGER990 MENU", texts(r), flush=True)
-        tap_any([], ["Copy", "Copy previous", "Previous entries", "Previous", "History"], tag + "-copy2")
-    time.sleep(2); r = dump(tag + "-copied"); print("WGER990 COPIED", texts(r), flush=True)
     tap_any(["save", "done"], ["Save", "Done", "Add", "Confirm"], tag + "-save")
     time.sleep(4); dump(tag + "-after-save")
 
