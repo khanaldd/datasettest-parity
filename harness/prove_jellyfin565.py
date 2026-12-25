@@ -47,6 +47,7 @@ def seed():
     if isinstance(cfg, dict):
         cfg["SubtitleMode"] = "Always"
         cfg["RememberSubtitleSelections"] = True
+        cfg["SubtitleLanguagePreference"] = "eng"
         print("jf subtitle config", c.json(
             "POST", f"/Users/{uid}/Configuration", cfg)[0], flush=True)
     reset_userdata(c, uid, item["Id"])
@@ -72,6 +73,15 @@ def play_stop(tag, seek_label):
     frac = 0.25 if seek_label == "5:00" else 0.30
     adb("shell", "input", "tap", "182", "1470"); time.sleep(3)
     r = dump(tag + "-item-open"); print("ITEM OPEN", texts(r), flush=True)
+    # CONT2B1: explicitly select subtitle track (dropdown ~1585)
+    if exact_nodes(r, "Subtitles"):
+        adb("shell", "input", "tap", "600", "1585"); time.sleep(2)
+        r = dump(tag + "-subtitle-menu")
+        print("SUBTITLE MENU", texts(r), flush=True)
+        if not try_tap([], ["English - Default", "English", "Eng - Default"],
+                       tag + "-subtitle-pick"):
+            adb("shell", "input", "tap", "600", "1700"); time.sleep(1)
+            dump(tag + "-subtitle-picked")
     adb("shell", "input", "tap", "365", "1210")
     time.sleep(4)
     r = dump(tag + "-chooser"); print("JF CHOOSER", texts(r), flush=True)
