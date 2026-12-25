@@ -37,16 +37,26 @@ def user_client():
 
 def seed():
     c = admin()
-    # create email-shaped-login user (400 if exists), set email
+    # CONT8A re-attempt: create email-shaped-login user WITHOUT setting
+    # account email. With email set, NC calendar-user-address-set is
+    # [mailto, principal-path] and buggy KashCal picks mailto first
+    # (full run 51458839321 buggy right 0/3). Reporter shape was
+    # principal-path ORGANIZER, i.e. address-set without mailto first.
     c.json("POST", "/ocs/v1.php/cloud/users?format=json",
-           {"userid": ORG, "password": PASS, "email": ORG}, form=True)
-    c.json("PUT", f"/ocs/v1.php/cloud/users/{urllib.parse.quote(ORG)}?format=json",
-           {"key": "email", "value": ORG}, form=True)
+           {"userid": ORG, "password": PASS}, form=True)
     # calendar app enable attempts (web arm needs it; CalDAV may work without)
     for path in ["/ocs/v2.php/apps/appstore/api/v1/apps/calendar?format=json",
                  "/ocs/v1.php/cloud/apps/calendar?format=json"]:
         print("enable calendar", c.json("POST", path, {}, form=True)[0], flush=True)
     u = user_client()
+    code, txt = u.req("PROPFIND",
+                      f"/remote.php/dav/principals/users/{urllib.parse.quote(ORG)}/",
+                      headers={"Depth": "0", "Content-Type": "application/xml"},
+                      body=b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:" '
+                           b'xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop>'
+                           b"<c:calendar-user-address-set/></d:prop>"
+                           b"</d:propfind>")
+    print("address-set", code, txt[:1000], flush=True)
     cal = f"/remote.php/dav/calendars/{urllib.parse.quote(ORG)}/parity340/"
     print("mkcalendar", u.req("MKCALENDAR", cal,
           b'<?xml version="1.0"?><c:mkcalendar xmlns:d="DAV:" '
