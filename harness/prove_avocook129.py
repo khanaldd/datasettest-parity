@@ -41,6 +41,13 @@ def seed():
         raise RuntimeError(f"seed gate: recipe create HTTP {code}")
     return get()
 
+def recipe_id():
+    c = nc_client(PORT)
+    for r in _recipes(c):
+        if isinstance(r, dict) and NAME in str(r.get("name", "")):
+            return r.get("id")
+    return None
+
 def get():
     c = nc_client(PORT)
     for r in _recipes(c):

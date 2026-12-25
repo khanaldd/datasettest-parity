@@ -3,7 +3,7 @@
 add 2nd ingredient + newline 2nd line in step, save; both kept."""
 import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
-from prove_avocook129 import seed, get, BASE, NAME, ING2, LINE2
+from prove_avocook129 import seed, get, recipe_id, BASE, NAME, ING2, LINE2
 from common import USER, PASS
 from web_common import *  # noqa: F401,F403
 from playwright.sync_api import sync_playwright
@@ -18,7 +18,10 @@ with sync_playwright() as p:
             timeout=90000)
     pg.wait_for_timeout(6000); dump_dom(pg, "cookbook")
     if MODE != "explore":
-        click_any(pg, [f"text={NAME}"], "recipe")
+        rid = recipe_id(); print("recipe id", rid, flush=True)
+        pg.goto(BASE + f"/apps/cookbook/#/recipe/{rid}",
+                wait_until="networkidle", timeout=90000)
+        pg.wait_for_timeout(5000); dump_dom(pg, "recipe-direct")
         pg.wait_for_timeout(4000); dump_dom(pg, "recipe")
         try_click(pg, ["button:has-text('Edit')",
                        "[aria-label*='Edit' i]"], "edit")
