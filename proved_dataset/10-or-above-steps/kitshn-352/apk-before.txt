@@ -1,0 +1,6 @@
+APK BEFORE - kitshn-352 - HOLD-B
+kitshn v2.0.8 (2026-03-27), official GitHub release asset android-release.apk, 7,962,671 bytes
+https://github.com/kitshn-app/kitshn/releases/download/v2.0.8/android-release.apk
+SHA256 (GitHub asset digest): e7d95e6062dc217c554a10df052202c3cf2895b2ec6c59a3197da4d8edcec4a9
+Cleartext: manifest usesCleartextTraffic=true at tag v2.0.8 (source-verified 2026-12-22); network config contents unfetched.
+x86_64/signer: unverified (nothing downloaded).

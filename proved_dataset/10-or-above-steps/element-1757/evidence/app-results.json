@@ -1,0 +1,65 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "formatted_body_suffix": null
+    },
+    "after": {
+      "formatted_body_suffix": "blubb blibli <3 testo"
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "formatted_body_suffix": null
+    },
+    "after": {
+      "formatted_body_suffix": "blubb blibli <3 testo"
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "formatted_body_suffix": null
+    },
+    "after": {
+      "formatted_body_suffix": "blubb blibli <3 testo"
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "formatted_body_suffix": null
+    },
+    "after": {
+      "formatted_body_suffix": "blubb blibli &lt;3 testo"
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "formatted_body_suffix": null
+    },
+    "after": {
+      "formatted_body_suffix": "blubb blibli &lt;3 testo"
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "formatted_body_suffix": null
+    },
+    "after": {
+      "formatted_body_suffix": "blubb blibli &lt;3 testo"
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "formatted_body_suffix": null
+    },
+    "after": {
+      "formatted_body_suffix": "blubb blibli <3 testo"
+    }
+  }
+]

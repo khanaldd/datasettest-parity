@@ -1,0 +1,104 @@
+{
+  "case": "moememos-399",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "total": 0,
+        "unlinked": 0
+      },
+      "after": {
+        "total": 2,
+        "unlinked": 1
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "total": 0,
+        "unlinked": 0
+      },
+      "after": {
+        "total": 2,
+        "unlinked": 1
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "total": 0,
+        "unlinked": 0
+      },
+      "after": {
+        "total": 2,
+        "unlinked": 1
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "total": 0,
+        "unlinked": 0
+      },
+      "after": {
+        "total": 1,
+        "unlinked": 0
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "total": 0,
+        "unlinked": 0
+      },
+      "after": {
+        "total": 1,
+        "unlinked": 0
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "total": 0,
+        "unlinked": 0
+      },
+      "after": {
+        "total": 1,
+        "unlinked": 0
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "total": 0,
+        "unlinked": 0
+      },
+      "after": {
+        "total": 2,
+        "unlinked": 1
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "total": 0,
+        "unlinked": 0
+      },
+      "after": {
+        "total": 1,
+        "unlinked": 0
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "total": 2,
+      "unlinked": 1
+    }
+  }
+}

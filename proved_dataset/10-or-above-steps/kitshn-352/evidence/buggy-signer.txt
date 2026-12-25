@@ -1,0 +1,4 @@
+V2 Signer: certificate DN: C=DE, ST=Schleswig-Holstein, CN=aimok04
+V2 Signer: certificate SHA-256 digest: 5d1a9ad416246d76753f51577e00cd6d72dc7c3f36f5f3ec1fcbdb2bc8dd317d
+V2 Signer: certificate SHA-1 digest: cc1a8c309bdf3667cee6acfa5d74fa6a567073a4
+V2 Signer: certificate MD5 digest: c45abc62ec89e38259a5a1068c8b0211

@@ -1,0 +1,8 @@
+{
+  "endpoint": "/api/v2/torrents/info",
+  "method": "GET",
+  "field": "[].auto_tmm + [].save_path",
+  "right": "auto_tmm=true, save_path=<category path>",
+  "wrong": "auto_tmm=false (manual), save_path=<default path sent by app>",
+  "note": "NOT YET RUN; seed category with distinct save path + global default_auto_tmm_enabled=true"
+}

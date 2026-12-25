@@ -1,0 +1,5 @@
+package: name='de.kitshn.android' versionCode='20090' versionName='2.0.9' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+sdkVersion:'26'
+targetSdkVersion:'36'
+uses-permission: name='com.android.alarm.permission.SET_ALARM'
+uses-permission: name='android.permission.INTERNET'
