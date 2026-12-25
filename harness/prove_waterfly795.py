@@ -437,6 +437,8 @@ def _settings_default_entry(tag):
         print("SETTINGS ENTRY ERR", repr(e), flush=True)
         return False
 
+# CONTINUE-8C rerun marker: run 51734007652 cancelled, stuck in Tools
+# apt-get step 22min before any case code ran (runner flake).
 def _budget_tap_only(tag):
     """CONTINUE-8C faithful #795: maintainer 2026-06-05 said after
     switching source the budget autocomplete's initial list does not
