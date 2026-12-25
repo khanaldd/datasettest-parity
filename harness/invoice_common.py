@@ -101,36 +101,50 @@ def seed_common(port, amount, recurring=False):
 
 
 def setup_invoice(tag, app_url):
-    """51308217021 Flutter login: Self-Hosted toggle, Email/Password/
-    URL fields (single EditText exposed). Coordinate fill."""
+    """51325310008: URL typed as http://0.0.2.2:12909 (first char eaten,
+    likely clear_field keyevents still queued) -> Connection refused.
+    Fix: settle after clear, verify each EditText, retry up to 4x.
+    Field centres from that dump: email 851, password 1006, URL 1315."""
     import time as _t
     from common import (dump, texts, exact_nodes, tap_any, try_tap,
                         hide_kb, adb, clear_field, type_value, PASS,
-                        dismiss_dialogs, center)
+                        dismiss_dialogs, center, nodes)
     r = dump(tag + "-inv-setup0"); print("INV SETUP", texts(r), flush=True)
     r = dismiss_dialogs(r, tag)
     if exact_nodes(r, "Self-Hosted"):
-        tap_any([], ["Self-Hosted"], tag + "-inv-selfhosted"); _t.sleep(2)
+        tap_any([], ["Self-Hosted"], tag + "-inv-selfhosted"); _t.sleep(3)
     r = dump(tag + "-inv-form"); print("INV FORM", texts(r), flush=True)
-    # screenshot-locked field centres (1080x2400): Email 1150,
-    # Password 1310, URL ~1470 (appears in self-hosted mode)
-    for val, y, name in [(EMAIL, 870, "email"), (PASS, 1025, "pass"),
-                         (app_url, 1335, "url")]:
-        adb("shell", "input", "tap", "540", str(y)); _t.sleep(1)
-        clear_field()
-        if "@" in val:  # 663 app drops @ via input text
-            a, b = val.split("@", 1)
-            type_value(a)
-            adb("shell", "input", "keyevent", "77")  # KEYCODE_AT
-            type_value(b)
-        else:
-            type_value(val)
-        _t.sleep(0.5)
-        dump(tag + f"-inv-{name}-typed")
+    def edit_vals(r):
+        return [(n.get("text") or "") for n in nodes(r)
+                if "EditText" in n.get("class", "")]
+    def fill(val, y, name, ok):
+        for attempt in range(4):
+            adb("shell", "input", "tap", "540", str(y)); _t.sleep(1.2)
+            clear_field(); _t.sleep(2.0)  # let DEL queue drain
+            if "@" in val:
+                a, b = val.split("@", 1)
+                type_value(a); _t.sleep(0.5)
+                adb("shell", "input", "keyevent", "77"); _t.sleep(0.5)
+                type_value(b)
+            else:
+                type_value(val)
+            _t.sleep(1.0)
+            r = dump(tag + f"-inv-{name}-typed{attempt}")
+            vals = edit_vals(r)
+            print("INV FIELD", name, attempt, vals, flush=True)
+            if ok(vals):
+                return
+        raise RuntimeError(f"invoice field {name} never verified vals={vals}")
+    fill(EMAIL, 851, "email", lambda v: EMAIL in v)
+    fill(PASS, 1006, "pass",
+         lambda v: any(len(x) == len(PASS) and set(x) <= set("•·*")
+                       for x in v) or PASS in v)
+    fill(app_url, 1315, "url",
+         lambda v: app_url in v or (app_url + "/") in v)
     hide_kb()
     r = dump(tag + "-inv-filled"); print("INV FILLED", texts(r), flush=True)
     tap_any([], ["Login with email", "Login"], tag + "-inv-login")
-    for i in range(10):
+    for i in range(12):
         _t.sleep(4)
         r = dump(f"{tag}-inv-after{i}"); r = dismiss_dialogs(r, tag)
         print("INV AFTER", i, texts(r), flush=True)

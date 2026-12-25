@@ -33,13 +33,21 @@ def drawer(tag):
 def do_task(tag, second=False):
     drawer(tag)
     tap_any([], ["Expenses"], tag+"-expenses"); time.sleep(3); dump(tag+"-expenses-list")
-    adb("shell", "input", "tap", "955", "2225"); time.sleep(3); dump(tag+"-form")
-    adb("shell", "input", "tap", "540", "560"); time.sleep(2); dump(tag+"-vendor-picker")
+    if not try_tap([], ["New Expense", "New expense", "+"], tag+"-new"):
+        adb("shell", "input", "tap", "955", "2225")
+    time.sleep(3); dump(tag+"-form")
+    if not try_tap([], ["Vendor"], tag+"-vendor-field"):
+        adb("shell", "input", "tap", "540", "560")
+    time.sleep(2); dump(tag+"-vendor-picker")
     tap_any([], ["Parity Vendor"], tag+"-pick-vendor"); time.sleep(2); dump(tag+"-vendor-picked")
     set_field(["amount"], ["Amount"], "75", tag+"-amount"); hide_kb()
     tap_any([], ["Category"], tag+"-cat-field"); time.sleep(2); dump(tag+"-cat-picker")
     tap_any([], ["Parity Category"], tag+"-pick-cat"); time.sleep(2); dump(tag+"-cat-picked")
     toggle_near("Mark paid", True, tag+"-paid-on"); time.sleep(2); dump(tag+"-paid-on-form")
+    try:
+        scroll_to("Payment type", tag+"-paytype-scroll")
+    except Exception as e:
+        print("paytype scroll miss", e, flush=True)
     tap_any([], ["Payment type", "Payment Type"], tag+"-paytype-field"); time.sleep(2); dump(tag+"-paytype-picker")
     tap_any([], ["Cash"], tag+"-pick-cash"); time.sleep(2); dump(tag+"-cash-picked")
     toggle_near("Mark paid", False, tag+"-paid-off"); time.sleep(2); dump(tag+"-paid-off-form")  # BUG STEP
