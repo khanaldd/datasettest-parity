@@ -209,12 +209,26 @@ def do_task(tag, second=False):
     # Detail view crashes buggy app on Android 13 (51730339250/
     # 51732060928 "keeps stopping" on task tap). Open editor directly
     # via EDIT intent on the task URI (same editor reporter used).
+    for _pkg in ("com.android.shell","at.bitfire.davdroid"):
+        print("grant",_pkg,adb("shell","pm","grant",_pkg,
+              "org.dmfs.permission.READ_TASKS").stdout,flush=True)
     q=adb("shell","content","query","--uri","content://org.dmfs.tasks/tasks",
           "--projection","_id:title")
     print("content query",q.stdout,q.stderr,flush=True)
     m=re.search(r"_id=(\d+)[^\n]*"+re.escape(TITLE),q.stdout)
     if not m:
         m=re.search(r"_id=(\d+)",q.stdout)
+    if not m:
+        # Provider denied shell: probe small ids, editor title verifies.
+        for _id in range(1,9):
+            _uri=f"content://org.dmfs.tasks/tasks/{_id}"
+            adb("shell","am","start","-a","android.intent.action.EDIT","-d",_uri,
+                "-n","org.dmfs.tasks/org.dmfs.tasks.EditTaskActivity")
+            time.sleep(3); _r=dump(tag+f"-edit-probe{_id}")
+            print("edit probe",_id,texts(_r)[:8],flush=True)
+            if any((n.get("text") or "")==TITLE for n in nodes(_r)):
+                m=re.match(r"(\d+)",str(_id)); break
+            back(); time.sleep(1)
     if not m:
         raise RuntimeError("gate: task id not found via provider "+q.stdout+q.stderr)
     uri=f"content://org.dmfs.tasks/tasks/{m.group(1)}"
