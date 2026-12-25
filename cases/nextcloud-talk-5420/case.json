@@ -6,14 +6,14 @@
   "compose": "cases/nextcloud-talk-5420/docker/compose.yml",
   "health": "http://127.0.0.1:12900/status.php",
   "buggy_apk": {
-    "url": "https://github.com/nextcloud/talk-android/releases/download/v25.0.1/nextcloud-talk-25.0.1.apk",
-    "size_bytes": 163528235,
-    "version": "25.0.1"
+    "url": "https://github.com/nextcloud/talk-android/releases/download/v22.0.2/nextcloud-talk-22.0.2.apk",
+    "size_bytes": 111401215,
+    "version": "22.0.2 (last buggy; SPAN_INCLUSIVE_INCLUSIVE verified at tag)"
   },
   "fixed_apk": {
-    "url": "https://github.com/nextcloud/talk-android/releases/download/25.1.0/nextcloud-talk-generic-250010090.apk",
-    "size_bytes": 158385413,
-    "version": "25.1.0"
+    "url": "https://github.com/nextcloud/talk-android/releases/download/v22.0.3/nextcloud-talk-22.0.3.apk",
+    "size_bytes": 111408651,
+    "version": "22.0.3 (first fixed stable, backport; SPAN_EXCLUSIVE_EXCLUSIVE verified at tag)"
   },
   "app_script": "harness/prove_nextcloudtalk5420.py",
   "web_script": "harness/website_nextcloudtalk5420.py",
@@ -23,6 +23,6 @@
   "right": {
     "mention_present": true
   },
-  "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "FLAG: exact F-Droid asset URLs unresolved in pack (url null, do not guess); spreed version/compat + 25.0.x backport gate; visible mention-drop caveat."
+  "status": "READY corrected pair, proving",
+  "note": "CORRECTED PAIR 2026-12-25: pack pair 25.0.1->25.1.0 both already fixed (span EXCLUSIVE at both tags; full run 51721760976 buggy kept mention 3/3 = wrong pair, not verdict). Fix PR5446 backported to 22.0.3; 22.0.2 INCLUSIVE, 22.0.3 EXCLUSIVE, cleartext true both. NC32+spreed, visible mention-drop caveat."
 }
