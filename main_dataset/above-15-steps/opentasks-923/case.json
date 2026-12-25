@@ -1,0 +1,34 @@
+{
+  "case": "opentasks-923",
+  "tier": "B",
+  "port": 12606,
+  "compose": "cases/opentasks-923/docker/compose.yml",
+  "health": "http://127.0.0.1:12606/status.php",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/org.dmfs.tasks_78500.apk",
+    "size_bytes": 2820335,
+    "version": "1.2.4 vc78500"
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/org.dmfs.tasks_80100.apk",
+    "size_bytes": 3180601,
+    "version": "1.3.0 vc80100"
+  },
+  "app_script": "harness/prove_opentasks923.py",
+  "web_script": "harness/website_opentasks923.py",
+  "wrong": {
+    "completed": "20:00Z (22:00 Berlin)"
+  },
+  "right": {
+    "completed": "18:00Z (20:00 Berlin)"
+  },
+  "status": "PROVEN run 51778778862",
+  "note": "DAVx5 companion; Tasks web 0.17.0. Pair corrected 2026-12-25: pack vc80100/80800 are 1.3.0/1.3.1 (badging run 51745256847); archive probe 51748615443: 77600+78500 exist between 77100(1.2.2) and 80100(1.3.0), so 78500=1.2.4.",
+  "companion_apk": {
+    "name": "DAVx5",
+    "url": "https://github.com/bitfireAT/davx5-ose/releases/download/v4.4.3.2-ose/davx5-ose-4.4.3.2-ose-release.apk",
+    "size_bytes": 16308448,
+    "version": "4.4.3.2-ose",
+    "env": "COMPANION_APK"
+  }
+}

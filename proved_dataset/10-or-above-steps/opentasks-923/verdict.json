@@ -1,0 +1,87 @@
+{
+  "case": "opentasks-923",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "completed": null
+      },
+      "after": {
+        "completed": "20:00Z (22:00 Berlin)"
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "completed": null
+      },
+      "after": {
+        "completed": "20:00Z (22:00 Berlin)"
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "completed": null
+      },
+      "after": {
+        "completed": "20:00Z (22:00 Berlin)"
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "completed": null
+      },
+      "after": {
+        "completed": "18:00Z (20:00 Berlin)"
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "completed": null
+      },
+      "after": {
+        "completed": "18:00Z (20:00 Berlin)"
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "completed": null
+      },
+      "after": {
+        "completed": "18:00Z (20:00 Berlin)"
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "completed": null
+      },
+      "after": {
+        "completed": "20:00Z (22:00 Berlin)"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "completed": null
+      },
+      "after": {
+        "completed": "18:00Z (20:00 Berlin)"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "completed": "20:00Z (22:00 Berlin)"
+    }
+  }
+}

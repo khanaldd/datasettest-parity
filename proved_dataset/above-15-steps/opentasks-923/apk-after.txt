@@ -1,0 +1,1 @@
+APK AFTER — opentasks-923: org.dmfs.tasks 1.3.0 vc80100, 3180601B, F-Droid archive https://f-droid.org/archive/org.dmfs.tasks_80100.apk (first release containing fix d31a19184a; badging versionName 1.3.0 in run 51745256847).
