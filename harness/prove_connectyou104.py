@@ -308,7 +308,7 @@ def ensure_carddav_enabled(tag):
 def _raw_contacts():
     out = adb("shell", "content", "query", "--uri",
               "content://com.android.contacts/raw_contacts",
-              "--projection", "_id:account_name:account_type:source_id")
+              "--projection", "_id:display_name:account_name:account_type")
     print("raw_contacts", (out.stdout + out.stderr).strip()[:2000],
           flush=True)
     return out.stdout
