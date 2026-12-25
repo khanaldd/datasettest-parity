@@ -38,6 +38,7 @@ with sync_playwright() as p:
         print("EDITABLES", pg.evaluate("""() => [...document.querySelectorAll('textarea,[contenteditable],input')]
           .map(e=>({tag:e.tagName,cls:e.className,vis:e.offsetParent!==null,ph:e.placeholder||'',x:Math.round(e.getBoundingClientRect().x),y:Math.round(e.getBoundingClientRect().y)}))"""), flush=True)
         print("NOTES TAB", pg.inner_text("body")[-1200:], flush=True)
+        try_click(pg, ["text=Click here to add a note."], "add-note"); pg.wait_for_timeout(2000); dump_dom(pg,"add-note")
         done=False
         for sel in ["textarea", "[contenteditable='true']"]:
             loc=pg.locator(sel)
