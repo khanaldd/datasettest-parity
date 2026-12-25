@@ -75,10 +75,19 @@ def get():
     return {"task_in": [disp.get(f["calendar"], f["calendar"]) for f in found]}
 
 def sync_davx5(tag):
-    launch("at.bitfire.davdroid", tag + "-davx5")
-    try_tap([], ["Sync all", "Sync now", "Synchronize", "Sync"],
-            tag + "-davx5-sync")
-    time.sleep(8); dump(tag + "-davx5-synced")
+    # 51734083987: substr "Synchronize" matched a collection switch
+    # ("synchronize this collection") and toggled List 1 OFF.
+    launch("at.bitfire.davdroid", tag + "-davx5"); time.sleep(3)
+    r = dump(tag + "-davx5-home"); print("DAVX5 HOME", texts(r), flush=True)
+    if not exact_nodes(r, "Synchronize now"):
+        if exact_nodes(r, USER):
+            try_tap([], [USER], tag + "-davx5-account"); time.sleep(3)
+            r = dump(tag + "-davx5-acct")
+            print("DAVX5 ACCT", texts(r), flush=True)
+    if not try_tap([], ["Synchronize now"], tag + "-davx5-sync"):
+        adb("shell", "input", "tap", "800", "2230")  # green FAB
+        print("davx5 sync via FAB coord", flush=True)
+    time.sleep(10); dump(tag + "-davx5-synced")
 
 def do_task(tag, second=False):
     sync_davx5(tag + "-pre")
