@@ -56,9 +56,11 @@ def do_task(tag, second=False):
     tmp = os.path.join(tempfile.gettempdir(), FN); open(tmp, "wb").write(jpg)
     adb("shell","rm","-f","/sdcard/Pictures/IMG_2024-06-08-12-10-00.jpg")
     print("push fixture", adb("push", tmp, f"/sdcard/Pictures/{FN}").stdout, flush=True)
-    # CONT2B1: do NOT touch old - DocumentsUI Recent hides 2024 file
-    # (51754146546 No items). Device mtime now is fine: buggy falls
-    # back to now, fixed parses filename date.
+    # CONT2B1: report file had old device date 08.06.24; mtime now
+    # gives DATE_TAKEN=now overriding filename parse in fixed too
+    # (51769793544 fixed ~now gallery route). Set old mtime; gallery
+    # route does not use DocumentsUI Recent.
+    adb("shell", "touch", "-t", "202406081210", f"/sdcard/Pictures/{FN}")
     adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", f"file:///sdcard/Pictures/{FN}")
     adb("shell", "content", "call", "--uri", "content://media",
         "--method", "scan_volume", "--arg", "external_primary")
@@ -98,7 +100,7 @@ def do_task(tag, second=False):
         dump(tag+"-gallery-first")
     time.sleep(3); r = dump(tag+"-viewer")
     print("LESPAS174 VIEWER", texts(r)[:20], flush=True)
-    if exact_nodes(r, "Today"):
+    if exact_nodes(r, "Today") or exact_nodes(r, "Pictures"):
         # Pictures grid: long-press photo cell -> selection toolbar
         adb("shell", "input", "swipe", "135", "670", "135", "670", "900")
         time.sleep(2); r = dump(tag+"-selected")
