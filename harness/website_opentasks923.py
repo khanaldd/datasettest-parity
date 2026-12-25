@@ -85,12 +85,13 @@ with sync_playwright() as p:
             # --- date via calendar: prev-month until Jul, click day 15
             locs.nth(date_i).click(); pg.wait_for_timeout(1200)
             dump_dom(pg, tag + "-cal")
+            # Input value does not change on month nav (51739985999:
+            # 14 prev clicks landed Oct 2025); watch month label.
             for step in range(14):
-                val = locs.nth(date_i).input_value()
-                print("cal step", step, repr(val), flush=True)
-                if val.startswith("Jul"):
+                mon = pg.locator("button.dp__month_year_select").first.inner_text().strip()
+                print("cal step", step, "month", mon, flush=True)
+                if mon.startswith("Jul"):
                     break
-                # aria label from run 51737367450 dump
                 prev = pg.locator("button[aria-label='Previous month']").first
                 prev.click(); pg.wait_for_timeout(700)
             # click day 15 cell (not offset/other-month)
@@ -145,6 +146,25 @@ with sync_playwright() as p:
                 if ap == "PM" and h < 12: h += 12
                 if ap == "AM" and h == 12: h = 0
                 return h, mi
+            # Minute spinner steps 30min (51<->21, 51739985999): set
+            # minute 00 via minutes overlay cell instead.
+            now = parse_time(locs.nth(time_i).input_value())
+            if now and now[1] != 0:
+                ov = pg.locator("button[aria-label*='Open minutes overlay']").first
+                ov.click(); pg.wait_for_timeout(1000)
+                dump_dom(pg, tag + "-min-overlay")
+                cells = pg.evaluate("""() => [...document.querySelectorAll('div,button,span')]
+                  .filter(e=>e.offsetParent!==null && (e.innerText||'').trim()==='00')
+                  .map(e=>{const r=e.getBoundingClientRect();
+                    return {cls:(e.className||'').toString().slice(0,80),
+                      x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2),
+                      w:Math.round(r.width),h:Math.round(r.height)}})
+                  .filter(c=>c.x>850&&c.w<80&&c.h<80)""")
+                print("minute 00 cells", cells, flush=True)
+                if cells:
+                    pg.mouse.click(cells[0]["x"], cells[0]["y"])
+                    pg.wait_for_timeout(1000)
+                print("after minute overlay", repr(locs.nth(time_i).input_value()), flush=True)
             for guard in range(80):
                 now = parse_time(locs.nth(time_i).input_value())
                 print("spinner", now, "target", target_hour, flush=True)
@@ -152,9 +172,8 @@ with sync_playwright() as p:
                     break
                 h, mi = now
                 if mi != 0:
-                    b = min_down if mi <= 30 else min_up
-                elif h != target_hour:
-                    b = hour_up if (target_hour - h) % 24 <= 12 else hour_down
+                    raise RuntimeError(f"minute not 00 after overlay: {now}")
+                b = hour_up if (target_hour - h) % 24 <= 12 else hour_down
                 pg.mouse.click(b["x"], b["y"]); pg.wait_for_timeout(250)
             print("time after spinner", repr(locs.nth(time_i).input_value()), flush=True)
             # commit checkmark at right of row
