@@ -1,19 +1,19 @@
-# wger-576: same pins as wger-990 (wger/server:2.4 digest) + TIME_ZONE=Europe/Berlin (docker default, pinned). Made-up env defaults only.
+# wger-576: era server wger/server:2.3-dev digest (2.3 release 2025-04-05; app 1.8.4/1.9.0 Aug-Sep 2025; 2.4 gave 'Update needed' in explore 51717943328) + TIME_ZONE=Europe/Berlin (docker default, pinned).
 # batch7 local prep only - NOT run, NOT PROVEN. Made-up env defaults only.
 # Screening only, NOT RUN. Same pin as merged wger-1084 (Docker Hub verified 2026-12-22).
 services:
   web:
-    image: wger/server:2.4@sha256:fd2302524d6fd7c2ddd647d1aa90d6848b98fe1e712906d49feab5ec88f3aaa9
-    environment: ["SECRET_KEY=${WGER_SECRET_KEY:-parity-madeup-secret-key-5765765765}", "TIME_ZONE=Europe/Berlin"]
+    image: wger/server:2.3-dev@sha256:c63947d589c115e777b99154422599a5b23e9314268c9603210bbd047598a9f9
+    environment: ["SECRET_KEY=${WGER_SECRET_KEY:-parity-madeup-secret-key-5765765765}", "TIME_ZONE=Europe/Berlin", "SITE_URL=http://127.0.0.1:12950", "CSRF_TRUSTED_ORIGINS=http://127.0.0.1:12950,http://10.0.2.2:12950"]
     volumes: [static:/home/wger/static, media:/home/wger/media]
     depends_on: [db, cache]
   celery_worker:
-    image: wger/server:2.4@sha256:fd2302524d6fd7c2ddd647d1aa90d6848b98fe1e712906d49feab5ec88f3aaa9
+    image: wger/server:2.3-dev@sha256:c63947d589c115e777b99154422599a5b23e9314268c9603210bbd047598a9f9
     command: /start-worker
     environment: ["SECRET_KEY=${WGER_SECRET_KEY:-parity-madeup-secret-key-5765765765}", "TIME_ZONE=Europe/Berlin"]
     depends_on: [db, cache, web]
   celery_beat:
-    image: wger/server:2.4@sha256:fd2302524d6fd7c2ddd647d1aa90d6848b98fe1e712906d49feab5ec88f3aaa9
+    image: wger/server:2.3-dev@sha256:c63947d589c115e777b99154422599a5b23e9314268c9603210bbd047598a9f9
     command: /start-beat
     environment: ["SECRET_KEY=${WGER_SECRET_KEY:-parity-madeup-secret-key-5765765765}", "TIME_ZONE=Europe/Berlin"]
     depends_on: [celery_worker]

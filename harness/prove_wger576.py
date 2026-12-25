@@ -119,8 +119,12 @@ def get():
 def set_device_tz(tag):
     print("tz before", adb("shell", "getprop", "persist.sys.timezone").stdout.strip(),
           adb("shell", "date").stdout.strip(), flush=True)
+    adb("root"); time.sleep(2)
     adb("shell", "settings", "put", "global", "auto_time_zone", "0")
+    adb("shell", "settings", "put", "global", "time_zone", "America/New_York")
     adb("shell", "setprop", "persist.sys.timezone", "America/New_York")
+    print("alarm svc", adb("shell", "service", "call", "alarm", "3", "s16",
+          "America/New_York").stdout.strip(), flush=True)
     adb("shell", "am", "broadcast", "-a", "android.intent.action.TIMEZONE_CHANGED",
         "--es", "time-zone", "America/New_York")
     time.sleep(2)
