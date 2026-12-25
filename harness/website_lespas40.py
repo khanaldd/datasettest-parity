@@ -43,7 +43,10 @@ with sync_playwright() as p:
           row.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}));
           return 'contextmenu'; }""")
         print("row actions", opened, flush=True)
-        # Show hidden files via Files settings, then row is visible
+        # Show hidden files via Files settings, then row is visible.
+        # Close details sidebar first (51752389826 settings covered).
+        pg.mouse.click(1255, 72); pg.wait_for_timeout(1200)
+        dump_dom(pg, "sidebar-closed")
         try_click(pg, ["text=Settings"], "files-settings")
         pg.wait_for_timeout(1500); dump_dom(pg, "files-settings")
         print("settings body", pg.inner_text("body")[:1500], flush=True)
