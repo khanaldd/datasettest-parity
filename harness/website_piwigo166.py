@@ -18,7 +18,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(2000); dump_dom(pg,"identification")
     pg.fill("input[name=username]:visible", USER)
     pg.fill("input[name=password]:visible", PASS)
-    pg.click("input[name=login], button:has-text('Login'), input[type=submit]")
+    pg.press("input[name=password]:visible", "Enter")
     pg.wait_for_timeout(3000); dump_dom(pg,"after-login")
     pg.goto(WEB+"admin.php?page=photos_add", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); dump_dom(pg,"upload")
