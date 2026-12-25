@@ -83,11 +83,7 @@ def do_task(tag, second=False):
             if "CalDAV" in flat or "Synchronization" in flat:
                 launch(PKG, tag+f"-relaunch{attempt}"); time.sleep(3); continue
             if "Parity975" in flat and attempt==0:
-                adb("shell","input","tap","990","340"); dump(tag+"-search-icon"); time.sleep(2)
-                r2=dump(tag+"-search-form"); print("SEARCH FORM",texts(r2),flush=True)
-                eds=[n for n in nodes(r2) if 'EditText' in (n.get('class') or '') or 'AutoComplete' in (n.get('class') or '')]
-                if eds:
-                    tap_node(eds[0]); type_text(TITLE,tag+"-search-type"); adb("shell","input","keyevent","66"); time.sleep(3)
+                adb("shell","input","tap","270","340"); time.sleep(2); dump(tag+"-due-tab"); time.sleep(2)
                 continue
             if "Parity975" in flat and "1 task" in flat:
                 try_tap([], ["Parity975"], tag+f"-expand{attempt}"); time.sleep(3); continue
