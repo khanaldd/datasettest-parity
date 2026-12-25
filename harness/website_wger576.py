@@ -64,6 +64,15 @@ with sync_playwright() as p:
     print("VIEWPORT", pg.evaluate(
         "() => [window.innerWidth, window.innerHeight, document.body.scrollHeight]"),
         flush=True)
+    # Goal = browser local now (form datetime defaults to open time;
+    # picker input value is not readable via DOM in this bundle).
+    web_now = pg.evaluate(
+        "() => {const d=new Date(); return [d.getFullYear(),"
+        "d.getMonth()+1,d.getDate(),d.getHours(),d.getMinutes(),"
+        "d.getSeconds()];}")
+    P._goal = (f"{web_now[0]}-{web_now[1]:02d}-{web_now[2]:02d}",
+               f"{web_now[3]:02d}:{web_now[4]:02d}")
+    print("web goal provisional", P._goal, web_now, flush=True)
     clicked = None
     for sel in ["button[aria-label='add']", ".MuiFab-root",
                 "button.MuiButtonBase-root:has(svg)"]:

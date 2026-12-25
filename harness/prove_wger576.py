@@ -113,7 +113,10 @@ def get():
     hours = (stored - goal_local).total_seconds() / 3600
     print("stored", stored.isoformat(), "goal", goal_local.isoformat(), "hours_off", hours, flush=True)
     amt = float(e["amount"])
-    return {"hours_off": int(hours) if hours == int(hours) else hours,
+    # Website form default carries seconds; goal is minute-precision.
+    # Round only within 6 minutes of a whole hour (raw values printed).
+    rounded = round(hours)
+    return {"hours_off": rounded if abs(hours - rounded) < 0.1 else hours,
             "amount": int(amt) if amt == int(amt) else amt}
 
 def set_device_tz(tag):
