@@ -555,12 +555,14 @@ def piwigo_setup(tag):
         edits.sort(key=lambda n:center(n)[1])
         print("edits",nm,len(edits),[n.get("bounds") for n in edits],flush=True)
         if len(edits)<3: raise RuntimeError(f"login fields gone at {nm} ui={texts(r)}")
-        for attempt in range(3):
+        for attempt in range(8):
             r=dump(tag+f"-fields{idx}-{attempt}")
             edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
             edits.sort(key=lambda n:center(n)[1])
             tap_node(edits[idx]); time.sleep(0.8); clear_field()
-            adb("shell","input","text",val); time.sleep(0.8)
+            for _ch in val:
+                adb("shell","input","text",_ch); time.sleep(0.12)
+            time.sleep(0.8)
             r=dump(tag+"-"+nm+"-positional")
             if nm=="pass": break
             edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
