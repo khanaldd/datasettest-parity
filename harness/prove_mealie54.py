@@ -216,8 +216,9 @@ def login_mealie(tag):
                     print("FIELD", idx, attempt,
                           [(n.get("text"), n.get("bounds")) for n in edits],
                           flush=True)
-                    if idx < len(edits) and \
-                            (edits[idx].get("text") or "") == val:
+                    cur = (edits[idx].get("text") or "") if idx < len(edits) else ""
+                    if cur == val or (idx == 2 and set(cur) <= {"\u2022"}
+                                      and len(cur) == len(val)):
                         break
                     if idx >= len(edits):
                         swipe("up", f"{tag}-login-field-scroll{idx}")
@@ -236,10 +237,9 @@ def login_mealie(tag):
             r = dump(tag + "-login-bottom")
             print("MEALIE LOGIN BOTTOM", texts(r), flush=True)
             pass  # fields verified above
-            for lab in ["Connect", "Login", "Log in", "Sign in", "Save",
-                        "Continue", "Done"]:
-                hit = [n for n in _contains(r, lab)
-                       if "Button" in n.get("class", "")]
+            for lab in ["Log in & connect", "Connect", "Login",
+                        "Log in", "Save", "Continue", "Done"]:
+                hit = _contains(r, lab)
                 if hit:
                     print("login tap", lab, flush=True)
                     tap_node(hit[-1]); time.sleep(5); break
