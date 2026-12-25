@@ -136,7 +136,24 @@ def do_task(tag, second=False):
             break
         if exact_nodes(r, "List 1") and not exact_nodes(r, "My Tasks"):
             try_tap([], ["List 1"], tag + "-open-list1"); time.sleep(3); continue
-        adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(1)
+        # BACK exited to launcher in 51756158444; relaunch if needed.
+        if not exact_nodes(r, "My Tasks"):
+            launch(PKG, tag + f"-syncwait{i}"); time.sleep(3); continue
+        if i % 5 == 4:
+            adb("shell", "input", "tap", "75", "2260"); time.sleep(2)
+            r = dump(tag + f"-syncwait{i}-drawer")
+            print("TASKS DRAWER2", texts(r), flush=True)
+            if exact_nodes(r, "List 1"):
+                try_tap([], ["List 1"], tag + "-drawer-list1")
+                time.sleep(3); continue
+            adb("shell", "input", "swipe", "400", "1800", "400", "800", "400")
+            time.sleep(1); r = dump(tag + f"-syncwait{i}-drawer2")
+            print("TASKS DRAWER3", texts(r), flush=True)
+            if exact_nodes(r, "List 1"):
+                try_tap([], ["List 1"], tag + "-drawer-list1b")
+                time.sleep(3); continue
+            adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(1)
+            continue
         adb("shell", "input", "swipe", "540", "600", "540", "1600", "500")
         time.sleep(5)
     # Open List 1, long-press parent -> Copy; long-press copy -> Move.
