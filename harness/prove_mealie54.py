@@ -79,13 +79,29 @@ def seed():
     full["recipeYield"] = "4 servings"
     full["recipeYieldQuantity"] = 4
     full["description"] = "Parity stew description"
+    # Ingredient needs food/unit objects or web scale edit is disabled
+    # (RecipePageScale hasFoodOrUnit, v3.31.0 source).
+    def ensure(kind, name):
+        code, d = c.json("GET", f"/api/{kind}?perPage=100&search={name}")
+        row = next((r for r in _items(d) if isinstance(r, dict)
+                    and (r.get("name") or "").lower() == name), None)
+        if not row:
+            code, out = c.json("POST", f"/api/{kind}", {"name": name})
+            print("create", kind, name, code, str(out)[:300], flush=True)
+            row = out if isinstance(out, dict) and out.get("id") else None
+        if not row:
+            code, d = c.json("GET", f"/api/{kind}?perPage=100&search={name}")
+            row = next((r for r in _items(d) if isinstance(r, dict)
+                        and (r.get("name") or "").lower() == name), None)
+        print("ensure", kind, name, row, flush=True)
+        return {"id": row["id"], "name": row["name"]} if row else None
+    food = ensure("foods", "potatoes")
+    unit = ensure("units", "ml")
     full["recipeIngredient"] = [
-        {"quantity": 2, "unit": None, "food": None, "note": "potatoes",
+        {"quantity": 2, "unit": None, "food": food, "note": "",
          "display": "2 potatoes", "title": None, "originalText": "2 potatoes"},
-        {"quantity": 1, "unit": None, "food": None, "note": "carrot",
-         "display": "1 carrot", "title": None, "originalText": "1 carrot"},
-        {"quantity": 500, "unit": None, "food": None, "note": "water ml",
-         "display": "500 ml water", "title": None,
+        {"quantity": 500, "unit": unit, "food": ensure("foods", "water"),
+         "note": "", "display": "500 ml water", "title": None,
          "originalText": "500 ml water"}]
     full["recipeInstructions"] = [
         {"title": "", "text": "Cook Parity Stew slowly."}]
