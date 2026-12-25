@@ -58,24 +58,29 @@ def ensure_offline_calendar(tag):
     if try_tap([], ["Deny"], tag + "-deny-bg"):
         time.sleep(2); dump(tag + "-home-after-deny")
     # drawer / calendars entry
-    if try_tap([], ["Calendars", "Manage calendars"], tag + "-cals"):
+    if try_tap([], ["Navigate up"], tag + "-drawer"):
+        time.sleep(2); r = dump(tag + "-drawer-open")
+        print("DRAWER UI", texts(r), flush=True)
+    if try_tap([], ["Calendars", "Manage calendars", "Settings"],
+               tag + "-cals"):
         time.sleep(2); dump(tag + "-cal-list")
     else:
-        _menu(tag)
-        if try_tap([], ["Calendars", "Manage calendars", "Settings"],
-                   tag + "-cals2"):
-            time.sleep(2); dump(tag + "-cal-list2")
+        dump(tag + "-cals-miss")
     r = dump(tag + "-cal-probe"); print("CAL UI", texts(r), flush=True)
     if exact_nodes(r, "Offline") or "offline" in " ".join(
             (x[0] or "") for x in texts(r)).lower():
         print("offline calendar may exist", flush=True)
         return
     # add via FAB / menu
-    if not try_tap(["fab", "add"], ["Add calendar", "New calendar", "+"],
+    if not try_tap(["fab", "add"], ["Add calendar", "New calendar", "+",
+                                    "Add offline calendar"],
                    tag + "-add-cal"):
-        _menu(tag)
-        try_tap([], ["Add offline calendar", "Add calendar",
-                     "New offline calendar"], tag + "-add-offline")
+        if try_tap([], ["More options"], tag + "-menu2"):
+            time.sleep(2); r = dump(tag + "-menu2-open")
+            print("MENU2 UI", texts(r), flush=True)
+            try_tap([], ["Add offline calendar", "Add calendar",
+                         "New offline calendar", "Settings"],
+                    tag + "-add-offline")
     time.sleep(2); dump(tag + "-add-cal-form")
     try_tap([], ["Offline calendar", "Offline", "Local calendar",
                  "Local"], tag + "-pick-offline")
