@@ -40,6 +40,14 @@ with sync_playwright() as p:
     amt.click(); amt.fill("120"); pg.keyboard.press("Tab")
     pg.wait_for_timeout(800); dump_dom(pg, "amount-done")
     print("amount value", amt.input_value(), flush=True)
+    # Expense Currency (react-select) = US Dollar first; convert
+    # exchange-rate fields only appear vs company EUR.
+    cur = pg.locator("#react-select-2-input")
+    cur.click(); pg.wait_for_timeout(1000); dump_dom(pg, "currency-open")
+    cur.fill("US Dollar"); pg.wait_for_timeout(1500); dump_dom(pg, "currency-typed")
+    opt = pg.locator("div", has_text="US Dollar").last
+    opt.click(timeout=10000); pg.wait_for_timeout(1000)
+    dump_dom(pg, "currency-picked")
     sw = pg.locator("[role='switch']").nth(2)  # Convert currency
     print("convert before", sw.get_attribute("aria-checked"), flush=True)
     if sw.get_attribute("aria-checked") != "true":
@@ -47,25 +55,6 @@ with sync_playwright() as p:
     print("convert after", sw.get_attribute("aria-checked"), flush=True)
     assert sw.get_attribute("aria-checked") == "true"
     dump_dom(pg, "convert-form")
-    picked = False
-    sels = pg.locator("select")
-    print("select count", sels.count(), flush=True)
-    for i in range(sels.count()):
-        opts = sels.nth(i).evaluate(
-            "e => [...e.options].map(o => o.text)")
-        print("select", i, opts[:8], flush=True)
-        if any("US Dollar" in o or o.strip() == "USD" for o in opts):
-            lab = [o for o in opts if "US Dollar" in o][0] \
-                if any("US Dollar" in o for o in opts) else "USD"
-            sels.nth(i).select_option(label=lab)
-            pg.wait_for_timeout(1000); picked = True
-            print("currency select picked", lab,
-                  sels.nth(i).input_value(), flush=True)
-            break
-    if not picked:
-        n = pg.locator("input[id^='headlessui-combobox-input-']").count()
-        print("combobox count", n, flush=True)
-        combo(pg, n - 1, "US Dollar", "currency")
     dump_dom(pg, "before-save")
     click_any(pg, ["button:has-text('Save')", "button[type=submit]"],
               "save")
