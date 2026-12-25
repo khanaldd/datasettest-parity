@@ -58,9 +58,12 @@ with sync_playwright() as p:
         pg.keyboard.type("@"); pg.wait_for_timeout(2500)
         dump_dom(pg, "mention-suggest")
         click_any(pg, ["text=bob"], "mention-bob")
-        pg.wait_for_timeout(1000); dump_dom(pg, "mention-inserted")
-        pg.keyboard.press("Backspace")
-        pg.keyboard.type(" please check the timetable")
+        pg.wait_for_timeout(2500); dump_dom(pg, "mention-inserted")
+        # 51734125655: fast typing raced chip rendering, stored
+        # '@heck the timetable'. Slow type with delays.
+        pg.keyboard.press("End"); pg.wait_for_timeout(500)
+        pg.keyboard.press("Backspace"); pg.wait_for_timeout(1000)
+        pg.keyboard.type(" please check the timetable", delay=90)
         pg.wait_for_timeout(1000); dump_dom(pg, "before-save")
         click_any(pg, ["button[aria-label*='send' i]", "[aria-label*='send' i]",
                        "button:has-text('Send')"], "send")
