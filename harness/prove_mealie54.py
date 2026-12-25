@@ -77,6 +77,7 @@ def seed():
         raise RuntimeError("mealie seed gate: recipe GET not dict")
     full["recipeServings"] = 4
     full["recipeYield"] = "4 servings"
+    full["recipeYieldQuantity"] = 4
     full["description"] = "Parity stew description"
     full["recipeIngredient"] = [
         {"quantity": 2, "unit": None, "food": None, "note": "potatoes",

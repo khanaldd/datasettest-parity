@@ -43,7 +43,7 @@ with sync_playwright() as p:
           flush=True)
     # Servings chip "Serves 4" (screenshot 51735084480 at ~435,492) opens
     # scale/servings editor; "As written" chip is the scale selector.
-    for chip in ["Serves 4", "As written"]:
+    for chip in ["As written", "Serves 4"]:
         try:
             pg.get_by_text(chip, exact=True).first.click(timeout=5000)
             print("clicked chip", chip, flush=True); break
@@ -88,15 +88,10 @@ with sync_playwright() as p:
     dump_dom(pg, "servings-set")
     print("SERVINGS BODY", pg.inner_text("body")[:2000].replace("\n", " | "),
           flush=True)
-    # confirm editor if a dialog button exists
-    try_click(pg, ["button:has-text('Save')", "button:has-text('Apply')",
-                   "button:has-text('Done')", "button:has-text('OK')"],
-              "servings-confirm")
-    pg.wait_for_timeout(1500); dump_dom(pg, "servings-confirmed")
-    print("SERVINGS2 BODY", pg.inner_text("body")[:2000].replace("\n", " | "),
-          flush=True)
     # Add to meal plan: blue icon row right (heart/list/edit/dots at
     # y~426); dots overflow at x~1235, list icon x~1145 (screenshot).
+    pg.evaluate("window.scrollTo(0,0)"); pg.wait_for_timeout(1000)
+    dump_dom(pg, "recipe-top")
     opened = try_click(pg, ["text=Add to Meal Plan", "text=Add to meal plan"],
                        "add-plan")
     if not opened:
