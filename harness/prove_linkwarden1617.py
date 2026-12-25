@@ -183,6 +183,12 @@ def login(tag):
     default) with 'Change server' link, Email-or-Username + Password
     EditTexts (placeholder as text), Login button."""
     steps = []
+    for _ in range(3):  # ANR flake 51719544333: tap Wait, re-dump
+        r = dump(tag + "-anr-probe")
+        if find(r, substr="isn't responding"):
+            try_tap([], ["Wait"], tag + "-anr-wait"); time.sleep(5)
+            continue
+        break
     if try_tap([], ["Get Started", "Get started"], tag + "-getstarted"):
         steps.append("tap Get Started")
     time.sleep(2); ui(tag + "-loginform")
