@@ -1,53 +1,61 @@
 #!/usr/bin/env python3
-"""nextcloud-deck-204: moving card to another stack resets duedate time 14:30->00:00 UTC (LOCAL PREP ONLY, not run, NOT PROVEN). Tier B.
-Arms: MODE=explore one buggy arm; full buggy x3/fixed x3/second-route.
-Every step dumps UI+screenshot; before-save/after-save around saves.
-Made-up accounts only; tokens in memory, never printed."""
-import os, sys, time, re, json
+"""nextcloud-deck-204: moving a card to another stack resets duedate
+time 14:30 -> 00:00 (buggy 0.0.12; fixed 0.0.15 keeps 14:30).
+
+Journey (locked): Files companion SSO login, Deck choose-account,
+create card in Stack A via FAB, type title, set due date (picker day
+15 + OK), set due time 14:30 (picker + OK), save, then long-press
+drag the card to the right screen edge (CrossTabDragAndDrop switches
+to Stack B tab) and drop. Second route: create in Stack B, drag to
+the left edge into Stack A. Seed (harness only): board + Stack A/B.
+Website arm seeds the card via API and drags it in Deck web UI.
+Emulator TZ pinned UTC so 00:00 vs 14:30 is deterministic.
+Made-up accounts only; no secrets printed."""
+import os, sys, time, re
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
-from nc_common import nc_client, ensure_user, enable_app, dav, hrefs, companion_login, deck_choose_account, ensure_trusted_and_app
+from nc_common import nc_client, ensure_user, enable_app, companion_login, deck_choose_account, ensure_trusted_and_app
 PORT, PKG = 12904, "it.niedermann.nextcloud.deck"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
+BOARD, CARD = "Parity Deck 204", "Parity card 204"
 
-BOARD = "Parity Deck 204"
 def _boards(cu):
     code, data = cu.json("GET", "/index.php/apps/deck/api/v1.0/boards")
     return data if isinstance(data, list) else []
-def seed():
+
+def seed(with_card=False):
     c = nc_client(PORT, "parityadmin"); ensure_user(c, USER)
     if not enable_app(nc_client(PORT, "parityadmin"), "deck"):
-        print("SEED GATE: install Deck server 0.6.4 tarball + occ enable; TZ=UTC emulator", flush=True)
+        print("SEED GATE: deck server app not enabled", flush=True)
     ensure_trusted_and_app(PORT, "deck")
     cu = nc_client(PORT)
     for b in _boards(cu):
         if isinstance(b, dict) and b.get("title") == BOARD:
-            print("delete prior board", b.get("id"), cu.req("DELETE", f"/index.php/apps/deck/api/v1.0/boards/{b.get('id')}")[0], flush=True)
-    code, board = cu.json("POST", "/index.php/apps/deck/api/v1.0/boards", {"title": BOARD, "color": "0082c9"})
+            print("delete prior board", b.get("id"),
+                  cu.req("DELETE", f"/index.php/apps/deck/api/v1.0/boards/{b.get('id')}")[0], flush=True)
+    code, board = cu.json("POST", "/index.php/apps/deck/api/v1.0/boards",
+                          {"title": BOARD, "color": "0082c9"})
     bid = board.get("id") if isinstance(board, dict) else None
     print("board", code, bid, flush=True)
     stacks = {}
     if bid:
-        for title in ["Stack A", "Stack B"]:
-            code, st = cu.json("POST", f"/index.php/apps/deck/api/v1.0/boards/{bid}/stacks", {"title": title, "order": 1})
-            print("stack", title, code, str(st)[:300], flush=True)
+        for i, title in enumerate(["Stack A", "Stack B"]):
+            code, st = cu.json("POST", f"/index.php/apps/deck/api/v1.0/boards/{bid}/stacks",
+                               {"title": title, "order": i})
+            print("stack", title, code, str(st)[:200], flush=True)
             stacks[title] = st.get("id") if isinstance(st, dict) else None
-    if stacks.get("Stack A"):
-        # Seed card with duedate 14:30 UTC via API; app task is only the
-        # move to Stack B (bug step), no date-picker fragility.
-        for due in ("2027-01-15T14:30:00+00:00", "2027-01-15 14:30:00"):
-            code, card = cu.json("POST", f"/index.php/apps/deck/api/v1.0/boards/{bid}/stacks/{stacks['Stack A']}/cards",
-                                 {"title": "Parity card 204", "type": "plain", "order": 1, "duedate": due})
-            print("seed card", due, code, str(card)[:500], flush=True)
-            if isinstance(card, dict) and card.get("id"):
-                cid = card["id"]
-                for due2 in (due, "2027-01-15T14:30:00.000Z", 1799994600):
-                    code2, upd = cu.json("PUT", f"/index.php/apps/deck/api/v1.0/boards/{bid}/stacks/{stacks['Stack A']}/cards/{cid}",
-                                         {"title": "Parity card 204", "type": "plain", "order": 1, "duedate": due2, "owner": USER})
-                    print("seed card duedate update", due2, code2, str(upd)[:400], flush=True)
-                    if isinstance(upd, dict) and upd.get("duedate"): break
-                break
+    if with_card and stacks.get("Stack A"):
+        code, card = cu.json("POST", f"/index.php/apps/deck/api/v1.0/boards/{bid}/stacks/{stacks['Stack A']}/cards",
+                             {"title": CARD, "type": "plain", "order": 1})
+        cid = card.get("id") if isinstance(card, dict) else None
+        print("seed card", code, cid, flush=True)
+        if cid:
+            code, upd = cu.json("PUT", f"/index.php/apps/deck/api/v1.0/boards/{bid}/stacks/{stacks['Stack A']}/cards/{cid}",
+                                {"title": CARD, "type": "plain", "order": 1,
+                                 "duedate": "2027-01-15T14:30:00+00:00", "owner": USER})
+            print("seed duedate", code, str(upd)[:300], flush=True)
     return get()
+
 def get():
     cu = nc_client(PORT); out = []
     for b in _boards(cu):
@@ -55,66 +63,109 @@ def get():
         code, stacks = cu.json("GET", f"/index.php/apps/deck/api/v1.0/boards/{b.get('id')}/stacks")
         for s in stacks if isinstance(stacks, list) else []:
             for card in (s.get("cards") or []) if isinstance(s, dict) else []:
-                out.append({"stack": s.get("title"), "card": card.get("title"), "duedate": card.get("duedate")})
+                out.append({"stack": s.get("title"), "card": card.get("title"),
+                            "duedate": card.get("duedate")})
     print("deck cards", out, flush=True)
-    cand = [x for x in out if x["card"] == "Parity card 204"]
+    cand = [x for x in out if x["card"] == CARD]
     due = str(cand[0]["duedate"]) if cand else ""
-    m = re.search(r"(\d{2}):(\d{2})", due)
+    m = re.search(r"T(\d{2}):(\d{2})", due) or re.search(r"(\d{2}):(\d{2})", due)
     return {"duedate_time": f"{m.group(1)}:{m.group(2)}" if m else None,
             "stack": cand[0]["stack"] if cand else None}
+
+def _poll_get(want_stack=None, tries=8):
+    val = get()
+    for _ in range(tries):
+        if val["stack"] is not None and (want_stack is None or val["stack"] == want_stack):
+            break
+        time.sleep(4); val = get()
+    return val
+
+def _set_time_picker(tag):
+    r = dump(tag + "-time-picker"); print("TIME PICKER", texts(r), flush=True)
+    toggles = [n for n in nodes(r) if "text input" in (n.get("content-desc") or "").lower()
+               or "keyboard" in (n.get("content-desc") or "").lower()
+               or (n.get("resource-id") or "").endswith("material_timepicker_mode_button")
+               or (n.get("resource-id") or "").endswith("toggle_mode")]
+    if toggles:
+        tap_node(toggles[0]); time.sleep(1.5)
+        r = dump(tag + "-time-text"); print("TIME TEXT", texts(r), flush=True)
+    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
+    print("time edits", [(n.get("text"), n.get("resource-id"), n.get("bounds")) for n in edits], flush=True)
+    if len(edits) >= 2:
+        for node, val in [(edits[0], "14"), (edits[1], "30")]:
+            tap_node(node); time.sleep(0.8)
+            adb("shell", "input", "keyevent", "KEYCODE_CTRL_A")
+            type_value(val); time.sleep(0.8)
+        dump(tag + "-time-filled")
+    else:
+        print("TIME PICKER: no text fields, clock/spinner shape in dump above", flush=True)
+    dump(tag + "-before-save-due")
+    tap_any([], ["OK"], tag + "-time-ok"); time.sleep(2)
+
+def _drag_card(tag, to_right=True):
+    r = dump(tag + "-pre-drag"); print("PRE DRAG", texts(r), flush=True)
+    hit = exact_nodes(r, CARD)
+    if not hit:
+        raise RuntimeError(f"card not visible for drag ui={texts(r)}")
+    x, y = center(hit[0])
+    edge_x = 1070 if to_right else 10
+    dump(tag + "-before-save")
+    print(f"drag card ({x},{y}) -> ({edge_x},{y + 120})", flush=True)
+    adb("shell", "input", "draganddrop", str(x), str(y), str(edge_x), str(y + 120), "6000")
+    time.sleep(4); dump(tag + "-after-drag")
+
 def do_task(tag, second=False):
-    tap_any([], [BOARD], tag+"-board"); time.sleep(3); dump(tag+"-board-open")
-    r = dump(tag+"-board-probe")
-    if exact_nodes(r, "Parity card 204"):
-        r = dump(tag+"-card-probe")
-        menus = [n for n in nodes(r) if (n.get("resource-id") or "").endswith("card_menu")]
-        if menus: tap_node(menus[0]); time.sleep(2)
-        else: long_press_text("Parity card 204", tag+"-card-lp"); time.sleep(1.5)
-        r = dump(tag+"-card-menu"); print("CARD MENU", texts(r), flush=True)
-        # move = drag card onto Stack B tab
-        dump(tag+"-before-save")
-        adb("shell","input","draganddrop","400","500","1050","500","3000"); time.sleep(3); dump(tag+"-drag-edge"); adb("shell","input","draganddrop","400","500","355","338","2500"); time.sleep(3)
-        r = dump(tag+"-after-drag"); print("AFTER DRAG", texts(r), flush=True)
-        if exact_nodes(r, "Stack B"):
-            try_tap([], ["Stack B"], tag+"-stack-b-tab"); time.sleep(3); dump(tag+"-stack-b")
-        dump(tag+"-after-save"); return
-        if False:
-            pass
-        # drag fallback: long-press then swipe right to Stack B column
-        dump(tag+"-before-save")
-        adb("shell","input","swipe","300","1200","850","1200","800"); time.sleep(4); dump(tag+"-after-save")
-        return
-    tap_any(["add","fab"], ["Add card", "New card", "+"], tag+"-add-card"); time.sleep(2); dump(tag+"-card-form")
-    set_field(["title"], ["Card title", "Title"], "Parity card 204", tag+"-card-title")
-    dump(tag+"-before-save-card")
-    tap_any(["save","done"], ["Save", "Create", "Done", "Add"], tag+"-save-card"); time.sleep(3); dump(tag+"-after-save-card")
-    tap_any([], ["Parity card 204"], tag+"-open-card"); time.sleep(2); dump(tag+"-card-detail")
-    tap_any(["due","date"], ["Due date", "Set due date", "Date"], tag+"-due"); time.sleep(2); dump(tag+"-date-picker")
-    try_tap([], ["15"], tag+"-pick-day"); time.sleep(1.5); dump(tag+"-time-picker")
-    # time picker shape explore-lock: try text fields then OK (target 14:30 UTC)
-    for lab, val in [("Hour", "14"), ("Minute", "30")]:
-        try: set_field([], [lab], val, tag+"-"+lab.lower())
-        except Exception as e: print("time field miss", lab, e, flush=True)
-    dump(tag+"-before-save-due")
-    tap_any([], ["OK", "Done", "Set", "Save"], tag+"-due-ok"); time.sleep(3); dump(tag+"-after-save-due")
-    back(); time.sleep(2); dump(tag+"-board-again")
-    long_press_text("Parity card 204", tag+"-card-lp"); time.sleep(1.5); dump(tag+"-card-menu")
-    tap_any([], ["Move card", "Move", "Move to stack"], tag+"-move"); time.sleep(2); dump(tag+"-move-dialog")
-    dump(tag+"-before-save")
-    tap_any([], ["Stack B"], tag+"-pick-stack-b"); time.sleep(4); dump(tag+"-after-save")
+    r = dump(tag + "-board-ready"); print("BOARD READY", texts(r), flush=True)
+    if not find(r, rid="fab") and exact_nodes(r, BOARD):
+        tap_any([], [BOARD], tag + "-open-board"); time.sleep(3)
+        r = dump(tag + "-board-open"); print("BOARD OPEN", texts(r), flush=True)
+    src, dst = ("Stack B", "Stack A") if second else ("Stack A", "Stack B")
+    if second:
+        tap_any([], ["STACK B", "Stack B"], tag + "-tab-b"); time.sleep(2)
+    tap_any(["fab"], ["Add card", "New card"], tag + "-fab"); time.sleep(2)
+    dump(tag + "-card-form")
+    set_field(["title"], ["Title"], CARD, tag + "-card-title")
+    hide_kb(); time.sleep(1)
+    tap_any(["dueDateDate"], ["Due date"], tag + "-due-date"); time.sleep(2)
+    r = dump(tag + "-date-picker"); print("DATE PICKER", texts(r), flush=True)
+    try_tap([], ["15"], tag + "-pick-day"); time.sleep(1)
+    tap_any([], ["OK"], tag + "-date-ok"); time.sleep(2)
+    tap_any(["dueDateTime"], ["Due time"], tag + "-due-time"); time.sleep(2)
+    _set_time_picker(tag)
+    r = dump(tag + "-form-filled"); print("FORM FILLED", texts(r), flush=True)
+    dump(tag + "-before-save-card")
+    tap_any(["action_card_save"], ["Save"], tag + "-save-card"); time.sleep(5)
+    r = dump(tag + "-after-save-card"); print("AFTER SAVE CARD", texts(r), flush=True)
+    pre = _poll_get(want_stack=src)
+    print(tag, "pre-move api", pre, flush=True)
+    _drag_card(tag, to_right=not second)
+    post = _poll_get(want_stack=dst, tries=6)
+    print(tag, "post-drag api", post, flush=True)
+    if post["stack"] != dst:
+        print("drag did not move card; retrying drag once", flush=True)
+        try_tap([], ["STACK " + src[-1], src], tag + "-tab-src"); time.sleep(2)
+        _drag_card(tag + "-retry", to_right=not second)
+        post = _poll_get(want_stack=dst, tries=6)
+        print(tag, "post-retry api", post, flush=True)
+    try_tap([], ["STACK " + dst[-1], dst], tag + "-tab-dst"); time.sleep(2)
+    dump(tag + "-after-save")
 
 def arm(apk, tag, second=False):
-    before = seed(); print(tag, "before", str(before)[:900], flush=True)
+    before = seed(); print(tag, "before", before, flush=True)
+    adb("shell", "setprop", "persist.sys.timezone", "UTC")
+    adb("shell", "settings", "put", "global", "time_zone", "UTC")
+    print("tz", adb("shell", "getprop", "persist.sys.timezone").stdout, flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
     if not companion_login(tag, PORT):
-        raise RuntimeError("companion gate: Nextcloud Files companion missing (51294277416 Files-not-installed dialog); pin companion_apk in case.json and push workflow+harness+cases together")
-    adb("shell","am","force-stop",pkg); time.sleep(1)
-    launch(pkg, tag+"-deck")
+        raise RuntimeError("companion gate: Nextcloud Files companion missing")
+    adb("shell", "am", "force-stop", pkg); time.sleep(1)
+    launch(pkg, tag + "-deck")
     deck_choose_account(tag, PORT)
     time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
-    after = get(); print(tag, "after", str(after)[:900], flush=True)
+    after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
+
 if __name__ == "__main__":
     run_main(arm)
