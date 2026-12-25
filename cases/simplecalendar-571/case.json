@@ -1,0 +1,31 @@
+{
+  "app_script": "harness/prove_simplecalendar571.py",
+  "buggy_apk": {
+    "size_bytes": 5886694,
+    "url": "https://github.com/SimpleMobileTools/Simple-Calendar/releases/download/4.1.3/calendar-release.apk",
+    "version": "4.1.3"
+  },
+  "case": "simplecalendar-571",
+  "companion_apk": {
+    "env": "COMPANION_APK",
+    "name": "DAVx5",
+    "size_bytes": 16308448,
+    "url": "https://github.com/bitfireAT/davx5-ose/releases/download/v4.4.3.2-ose/davx5-ose-4.4.3.2-ose-release.apk",
+    "version": "4.4.3.2-ose"
+  },
+  "compose": "cases/simplecalendar-571/docker/compose.yml",
+  "extra_ports": [],
+  "fixed_apk": {
+    "size_bytes": 5929033,
+    "url": "https://github.com/SimpleMobileTools/Simple-Calendar/releases/download/4.2.0/calendar-release.apk",
+    "version": "4.2.0"
+  },
+  "health": "http://127.0.0.1:10301/status.php",
+  "note": "Pair gate decided from fix commits: 7a618de2 (4.2.0) changes saveEvent source from CALDAV-lastUsedCaldavCalendarId to CALDAV-mEventCalendarId, fully fixing the server-data move; 6a783df2 (5.1.0) only also fixes local eventType derivation, so 5.0.1 already stays Green on server. Pair therefore 4.1.3->4.2.0, NOT 5.0.1->5.1.0. Create Event A Green, Event B Red, edit A (shows Green) save unchanged: buggy A moves to Red, fixed/website stays Green. Website kill-check first. Companion DAVx5 4.4.3.2-ose cleartext http://10.0.2.2:10301, NC 31.0.8, seed Green/Red. Cap gate authorized this batch by Samarg top-down proving; technical gates must work. Second route: open A from simple event list instead of search.",
+  "port": 10301,
+  "right": {"event_a_calendar": "Green"},
+  "status": "READY ready-to-prove NOT PROVEN - website kill-check first",
+  "tier": "A",
+  "web_script": "harness/website_simplecalendar571.py",
+  "wrong": {"event_a_calendar": "Red"}
+}
