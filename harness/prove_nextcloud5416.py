@@ -125,6 +125,13 @@ def nc5416_setup(tag):
     # shared setup exact-text advance never tapped it, creds never
     # appeared. Fill server, tap desc node, then SSO chain.
     r = dump(tag+"-nc0"); print("NC SETUP UI", texts(r), flush=True)
+    if find(r, substr="Nextcloud crashed"):
+        # 51786838876: SecurityException accounts authenticator on
+        # fresh install; clear + relaunch once
+        print("NC crash recovery: clear+relaunch", flush=True)
+        adb("shell","am","force-stop",PKG); adb("shell","pm","clear",PKG)
+        time.sleep(2); launch(PKG, tag+"-relaunch"); time.sleep(5)
+        r = dump(tag+"-nc0-relaunch"); print("NC SETUP UI R", texts(r), flush=True)
     r = dismiss_dialogs(r, tag)
     # 51741441693: What's-new screen, Log in button first; set_field
     # wandered into Chrome. Tap login rid, then server form.
