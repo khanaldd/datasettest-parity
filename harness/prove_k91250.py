@@ -153,7 +153,24 @@ def do_task(tag, second=False):
             raise RuntimeError(f"k9 gate: no reply choice ui={texts(r)}")
         time.sleep(3)
     dump(tag+"-composer")
-    fill_rid_exact("message_content", "Parity reply 1250", tag+"-body")
+    # Body already focused in composer; tapping its centre after
+    # keyboard resize hit To/contact picker (51732702945).
+    r = dump(tag+"-body-probe")
+    hit = _exact_rid(r, "message_content")
+    if not hit:
+        raise RuntimeError(f"k9 gate: message_content absent ui={texts(r)}")
+    if hit[0].get("focused") != "true":
+        import re as _re
+        m = _re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",
+                      hit[0].get("bounds") or "")
+        x, y = int(m.group(1)) + 60, int(m.group(2)) + 40
+        adb("shell", "input", "tap", str(x), str(y)); time.sleep(1.5)
+    type_value("Parity reply 1250"); hide_kb(); time.sleep(1)
+    r = dump(tag+"-body-check")
+    got = [n.get("text") or "" for n in _exact_rid(r, "message_content")]
+    print("FIELD body", got, flush=True)
+    if not any("Parity reply 1250" in g for g in got):
+        raise RuntimeError(f"k9 gate: body not typed got={got} ui={texts(r)[:10]}")
     dump(tag+"-before-save")
     tap_rid_exact("send", tag+"-send"); time.sleep(6); dump(tag+"-after-save")
     try_tap([], ["Refresh", "Check mail"], tag+"-refresh"); time.sleep(5); dump(tag+"-synced")
