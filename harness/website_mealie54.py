@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""mealie-54 website kill-check/arm: Mealie web recipe servings 4->8,
+Add to meal plan, save; readback recipeScale must be 2.0 (PR8701).
+Explore-first DOM dumps at every step."""
+import os, sys, json
+sys.path.insert(0, os.path.dirname(__file__))
+from prove_mealie54 import seed, get, BASE, EMAIL, RECIPE
+from common import PASS
+from web_common import *  # noqa: F401,F403
+from playwright.sync_api import sync_playwright
+
+before = seed()
+print("website before", before, flush=True)
+with sync_playwright() as p:
+    b = p.chromium.launch(headless=True)
+    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    pg.goto(BASE + "/login", wait_until="networkidle", timeout=90000)
+    pg.wait_for_timeout(3000); dump_dom(pg, "login")
+    fill_any(pg, ["input[type=email]", "input[name=email]",
+                  "input[autocomplete=username]", "input[type=text]"],
+             EMAIL, "email")
+    fill_any(pg, ["input[type=password]"], PASS, "pass")
+    click_any(pg, ["button:has-text('Login')", "button:has-text('Log in')",
+                   "button[type=submit]"], "submit")
+    pg.wait_for_timeout(5000); dump_dom(pg, "home")
+    # open recipe card
+    try:
+        pg.get_by_text(RECIPE, exact=False).first.click(timeout=8000)
+    except Exception as e:
+        print("recipe click miss", str(e)[:300], flush=True)
+        # try group recipe route variants
+        for path in ["/g/home/r/parity-stew", "/recipe/parity-stew"]:
+            pg.goto(BASE + path, wait_until="networkidle", timeout=60000)
+            pg.wait_for_timeout(3000); dump_dom(pg, "recipe-route")
+            if RECIPE in pg.inner_text("body"):
+                break
+    pg.wait_for_timeout(4000); dump_dom(pg, "recipe")
+    print("RECIPE BODY", pg.inner_text("body")[:3000].replace("\n", " | "),
+          flush=True)
+    # servings + x4: buttons near Servings; try aria/text variants, JS scan
+    for i in range(4):
+        clicked = pg.evaluate("""() => {
+          const btns=[...document.querySelectorAll('button')];
+          const info=btns.map(b=>({t:(b.textContent||'').trim(),
+            aria:b.getAttribute('aria-label')||'', title:b.title||''}));
+          const cand=btns.find(b=>/increase|plus|add serving/i.test(
+            (b.getAttribute('aria-label')||'')+' '+(b.title||'')))
+            || btns.find(b=>(b.textContent||'').trim()==='+');
+          if(cand){cand.click(); return {clicked:true, info};}
+          return {clicked:false, info};}""")
+        print(f"servings plus {i}", json.dumps(clicked)[:3000], flush=True)
+        pg.wait_for_timeout(1200); dump_dom(pg, f"servings{i}")
+    print("SERVINGS BODY", pg.inner_text("body")[:2000].replace("\n", " | "),
+          flush=True)
+    # Add to meal plan: may be in overflow menu
+    opened = try_click(pg, ["text=Add to Meal Plan", "text=Add to meal plan",
+                            "button:has-text('Meal Plan')"], "add-plan")
+    if not opened:
+        # overflow / menu buttons (mdi dots)
+        pg.evaluate("""() => { const bs=[...document.querySelectorAll('button')];
+          const m=bs.find(b=>/more|menu|options/i.test(
+            (b.getAttribute('aria-label')||'')+' '+(b.title||'')));
+          if(m) m.click(); }""")
+        pg.wait_for_timeout(2000); dump_dom(pg, "overflow")
+        opened = try_click(pg, ["text=Add to Meal Plan",
+                                "text=Add to meal plan",
+                                "text=Meal Plan", "text=Meal plan"],
+                           "add-plan2")
+    pg.wait_for_timeout(3000); dump_dom(pg, "plan-dialog")
+    print("DIALOG BODY", pg.inner_text("body")[:3000].replace("\n", " | "),
+          flush=True)
+    # entry type Dinner if selectable
+    try_click(pg, ["text=Dinner"], "dinner")
+    pg.wait_for_timeout(1000); dump_dom(pg, "plan-dialog2")
+    try_click(pg, ["button:has-text('Save')", "button:has-text('Add')",
+                   "button:has-text('Confirm')", "button:has-text('Create')"],
+              "save-plan")
+    pg.wait_for_timeout(4000); dump_dom(pg, "after-save")
+    b.close()
+after = get()
+print("website after", after, flush=True)
+write_result(before, after)

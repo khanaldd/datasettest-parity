@@ -1,0 +1,9 @@
+{
+  "endpoint": "CalDAV GET both task .ics",
+  "field": "VTODO CATEGORIES",
+  "right": "paritytag and paritytagtwo present",
+  "wrong": "paritytag absent, paritytagtwo present",
+  "status": "NOT YET RUN",
+  "verdict": "HOLD (tier-A floor unproven, recount at prove)",
+  "port": 9703
+}

@@ -1,0 +1,6 @@
+APK BEFORE - mealie-54 - HOLD-A
+Mealie Recipes 1.27.15 (2026-11-23), official GitHub release asset
+MealieRecipes-1.27.15.apk, 100,324,151 bytes
+https://github.com/Walfrosch92/Mealie-Recipes-APP/releases/download/1.27.15/MealieRecipes-1.27.15.apk
+Cleartext: android/app/src/main/res/xml/network_security_config.xml at tag 1.27.15 has base-config cleartextTrafficPermitted="true" (source-verified 2026-12-22).
+x86_64: universal Flutter APK, contents unverified (nothing downloaded). Signer/SHA: unknown.

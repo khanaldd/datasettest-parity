@@ -1,0 +1,6 @@
+APK AFTER - mealie-54 - HOLD-A
+Mealie Recipes 1.27.16 (2026-12-05, first fixed per release notes), official GitHub release asset
+MealieRecipes-1.27.16.apk, 100,717,451 bytes
+https://github.com/Walfrosch92/Mealie-Recipes-APP/releases/download/1.27.16/MealieRecipes-1.27.16.apk
+Cleartext: same network_security_config cleartextTrafficPermitted="true" at tag 1.27.16 (source-verified).
+x86_64/signer continuity vs 1.27.15: unverified (nothing downloaded).

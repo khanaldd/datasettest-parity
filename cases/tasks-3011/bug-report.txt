@@ -1,0 +1,12 @@
+Title: New Tags don't apply in Nextcloud unless description added
+Link: https://github.com/tasks/tasks/issues/3011
+Opened: 2024-08-06T06:12:32Z
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+If I add a made-up, new tag to a task in tasks.org, it will not show in the Tasks app on Nextcloud, nor in any app syncing with Nextcloud, like KOrganizer.
+
+But if I add a made-up, new tag to a task in tasks.org *and* put *anything* into the "Description" field, the tag/category propagates to Nextcloud and other clients just fine.
+
+I'm using tasks.org 13.11.1, DAVx⁵ 4.4.1.1-ose and Nextcloud 25.0.3 (not a server that I administer, and so updating it is beyond me. I don't have another server to test the latest version).
+----------------------------------------------------------------

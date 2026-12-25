@@ -1,0 +1,5 @@
+APK BEFORE — tasks-3011
+Package: org.tasks
+Version: reported 13.11.1; pre-fix buggy candidate TBD
+URL/Size/Signer/SHA-256: UNKNOWN - verify x86_64/signer at download approval. NOT downloaded.
+Companion DAVx5 pin + cleartext exact-tag owed.

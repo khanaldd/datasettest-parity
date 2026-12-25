@@ -1,0 +1,16 @@
+# mealie-54 prove. Reporter server v3.31.0. Made-up account only.
+services:
+  web:
+    image: ghcr.io/mealie-recipes/mealie:v3.31.0
+    ports: ["127.0.0.1:12980:9000"]
+    environment:
+      ALLOW_SIGNUP: "false"
+      DB_ENGINE: sqlite
+      BASE_URL: http://127.0.0.1:12980
+      TZ: America/New_York
+      DEFAULT_EMAIL: parity@example.com
+      DEFAULT_PASSWORD: "parity-madeup-pass-123"
+      DEFAULT_GROUP: Home
+      DEFAULT_HOUSEHOLD: Family
+    volumes: [mealie54:/app/data]
+volumes: {mealie54: {}}
