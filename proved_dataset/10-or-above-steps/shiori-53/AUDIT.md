@@ -1,0 +1,5 @@
+# AUDIT shiori-53 READY-A (screening only, proven 0)
+Gates: verbatim 169w PASS; app fix commit+first-fixed release PASS; wrong server title PASS (server keeps received title per fix commit); website same task PASS (manual/web add fetches title, reporter-evidenced); 15 actions PASS tier A; deterministic PASS (EXTRA_SUBJECT code path); official APK pair PASS screening (universal, same pkg/vc58->59, signer verify at download); cleartext both exact tags PASS; Docker ghcr.io/go-shiori/shiori:v1.8.0 pinned PASS; cap 1/3 PASS; duplicate none.
+Risks named: Firefox must be on emulator; example.com egress for title fetch; 1.53.01 UI redesign (fields same, positions differ); toggle defaults verify at seed (13 actions without toggles, still A).
+
+MERGE AUDIT AG: DOWNGRADE READY-A -> READY-B. Staging 15 count includes 7 Firefox navigation steps and invented tag/toggle enrichment not in report; report-minimal in-app journey is under 12. All other gates pass screening. Firefox-on-emulator + example.com egress prove gates.

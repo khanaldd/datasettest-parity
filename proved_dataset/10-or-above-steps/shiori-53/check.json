@@ -1,0 +1,11 @@
+{
+  "endpoint": "GET Shiori bookmarks API (exact path verify at seed v1.8.0)",
+  "field": "title",
+  "wrong": "https://example.com/",
+  "right": "Example Domain",
+  "port": 12920,
+  "status": "READY-B ready-to-prove NOT PROVEN - batch9 local prep",
+  "verdict": "READY-B audit-downgraded from staging READY-A",
+  "case": "shiori-53",
+  "tier": "B"
+}
