@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""connectyou-104 website arm (run FIRST, mode=website): NC Contacts
+web create the same contact in the default address book, then judge
+by CardDAV readback (prove_connectyou104.get). Expect after == right
+in case.json. If the website cannot produce FN/TEL/EMAIL/ORG/NOTE,
+the case is killed here before any app arm is spent.
+
+NC 26 Contacts UI strings are explore-lock candidates: every step
+dumps DOM; MODE=explore stops after opening the new-contact editor.
+Made-up account/contact only."""
+import json, os, sys, time
+sys.path.insert(0, os.path.dirname(__file__))
+from prove_connectyou104 import (seed, get, PORT, FIRST, LAST, FN,
+                                 PHONE, EMAIL, ORG, NOTE)
+from common import USER, PASS
+from web_common import *  # noqa: F401,F403
+from nc_cal_b2 import close_wizard, editor_dump, click_button, close_toasts
+from playwright.sync_api import sync_playwright
+
+BASE = f"http://127.0.0.1:{PORT}"
+
+
+def inputs_info(pg, tag):
+    info = pg.evaluate("""() => [...document.querySelectorAll(
+        'input,textarea,select')]
+      .map((e,i)=>{const r=e.getBoundingClientRect();
+        return {i, tag:e.tagName, type:e.type||'', value:e.value||'',
+          ph:e.placeholder||'', aria:e.getAttribute('aria-label')||'',
+          name:e.name||'', id:e.id||'',
+          label:(e.labels&&e.labels[0]?e.labels[0].textContent.trim():''),
+          x:Math.round(r.x), y:Math.round(r.y),
+          w:Math.round(r.width), h:Math.round(r.height)};})
+      .filter(e=>e.w>0 && e.h>0)""")
+    print("INPUTS", tag, json.dumps(info)[:4000], flush=True)
+    return info
+
+
+def fill_matching(pg, patterns, val, tag):
+    """Fill first visible input whose placeholder/aria/label/id/name
+    matches any pattern; real keyboard typing so Vue state updates."""
+    info = inputs_info(pg, tag)
+    for pat in patterns:
+        for e in info:
+            hay = " ".join([e["ph"], e["aria"], e["label"], e["id"],
+                            e["name"]]).lower()
+            if pat in hay and e["tag"] in ("INPUT", "TEXTAREA"):
+                loc = pg.locator("input, textarea").nth(e["i"])
+                loc.click(timeout=5000)
+                pg.keyboard.press("Control+A")
+                pg.keyboard.type(val, delay=30)
+                pg.keyboard.press("Tab")
+                pg.wait_for_timeout(800)
+                print("filled", tag, pat, e, flush=True)
+                return True
+    print("fill miss", tag, patterns, flush=True)
+    return False
+
+
+def add_property(pg, names, tag):
+    """NC Contacts: extra fields hide behind an 'Add property'-style
+    selector. Try clicking it, then the named property entry."""
+    clicked = try_click(pg, [
+        "button:has-text('Add property')",
+        "button:has-text('Add new property')",
+        "[aria-label*='Add property' i]",
+        "button:has-text('Add field')",
+        "select[aria-label*='property' i]",
+    ], tag + "-add-prop")
+    pg.wait_for_timeout(1200); editor_dump(pg, tag + "-prop-menu")
+    for name in names:
+        if try_click(pg, [f"text='{name}'",
+                          f"[role=option]:has-text('{name}')",
+                          f"li:has-text('{name}')",
+                          f"button:has-text('{name}')"],
+                     tag + "-prop-" + name.lower()):
+            pg.wait_for_timeout(1200)
+            return True
+    print("add_property miss", tag, names, "clicked", clicked,
+          flush=True)
+    return False
+
+
+def ensure_field(pg, patterns, val, prop_names, tag):
+    if fill_matching(pg, patterns, val, tag):
+        return
+    if add_property(pg, prop_names, tag) and \
+            fill_matching(pg, patterns, val, tag + "-2"):
+        return
+    editor_dump(pg, tag + "-gate")
+    raise RuntimeError(f"website gate: cannot set {tag}={val!r} "
+                       f"(patterns={patterns}); see DOM dump")
+
+
+before = seed(); print("website before", before, flush=True)
+with sync_playwright() as p:
+    b = p.chromium.launch(headless=True)
+    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    pg.goto(BASE + "/login", wait_until="networkidle", timeout=90000)
+    pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
+    pg.goto(BASE + "/apps/contacts/", wait_until="networkidle",
+            timeout=90000)
+    pg.wait_for_timeout(6000); dump_dom(pg, "contacts")
+    close_wizard(pg)
+    dump_dom(pg, "contacts2")
+    close_toasts(pg)
+    click_any(pg, ["button:has-text('New contact')",
+                   "[aria-label='New contact']",
+                   "button:has-text('Create contact')",
+                   "a:has-text('New contact')"], "new-contact")
+    pg.wait_for_timeout(3000); editor_dump(pg, "contact-form")
+    inputs_info(pg, "contact-form")
+    if MODE != "explore":
+        ensure_field(pg, ["first name", "firstname", "given"],
+                     FIRST, ["Name"], "first-name")
+        ensure_field(pg, ["last name", "lastname", "surname", "family"],
+                     LAST, ["Name"], "last-name")
+        ensure_field(pg, ["phone", "telephone", "mobile", "tel"],
+                     PHONE, ["Phone", "Telephone"], "phone")
+        ensure_field(pg, ["email", "e-mail"],
+                     EMAIL, ["Email", "E-mail"], "email")
+        ensure_field(pg, ["organization", "organisation", "company",
+                          "org"],
+                     ORG, ["Organization", "Organisation", "Company"],
+                     "org")
+        ensure_field(pg, ["note", "notes"],
+                     NOTE, ["Note", "Notes"], "note")
+        editor_dump(pg, "before-save")
+        # NC Contacts may autosave on blur; click Save if offered.
+        try:
+            click_button(pg, ["Save", "Create", "Done"], "save-contact",
+                         min_x=0)
+        except Exception as e:
+            print("no Save button (autosave assumed)", e, flush=True)
+        pg.wait_for_timeout(4000); dump_dom(pg, "after-save")
+        print("after save get", get(), flush=True)
+    b.close()
+after = get()
+for _ in range(6):
+    if after.get("present"):
+        break
+    time.sleep(3); after = get()
+print("website after", after, flush=True)
+write_result(before, after)
