@@ -23,14 +23,16 @@ def client(auth=True):
             f"{USER}@example.com:{PASS}".encode()).decode()
     return c
 
-def make_cbz(path, pages):
-    # 1x1 PNG pages; Komga counts images in archive
-    png = bytes.fromhex("89504e470d0a1a0a0000000d494844520000000100000001"
-                        "08060000001f15c4890000000a49444154789c630001000005"
-                        "00010d0a2db40000000049454e44ae426082")
+PNGS = {  # 1x1 colored PNGs so screenshots show which page/book
+ "red": "89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082",
+ "green": "89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c6360f8cfc0000003010100c9fe92ef0000000049454e44ae426082",
+ "blue": "89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c6360f8c0c0000003010100c9fe92ef0000000049454e44ae426082",
+ "yellow": "89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8f8c0000003010100c9fe92ef0000000049454e44ae426082",
+ "magenta": "89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8c0f8c0000003010100c9fe92ef0000000049454e44ae426082"}
+def make_cbz(path, pages, colors=("red","green","blue","yellow","magenta")):
     with zipfile.ZipFile(path, "w") as z:
         for i in range(1, pages + 1):
-            z.writestr(f"{i:03d}.png", png)
+            z.writestr(f"{i:03d}.png", bytes.fromhex(PNGS[colors[(i-1)%len(colors)]]))
 
 def seed():
     c = client(auth=False)
@@ -43,7 +45,7 @@ def seed():
     media = os.path.join(here, "..", "cases", "komelia-105", "docker", "media")
     d = os.path.join(media, SERIES); os.makedirs(d, exist_ok=True)
     make_cbz(os.path.join(d, "Parity Book 1.cbz"), 2)
-    make_cbz(os.path.join(d, "Parity Book 2.cbz"), 3)
+    make_cbz(os.path.join(d, "Parity Book 2.cbz"), 3, ("blue","yellow","magenta"))
     print("cbz fixture written", d, flush=True)
     c = client()
     code, libs = c.json("GET", "/api/v1/libraries")
@@ -100,6 +102,16 @@ def dismiss_gotit(tag):
         adb("shell","input","tap","860","660"); time.sleep(2)
     dump(tag+"-gotit-done")
 
+def reader_advance(tag, label):
+    # 51737094508: swipes left did not advance (fixed null, exit to
+    # Book1). Tap center for reader UI/page indicator, then right-edge
+    # tap (tap-zone next), dump + mid progress print.
+    adb("shell","input","tap","540","1200"); time.sleep(2)
+    r=dump(tag+"-"+label+"-ui"); print("READER UI",label,texts(r)[:20],flush=True)
+    adb("shell","input","tap","950","1200"); time.sleep(3)
+    dump(tag+"-"+label+"-tapped")
+    print("MID PROGRESS",label,get(),flush=True)
+
 def do_task(tag, second=False):
     r = dump(tag + "-home-probe")
     print("KOMELIA HOME", texts(r)[:20], flush=True)
@@ -109,8 +121,8 @@ def do_task(tag, second=False):
         tap_any([], ["Read", "Continue reading", "Start reading"],
                 tag + "-read"); time.sleep(3); dump(tag + "-reader-p1")
         dismiss_gotit(tag)
-        swipe("left", tag + "-next-p2"); time.sleep(2); dismiss_gotit(tag+"-p2")
-        swipe("left", tag + "-next-book2p1"); time.sleep(3); dismiss_gotit(tag+"-b2")
+        reader_advance(tag, "next-p2"); dismiss_gotit(tag+"-p2")
+        reader_advance(tag, "next-book2p1"); dismiss_gotit(tag+"-b2")
         dump(tag + "-reader-book2")
         if second:
             adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(2)
@@ -147,9 +159,9 @@ def do_task(tag, second=False):
     # Immersive "Got it" overlay blocks page turns (51381712651:
     # fixed also null). Dismiss before swiping.
     dismiss_gotit(tag); dump(tag + "-before-save")
-    swipe("left", tag + "-next-p2"); time.sleep(2)       # book1 page 2
+    reader_advance(tag, "next-p2")       # book1 page 2
     dismiss_gotit(tag+"-p2")
-    swipe("left", tag + "-next-book2p1"); time.sleep(3)  # switches book2 p1 (bug)
+    reader_advance(tag, "next-book2p1")  # switches book2 p1 (bug)
     dismiss_gotit(tag+"-b2")
     dump(tag + "-reader-book2")
     if second:  # alt: exit via back twice instead of reader close control
