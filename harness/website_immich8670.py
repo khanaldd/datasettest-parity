@@ -28,13 +28,15 @@ with sync_playwright() as p:
                        "button:has-text('Info')"], "info")
         pg.wait_for_timeout(2500); dump_dom(pg, "info")
         # location row / edit affordances vary; try text then aria
-        for sels, tag in [(["text=/add location/i", "text=/edit location/i",
-                            "[aria-label*='location' i]"], "edit-loc"),
-                          (["text=/location/i"], "loc-row")]:
-            if try_click(pg, sels, tag):
-                pg.wait_for_timeout(2000); dump_dom(pg, tag + "-open")
-                if pg.evaluate("() => document.querySelectorAll('input').length"):
-                    break
+        # 51736984737: aria location matched "Show file location";
+        # exact "Add a location" button via JS click (below fold).
+        print("add-loc js", pg.evaluate("""() => {
+          const els=[...document.querySelectorAll('button')];
+          const el=els.find(e=>(e.textContent||'').trim()==='Add a location')
+                || els.find(e=>/add a location|edit location/i.test(e.textContent||''));
+          if(el){ el.scrollIntoView(); el.click(); return el.textContent.trim(); }
+          return null; }"""), flush=True)
+        pg.wait_for_timeout(3000); dump_dom(pg, "edit-loc-open")
         dump_dom(pg, "loc-form")
         # Fill lat/lon: labelled inputs first, else first two dialog inputs
         filled = pg.evaluate("""() => {
