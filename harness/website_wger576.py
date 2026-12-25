@@ -62,11 +62,21 @@ with sync_playwright() as p:
     # Plan view renders (screenshot 51722696742): red FAB bottom-right
     # is log-ingredient. Click via MUI Fab selector, else coordinates.
     clicked = pg.evaluate("""() => {
-      const fabs=[...document.querySelectorAll('button')].filter(b=>{
-        const r=b.getBoundingClientRect();
-        return r.width>40 && r.width<90 && r.bottom>window.innerHeight-120
-               && r.right>window.innerWidth-120;});
-      if(fabs.length){fabs[fabs.length-1].click(); return fabs.length;}
+      const info=[...document.querySelectorAll('button,[role=button],a')]
+        .map(b=>{const r=b.getBoundingClientRect();
+          return {t:b.textContent.trim().slice(0,30),cls:b.className.slice(0,60),
+                  x:r.x,y:r.y,w:r.width,h:r.height};})
+        .filter(o=>o.y>window.innerHeight-160 && o.w>0);
+      console.log('BOTTOM-ELS '+JSON.stringify(info));
+      const el=document.elementFromPoint(window.innerWidth-44,
+                                       window.innerHeight-62);
+      console.log('ATPOINT '+(el?el.outerHTML.slice(0,300):'none'));
+      let n=el;
+      while(n && n.tagName!=='BODY'){
+        if(n.tagName==='BUTTON'||n.getAttribute('role')==='button'){
+          n.click(); return 'clicked-'+n.tagName+'-'+n.className.slice(0,40);}
+        n=n.parentElement;}
+      if(el){el.click(); return 'clicked-el-'+el.tagName;}
       return 0; }""")
     print("fab clicked", clicked, flush=True)
     if not clicked:
