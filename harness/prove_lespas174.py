@@ -77,20 +77,35 @@ def do_task(tag, second=False):
         time.sleep(5)
     time.sleep(3); r = dump(tag+"-home")
     print("LESPAS174 HOME", texts(r)[:16], flush=True)
-    # Add photos -> system picker -> fixture thumbnail -> album dialog.
-    if not try_tap(["add_photo", "add"], ["Add photos", "Add"], tag+"-add"):
-        try_tap([], ["Photos"], tag+"-photos-album"); time.sleep(3)
-        dump(tag+"-photos-open")
-        try_tap(["add_photo", "add"], ["Add photos", "Add"], tag+"-add2")
-    time.sleep(3); r = dump(tag+"-picker")
-    print("LESPAS174 PICKER", texts(r)[:16], flush=True)
-    if not try_tap([], [FN, FN[:-4]], tag+"-pick"):
-        # thumbnail grid: first cell
+    # CONT2B1: report route Gallery -> Picture -> Moving -> Remote
+    # Album. Add-photos route gave fixed ~now too (51760338990).
+    adb("shell", "input", "tap", "1010", "180"); time.sleep(2)
+    r = dump(tag+"-overflow")
+    print("LESPAS174 OVERFLOW", texts(r)[:20], flush=True)
+    if not try_tap([], ["Gallery"], tag+"-gallery-menu"):
+        back(); time.sleep(1)
+        swipe("left", tag+"-home-swipe"); time.sleep(2)
+        r = dump(tag+"-gallery-swipe")
+        print("LESPAS174 SWIPE", texts(r)[:20], flush=True)
+    time.sleep(3); r = dump(tag+"-gallery")
+    print("LESPAS174 GALLERY", texts(r)[:20], flush=True)
+    if not try_tap([], [FN, FN[:-4], "Pictures"], tag+"-gallery-pick"):
         adb("shell", "input", "tap", "180", "600"); time.sleep(2)
-        dump(tag+"-picked-grid")
-    if not try_tap(["done", "next"], ["Done", "Next", "Select"],
-                   tag+"-picker-done"):
-        print("lespas174 already at album picker", flush=True)
+        dump(tag+"-gallery-first")
+    time.sleep(3); r = dump(tag+"-viewer")
+    print("LESPAS174 VIEWER", texts(r)[:20], flush=True)
+    if not try_tap([], ["Moving", "Move", "Copy/Move"], tag+"-viewer-move"):
+        # viewer overflow / long-press selection
+        adb("shell", "input", "tap", "1010", "180"); time.sleep(2)
+        r = dump(tag+"-viewer-overflow")
+        print("LESPAS174 VIEWER MENU", texts(r)[:20], flush=True)
+        if not try_tap([], ["Moving", "Move", "Copy/Move", "Add to album"],
+                       tag+"-viewer-move2"):
+            back(); time.sleep(1)
+            adb("shell", "input", "swipe", "180", "600", "180", "600", "900")
+            time.sleep(2); r = dump(tag+"-gallery-longpress")
+            print("LESPAS174 LONGPRESS", texts(r)[:20], flush=True)
+            try_tap([], ["Moving", "Move"], tag+"-longpress-move")
     time.sleep(3); dump(tag+"-album-picker")
     try_tap([], ["Move"], tag+"-move-mode"); time.sleep(1.5)
     dump(tag+"-move-mode-open")
