@@ -186,6 +186,21 @@ with sync_playwright() as p:
                               "input[name=goalProtein]")), flush=True)
                     if pg.query_selector("input[name=goalProtein]"):
                         break
+            if not pg.query_selector("input[name=goalProtein]"):
+                for sel in [f"h1:has-text('{DESC}')", f"text={DESC}",
+                            "text=Ziele", "text=Eiweiß —"]:
+                    try:
+                        pg.click(sel, timeout=3000)
+                        print("detail text clicked", sel, flush=True)
+                    except Exception as e:
+                        print("detail text miss", sel, str(e)[:150],
+                              flush=True)
+                    pg.wait_for_timeout(2500)
+                    print("after text click protein input",
+                          bool(pg.query_selector(
+                              "input[name=goalProtein]")), flush=True)
+                    if pg.query_selector("input[name=goalProtein]"):
+                        break
             print("DIALOGS", pg.evaluate("""() =>
                 [...document.querySelectorAll('[role=dialog]')]
                 .map(d=>({cls:d.className.slice(0,80),
