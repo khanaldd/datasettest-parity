@@ -1,0 +1,87 @@
+{
+  "case": "transdroid-618",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "name": null
+      },
+      "after": {
+        "name": "ParityMagnetName618"
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "name": null
+      },
+      "after": {
+        "name": "ParityMagnetName618"
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "name": null
+      },
+      "after": {
+        "name": "ParityMagnetName618"
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "name": null
+      },
+      "after": {
+        "name": "Parity Magnet Name 618"
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "name": null
+      },
+      "after": {
+        "name": "Parity Magnet Name 618"
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "name": null
+      },
+      "after": {
+        "name": "Parity Magnet Name 618"
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "name": null
+      },
+      "after": {
+        "name": "fedcba9876543210fedcba9876543210fedcba98"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "name": null
+      },
+      "after": {
+        "name": "Parity Magnet Name 618"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "name": "fedcba9876543210fedcba9876543210fedcba98"
+    }
+  }
+}

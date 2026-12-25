@@ -1,0 +1,11 @@
+Download URL: https://github.com/erickok/transdroid/releases/download/v2.5.24/transdroid-2.5.24.apk
+Release tag: v2.5.24 (2024-01-24)
+Asset: transdroid-2.5.24.apk
+Package: org.transdroid.full (verify at download)
+Version name: 2.5.24
+Size: 3775947 bytes (GitHub release asset metadata at screening)
+Signer: unknown - verify both APKs same signer at download
+SHA-256: pending-download (no digest in release metadata captured)
+x86_64: single universal APK, no abiFilters seen at tag - verify native libs at download
+Cleartext: android:usesCleartextTraffic="true" at exact tag v2.5.24
+NOT downloaded (screening only).

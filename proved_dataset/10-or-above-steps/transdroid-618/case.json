@@ -1,0 +1,25 @@
+{
+  "app_script": "harness/prove_transdroid618.py",
+  "buggy_apk": {
+    "size_bytes": 3775947,
+    "url": "https://github.com/erickok/transdroid/releases/download/v2.5.24/transdroid-2.5.24.apk",
+    "version": "2.5.24"
+  },
+  "case": "transdroid-618",
+  "compose": "cases/transdroid-618/docker/compose.yml",
+  "fixed_apk": {
+    "size_bytes": 3712928,
+    "url": "https://github.com/erickok/transdroid/releases/download/v2.5.25/transdroid-2.5.25.apk",
+    "version": "2.5.25"
+  },
+  "health": "http://127.0.0.1:12101/",
+  "port": 12101,
+  "right": {
+    "name": "Parity Magnet Name 618"
+  },
+  "tier": "B",
+  "web_script": "harness/website_transdroid618.py",
+  "wrong": {
+    "name": "ParityMagnetName618"
+  }
+}

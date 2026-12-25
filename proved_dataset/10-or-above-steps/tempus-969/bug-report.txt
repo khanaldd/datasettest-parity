@@ -1,0 +1,68 @@
+Title: [BUG] - Adding a track through the playlist chooser can change the playlist visibility
+Link: https://github.com/eddyizm/tempus/issues/969
+Opened: 2026-08-09
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+The "Add to a playlist" dialog carries a "Mark the playlist as public" switch. It is initialized to off and is never set from the playlist you pick.
+
+Following on from #390 and #394. #394 removed the hardcoded `public=true` on the add path, which fixed what #390 reported on Navidrome. eojjn raised the switch's default from the user side in #340.
+
+## Which way it fails depends on the server
+
+- **A server that reads the value**, such as Navidrome 0.63.2 or gonic 0.22.0: the default sends `public=false`, so adding a track to a **public** playlist makes it private.
+- **LMS v3.79.0**: any value it can parse sets the playlist public, and only an absent or unparseable parameter sets it private. So the default sends `public=false` and adding a track to a **private** playlist publishes it. That is #390's original symptom, on a different server, through the same dialog.
+
+## What I tested
+
+Stock `development` at 9711c11e, versionName 4.23.2, versionCode 41. Playlist read back from the server before and after every run.
+
+| server | driven by | before | after adding one track |
+|---|---|---|---|
+| LMS v3.79.0 | the app, Galaxy S25, Android 16 | private, 2 tracks | public, 3 tracks |
+| LMS v3.79.0 | the app, API 36 emulator, Android 16 | private, 3 tracks | public, 4 tracks |
+| Navidrome 0.63.2 | direct request | public, 0 tracks | private, 1 track |
+| gonic 0.22.0 | direct request | public, 0 tracks | private, 1 track |
+
+The track count moving is what makes each run a check rather than a coincidence: a count that moves proves the request went out.
+
+The two direct request rows carry exactly what the app sends on that path, `updatePlaylist` with `songIdToAdd` and `public=false`.
+
+## Reproduce
+
+The starting state has to match the server, or nothing observable happens.
+
+**On a server that reads the value, start from a public playlist.**
+
+1. Make a playlist public. On Navidrome and gonic a private playlist carries no `public` field in `getPlaylist` at all, so check that `public` is present and true rather than reading a false.
+2. In the app, open the menu of a song that is not already in that playlist, choose Add to playlist, and do not touch the switch.
+3. Tap that playlist.
+4. Read it back. The track landed and it is private.
+
+**On LMS, start from a private playlist**, then steps 2 and 3. Read it back: the track landed and it is public.
+
+## Why
+
+`PlaylistChooserViewModel` holds the switch value in a `MutableLiveData` initialized to `false`. The only writer is the switch's own listener in `PlaylistChooserDialog`. `addSongsToPlaylist` passes that value to `PlaylistRepository.addSongToPlaylist`, which sends it as `public` on `updatePlaylist`.
+
+There is a second problem in the same place, and this one I read from the code rather than driving it on a device. The view model comes from `ViewModelProvider(requireActivity())`, so the value outlives the dialog, while the layout pins the switch to `checked="false"` and there is no `setChecked` anywhere in the dialog. So after a user turns the switch on once, a later open would show it off while `true` is still what gets sent.
+
+## What to send instead
+
+eojjn proposed this in #340: "just respect the playlists existing public/private status and allow this setting to be adjusted in the edit playlist dialogue".
+
+| playlist is | send | Navidrome 0.63.2 | gonic 0.22.0 | LMS v3.79.0 |
+|---|---|---|---|---|
+| private | omit `public` | stays private | stays private | stays private |
+| public | `public=true` | stays public | stays public | stays public |
+
+Both rows tested on all three servers, reading the playlist back after every call.
+
+`onPlaylistClick` already receives the chosen `Playlist`. Two constraints: `@Query("public")` is a primitive `boolean`, so a request cannot omit the parameter at all, and Navidrome and gonic omit `public` for private playlists, so the parsed value is null for a private playlist on those servers.
+
+One case the table does not cover is a user deliberately turning the switch off. "Make this private" is `public=false` on a server that reads the value and an omitted parameter on LMS, and those cannot be the same request.
+
+## The helper text
+
+Under the switch: "The server updates the visibility on each request. By default it is set to private." The server does not do this on its own, the app tells it to whenever you add onto an existing playlist, and on LMS the result of that default is public rather than private. The string is translated into eight locales.
+----------------------------------------------------------------
