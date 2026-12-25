@@ -102,7 +102,7 @@ with sync_playwright() as p:
         opened = try_click(pg, ["text=Add to Meal Plan",
                                 "text=Add to meal plan",
                                 "text=Add to Meal Planner",
-                                "text=Meal Plan", "text=Meal plan"],
+                                "text=Add to Plan"],
                            "add-plan2")
     if not opened:
         pg.mouse.click(1145, 426)
@@ -112,6 +112,30 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3000); dump_dom(pg, "plan-dialog")
     print("DIALOG BODY", pg.inner_text("body")[:3000].replace("\n", " | "),
           flush=True)
+    # Add-to-Plan dialog may carry recipeScale/servings input (PR8701)
+    dlg = pg.evaluate("""() => {
+      const inputs=[...document.querySelectorAll('input')].filter(e=>e.offsetParent)
+        .map(e=>({type:e.type, val:e.value, ph:e.placeholder,
+          label:e.labels&&e.labels[0]?e.labels[0].textContent.trim():''}));
+      const btns=[...document.querySelectorAll('button')].filter(e=>e.offsetParent)
+        .map(e=>(e.textContent||'').trim()).filter(Boolean);
+      return {inputs, btns};}""")
+    print("PLAN DIALOG CONTROLS", json.dumps(dlg)[:4000], flush=True)
+    filled = pg.evaluate("""() => {
+      const inputs=[...document.querySelectorAll('input')].filter(e=>
+        e.offsetParent && ['text','number',''].includes(e.type));
+      for(const e of inputs){
+        const lab=((e.labels&&e.labels[0]?e.labels[0].textContent:'')
+          +' '+e.placeholder).toLowerCase();
+        if(/scale|serv|yield|quantity/.test(lab)){
+          e.focus(); e.select(); return {lab, val:e.value};}}
+      return null;}""")
+    print("plan scale input", filled, flush=True)
+    if filled:
+        # scale field: 2 (8/4); servings field: 8. Decide by label/value.
+        val = "8" if "serv" in filled["lab"] else "2"
+        pg.keyboard.type(val); pg.wait_for_timeout(1000)
+        dump_dom(pg, "plan-scale-typed")
     # entry type Dinner if selectable
     try_click(pg, ["text=Dinner"], "dinner")
     pg.wait_for_timeout(1000); dump_dom(pg, "plan-dialog2")
