@@ -184,9 +184,12 @@ def do_task(tag, second=False):
         tap_any([], ["Mark All as Read", "Mark all as read"],
                 tag + "-mark-all2")  # BUG STEP
     time.sleep(4); dump(tag + "-after-save")
+    # Sync back to server: pull-refresh on category page, wait.
+    swipe("down", tag + "-refresh"); time.sleep(12)
+    dump(tag + "-refreshed")
     back(); time.sleep(2)
-    swipe("down", tag + "-refresh")  # sync/verification, not counted
-    time.sleep(5); dump(tag + "-refreshed")
+    swipe("down", tag + "-refresh2"); time.sleep(12)
+    dump(tag + "-refreshed2")
 
 def compose_account_setup(tag, url, user, password):
     """ReadYou account form coord taps (51738602266 fields: server
