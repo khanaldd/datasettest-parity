@@ -47,6 +47,13 @@ TITLE, DATE = "Parity completed task", "2026-07-15"
 def seed():
     c = nc_client(PORT); enable_app(c, "tasks")
     mkcalendar(c, USER, "parity923", "Parity923", components="VTODO")
+    # Color null -> ViewTaskFragment ColorFieldAdapter NPE crash on
+    # opening task (51750517152 logcat). Set calendar color.
+    _body=(b'<?xml version="1.0"?><d:propertyupdate xmlns:d="DAV:" '
+           b'xmlns:a="http://apple.com/ns/ical/"><d:set><d:prop>'
+           b'<a:calendar-color>#FF0000FF</a:calendar-color>'
+           b'</d:prop></d:set></d:propertyupdate>')
+    print("proppatch color", dav(c,"PROPPATCH",cal_path(USER,"parity923"),_body), flush=True)
     delete_matching(c, USER, ["parity923"], TITLE)
     print("TZ gate: device must be Europe/Berlin, date", DATE, flush=True)
     return get()
