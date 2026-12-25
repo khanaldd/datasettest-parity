@@ -2,17 +2,17 @@
 
 Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/ (9 cases).
 
-Total: **46 cases — 43 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
+Total: **47 cases — 44 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
 All: buggy wrong 3/3, fixed right 3/3, website right, second route checked.
 
 Step = one agent action in the app, login included (type username + type password + tap Login = 3, plus server entry/navigation/selector/confirm/scroll). Bands below use full-agent floor counts (CONTINUE-7 audit, 2026-12-25); exactly 15 goes in 15-or-below-steps.
 
 ## Folders
-- `above-15-steps/` — 32 cases (31 PROVEN + 1 ROUTE-DEPENDENT)
+- `above-15-steps/` — 33 cases (32 PROVEN + 1 ROUTE-DEPENDENT)
 - `15-or-below-steps/` — 14 cases (12 PROVEN + 2 ROUTE-DEPENDENT)
-- `10-or-above-steps/` — 43 cases with full-agent steps >=10 (APKs + config)
+- `10-or-above-steps/` — 44 cases with full-agent steps >=10 (APKs + config)
 
-## above-15-steps (32)
+## above-15-steps (33)
 
 | case | status | buggy wrong | fixed right | website right | full-agent steps | run |
 |---|---|---|---|---|---|---|
@@ -43,6 +43,7 @@ Step = one agent action in the app, login included (type username + type passwor
 | jtx-1583 | PROVEN | 3/3 | 3/3 | True | ~18 (no locked enumeration in folder) | https://github.com/khanaldd/datasettest-parity/actions/runs/51609151829 |
 | invoiceninja-663 | PROVEN | 3/3 | 3/3 | True | 18 | https://github.com/khanaldd/datasettest-parity/actions/runs/51725399245 |
 | lespas-105 | PROVEN | 3/3 | 3/3 | True | 18 | https://github.com/khanaldd/datasettest-parity/actions/runs/51493641388 |
+| paperless-mobile-596 | PROVEN | 3/3 | 3/3 | True | 18 floor | https://github.com/khanaldd/datasettest-parity/actions/runs/51739620063 |
 | seadroid-901 | PROVEN | 3/3 | 3/3 | True | 16 | https://github.com/khanaldd/datasettest-parity/actions/runs/51726168449 |
 | immich-26280 | PROVEN | 3/3 | 3/3 | True | 16 | https://github.com/khanaldd/datasettest-parity/actions/runs/51511923505 |
 | pinkt-335 | PROVEN | 3/3 | 3/3 | True | 16 | https://github.com/khanaldd/datasettest-parity/actions/runs/51341277842 |

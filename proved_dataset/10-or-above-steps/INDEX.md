@@ -3,7 +3,7 @@
 PROVEN / ROUTE-DEPENDENT only (buggy wrong 3/3, fixed right 3/3, website right), full-agent steps >=10 (login included). Samarg direction 2026-12-23.
 Each case folder: apk/before.apk + apk/after.apk (companion.apk where needed; linkwarden-1621/1617 as 64 MiB parts), docker config, check.json, bug report, evidence, screenshots.
 
-Total: **43 cases — 40 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
+Total: **44 cases — 41 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
 
 | Case | Status | Full-agent steps |
 |---|---|---|
@@ -34,6 +34,7 @@ Total: **43 cases — 40 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337,
 | jtx-1583 | PROVEN | ~18 (no locked enumeration in folder) |
 | invoiceninja-663 | PROVEN | 18 |
 | lespas-105 | PROVEN | 18 |
+| paperless-mobile-596 | PROVEN | 18 |
 | seadroid-901 | PROVEN | 16 |
 | immich-26280 | PROVEN | 16 |
 | pinkt-335 | PROVEN | 16 |

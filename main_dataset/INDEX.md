@@ -4,8 +4,8 @@ All PROVEN / ROUTE-DEPENDENT datasets combined. Samarg direction 2026-12-23.
 Each case is a separate dataset (own app/report/pack/server/verdict). All: buggy wrong 3/3, fixed right 3/3, website right.
 Source of truth for verdicts: ../proved_dataset/INDEX.md.
 
-Total: **46 cases — 43 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
-Bands by full-agent steps (login included): 32 above-15-steps, 14 15-or-below-steps. 43 cases in ../proved_dataset/10-or-above-steps/.
+Total: **47 cases — 44 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
+Bands by full-agent steps (login included): 33 above-15-steps, 14 15-or-below-steps. 44 cases in ../proved_dataset/10-or-above-steps/.
 
 Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (actual APK binaries, Samarg approved 2026-12-23; companion.apk where the case needs one) plus docker config, check.json, bug report, evidence and screenshots. 93 logical APKs (89 .apk files + linkwarden-1621/1617 before/after as 64 MiB parts), ~2778 MB total in main_dataset/.
 
@@ -38,6 +38,7 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 | jtx-1583 | PROVEN | ~18 (no locked enumeration in folder) | above-15-steps | 10.5 MB | 11.0 MB | 15.6 MB |
 | invoiceninja-663 | PROVEN | 18 | above-15-steps | 48.3 MB | 48.5 MB | — |
 | lespas-105 | PROVEN | 18 | above-15-steps | 41.2 MB | 41.4 MB | — |
+| paperless-mobile-596 | PROVEN | 18 | above-15-steps | 100.5 MB (parts) | 100.6 MB (parts) | — |
 | seadroid-901 | PROVEN | 16 | above-15-steps | 18.2 MB | 18.2 MB | — |
 | immich-26280 | PROVEN | 16 | above-15-steps | 67.8 MB | 67.1 MB | — |
 | pinkt-335 | PROVEN | 16 | above-15-steps | 4.3 MB | 4.5 MB | — |

@@ -1,0 +1,26 @@
+{
+  "case": "paperless-mobile-596",
+  "tier": "A",
+  "port": 12403,
+  "compose": "cases/paperless-mobile-596/docker/compose.yml",
+  "health": "http://127.0.0.1:12403/",
+  "buggy_apk": {
+    "url": "https://github.com/astubenbord/paperless-mobile/releases/download/v4.0.1/app-x86_64-release.apk",
+    "size_bytes": 105402215,
+    "version": "4.0.1"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/astubenbord/paperless-mobile/releases/download/v4.3.5/app-x86_64-release.apk",
+    "size_bytes": 105526243,
+    "version": "4.3.5"
+  },
+  "app_script": "harness/prove_paperlessmobile596.py",
+  "web_script": "harness/website_paperlessmobile596.py",
+  "wrong": {
+    "created": "2026-03-25"
+  },
+  "right": {
+    "created": "2026-03-26"
+  },
+  "status": "PROVEN run 51739620063"
+}
