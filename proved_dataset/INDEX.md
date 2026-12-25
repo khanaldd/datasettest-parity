@@ -2,15 +2,15 @@
 
 Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/ (9 cases).
 
-Total: **58 cases — 55 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
+Total: **60 cases — 57 PROVEN + 3 ROUTE-DEPENDENT** (lagrange-288, lissen-337, paperless-mobile-303).
 All: buggy wrong 3/3, fixed right 3/3, website right, second route checked.
 
 Step = one agent action in the app, login included (type username + type password + tap Login = 3, plus server entry/navigation/selector/confirm/scroll). Bands below use full-agent floor counts (CONTINUE-7 audit, 2026-12-25); exactly 15 goes in 15-or-below-steps.
 
 ## Folders
-- `above-15-steps/` — 38 cases (37 PROVEN + 1 ROUTE-DEPENDENT)
-- `15-or-below-steps/` — 20 cases (17 PROVEN + 2 ROUTE-DEPENDENT)
-- `10-or-above-steps/` — 54 cases with full-agent steps >=10 (APKs + config)
+- `above-15-steps/` — 39 cases (38 PROVEN + 1 ROUTE-DEPENDENT)
+- `15-or-below-steps/` — 21 cases (18 PROVEN + 2 ROUTE-DEPENDENT)
+- `10-or-above-steps/` — 56 cases with full-agent steps >=10 (APKs + config)
 
 ## above-15-steps (38)
 
@@ -78,3 +78,5 @@ Step = one agent action in the app, login included (type username + type passwor
 
 Integrity audit (CONTINUE-7R, 2026-12-25): all 39 verdict.json show buggy wrong 3/3, fixed right 3/3, website right, second route checked; 37 PROVEN + 2 ROUTE-DEPENDENT (route-dependent not counted proven). APKs present in main_dataset/ for all 39 (linkwarden-1621 as 64 MiB parts) and in 10-or-above-steps/ for all 36 there. Known defects: stale pre-prove metadata in some case.json/check.json/AUDIT.md; capy-983 and vicu-98 second route is same route repeated; jtx-1583 has no locked step enumeration in its folder.
 | lissen-337 | ROUTE-DEPENDENT | 3/3 | 3/3 | True | 8-10 | https://github.com/khanaldd/datasettest-parity/actions/runs/51736144458 |
+| etar-1686 | PROVEN | 3/3 | 3/3 | True | 27 | https://github.com/khanaldd/datasettest-parity/actions/runs/51757114764 |
+| avocook-129 | PROVEN | 3/3 | 3/3 | True | 15 | https://github.com/khanaldd/datasettest-parity/actions/runs/51750221600 |

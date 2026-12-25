@@ -2,7 +2,7 @@
 
 Completed proof attempts that did NOT prove. Not counted as proved.
 
-Total: **17 cases** (folder truth; some older rows pending backfill).
+Total: **18 cases** (folder truth; some older rows pending backfill).
 
 | case | status | buggy wrong | fixed right | website right | verified steps | run |
 |---|---|---|---|---|---|---|
@@ -18,3 +18,4 @@ Total: **17 cases** (folder truth; some older rows pending backfill).
 | readyou-562 | NOT_PROVEN (buggy route disabled in official 0.9.11; GReader support shipped in fixed 0.9.12) | — | — | True | 12-14 claimed, not verified (route unavailable) | https://github.com/khanaldd/datasettest-parity/actions/runs/51747308462 |
 | nextcloud-notes-1205 | NOT_PROVEN (buggy saves right title Test.txt x4 explores) | 0/4 explore | — | False | 11-14 claimed, not verified (buggy right) | https://github.com/khanaldd/datasettest-parity/actions/runs/51748679935 |
 | invoiceninja-596 | NOT_PROVEN (buggy saves USD 3/3; React oracle cannot set invoice_currency_id) | 0/3 | 3/3 | False | 18 | https://github.com/khanaldd/datasettest-parity/actions/runs/51752270768 |
+| jtx-blank-collection | NOT_PROVEN (blank entry local-only, no blank VTODO syncs) | 0/2 explore | — | True | ~16 claimed | https://github.com/khanaldd/datasettest-parity/actions/runs/51741932638 |
