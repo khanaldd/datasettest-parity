@@ -22,6 +22,12 @@ with sync_playwright() as p:
         for _ in range(7):
             if pg.locator("[aria-label='Open room Parity 1506 website']").count():
                 break
+            if pg.locator("input[type=password]").count():
+                try:
+                    pg.fill("input[type=password]", PASS, timeout=3000)
+                    print("filled identity password", flush=True)
+                except Exception as e:
+                    print("identity password fill miss", str(e)[:150], flush=True)
             try_click(pg, ["button:has-text('Not now')", "text=Not now",
                            ':text-is("Skip")', "text=Skip", "text=Can't confirm?", ':text-is("Continue")', "text=Reset", "text=Reset identity"], "dismiss-skip")
             pg.wait_for_timeout(2500)
