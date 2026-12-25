@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """nextcloud-deck-204: moving a card to another stack resets duedate
-time 14:30 -> 00:00 (buggy 0.0.12; fixed 0.0.15 keeps 14:30).
+time 09:30 -> 00:00 (buggy 0.0.12; fixed 0.0.15 keeps 09:30).
 
 Journey (locked): Files companion SSO login, Deck choose-account,
 create card in Stack A via FAB, type title, set due date (picker day
-15 + OK), set due time 14:30 (picker + OK), save, then long-press
+15 + OK), set due time 09:30 (picker + OK), save, then long-press
 drag the card to the right screen edge (CrossTabDragAndDrop switches
 to Stack B tab) and drop. Second route: create in Stack B, drag to
 the left edge into Stack A. Seed (harness only): board + Stack A/B.
 Website arm seeds the card via API and drags it in Deck web UI.
-Emulator TZ pinned UTC so 00:00 vs 14:30 is deterministic.
+Emulator TZ pinned UTC so 00:00 vs 09:30 is deterministic.
 Made-up accounts only; no secrets printed."""
 import os, sys, time, re
 sys.path.insert(0, os.path.dirname(__file__))
@@ -52,7 +52,7 @@ def seed(with_card=False):
         if cid:
             code, upd = cu.json("PUT", f"/index.php/apps/deck/api/v1.0/boards/{bid}/stacks/{stacks['Stack A']}/cards/{cid}",
                                 {"title": CARD, "type": "plain", "order": 1,
-                                 "duedate": "2027-01-15T14:30:00+00:00", "owner": USER})
+                                 "duedate": "2027-01-15T09:30:00+00:00", "owner": USER})
             print("seed duedate", code, str(upd)[:300], flush=True)
     return get()
 
@@ -92,7 +92,10 @@ def _set_time_picker(tag):
     edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
     print("time edits", [(n.get("text"), n.get("resource-id"), n.get("bounds")) for n in edits], flush=True)
     if len(edits) >= 2:
-        for node, val in [(edits[0], "14"), (edits[1], "30")]:
+        # 09:30 not 14:30: explore 51736978048 showed buggy edit-save
+        # maps 14:30 -> 02:30 UTC and move -> 12:00 (12h HOUR bug), so
+        # a morning time keeps right=09:30 / wrong=00:00 unambiguous.
+        for node, val in [(edits[0], "09"), (edits[1], "30")]:
             tap_node(node); time.sleep(0.8)
             adb("shell", "input", "keyevent", "KEYCODE_CTRL_A")
             type_value(val); time.sleep(0.8)
@@ -127,7 +130,7 @@ def do_task(tag, second=False):
     set_field(["title"], ["Title"], CARD, tag + "-card-title")
     hide_kb(); time.sleep(1)
     # Due-on-create was separately broken in this era (#274/#354):
-    # explore 51734715743 set 14:30 on create, server duedate stayed
+    # explore 51734715743 set 09:30 on create, server duedate stayed
     # null. Create title-only, save, reopen, then set due in edit.
     dump(tag + "-before-save-create")
     tap_any(["action_card_save"], ["Save"], tag + "-save-create"); time.sleep(5)

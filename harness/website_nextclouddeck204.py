@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""nextcloud-deck-204 website oracle: seed card (due 14:30 UTC) in
-Stack A, drag it to Stack B in Deck web UI; duedate must stay 14:30."""
+"""nextcloud-deck-204 website oracle: seed card (due 09:30 UTC) in
+Stack A, drag it to Stack B in Deck web UI; duedate must stay 09:30."""
 import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from prove_nextclouddeck204 import seed, get, PORT, BASE
