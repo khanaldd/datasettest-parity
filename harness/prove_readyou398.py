@@ -160,7 +160,7 @@ def do_task(tag, second=False):
         back(); time.sleep(2)
     r = dump(tag + "-nav-check")
     if [n for n in nodes(r) if "nexuslauncher" in (n.get("resource-id") or "")]:
-        launch("me.ash.reader", tag + "-relaunch"); time.sleep(4)
+        adb("shell","monkey","-p","me.ash.reader","-c","android.intent.category.LAUNCHER","1"); time.sleep(6)
         dump(tag + "-relaunched")
     if not try_tap([], ["Feeds", "Groups", "Subscriptions"], tag + "-feeds"):
         dump(tag + "-home")
