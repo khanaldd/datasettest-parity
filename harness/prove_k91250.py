@@ -17,6 +17,8 @@ def _exact_rid(r, rid):
 def tap_rid_exact(rid, name):
     r = dump(name + "-probe"); print("UI", name, texts(r)[:12], flush=True)
     hit = _exact_rid(r, rid)
+    if hit and hit[0].get("enabled") == "false":
+        raise RuntimeError(f"k9 gate: rid {rid} disabled at {name} ui={texts(r)}")
     if not hit:
         raise RuntimeError(f"k9 gate: rid {rid} absent at {name} ui={texts(r)}")
     tap_node(hit[0]); time.sleep(2.5)
@@ -64,6 +66,9 @@ def mail_setup(tag, second=False):
     try_tap([], ["OK"], tag + "-old-android-ok"); time.sleep(2)
     tap_rid_exact("next", tag + "-welcome-next")
     fill_rid_exact("account_email", "parity@example.invalid", tag + "-email")
+    # Manual setup stays disabled until password also filled
+    # (51722278812 screenshot: both buttons greyed).
+    fill_rid_exact("account_password", PASS, tag + "-password0")
     tap_rid_exact("manual_setup", tag + "-manual")
     tap_rid_exact("imap", tag + "-imap-type")
     server_screen(tag, "imap", 12910)
