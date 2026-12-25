@@ -105,7 +105,10 @@ def get():
     print("logs", [(l.get("id"), l.get("rir"), l.get("reps"), str(l.get("weight"))) for l in logs], flush=True)
     if len(logs) < 2:
         return {"rir": None, "log_count": len(logs)}
-    return {"rir": logs[-1].get("rir")}
+    v = logs[-1].get("rir")
+    if v is not None:
+        v = float(v); v = int(v) if v == int(v) else v
+    return {"rir": v}
 def wger_setup(tag):
     """51300843003: generic setup spliced server/user/pass across the
     Flutter login (desc-only buttons, server field https://wger.de).
