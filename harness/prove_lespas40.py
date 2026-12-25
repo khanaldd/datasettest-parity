@@ -30,8 +30,8 @@ def seed_visible_only():
     print("mkcol ParityTrip", dav(cu,"MKCOL",_davroot(cu)+"ParityTrip/")[0], flush=True)
     print("put photo-B", dav(cu,"PUT",_davroot(cu)+"ParityTrip/photo-B.jpg",_jpg()+b"PARITY-B",ctype="image/jpeg")[0], flush=True)
     return get()
-def seed():  # both folders pre-launch: 51741517922 Unhide greyed when hidden seeded mid-task (not synced/recognised)
-    return seed_web()
+def seed():  # visible only; hidden seeded mid-task + app restart
+    return seed_visible_only()
 def seed_web():
     # Website oracle: both folders exist, rename .ParityTrip ->
     # ParityTrip must conflict and preserve both photos.
@@ -127,6 +127,15 @@ def lespas_setup(tag):
 def do_task(tag, second=False):
     time.sleep(6); r = dump(tag+"-albums")
     print("ALBUMS BEFORE HIDDEN SEED", texts(r), flush=True)
+    # Open visible so app writes album meta, seed hidden with meta
+    # copy, restart app so initial sync recognises hidden album
+    # (51744523774/51741517922: Unhide greyed otherwise).
+    if try_tap([], ["ParityTrip"], tag+"-open-visible"):
+        time.sleep(4); dump(tag+"-visible-open"); back(); time.sleep(3)
+    _seed_hidden_a()
+    adb("shell","am","force-stop",PKG); time.sleep(2)
+    launch(PKG, tag+"-relaunch"); time.sleep(8)
+    r = dump(tag+"-albums-relaunch"); print("ALBUMS RELAUNCH", texts(r), flush=True)
     try_tap([], ["More options"], tag+"-more"); time.sleep(2)
     r = dump(tag+"-menu"); print("MENU", texts(r), flush=True)
     tap_any([], ["Unhide"], tag+"-unhide-menu"); time.sleep(3)
