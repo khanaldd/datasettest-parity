@@ -38,14 +38,24 @@ def open_share(pg, label):
     pg.wait_for_timeout(1200)
     pg.screenshot(path=f"{EVID}/web-{label}-hover.png")
     print("controls", label, json.dumps(controls(pg))[:6000], flush=True)
-    # share icon candidates in Seahub 9.0 file list
-    for sel in ["i.sf2-icon-share", "[class*='icon-share']", "a[title='Share']",
-                "[title='Share']", "i[class*='share']"]:
-        try:
-            pg.click(sel, timeout=4000); print("share clicked", sel, flush=True)
-            pg.wait_for_timeout(2500); return True
-        except Exception as e:
-            print("share click fail", sel, str(e)[:120], flush=True)
+    # share icon scoped to the file row (unscoped icon-share hits side nav
+    # "Shared with me", run 51717864054)
+    clicked = pg.evaluate("""(fname) => {
+      const els=[...document.querySelectorAll('a,span,i,button')];
+      const fileEl=els.find(e=>(e.textContent||'').trim()===fname);
+      if(!fileEl) return 'no file el';
+      let row=fileEl;
+      for(let i=0;i<6 && row;i++){ row=row.parentElement;
+        if(row && row.querySelector("[class*='icon-share'],[title='Share']")) break; }
+      if(!row) return 'no row';
+      const icon=row.querySelector("[class*='icon-share'],[title='Share']");
+      if(!icon) return 'no icon in row: '+row.innerHTML.slice(0,500);
+      (icon.closest('a,button')||icon).click();
+      return 'clicked '+(icon.className||'')+' title='+(icon.title||'');
+    }""", FILE)
+    print("row share", clicked, flush=True)
+    if str(clicked).startswith("clicked"):
+        pg.wait_for_timeout(2500); return True
     if click_text(pg, ["Share"]):
         pg.wait_for_timeout(2500); return True
     return False
