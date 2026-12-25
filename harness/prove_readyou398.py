@@ -161,8 +161,9 @@ def do_task(tag, second=False):
         txts = [(n.get("text") or "") for n in nodes(r)]
         if "Parity" in txts or "Parity Feed" in txts:
             break
-        try_tap(["Refresh"], [], tag + "-refresh-feeds")
-        time.sleep(10); r = dump(tag + "-nav-home2")
+        adb("shell", "input", "tap", "1006", "212"); time.sleep(3)
+        swipe("down", tag + "-pull-refresh")
+        time.sleep(12); r = dump(tag + "-nav-home2")
     r = dump(tag + "-nav-check")
     if [n for n in nodes(r) if "nexuslauncher" in (n.get("resource-id") or "")]:
         adb("shell","monkey","-p","me.ash.reader","-c","android.intent.category.LAUNCHER","1"); time.sleep(6)
