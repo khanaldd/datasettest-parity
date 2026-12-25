@@ -61,6 +61,8 @@ with sync_playwright() as p:
     dump_dom(pg, "after-login")
     # Plan view renders (screenshot 51722696742): red FAB bottom-right
     # is log-ingredient. Click via MUI Fab selector, else coordinates.
+    pg.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    pg.wait_for_timeout(1500); dump_dom(pg, "plan-scrolled")
     clicked = pg.evaluate("""() => {
       const info=[...document.querySelectorAll('button,[role=button],a')]
         .map(b=>{const r=b.getBoundingClientRect();
