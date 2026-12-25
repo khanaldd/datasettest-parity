@@ -96,26 +96,57 @@ def login_keepit(tag):
     tap_any([], ["Sign in"], tag+"-signin"); time.sleep(6); dump(tag+"-after-signin")
 
 def do_task(tag, second=False):
-    set_clipboard(tag)
-    # 51741026081 home: FAB desc "New note" only.
+    # 51745812523: New note -> Switch to checklist works, title ok, but
+    # cmd clipboard unavailable and List item not focused -> 0 items.
+    # Genuine paste route: type 3 lines in note body, select-all+copy,
+    # delete body, switch to checklist, tap List item, long-press Paste.
     if not try_tap(["New note"], ["New note", "New checklist"], tag + "-new"):
         adb("shell","input","tap","964","2220"); time.sleep(2)
     time.sleep(2); r=dump(tag + "-form"); print("KEEPIT FORM",texts(r),flush=True)
-    try_tap([], ["Checklist", "List", "New checklist"], tag + "-type-checklist"); time.sleep(1)
-    r=dump(tag + "-form2"); print("KEEPIT FORM2",texts(r),flush=True)
     set_field(["title", "name"], ["Title", "Name"], TITLE, tag + "-title")
-    # first item field, long-press -> Paste (bug step)
-    if not try_tap([], ["Add item", "New item", "Item", "+"], tag + "-add-item"):
-        dump(tag + "-no-item-field")
-    time.sleep(1.5); dump(tag + "-item-form")
-    r = dump(tag + "-before-save"); print("UI paste probe", texts(r), flush=True)
+    # body field
+    if not try_tap([], ["Take a note"], tag + "-body"):
+        adb("shell","input","tap","300","516"); time.sleep(1)
+    time.sleep(1)
+    for i,line in enumerate(LINES):
+        type_value(line); time.sleep(0.5)
+        if i < len(LINES)-1:
+            adb("shell","input","keyevent","KEYCODE_ENTER"); time.sleep(0.5)
+    time.sleep(1); r=dump(tag+"-body-typed"); print("KEEPIT BODY",texts(r),flush=True)
+    # select all + copy via long press on body text
+    try:
+        long_press_text(LINES[0][:12], tag+"-body-long")
+    except Exception as e:
+        print("long press miss",e,flush=True)
+        adb("shell","input","swipe","300","560","300","560","900"); time.sleep(1.5)
+        r=dump(tag+"-body-long2"); print("KEEPIT LONG2",texts(r),flush=True)
+    try_tap([], ["Select all"], tag+"-select-all"); time.sleep(1)
+    r=dump(tag+"-selected"); print("KEEPIT SEL",texts(r),flush=True)
+    if not try_tap([], ["Copy"], tag+"-copy"):
+        adb("shell","input","keyevent","KEYCODE_COPY"); time.sleep(1)
+    time.sleep(1); r=dump(tag+"-copied"); print("KEEPIT COPIED",texts(r),flush=True)
+    # delete body text so switch-to-checklist cannot convert lines
+    adb("shell","input","keyevent","KEYCODE_CTRL_LEFT","KEYCODE_A"); time.sleep(0.5)
+    adb("shell","input","keyevent","KEYCODE_DEL"); time.sleep(1)
+    r=dump(tag+"-body-cleared"); print("KEEPIT CLEARED",texts(r),flush=True)
+    hide_kb(); time.sleep(1)
+    if not try_tap([], ["Switch to checklist"], tag + "-type-checklist"):
+        try_tap([], ["Checklist"], tag + "-type-checklist2")
+    time.sleep(1.5); r=dump(tag + "-form2"); print("KEEPIT FORM2",texts(r),flush=True)
+    # tap first List item to focus
+    if not try_tap([], ["List item"], tag + "-item-focus"):
+        adb("shell","input","tap","300","516"); time.sleep(1)
+    time.sleep(1); r=dump(tag+"-item-focused"); print("KEEPIT ITEMFOCUS",texts(r),flush=True)
+    # long-press item field -> Paste
+    adb("shell","input","swipe","300","516","300","516","900"); time.sleep(1.5)
+    r=dump(tag+"-paste-menu"); print("KEEPIT PASTEMENU",texts(r),flush=True)
     if not try_tap([], ["Paste"], tag + "-paste"):
-        # keyboard clipboard route
         adb("shell", "input", "keyevent", "KEYCODE_PASTE"); time.sleep(2)
         dump(tag + "-paste-keyevent")
-    time.sleep(2); dump(tag + "-pasted")
+    time.sleep(2); r=dump(tag + "-pasted"); print("KEEPIT PASTED",texts(r),flush=True)
     hide_kb(); dump(tag + "-before-save2")
-    tap_any(["save", "done"], ["Save", "Done", "Back"], tag + "-save")
+    if not try_tap([], ["Save and close"], tag + "-save"):
+        tap_any(["save", "done"], ["Save", "Done", "Back"], tag + "-save2")
     time.sleep(3); dump(tag + "-after-save")
     try_tap([], [TITLE], tag + "-reopen"); time.sleep(2); dump(tag + "-reopened")
 
