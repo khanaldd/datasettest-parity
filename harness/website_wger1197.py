@@ -148,6 +148,27 @@ with sync_playwright() as p:
                 try_click(pg, ["button:has-text('Bearbeiten')",
                                "a:has-text('Bearbeiten')"], "edit-plan")
             pg.wait_for_timeout(3000)
+            if not pg.query_selector("input[name=goalProtein]"):
+                for how in ["focus-enter", "js-click", "locator-force"]:
+                    try:
+                        loc = pg.locator(
+                            "button[aria-label='settings']").first
+                        if how == "focus-enter":
+                            loc.focus(); pg.keyboard.press("Enter")
+                        elif how == "js-click":
+                            pg.evaluate("""() => document.querySelector(
+                              "button[aria-label='settings']").click()""")
+                        else:
+                            loc.click(force=True, timeout=5000)
+                    except Exception as e:
+                        print("settings retry miss", how, str(e)[:200],
+                              flush=True)
+                    pg.wait_for_timeout(4000)
+                    print("settings retry", how, "protein input",
+                          bool(pg.query_selector(
+                              "input[name=goalProtein]")), flush=True)
+                    if pg.query_selector("input[name=goalProtein]"):
+                        break
             print("DIALOGS", pg.evaluate("""() =>
                 [...document.querySelectorAll('[role=dialog]')]
                 .map(d=>({cls:d.className.slice(0,80),
