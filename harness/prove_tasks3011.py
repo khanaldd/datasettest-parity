@@ -163,7 +163,7 @@ def create_task(tag, title, desc, new_tag, second=False):
     print("TASKS TITLE", texts(r), flush=True)
     if not exact_nodes(r, title):
         raise RuntimeError(f"tasks title gate {title} ui={texts(r)}")
-    if desc:
+    if False and desc:
         for i in range(4):
             r = dump(f"{tag}-desc-probe{i}")
             print("DESC PROBE", i, texts(r), flush=True)
@@ -194,6 +194,33 @@ def create_task(tag, title, desc, new_tag, second=False):
     if not tap_exact(tag + "-reopen", [title]):
         raise RuntimeError(f"tasks reopen gate {title}")
     r = dump(tag + "-edit-form"); print("TASKS EDIT FORM", texts(r), flush=True)
+    if desc:
+        # description added in same edit as tag (report: with
+        # description the tag propagates; explore 51749873326
+        # desc-at-create + tag-at-edit gave cats None for both)
+        for i in range(4):
+            r = dump(f"{tag}-edit-desc-probe{i}")
+            print("EDIT DESC PROBE", i, texts(r), flush=True)
+            cand = [n for n in nodes(r)
+                    if "description" in ((n.get("text") or "") + " " +
+                    (n.get("content-desc") or "")).lower()
+                    or (n.get("text") or "") in ("Notes", "Add notes")]
+            if cand:
+                tap_node(cand[0]); time.sleep(2)
+                r = dump(tag + "-edit-desc-open")
+                print("EDIT DESC OPEN", texts(r), flush=True)
+                edits = [n for n in nodes(r)
+                         if "EditText" in n.get("class", "")
+                         and title not in (n.get("text") or "")]
+                if edits:
+                    tap_node(edits[-1]); time.sleep(1)
+                type_value(desc); hide_kb()
+                break
+            swipe("up", f"{tag}-edit-desc-scroll{i}")
+        for i in range(3):
+            if exact_nodes(dump(f"{tag}-edit-top{i}"), "Add tags"):
+                break
+            swipe("down", f"{tag}-edit-scroll-top{i}")
     add_tag(tag + "-edit", title, new_tag, second=second)
     save_form(tag + "-edit", title, new_tag)
 
