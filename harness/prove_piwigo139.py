@@ -263,9 +263,12 @@ def do_task(tag, second=False):
             _set_pos(1,"Parity description","desc"); hide_kb()
         except Exception as e:
             print("desc miss",e,flush=True)
+    hide_kb(); time.sleep(1)
     for i in range(4):
         r=dump(tag+f"-form-scroll{i}"); print("FORM SCROLL",i,texts(r),flush=True)
-        if any("add tag" in ((n.get("text") or "")+(n.get("content-desc") or "")).lower() for n in nodes(r)):
+        if any("select a tag" in ((n.get("text") or "")+(n.get("content-desc") or "")).lower() for n in nodes(r)):
+            break
+        if fixed_form and any("add tag" in ((n.get("text") or "")+(n.get("content-desc") or "")).lower() for n in nodes(r)):
             break
         adb("shell","input","swipe","540","1900","540","800","300"); time.sleep(2)
     # Tags entry (51753843156: tapping "Add Tag" label did nothing;
@@ -274,6 +277,8 @@ def do_task(tag, second=False):
         r=dump(tag+f"-tags-entry{a}"); print("TAGS ENTRY",a,texts(r),flush=True)
         if "parity-tag-1" in _flat(r) and ("Not Selected" in _flat(r) or "Tags" in _flat(r)):
             break
+        if "Select a Tag" not in _flat(r) and "Add Tag" not in _flat(r):
+            hide_kb(); adb("shell","input","swipe","540","1900","540","900","300"); time.sleep(2); continue
         sel=[n for n in nodes(r) if (n.get("content-desc") or "").strip()=="Select a Tag" or (n.get("text") or "").strip()=="Select a Tag"]
         add=[n for n in nodes(r) if (n.get("content-desc") or "").strip()=="Add Tag" or (n.get("text") or "").strip()=="Add Tag"]
         if sel:
