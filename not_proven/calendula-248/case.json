@@ -1,0 +1,35 @@
+{
+  "app_script": "harness/prove_calendula248.py",
+  "buggy_apk": {
+    "size_bytes": 6918986,
+    "url": "https://codeberg.org/jlmakiola/calendula/releases/download/v2.19.3/calendula_v2.19.3.apk",
+    "version": "2.19.3"
+  },
+  "case": "calendula-248",
+  "companion_apk": {
+    "env": "COMPANION_APK",
+    "name": "DAVx5",
+    "size_bytes": 16308448,
+    "url": "https://github.com/bitfireAT/davx5-ose/releases/download/v4.4.3.2-ose/davx5-ose-4.4.3.2-ose-release.apk",
+    "version": "4.4.3.2-ose"
+  },
+  "compose": "cases/calendula-248/docker/compose.yml",
+  "fixed_apk": {
+    "size_bytes": 7023421,
+    "url": "https://codeberg.org/jlmakiola/calendula/releases/download/v2.19.4/calendula_v2.19.4.apk",
+    "version": "2.19.4"
+  },
+  "health": "http://127.0.0.1:13248/status.php",
+  "note": "NOT_PROVEN full run 51785573951: buggy Calendula 2.19.3 wrong 3/3 (deleted Jan 11 occurrence reappears at 11:00 after series re-time), fixed 2.19.4 also wrong 0/3 right (same resurrection), website NC Calendar right (Jan 11 absent, rest 11:00), second route (edit from Jan 18) wrong. Website kill-check passed 51770091668. Follow-up explore-fixed variants also wrong: TZID=Etc/UTC seed 51795036861, no intermediate DAVx5 sync 51797395300, Europe/Berlin TZID+device tz 51799686942 (server EXDATE;TZID=Europe/Berlin:20270111T100000 not moved to 11:00). So 2.19.4 fix does not carry EXDATE in this DAVx5/provider synced path. Steps incl login 37 (DAVx5 setup/login/sync 17, Calendula onboarding 6, delete occurrence+sync 5, series re-time+save scope+sync 9).",
+  "port": 13248,
+  "right": {
+    "occurrences": "2027-01-04 11:00,2027-01-18 11:00,2027-01-25 11:00,2027-02-01 11:00,2027-02-08 11:00"
+  },
+  "status": "NOT_PROVEN",
+  "tier": "attempt (HOLD verbatim/local-scope gates waived by parent CONTINUE-3A; technical proof only)",
+  "verified_steps": 37,
+  "web_script": "harness/website_calendula248.py",
+  "wrong": {
+    "occurrences": "2027-01-04 11:00,2027-01-11 11:00,2027-01-18 11:00,2027-01-25 11:00,2027-02-01 11:00,2027-02-08 11:00"
+  }
+}

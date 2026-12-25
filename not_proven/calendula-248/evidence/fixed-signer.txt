@@ -1,0 +1,4 @@
+V2 Signer: certificate DN: CN=Jean-Luc Makiola, OU=Calendula, O=Jean-Luc Makiola, L=Brandenburg an der Havel, ST=Brandenburg, C=DE
+V2 Signer: certificate SHA-256 digest: 5cdaee8eb31cb0df9157c646ae3ec8b3dc43b5bb72624e088c9ddea0c4eb5ec1
+V2 Signer: certificate SHA-1 digest: c7d99886e12ebfc9c5a448d6d2939c80b3887395
+V2 Signer: certificate MD5 digest: be45c876195e287d9afb8a967965c74e

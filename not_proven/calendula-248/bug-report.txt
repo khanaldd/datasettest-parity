@@ -1,0 +1,15 @@
+Issue: https://codeberg.org/jlmakiola/calendula/issues/248
+Resolution G5 2026-12-22: verbatim user report NOT retrieved (Codeberg HTTP 429, spaced waits; search returned changelog only). Below is maintainer text, NOT the user report. Words=0 substantive.
+
+Title: Calendula #248 (changelog verbatim, NOT user report)
+Link: https://gitea.jeanlucmakiola.de/makiolaj/calendula/raw/commit/b3fe98907e68eceb03ab295f31efdb887a4429e7/CHANGELOG.md
+
+THE REPORT (maintainer changelog, 2.19.4 Fixed)
+----------------------------------------------------------------
+- **A deleted occurrence no longer comes back when the series is re-timed.**
+  Delete a single occurrence of a repeating event, then change the time of the
+  whole series, and the occurrence you had removed reappeared. Doing it the
+  other way round — [truncated in retrieved excerpt]
+  Removals now travel with the event: they keep their place in the series across a time change, a move to a different day, a timezone change and a switch to or from an all-day event, and they carry over when a series is split. Repeating events on your device's own calendars are affected, including the birthday and anniversary calendars Calendula creates from your contacts ([#248]).
+----------------------------------------------------------------
+BLOCKER: verbatim user issue #248 not retrieved; synced-calendar scope unconfirmed.

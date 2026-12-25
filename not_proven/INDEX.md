@@ -26,3 +26,4 @@ Total: **24 cases** (folder truth; some older rows pending backfill).
 | tokodon-514304 | NOT_PROVEN (CONTINUE-3D-RERUN: 25.12.2/25.12.3 Android APK pair unavailable KDE stable/nightly/archive; Mastodon https blocker) | — | — | — | ~14 claimed, not verified (no pair) | no CI run possible |
 | transmissionremote-78 | NOT_PROVEN (CONT2F-RETRY oracle-impossible: app buggy wrong 3/3 fixed right 3/3, Transmission WebUI 3.00+4.0.6 has no add-tracker) | 3/3 | 3/3 | False | 10-12 claimed, not verified (oracle impossible) | https://github.com/khanaldd/datasettest-parity/actions/runs/51335655773 (website 51781335122, 51785116820) |
 | nextcloud-deck-354 | NOT_PROVEN | 27 | 3/3 | 0/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51788260748 |
+| calendula-248 | NOT_PROVEN | 37 | 3/3 | 0/3 | True | https://github.com/khanaldd/datasettest-parity/actions/runs/51785573951 |
