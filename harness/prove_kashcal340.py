@@ -236,7 +236,14 @@ def arm(apk, tag, second=False):
     kashcal_setup(tag, APP_URL, user=ORG)
     time.sleep(4); dump(tag + "-synced-setup")
     do_task(tag, second=second); time.sleep(4)
-    after = get(); print(tag, "after", after, flush=True)
+    after = get()
+    for i in range(12):  # CONT8A explore 51747521936: local save, no sync yet
+        if after.get("organizer"):
+            break
+        print(tag, "sync poll", i, after, flush=True)
+        try_tap([], ["Sync", "Refresh"], tag + "-syncpoll")
+        time.sleep(10); after = get()
+    print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
 
 if __name__ == "__main__":
