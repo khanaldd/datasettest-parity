@@ -1,8 +1,8 @@
 # Proved dataset
 
-Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/ (23 cases).
+Only PROVEN / ROUTE-DEPENDENT cases. NOT PROVEN in ../not_proven/ (29 cases).
 
-Total: **76 cases — 73 PROVEN + 3 ROUTE-DEPENDENT** (folder truth 2026-12-25: 51 above-15 + 24 15-or-below; some rows pending backfill) (lagrange-288, lissen-337, paperless-mobile-303).
+Total: **77 cases — 74 PROVEN + 3 ROUTE-DEPENDENT** (folder truth 2026-12-25: 51 above-15 + 26 15-or-below; some rows pending backfill) (lagrange-288, lissen-337, paperless-mobile-303).
 All: buggy wrong 3/3, fixed right 3/3, website right, second route checked.
 
 Step = one agent action in the app, login included (type username + type password + tap Login = 3, plus server entry/navigation/selector/confirm/scroll). Bands below use full-agent floor counts (CONTINUE-7 audit, 2026-12-25); exactly 15 goes in 15-or-below-steps.
@@ -93,3 +93,4 @@ Integrity audit (CONTINUE-7R, 2026-12-25): all 39 verdict.json show buggy wrong 
 | piwigo-139 | PROVEN | 3/3 | 3/3 | True | 19 | https://github.com/khanaldd/datasettest-parity/actions/runs/51789903035 |
 | koharia-100 | PROVEN | 3/3 | 3/3 | True | 10 | https://github.com/khanaldd/datasettest-parity/actions/runs/51766842887 |
 | lespas-40 | PROVEN | 3/3 | 3/3 | True | 12 | https://github.com/khanaldd/datasettest-parity/actions/runs/51771562928 |
+| wger-990 | PROVEN | 3/3 | 3/3 | True | 11 | https://github.com/khanaldd/datasettest-parity/actions/runs/51800894283 |
