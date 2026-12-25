@@ -1,0 +1,12 @@
+{
+  "endpoint": "CalDAV GET/REPORT VTODO/VEVENT in Nextcloud collection (verify exact path at seed)",
+  "field": "VEVENT EXDATE after series re-time",
+  "right": "EXDATE travels/shifts with re-timed series; deleted occurrence stays deleted server-side.",
+  "wrong": "Buggy: EXDATE not carried across re-time; deleted occurrence reappears in server VEVENT.",
+  "status": "NOT YET RUN",
+  "verdict": "REJECT",
+  "port": 9427,
+  "report_words": 0,
+  "honest_actions": 10,
+  "resolution": "F4 2026-12-22 HOLD; Codeberg 429 stop, words0, actions<12; see RESOLUTION-F4.md"
+}

@@ -1,0 +1,4 @@
+APK BEFORE — calendula-248
+Immediate predecessor of 2.19.4 UNVERIFIED (version/asset/size/signer/x86_64). DAVx5 extra app, cleartext base-config true at v4.4.3.2-ose (jtx-1815 evidence).
+No APK downloaded in screening.
+G5: predecessor resolved 2.19.3 -> 2.19.4; exact size/signer/x86_64 unverified.

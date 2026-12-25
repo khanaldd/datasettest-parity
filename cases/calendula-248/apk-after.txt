@@ -1,0 +1,4 @@
+APK AFTER — calendula-248
+2.19.4 first fixed (#248 changelog). Exact asset/size/signer/x86_64 UNVERIFIED.
+No APK downloaded in screening.
+G5: predecessor resolved 2.19.3 -> 2.19.4; exact size/signer/x86_64 unverified.
