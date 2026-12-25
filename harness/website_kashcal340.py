@@ -34,6 +34,13 @@ with sync_playwright() as p:
         try: pick_calendar(pg, "Personal", "Parity340", "parity340")
         except Exception as e: print("pick_calendar miss", e, flush=True)
         editor_dump(pg, "before-attendee")
+        # popover editor has no attendee field (51738372625); full
+        # editor via More details carries Attendees section
+        try:
+            click_button(pg, ["More details"], "more-details")
+            pg.wait_for_timeout(3000); editor_dump(pg, "full-editor")
+        except Exception as e:
+            print("more-details miss", e, flush=True)
         # attendee search input in editor
         try:
             fill_by_label(pg, "attendee|invite|search.*email|email",
