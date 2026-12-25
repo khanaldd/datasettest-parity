@@ -1,0 +1,28 @@
+{
+  "buggy": {
+    "libs": [
+      "lib/arm64-v8a/libtensorflowlite_gpu_jni.so",
+      "lib/arm64-v8a/libtensorflowlite_jni.so",
+      "lib/armeabi-v7a/libtensorflowlite_gpu_jni.so",
+      "lib/armeabi-v7a/libtensorflowlite_jni.so",
+      "lib/x86/libtensorflowlite_gpu_jni.so",
+      "lib/x86/libtensorflowlite_jni.so",
+      "lib/x86_64/libtensorflowlite_gpu_jni.so",
+      "lib/x86_64/libtensorflowlite_jni.so"
+    ],
+    "has_manifest": true
+  },
+  "fixed": {
+    "libs": [
+      "lib/arm64-v8a/libtensorflowlite_gpu_jni.so",
+      "lib/arm64-v8a/libtensorflowlite_jni.so",
+      "lib/armeabi-v7a/libtensorflowlite_gpu_jni.so",
+      "lib/armeabi-v7a/libtensorflowlite_jni.so",
+      "lib/x86/libtensorflowlite_gpu_jni.so",
+      "lib/x86/libtensorflowlite_jni.so",
+      "lib/x86_64/libtensorflowlite_gpu_jni.so",
+      "lib/x86_64/libtensorflowlite_jni.so"
+    ],
+    "has_manifest": true
+  }
+}

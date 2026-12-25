@@ -1,0 +1,41 @@
+Title: Unhiding Albums Deletes Any Pictures Stored in Any Albums with the Same Name
+Link: https://github.com/scubajeff/lespas/issues/40
+Opened: 2022-01-22
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+**Describe the bug**
+
+Unhiding albums will overwrite/delete any photos stored in any albums with the same name as the unhidden album (eg An album with the same name without the . in front).
+
+**To Reproduce**
+
+Steps to reproduce the behavior:
+
+1. Add an album with pictures to Nextcloud.
+
+2. Hide the album in Les Pas (or put a leading .).
+
+3. Add another album with the same original name with different pictures.
+
+4. Unhide the original album.
+
+5. Note that the pictures from the 2nd album are gone and no longer available.
+
+**Expected behavior**
+
+I would expect there to be a warning if a folder with the same name already exists, in case unhiding the folder will delete any pictures. Having the option to merge the folders would also be nice.
+
+**Smartphone (please complete the following information):**
+
+- Device: Pixel 5A
+
+- OS: Android 12 (GrapheneOS)
+
+- Version 2.4.5
+
+**Additional context**
+
+Being able to hide individual pictures instead of albums may also be a worthwhile solution to the issue.
+----------------------------------------------------------------
+----------------------------------------------------------------

@@ -1,0 +1,5 @@
+package: name='site.leos.apps.lespas' versionCode='46' versionName='2.4.6' platformBuildVersionName='12' platformBuildVersionCode='31' compileSdkVersion='31' compileSdkVersionCodename='12'
+sdkVersion:'25'
+targetSdkVersion:'31'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+uses-permission: name='android.permission.INTERNET'

@@ -1,0 +1,11 @@
+{
+  "tag": "website",
+  "before": {
+    "photo_A_present": true,
+    "photo_B_present": true
+  },
+  "after": {
+    "photo_A_present": true,
+    "photo_B_present": true
+  }
+}

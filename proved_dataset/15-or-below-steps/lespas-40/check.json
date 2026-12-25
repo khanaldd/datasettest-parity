@@ -1,0 +1,14 @@
+{
+  "endpoint": "WebDAV PROPFIND remote root + ParityTrip/ + .ParityTrip/ (exact root at seed)",
+  "field": "file list + hashes",
+  "right": "photo A and photo B both present",
+  "wrong": "photo B missing/overwritten",
+  "note": "NOT YET RUN - screening only",
+  "auth": "made-up test account, credentials at prove time, none stored",
+  "verdict": "READY-B",
+  "tier": "B",
+  "honest_actions": 6,
+  "port": 12901,
+  "case": "lespas-40",
+  "status": "READY-B ready-to-prove NOT PROVEN - batch9 local prep"
+}

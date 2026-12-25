@@ -1,0 +1,31 @@
+{
+  "case": "lespas-40",
+  "tier": "B",
+  "port": 12901,
+  "extra_ports": [],
+  "compose": "cases/lespas-40/docker/compose.yml",
+  "health": "http://127.0.0.1:12901/status.php",
+  "buggy_apk": {
+    "url": "https://f-droid.org/archive/site.leos.apps.lespas_45.apk",
+    "size_bytes": 33014315,
+    "version": "2.4.5"
+  },
+  "fixed_apk": {
+    "url": "https://f-droid.org/archive/site.leos.apps.lespas_46.apk",
+    "size_bytes": 33026603,
+    "version": "2.4.6"
+  },
+  "app_script": "harness/prove_lespas40.py",
+  "web_script": "harness/website_lespas40.py",
+  "wrong": {
+    "photo_A_present": true,
+    "photo_B_present": false
+  },
+  "right": {
+    "photo_A_present": true,
+    "photo_B_present": true
+  },
+  "status": "PROVEN",
+  "note": "PROVEN run 51771562928: buggy unhide overwrites visible ParityTrip, photo B lost 3/3; fixed unhide row disabled, both photos preserved 3/3; website rename .ParityTrip->ParityTrip conflict preserves both; second-route wrong. Verified 12 steps incl login. NC 23.0.0. Visible photo B seeded by harness after in-app hide (disclosed).",
+  "verified_steps": 12
+}

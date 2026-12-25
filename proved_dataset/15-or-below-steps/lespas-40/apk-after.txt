@@ -1,0 +1,11 @@
+Source: F-Droid archive site.leos.apps.lespas version 2.4.6 (2022-01-27 archive listing; exact asset/size at approved download, not downloaded)
+Package: site.leos.apps.lespas
+Version: 2.4.6 (first fixed, commit f8b072e1)
+Arch: x86_64 in archive listings; verify in APK at download
+Cleartext: usesCleartextTraffic=true at 2.4.6 manifest (raw read)
+SHA-256/signer: pending approved download; same signer or fresh install
+URL: UNKNOWN - resolve exact official asset URL before download approval (do not guess)
+Size: UNKNOWN
+Signer: UNKNOWN - verify both APKs same signer at download
+SHA-256: UNKNOWN - compute at download
+NOT downloaded (screening only).
