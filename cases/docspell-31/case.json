@@ -22,6 +22,7 @@
   "right": {
     "item_name_kind": "filename"
   },
-  "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "Share-intent route: seeded PDF in Download + upload Source id via env (never in files), joex wait, delete item between arms; app may have no login (target URL config explore-lock)."
+  "status": "PROVEN",
+  "note": "PROVEN run 51754209832: buggy wrong 3/3 (document-id-derived name), fixed right 3/3, website right, second-route wrong. Verified 8 agent actions incl target config (no app login). Buggy v0.4.0 fixed v0.8.0 server v0.34.0.",
+  "verified_steps": 8
 }

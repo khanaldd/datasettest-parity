@@ -1,0 +1,28 @@
+{
+  "case": "docspell-31",
+  "tier": "B",
+  "port": 12701,
+  "compose": "cases/docspell-31/docker/compose.yml",
+  "health": "http://127.0.0.1:12701/",
+  "buggy_apk": {
+    "url": "https://github.com/docspell/android-client/releases/download/v0.4.0/docspell-share-0.4.0.apk",
+    "size_bytes": 3608230,
+    "version": "0.4.0"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/docspell/android-client/releases/download/v0.8.0/docspell-share-0.8.0.apk",
+    "size_bytes": 4270256,
+    "version": "0.8.0"
+  },
+  "app_script": "harness/prove_docspell31.py",
+  "web_script": "harness/website_docspell31.py",
+  "wrong": {
+    "item_name_kind": "document-id-derived"
+  },
+  "right": {
+    "item_name_kind": "filename"
+  },
+  "status": "PROVEN",
+  "note": "PROVEN run 51754209832: buggy wrong 3/3 (document-id-derived name), fixed right 3/3, website right, second-route wrong. Verified 8 agent actions incl target config (no app login). Buggy v0.4.0 fixed v0.8.0 server v0.34.0.",
+  "verified_steps": 8
+}

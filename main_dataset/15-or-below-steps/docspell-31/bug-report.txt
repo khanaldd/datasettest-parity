@@ -1,0 +1,26 @@
+Title: Filename not recognized
+Link: https://github.com/docspell/android-client/issues/31
+Opened: 2021-07-07T12:16:32Z
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+Hi,
+
+first of all:
+**Thank you for the nice tool!**
+
+I am coming from paperless and am evaluating docspell as the future alternative.
+
+**Here is my Problem:**
+I've setup all components and everything runs smoothly.
+But when i upload a document (e.x. pdf) from my Android Phone, the name is not kept.
+
+e.x. "2021-05-18 hotel recipe.pdf" is beeing converted to sth like `137887.pdf` Also in the Uploading dialog of the App this number is displayed.
+
+Later in the WebUI, the converted pdf, the original and the document name are this number (every new document gets a new unique number).
+
+
+Is this expected or a bug?
+
+Regards!
+----------------------------------------------------------------
