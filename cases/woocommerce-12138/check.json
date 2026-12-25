@@ -1,0 +1,1 @@
+{"endpoint": "GET /wp-json/wc/v3/orders?per_page=100&status=any", "field": "total", "wrong": {"total": "32.01"}, "right": {"total": "32.00"}, "auth": "runtime-generated application password for made-up admin, CI only"}
