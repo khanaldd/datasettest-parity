@@ -11,10 +11,11 @@ from common import USER, PASS
 from web_common import *  # noqa
 from playwright.sync_api import sync_playwright
 
-BASE = f"http://127.0.0.1:{PORT}"
+BASE = f"http://10.0.2.2:{PORT}"
 before = seed(); print("website before", before, flush=True)
 with sync_playwright() as p:
-    b = p.chromium.launch(headless=True)
+    # compose PUBLICURL is 10.0.2.2 (emulator); map it to runner localhost
+    b = p.chromium.launch(headless=True, args=["--host-resolver-rules=MAP 10.0.2.2 127.0.0.1"])
     pg = b.new_page(viewport={"width": 1280, "height": 900})
     pg.goto(BASE + "/login", wait_until="domcontentloaded", timeout=90000)
     pg.wait_for_timeout(3000); login_generic(pg, USER, PASS, "web-login")
