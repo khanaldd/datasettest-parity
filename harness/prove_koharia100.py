@@ -169,21 +169,43 @@ def do_task(tag, second=False):
         pass
     elif try_tap([], ["Reading mode", "Reader settings", "Settings"], tag+"-reader-settings"):
         time.sleep(2); dump(tag+"-reader-settings-open")
-        try_tap([], ["Long Strip"], tag+"-longstrip")
-        time.sleep(2); back(); time.sleep(2)
+        # 51381744099: sheet label is "Long strip" and mode only applies
+        # on Apply; harness pressed Back, reader stayed paged, book1
+        # progress stayed page 1 and book2 was never reached.
+        try_tap([], ["Long strip", "Long Strip"], tag+"-longstrip")
+        time.sleep(1.5); dump(tag+"-longstrip-picked")
+        if not try_tap([], ["Apply"], tag+"-longstrip-apply"):
+            back()
+        time.sleep(3)
     dump(tag+"-reader-longstrip")
     dump(tag+"-before-save")
     for i in range(14):
         swipe("up", f"{tag}-scroll{i}"); time.sleep(2)
         r=dump(f"{tag}-scrolled{i}")
-        print("SCROLL", i, texts(r)[:8], flush=True)
+        print("SCROLL", i, texts(r)[:14], flush=True)
     dump(tag+"-after-save")
     back(); time.sleep(3); dump(tag+"-exited")
+def koh100_setup(tag):
+    # Fixed 0.6 onboarding ends on "Add Komga server / Add LANraragi /
+    # Use local folder" (51381744099 fixed-1); koharia_setup loop broke
+    # there. Run shared setup first (buggy 0.5 path), then if that page
+    # is showing, tap Add Komga server and run shared setup again.
+    koharia_setup(tag, APP_URL, EMAIL)
+    for attempt in range(3):
+        r = dump(tag + f"-koh100-post{attempt}")
+        print("KOH100 POST", attempt, texts(r)[:12], flush=True)
+        if exact_nodes(r, "Add Komga server"):
+            try_tap([], ["Add Komga server"], tag + "-add-komga")
+            time.sleep(3)
+            koharia_setup(tag, APP_URL, EMAIL)
+            continue
+        break
+
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:800], flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
-    koharia_setup(tag, APP_URL, EMAIL); time.sleep(5); dump(tag + "-ready")
+    koh100_setup(tag); time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", str(after)[:800], flush=True)
     return {"tag": tag, "before": before, "after": after}
