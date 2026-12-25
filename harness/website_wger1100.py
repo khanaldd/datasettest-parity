@@ -18,6 +18,11 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3000); dump_dom(pg,"after-login")
     pg.goto(BASE+"/en/routine/overview",wait_until="networkidle",timeout=90000); pg.wait_for_timeout(3000); dump_dom(pg,"overview")
     try_click(pg,["text=Parity Routine 1100"],"routine"); pg.wait_for_timeout(4000); dump_dom(pg,"routine")
+    print("LINKS",pg.evaluate("() => [...document.querySelectorAll('a,button')].map(e=>({t:(e.textContent||'').trim().slice(0,50),href:e.getAttribute('href'),aria:e.getAttribute('aria-label')})).filter(x=>x.href||x.aria)"),flush=True)
+    for url in ["/en/routine/1/edit","/en/routine/1/day/1/edit"]:
+        pg.goto(BASE+url,wait_until="networkidle",timeout=90000); pg.wait_for_timeout(3000); dump_dom(pg,"edit-"+url.split("/")[-2])
+        print("CONTROLS2",pg.evaluate("() => [...document.querySelectorAll('input,select,button')].map(e=>({name:e.name,id:e.id,type:e.type,value:e.value,t:(e.textContent||'').trim().slice(0,40),aria:e.getAttribute('aria-label'),opts:e.tagName=='SELECT'?[...e.options].map(o=>o.text+':'+o.value):undefined}))"),flush=True)
+    pg.goto(BASE+"/en/routine/1/view",wait_until="networkidle",timeout=90000); pg.wait_for_timeout(3000)
     try_click(pg,["a[href$='/add-logs']","[aria-label='Add training log']"],"add-logs"); pg.wait_for_timeout(4000); dump_dom(pg,"add-logs")
     print("CONTROLS",pg.evaluate("""() => [...document.querySelectorAll('input,select')].map(e=>({name:e.name,id:e.id,type:e.type,value:e.value,opts:e.tagName=='SELECT'?[...e.options].map(o=>({t:o.text,v:o.value})):undefined}))"""),flush=True)
     for field,val in [("repetitions","5"),("weight","100")]:
