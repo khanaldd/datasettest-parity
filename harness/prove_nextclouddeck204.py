@@ -71,10 +71,11 @@ def get():
                             "duedate": card.get("duedate")})
     print("deck cards", out, flush=True)
     cand = [x for x in out if x["card"] == CARD]
-    due = str(cand[0]["duedate"]) if cand else ""
+    # Soft-deleted boards still list cards; newest board is last.
+    due = str(cand[-1]["duedate"]) if cand else ""
     m = re.search(r"T(\d{2}):(\d{2})", due) or re.search(r"(\d{2}):(\d{2})", due)
     return {"duedate_time": f"{m.group(1)}:{m.group(2)}" if m else None,
-            "stack": cand[0]["stack"] if cand else None}
+            "stack": cand[-1]["stack"] if cand else None}
 
 def _poll_get(want_stack=None, tries=8):
     val = get()
