@@ -254,7 +254,10 @@ def readyou_setup(tag, url, user, password):
 
 def _arm_once(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
-    pkg = install_discover(apk, tag, PKG); launch(pkg, tag)
+    pkg = install_discover(apk, tag, PKG)
+    adb("shell","pm","grant",pkg,"android.permission.POST_NOTIFICATIONS")
+    adb("shell","pm","grant",pkg,"android.permission.POST_NOTIFICATIONS")
+    launch(pkg, tag)
     readyou_setup(tag, APP_URL + "/fever/", FEVER_USER, FEVER_PASS)
     time.sleep(6); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)

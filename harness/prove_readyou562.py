@@ -226,6 +226,7 @@ def arm(apk, tag, second=False):
     if before != {"A": "read", "B": "unread", "C": "unread"}:
         raise RuntimeError(f"seed gate: want A read B/C unread, got {before}")
     pkg = install_discover(apk, tag, PKG)
+    adb("shell","pm","grant",pkg,"android.permission.POST_NOTIFICATIONS")
     launch(pkg, tag)
     readyou_setup(tag, APP_URL + "/api/greader.php", USER, PASS); time.sleep(5)
     dump(tag + "-ready")
