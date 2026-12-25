@@ -25,14 +25,9 @@ def ng_pick(pg, label, option, tag):
       return {label, text: sel.textContent.trim().slice(0,120)};
     }""", [label])
     print("ng_pick open", tag, out, flush=True)
-    pg.wait_for_timeout(1200); dump_dom(pg, tag + "-open")
-    # Type to filter if an input exists, then click exact option.
-    try:
-        inp = pg.locator(".ng-dropdown-panel input, ng-select input").first
-        if inp.count():
-            inp.fill(option); pg.wait_for_timeout(800)
-    except Exception as e:
-        print("ng filter miss", tag, e, flush=True)
+    pg.wait_for_timeout(1800); dump_dom(pg, tag + "-open")
+    # 51715813567: typing a filter turned type/status into 'Add item"X"'
+    # (addTag) and the real option vanished. Never type; click from list.
     dump_dom(pg, tag + "-options")
     clicked = pg.evaluate("""([option]) => {
       const opts = [...document.querySelectorAll('.ng-option')];
