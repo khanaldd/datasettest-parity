@@ -35,9 +35,19 @@ with sync_playwright() as p:
                        "[aria-label*='new conversation' i]"], "new")
         pg.wait_for_timeout(2000); dump_dom(pg, "new-form")
         fill_by_label(pg, "name", ROOM, "name")
-        fill_by_label(pg, "participant|search|add", "bob", "bob-search")
-        pg.wait_for_timeout(2500); dump_dom(pg, "bob-results")
-        click_any(pg, ["text=bob"], "pick-bob")
+        # 51733273231: participant search filled the header contacts
+        # menu; real flow is Add participants button -> picker search.
+        click_any(pg, ["button:has-text('Add participants')"], "add-participants")
+        pg.wait_for_timeout(2000); dump_dom(pg, "picker")
+        # Keyboard-type into focused/last visible text input.
+        pg.keyboard.type("bob"); pg.wait_for_timeout(2500)
+        dump_dom(pg, "bob-results")
+        click_any(pg, ["button:has-text('bob')", "text=bob",
+                       "[role=option]:has-text('bob')",
+                       "li:has-text('bob')"], "pick-bob")
+        pg.wait_for_timeout(1000); dump_dom(pg, "bob-picked")
+        try_click(pg, ["button:has-text('Done')", "button:has-text('Add')",
+                       "button:has-text('OK')"], "picker-done")
         pg.wait_for_timeout(1000); dump_dom(pg, "before-save-room")
         click_any(pg, ["button:has-text('Create conversation')",
                        "button:has-text('Create')", "button:has-text('Done')"], "create")
