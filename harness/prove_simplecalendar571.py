@@ -369,4 +369,12 @@ def arm(apk, tag, second=False):
 
 
 if __name__ == "__main__":
-    run_main(arm)
+    if os.environ.get("MODE") == "explore-second":
+        # Pre-full check of the second route only (list view open).
+        res = [arm(os.environ["BUGGY_APK"], "explore-second",
+                   second=True)]
+        json.dump(res, open(os.path.join(EVID, "app-results.json"),
+                            "w"), indent=2)
+        print(json.dumps(res, indent=2))
+    else:
+        run_main(arm)
