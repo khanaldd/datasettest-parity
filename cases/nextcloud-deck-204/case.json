@@ -26,7 +26,7 @@
     "stack": "Stack B"
   },
   "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "Buggy move resets due time: server readback 12:00 UTC (reporter saw 0:00 local); pre-move 09:30 verified in full 51740767061 buggy-1. Files SSO companion 3.10.1.",
+  "note": "Buggy move resets due time: server readback 12:00 UTC (reporter saw 0:00 local); pre-move 09:30 verified in full 51740767061 buggy-1. Files SSO companion 3.10.1. Buggy move maps 09:30->12:00 (12h HOUR bug, explore 51742212933); fixed/website keep 09:30.",
   "companion_apk": {
     "name": "Nextcloud Files",
     "url": "https://github.com/nextcloud/android/releases/download/stable-3.10.1/nextcloud-30100190.apk",
