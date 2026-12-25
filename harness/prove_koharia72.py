@@ -205,6 +205,9 @@ def setup_account(tag):
     for i in range(8):
         r = dump(tag + f"-koh-getstarted{i}")
         print("KOHARIA GETSTARTED", i, texts(r)[:12], flush=True)
+        if any("nexuslauncher" in (n.get("resource-id") or "") for n in nodes(r)):
+            # fixed 0.4.1: Save+Back exits to launcher (51778903817)
+            launch(PKG, tag + "-relaunch"); time.sleep(5); continue
         if try_tap([], ["Get started"], tag + "-get-started"):
             time.sleep(6); continue
         # 51738967221: HTTP 401 library (connection not settled,
