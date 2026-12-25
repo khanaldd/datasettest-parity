@@ -5,7 +5,7 @@ seeded date, today empty. Right: log date = today.
 Seed: register made-up user via API/UI gate, routine+2 exercises+prior-date
 log via wger API v2 (routes explore-locked, raw printed). Token in memory.
 Check: GET /api/v2/workoutlog/ dates for seeded exercises (today vs earlier)."""
-import os, sys, time, datetime
+import os, sys, time, datetime, re
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *  # noqa: F401,F403
 from api import Client, wait_health
@@ -54,7 +54,7 @@ def seed():
     # delete prior logs for today+earlier on these exercises (reset each arm)
     code, out = c.json("GET", "/api/v2/workoutlog/?limit=200")
     for log in out.get("results", []) if isinstance(out, dict) else []:
-        if log.get("exercise") in ex_ids and str(log.get("date", ""))[:10] in (TODAY, EARLIER):
+        if log.get("exercise") in ex_ids:
             print("delete log", log.get("id"),
                   c.req("DELETE", f"/api/v2/workoutlog/{log['id']}/")[0], flush=True)
     # routine + day + slots + entries first, so prior logs can link to
@@ -127,9 +127,19 @@ def get(ex_ids=None):
             for l in out.get("results", []) if l.get("exercise") in ex_ids] \
         if isinstance(out, dict) else []
     print("logs", logs, "today", TODAY, "earlier", EARLIER, flush=True)
-    tc = sum(1 for l in logs if l["date"] == TODAY)
-    print("today_count", tc, flush=True)
-    return {"log_date": "today" if tc else "earlier seeded date"}
+    # Adjusted entries only (9 reps x 42 kg, vs seeded 8x40): a save that
+    # never happened must not read as "earlier date" (51726004070 route
+    # never tapped the past log, so buggy saved today like fixed).
+    adj = [l for l in logs if str(l["reps"]) in ("9", "9.00")
+           and str(l["weight"]) in ("42", "42.00")]
+    tc = sum(1 for l in adj if l["date"] == TODAY)
+    ec = sum(1 for l in adj if l["date"] < TODAY)
+    print("adjusted today_count", tc, "earlier_count", ec, flush=True)
+    if tc and not ec:
+        return {"log_date": "today"}
+    if ec and not tc:
+        return {"log_date": "earlier seeded date"}
+    return {"log_date": f"none-or-mixed today_adj={tc} earlier_adj={ec}"}
 
 
 def wger_setup(tag):
@@ -189,7 +199,7 @@ def do_task(tag, second=False):
         if exact_nodes(r, "Start"):
             tap_any([], ["Start"], tag + "-start-workout"); time.sleep(3)
             r = dump(tag + "-workout-open"); print("WGER WORKOUT", texts(r), flush=True)
-    for i in (1, 2):
+    for i in ((1,) if second else (1, 2)):
         # Gym mode is paged: exercise detail -> next-arrow (bottom right)
         # is the log page (51344829698 workout-open screenshot).
         for pg in range(3):
@@ -206,23 +216,22 @@ def do_task(tag, second=False):
         # Copy-to-new-entry (bug trigger, fix 1d2bcc62 setLog date):
         # previous training log button "8 \u00d7 40 kg\n<earlier date>".
         # Tapping it copies into New entry; buggy keeps earlier date.
+        # 51726004070: loose "x/kg/Button" matched the full-screen header
+        # container ("33%, <exercise> 8 x 40 kg 1/1"), tap did nothing,
+        # default New entry (today) was edited instead of the copied log.
+        # Past-log tile is exactly "8 \u00d7 40 kg\n<date>" (log_page.dart
+        # LogsPastLogsWidget ListTile onTap -> setLog(pastLog)).
         copied = False
         for n in nodes(r):
-            d = n.get("content-desc") or ""
-            if "\u00d7" in d and "kg" in d and "Button" in n.get("class", ""):
-                print("wger copy previous log", repr(d), flush=True)
+            d = (n.get("content-desc") or "").strip()
+            if re.fullmatch(r"8 \u00d7 40 kg\n\d{1,2}/\d{1,2}/\d{4}", d) \
+                    and "Button" in n.get("class", ""):
+                print("wger copy previous log", repr(d), n.get("bounds"), flush=True)
                 tap_node(n); time.sleep(2.5); copied = True; break
         r = dump(f"{tag}-after-copy{i}")
         print("WGER AFTER COPY", texts(r), flush=True)
-        if copied:
-            pass
-        elif exact_nodes(r, "New entry"):
-            print("wger already on New entry form", flush=True)
-        elif not try_tap([], ["Copy", "Copy previous", "Previous entry"],
-                       f"{tag}-copy{i}"):
-            tap_any([], ["Log", "Add log", "New entry", "+"], f"{tag}-log{i}")
-            time.sleep(2); dump(f"{tag}-logform{i}")
-            try_tap([], ["Copy previous", "Copy"], f"{tag}-copy{i}b")
+        if not copied:
+            raise RuntimeError(f"wger copy gate: past-log tile not found ex{i} ui={texts(r)}")
         time.sleep(2); dump(f"{tag}-entry{i}")
         # New entry form: EditTexts [repetitions, weight]; both required
         # (51353486925 weight empty -> no POST).
@@ -266,7 +275,7 @@ def do_task(tag, second=False):
                 if exact_nodes(r, "New entry"):
                     break
     dump(tag + "-before-save")
-    for pg in range(3):
+    for pg in range(8 if second else 3):
         if try_tap([], ["Finish", "Finish workout", "Complete", "Done"], tag + "-finish"):
             break
         adb("shell", "input", "tap", "1010", "2280"); time.sleep(2); dump(tag + f"-finish-advance{pg}")

@@ -22,6 +22,6 @@
   "right": {
     "log_date": "today"
   },
-  "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "FLAG: release tag form (1.10.0 vs v1.10.0) unverified - AW5 resolved asset name+size only; verify exact URL before download."
+  "status": "READY-TO-PROVE (not proven)",
+  "note": "Pair verified 2026-12-25: issue 1084 verbatim 255w, fix 1d2bcc62 setLog date=clock.now() (1.10.0...fix ahead1, fix...1.10.1 ahead19, 1.10.1 first fixed), official app-release.apk sizes match, same signer in run 51725497935, package de.wger.flutter 170/180, x86_64 libs present. Cleartext: no cleartextTrafficPermitted in NSC at either tag, http ^1.6.0 dart:io stack, http://10.0.2.2 login+sync worked in prior runs. Server wger/server:2.4 digest-pinned (reported 2.4-dev). Website add-logs saved today 2/2 in 51725497935. Bug trigger: tap past-log tile 8x40kg/date in gym mode (setLog), adjust 9/42, save; check adjusted-entry date via workoutlog API."
 }
