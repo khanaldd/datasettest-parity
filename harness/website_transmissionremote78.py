@@ -109,8 +109,17 @@ with sync_playwright() as p:
               return el.tagName+' '+el.className; }"""), flush=True)
             pg.wait_for_timeout(1200); dump_dom(pg, "3h-announce-context")
         print("context body", pg.inner_text("body")[:1500], flush=True)
-    pre_clicked = click_any(pg, ["text=Add tracker", "text=Add Tracker"],
-                            ["Add tracker"], "row-context-add") if row else False
+    print("add tracker els", pg.evaluate("""() =>
+      [...document.querySelectorAll('*')].filter(e=>e.children.length===0 &&
+        /add tracker/i.test(e.textContent)).map(e=>e.tagName+' '+e.className+' '+e.id+' vis='+(e.offsetWidth>0))"""), flush=True)
+    pre_clicked = pg.evaluate("""() => {
+      const el=[...document.querySelectorAll('*')].find(e=>e.children.length===0 &&
+        /add tracker/i.test(e.textContent));
+      if(el){ el.click(); return el.tagName+' '+el.className; } return null; }""")
+    print("add tracker js direct", pre_clicked, flush=True)
+    if not pre_clicked:
+        pre_clicked = click_any(pg, ["text=Add tracker", "text=Add Tracker"],
+                                ["Add tracker"], "row-context-add") if row else False
     clicked = "row-context" if pre_clicked else pg.evaluate("""() => {
       const els = [...document.querySelectorAll('[id]')]
         .filter(e => /tracker.*add|add.*tracker/i.test(e.id));
