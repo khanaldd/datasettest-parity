@@ -1,15 +1,30 @@
 #!/usr/bin/env python3
 """opentasks-923 website: NC Tasks web, task start 19:00 completed 20:00
 2026-07-15 Europe/Berlin. Expect COMPLETED 18:00Z.
-51716932933: firstrun wizard overlay blocked add-task input.
-Route follows proven jtx-1583 website pattern + detail-pane dumps."""
-import os, sys
+51719224239: detail pane has Set start/due date, status dropdown,
+% completed; no completed-date row until status=Completed (to verify).
+Clicking Set start date sets start=now with date+time text inputs."""
+import os, sys, json
 sys.path.insert(0, os.path.dirname(__file__))
 from prove_opentasks923 import seed, get, BASE, TITLE, DATE
 from common import USER, PASS
 from web_common import *  # noqa: F401,F403
 from nc_web_common import dismiss_nc_wizard
 from playwright.sync_api import sync_playwright
+
+def inputs(pg, tag):
+    out = pg.evaluate("""() => [...document.querySelectorAll('input,textarea,select')]
+      .filter(e => e.offsetParent !== null)
+      .map(e => { const r=e.getBoundingClientRect();
+        return {id:e.id,name:e.name,type:e.type,value:e.value,
+          ph:e.placeholder||'',aria:e.getAttribute('aria-label')||'',
+          x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width)} })""")
+    print("INPUTS", tag, json.dumps(out), flush=True)
+    print("BODYTAIL", tag, pg.inner_text("body")[-1800:], flush=True)
+    return out
+
+def detail_inputs(pg):
+    return [i for i in inputs(pg, "detail") if i["x"] > 900]
 
 before = seed(); print("website before", before, flush=True)
 with sync_playwright() as p:
@@ -26,48 +41,61 @@ with sync_playwright() as p:
         body = pg.inner_text("body")
         if "collaboration platform" not in body and "What's new" not in body:
             break
-        print("wizard overlay", i, flush=True)
-        pg.mouse.click(919, 191)
-        pg.wait_for_timeout(2500)
+        pg.mouse.click(919, 191); pg.wait_for_timeout(2500)
     dump_dom(pg, "tasks")
-    print("BODY tasks", pg.inner_text("body")[:1500], flush=True)
     if MODE != "explore":
         click_any(pg, ["text=Parity923"], "list")
-        pg.wait_for_timeout(3000); dump_dom(pg, "list-detail")
-        # Add-task input at top: placeholder Add a task to "Parity923"...
+        pg.wait_for_timeout(3000)
         inp = pg.locator("input[placeholder*='Add a task' i]").first
         inp.click(); inp.fill(TITLE); pg.keyboard.press("Enter")
         pg.wait_for_timeout(3000); dump_dom(pg, "created")
-        print("BODY created", pg.inner_text("body")[:1500], flush=True)
         pg.get_by_text(TITLE, exact=True).first.click()
         pg.wait_for_timeout(3000); dump_dom(pg, "task-detail")
-        print("BODY detail", pg.inner_text("body")[:3000], flush=True)
+        inputs(pg, "task-detail")
 
-        def set_field(label, value, tag):
-            """Click a detail row label, then fill any date/text input
-            that appears; dump DOM/body at each step for locking."""
-            print("SETFIELD", label, value, flush=True)
-            try_click(pg, [f"text={label}"], tag + "-label")
-            pg.wait_for_timeout(2000); dump_dom(pg, tag + "-open")
-            print("BODY", tag, pg.inner_text("body")[-2000:], flush=True)
-            for pat in [label.lower(), "date", "time"]:
-                try:
-                    fill_by_label(pg, pat, value, tag + "-fill")
-                    pg.wait_for_timeout(1000)
-                    pg.keyboard.press("Enter")
-                    pg.wait_for_timeout(2000)
-                    dump_dom(pg, tag + "-filled")
-                    print("BODY filled", tag, pg.inner_text("body")[-1500:],
-                          flush=True)
-                    return True
-                except Exception as e:
-                    print("fill miss", tag, pat, e, flush=True)
-            return False
+        def set_datetime_row(row_label, date_val, time_val, tag):
+            try_click(pg, [f"text={row_label}"], tag + "-row")
+            pg.wait_for_timeout(2500); dump_dom(pg, tag + "-open")
+            di = detail_inputs(pg)
+            # date+time inputs are the first two text inputs in pane
+            texts_in = [i for i in di if i["type"] in ("text", "date", "time", "")]
+            print("ROW INPUTS", tag, texts_in, flush=True)
+            locs = pg.locator("input:visible")
+            filled = 0
+            for idx in range(locs.count()):
+                box = locs.nth(idx).bounding_box()
+                if not box or box["x"] < 900:
+                    continue
+                val = locs.nth(idx).input_value()
+                print("pane input", idx, box, repr(val), flush=True)
+                if filled == 0:
+                    locs.nth(idx).click()
+                    locs.nth(idx).fill(date_val)
+                    filled = 1
+                elif filled == 1:
+                    locs.nth(idx).click()
+                    locs.nth(idx).fill(time_val)
+                    filled = 2
+                    break
+            pg.keyboard.press("Enter"); pg.wait_for_timeout(2500)
+            dump_dom(pg, tag + "-filled"); inputs(pg, tag + "-filled")
 
-        set_field("Start date", DATE + " 19:00", "start")
-        set_field("Completed", DATE + " 20:00", "completed")
-        dump_dom(pg, "before-save")
-        print("BODY before-save", pg.inner_text("body")[:3000], flush=True)
+        set_datetime_row("Set start date", "07/15/2026", "7:00 PM", "start")
+        # Status -> Completed, then look for completion-date row
+        try_click(pg, ["text=Select a status"], "status-open")
+        pg.wait_for_timeout(2000); dump_dom(pg, "status-open")
+        inputs(pg, "status-open")
+        try_click(pg, ["text=Completed"], "status-completed")
+        pg.wait_for_timeout(3000); dump_dom(pg, "status-set")
+        inputs(pg, "status-set")
+        body = pg.inner_text("body")
+        print("BODY after status tail", body[-1800:], flush=True)
+        for label in ["Set completion date", "Completion date",
+                      "Completed on", "Set completed date"]:
+            if label in body:
+                set_datetime_row(label, "07/15/2026", "8:00 PM", "completed")
+                break
+        dump_dom(pg, "before-save"); inputs(pg, "before-save")
         pg.mouse.click(500, 400); pg.wait_for_timeout(4000)
         dump_dom(pg, "after-save")
     b.close()

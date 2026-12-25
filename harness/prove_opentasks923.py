@@ -122,44 +122,29 @@ def set_date(tag, section, y=2026, m=7, d=15):
     tap_any([],["OK"],tag+"-date-ok"); time.sleep(1.5)
     dump(tag+"-date-set")
 
+
 def set_time(tag, section, hh, mm=0):
     tap_node(field_button(tag,section,"time")); time.sleep(2)
     r=dump(tag+"-timepicker"); print("TIMEPICKER",texts(r),flush=True)
-    # Switch to text input if offered
-    tog=[n for n in nodes(r) if (n.get("resource-id") or "").endswith("toggle_mode")
-         or "text input" in (n.get("content-desc") or "")]
-    if tog:
-        tap_node(tog[0]); time.sleep(1.5)
-        r=dump(tag+"-timepicker-text"); print("TIMEPICKER TEXT",texts(r),flush=True)
-    eds=[n for n in nodes(r) if "EditText" in n.get("class","")]
-    print("time edits",[(n.get("resource-id"),n.get("text"),n.get("bounds")) for n in eds],flush=True)
-    if len(eds)>=2:
-        h12=hh%12 or 12
-        for node,val in [(eds[0],str(h12)),(eds[1],f"{mm:02d}")]:
-            tap_node(node); time.sleep(0.6); clear_field(); type_value(val); time.sleep(0.6)
-        r=dump(tag+"-time-typed"); print("TIME TYPED",texts(r),flush=True)
-        want="PM" if hh>=12 else "AM"
-        hit=[n for n in nodes(r) if (n.get("text") or "")==want]
-        if hit: tap_node(hit[0]); time.sleep(0.8)
-        hide_kb()
-    else:
-        # Radial fallback: tap hour numeral, then minute 00 at top, AM/PM
-        h12=hh%12 or 12
-        hit=[n for n in nodes(r) if (n.get("text") or "")==str(h12)
-             and n.get("clickable")=="true"]
-        print("radial hour hits",[(n.get("bounds")) for n in hit],flush=True)
-        if hit: tap_node(hit[0]); time.sleep(1.5)
-        r=dump(tag+"-timepicker-min"); print("TIMEPICKER MIN",texts(r),flush=True)
-        hit=[n for n in nodes(r) if (n.get("text") or "") in ("00","0")
-             and n.get("clickable")=="true"]
-        if hit: tap_node(hit[0]); time.sleep(1)
-        want="PM" if hh>=12 else "AM"
-        r=dump(tag+"-timepicker-ampm")
-        hit=[n for n in nodes(r) if (n.get("text") or "")==want]
-        if hit: tap_node(hit[0]); time.sleep(0.8)
+    # Radial picker (text-input clear_field zeroed hour, 51719171401):
+    # hour helpers carry content-desc = numeral; tap h12, then minute
+    # helper, then AM/PM radio.
+    h12=hh%12 or 12
+    hit=[n for n in nodes(r) if (n.get("content-desc") or "")==str(h12)]
+    print("radial hour",h12,[(n.get("bounds")) for n in hit],flush=True)
+    if not hit: raise RuntimeError(f"radial hour {h12} not found {texts(r)}")
+    tap_node(hit[0]); time.sleep(1.5)
+    r=dump(tag+"-timepicker-min"); print("TIMEPICKER MIN",texts(r),flush=True)
+    hit=[n for n in nodes(r) if (n.get("content-desc") or "")==str(mm)]
+    print("radial minute",mm,[(n.get("bounds")) for n in hit],flush=True)
+    if hit: tap_node(hit[0]); time.sleep(1)
+    want="PM" if hh>=12 else "AM"
+    r=dump(tag+"-timepicker-ampm"); print("TIMEPICKER AMPM",texts(r)[:10],flush=True)
+    hit=[n for n in nodes(r) if (n.get("text") or "")==want]
+    if hit: tap_node(hit[0]); time.sleep(0.8)
     dump(tag+"-before-time-ok")
     tap_any([],["OK"],tag+"-time-ok"); time.sleep(1.5)
-    dump(tag+"-time-set")
+    r=dump(tag+"-time-set"); print("TIME SET",section,texts(r)[:14],flush=True)
 
 def pick_list(tag):
     r=dump(tag+"-listcheck"); print("LISTCHECK",texts(r)[:6],flush=True)
