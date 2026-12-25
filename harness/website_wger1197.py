@@ -10,7 +10,7 @@ from common import USER, PASS
 from web_common import *  # noqa: F401,F403
 from playwright.sync_api import sync_playwright
 
-before = seed(fixed=False)  # TEMP alpha2 web edit probe
+before = seed(fixed=True)
 BASE = P.BASE
 print("website before", before, BASE, flush=True)
 with sync_playwright() as p:

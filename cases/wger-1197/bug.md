@@ -64,3 +64,12 @@ Exact verified count reported from locked run; ranked 22-24 is an estimate.
   150->160, saves, edits 160->170, saves. Right protein=170.
 - Website create on alpha2 saved right goals (51722989784); edit route
   (settings button) still being wired; website now on 2.6 stack.
+- Buggy explore 51728185696: 23 steps, second edit form shows
+  2000.0/160.0/250.0/70.0, saved 20000/170/2500/700 (WRONG x10).
+- Fixed explore 51731953111: 26 steps, edit form 2.000/160/250/70,
+  saved 2000/170/250/70 (RIGHT).
+- Website create right goals on 2.6 (51728963559) and alpha2
+  (51756454491), but plan-detail settings/edit dialog is a no-op in
+  headless runs on both stacks (mouse/focus/JS/force clicks, reload,
+  FAB, text clicks; no dialog inputs, no failed requests). Website
+  edit oracle NOT yet passed; full verdict pending that.
