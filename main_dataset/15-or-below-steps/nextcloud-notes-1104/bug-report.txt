@@ -1,0 +1,62 @@
+Title: When creating a note named "2021-03-24 - Example title", the separator dash is removed
+Link: https://github.com/nextcloud/notes-android/issues/1104
+Opened: 2021-03-24T18:00:00Z
+
+THE REPORT (word for word)
+----------------------------------------------------------------
+<!--
+Guidelines for submitting issues:
+
+* Bug reports which do not fill the complete issue template will be closed.
+* Please have a look at our [FAQ](https://github.com/stefan-niedermann/nextcloud-notes/blob/master/FAQ.md)
+* Please search the existing issues first, it's likely that your issue was already reported or even fixed.
+* This repository is *only* for issues within the Nextcloud Notes Android app
+-->
+Please use **[GitHub reactions](https://blog.github.com/2016-03-10-add-reactions-to-pull-requests-issues-and-comments/)** 👍 to show that you are affected by the same issue. Please don't comment if you have no relevant information to add!
+
+**Describe the bug**
+<!-- A clear and concise description of what the bug is. -->
+- When creating a note with a filename having the format <code>2021-03-24 - Example note title</code>, the dash (-) between the date and the note title is removed and the file is displayed and saved as <code>2021-03-24 Example note title</code>.
+- As long as they are not modified, existing notes keep their correct filename but the separator dash is not displayed anymore. On editing and saving the note, the dash is also removed from the filename.
+- Using the renaming feature to add the dash does not work (it is removed again on saving).
+- Everything works as expected with the Notes app on the server, this issue with the dash happens only in the Android app.
+- This bug appeared after upgrading from v3.1.4 to v3.2.2.
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Create a new note
+2. Give it the title <code>2021-03-24 - Example note title</code>
+3. Move back to the list of all notes to save
+4. The note is now named <code>2021-03-24 Example note title</code> (without the separator dash)
+5. Checking on the server, the file have also been saved without the separator dash
+
+
+**Expected behavior**
+<!-- A clear and concise description of what you expected to happen. -->
+The filename should stay as entered by the user.
+In this particular case, the dash between the date and the note title should not be removed.
+
+**Screenshots**
+<!-- If applicable, add screenshots to help explain your problem. -->
+Not applicable (well, it could be but I guess the description is clear enough so let's not waste servers space ;-)).
+
+**Smartphone (please complete the following information):**
+ - Nextcloud Notes-Version (android app): 3.2.2 (bug appeared right after upgrade from 3.1.4)
+ - F-Droid or Play Store: F-Droid
+ - Android-Version: 8.1
+ - Device: Motorola G5 Plus
+
+
+**Server**
+ - Nextcloud version: 17.0.10
+ - Nextcloud Notes version (server app): 3.6.4
+
+**Stacktrace**
+
+Not applicable.
+
+**Additionnal comments**
+
+Thank you very much for providing this awesome application!
+----------------------------------------------------------------
+----------------------------------------------------------------

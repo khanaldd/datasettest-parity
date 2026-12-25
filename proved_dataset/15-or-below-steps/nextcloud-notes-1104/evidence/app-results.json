@@ -1,0 +1,65 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "title": null
+    },
+    "after": {
+      "title": "2021-03-24 Example note title"
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "title": null
+    },
+    "after": {
+      "title": "2021-03-24 Example note title"
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "title": null
+    },
+    "after": {
+      "title": "2021-03-24 Example note title"
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "title": null
+    },
+    "after": {
+      "title": "2021-03-24 - Example note title"
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "title": null
+    },
+    "after": {
+      "title": "2021-03-24 - Example note title"
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "title": null
+    },
+    "after": {
+      "title": "2021-03-24 - Example note title"
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "title": "2021-03-24 - Example note title"
+    },
+    "after": {
+      "title": "2021-03-24 Example note title"
+    }
+  }
+]

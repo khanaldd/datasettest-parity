@@ -1,0 +1,87 @@
+{
+  "case": "nextcloud-notes-1104",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "title": null
+      },
+      "after": {
+        "title": "2021-03-24 Example note title"
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "title": null
+      },
+      "after": {
+        "title": "2021-03-24 Example note title"
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "title": null
+      },
+      "after": {
+        "title": "2021-03-24 Example note title"
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "title": null
+      },
+      "after": {
+        "title": "2021-03-24 - Example note title"
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "title": null
+      },
+      "after": {
+        "title": "2021-03-24 - Example note title"
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "title": null
+      },
+      "after": {
+        "title": "2021-03-24 - Example note title"
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "title": "2021-03-24 - Example note title"
+      },
+      "after": {
+        "title": "2021-03-24 Example note title"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "title": null
+      },
+      "after": {
+        "title": "2021-03-24 - Example note title"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "title": "2021-03-24 Example note title"
+    }
+  }
+}
