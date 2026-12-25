@@ -1,0 +1,17 @@
+Title: Cannot see shared link, it creates everytime a new one
+URL: https://github.com/haiwen/seadroid/issues/901
+Author: Schroeffu
+Published: 2021-07-13T11:43:18Z
+
+Hi Seadroid Team,
+
+when sharing a file with a link in the android app, then choose again "share" > share link (no password), the app is generating a new share link and the old one is not active anymore.
+
+I cannot see the old shared link to re-use it anywhere.
+
+In the WebUI everything works.
+
+Android App 2.2.39
+Server 7.1.15
+
+Thanks for watching this issue!

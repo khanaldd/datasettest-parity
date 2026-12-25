@@ -1,0 +1,5 @@
+APK BEFORE — seadroid-901
+Version: Seadroid 2.2.45 (last buggy; reported 2.2.39, share code unchanged until fix)
+Source: https://github.com/haiwen/seadroid/releases/download/2.2.45/seafile-2.2.45.apk
+Size: 18168144 bytes (GitHub release asset); SHA-256 recorded in run evidence
+Package: com.seafile.seadroid2; abiFilters armeabi-v7a/arm64-v8a/x86_64/x86; cleartext permitted at tag

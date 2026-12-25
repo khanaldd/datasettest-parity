@@ -1,0 +1,29 @@
+# seadroid-901 prove server: Seafile 9.0.10 (contemporary with fixed app 2.2.46, 2022-07)
+# + MariaDB + memcached per upstream docker layout. Made-up disposable creds only.
+services:
+  db:
+    image: mariadb:10.6
+    environment:
+      MYSQL_ROOT_PASSWORD: parity901dbpass
+      MYSQL_LOG_CONSOLE: "true"
+    volumes: ["s901db:/var/lib/mysql"]
+    restart: "no"
+  memcached:
+    image: memcached:1.6.18
+    entrypoint: memcached -m 256
+    restart: "no"
+  seafile:
+    image: seafileltd/seafile-mc:9.0.10
+    ports: ["127.0.0.1:12951:80"]
+    environment:
+      DB_HOST: db
+      DB_ROOT_PASSWD: parity901dbpass
+      TIME_ZONE: UTC
+      SEAFILE_ADMIN_EMAIL: parity901@example.com
+      SEAFILE_ADMIN_PASSWORD: Parity901pass
+      SEAFILE_SERVER_LETSENCRYPT: "false"
+      SEAFILE_SERVER_HOSTNAME: 127.0.0.1
+    volumes: ["s901data:/shared"]
+    depends_on: [db, memcached]
+    restart: "no"
+volumes: {s901db: {}, s901data: {}}
