@@ -63,11 +63,13 @@ def do_task(tag, second=False):
         if not try_tap([], ["Description","Add description"], tag+"-desc-open"):
             scroll_desc(tag)
         time.sleep(1); r=dump(tag+"-desc-form"); print("DESC FORM", texts(r), flush=True)
-        edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
-        edits.sort(key=lambda n:center(n)[1])
-        if edits: tap_node(edits[-1]); time.sleep(1)
         for ln in DESC.split("\n"):
-            type_text(ln, tag+"-desc-line"); adb("shell","input","keyevent","KEYCODE_ENTER"); time.sleep(0.5)
+            r=dump(tag+"-desc-item"); print("DESC ITEM",texts(r)[:16],flush=True)
+            if not try_tap(["add_item"], ["Add item"], tag+"-add-item"):
+                edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
+                edits.sort(key=lambda n:center(n)[1])
+                if edits: tap_node(edits[-1])
+            time.sleep(1); type_text(ln, tag+"-desc-line"); adb("shell","input","keyevent","KEYCODE_ENTER"); time.sleep(1)
         dump(tag+"-before-save"); hide_kb(); time.sleep(1)
         if not try_tap(["editor_action_save"], ["SAVE","Save"], tag+"-save"):
             back(); time.sleep(2)
