@@ -1,1 +1,1 @@
-F-Droid archive: org.tasks 13.0.1 vc130001 (assumed vc, verify badging), first fixed stable containing PR #1964 merge 8258c73a (compare ahead116 behind0). URL https://ftp.agdsn.de/fdroid/archive/org.tasks_130001.apk size UNKNOWN unpinned until download.
+F-Droid archive: org.tasks 13.0.1 vc130003 (app/build.gradle.kts at tag 13.0.1), first fixed stable containing PR #1964 merge 8258c73a (compare ahead116 behind0). URL https://ftp.agdsn.de/fdroid/archive/org.tasks_130003.apk size UNKNOWN unpinned until download.
