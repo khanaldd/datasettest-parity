@@ -42,6 +42,8 @@ with sync_playwright() as p:
         print("INPUTS",json.dumps(info)[:4000],flush=True)
         probe=pg.evaluate("""() => [...document.querySelectorAll('*')].map(e=>({tag:e.tagName,cls:(e.className||'').toString().slice(0,80),title:e.title||'',aria:e.getAttribute&&e.getAttribute('aria-label')||'',text:(e.children.length===0?e.textContent.trim().slice(0,60):'')})).filter(x=>/due|date|calendar/i.test(x.cls+' '+x.title+' '+x.aria+' '+x.text)).slice(0,60)""")
         print("DUE PROBE",json.dumps(probe)[:4000],flush=True)
+        leaves=pg.evaluate("""() => [...document.querySelectorAll('*')].filter(e=>e.children.length===0 && e.textContent.trim()).map(e=>{const r=e.getBoundingClientRect();return{t:e.textContent.trim().slice(0,70),tag:e.tagName,cls:(e.className||'').toString().slice(0,60),x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)};}).filter(x=>x.w>0&&x.h>0&&x.x>=280)""")
+        print("LEAVES",json.dumps(leaves)[:6000],flush=True)
         # click Due date label/field if present
         for sel in ["text=Due date","[aria-label*='Due' i]","input[placeholder*='Due' i]",".card-due-date","text=Select date"]:
             try:
