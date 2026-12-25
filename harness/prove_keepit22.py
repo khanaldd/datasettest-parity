@@ -25,7 +25,8 @@ EMAIL = f"{USER}@example.com"
 KPASS = "Parity-madeup-pass-123"
 def token():
     global _token
-    if _token: return _token
+    # token TTL 15min: never cache across arms
+    _token=None
     c = client()
     for path, body in [("/api/auth/register", {"email": EMAIL, "password": KPASS, "displayName": USER}),
                        ("/api/auth/login", {"email": EMAIL, "password": KPASS})]:
@@ -56,7 +57,7 @@ def seed():
             if isinstance(item, dict) and TITLE in str(item.get("title", "")):
                 print("delete prior", c.req("DELETE",
                       f"{path}/{item.get('id')}")[0], flush=True)
-    return get()
+    return _get_once()
 
 def get():
     # 51754050366 fixed-2: UI had 3 items, server raw None (sync lag).
