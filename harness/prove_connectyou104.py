@@ -87,7 +87,7 @@ the detail edit-icon row was never on screen. Fixes here:
   and gates on _in_editor (any editor labels + our EditText
   values, scroll-insensitive) being false.
 - Save persistence is a hard gate, not a print: a raw_contacts
-  row display_name='Parity Connect104' must exist after save
+  row display_name=DISPLAY (first+last) must exist after save
   (any account -- buggy wrong-account is still a raw contact;
   fixed is the DAVx5 account), else raise instead of recording
   a false 'absent' verdict.
@@ -101,7 +101,7 @@ the detail edit-icon row was never on screen. Fixes here:
   raw contact already exists it is the edit editor (plain
   re-save); if not, it is the unsaved create editor, so save
   it (gated) then do the genuine list->detail->edit route.
-  List-row tap is exact FN on a non-EditText node (never the
+  List-row tap is exact DISPLAY on a non-EditText node (never the
   First-name field).
 
 Modes via run_main: explore (1 buggy arm), full (buggy x3,
@@ -120,7 +120,14 @@ APP_URL = f"http://10.0.2.2:{PORT}"
 PKG = "com.bnyro.contacts"
 DAVX5_PKG = "at.bitfire.davdroid"
 FIRST, LAST = "Parity", "Connect104"
-FN = f"{FIRST} {LAST}"
+# Local raw_contacts display_name / list-row text is first+last.
+DISPLAY = f"{FIRST} {LAST}"
+# Judged server FN is family name only: fixed explore present
+# with fn='Connect104' (DAVx5 FN from family name,
+# N:Connect104;;;;). Website fullname must create 'Connect104'
+# too, so fixed and website right-data match. App fields stay
+# first=Parity, last=Connect104.
+FN = LAST
 PHONE, EMAIL = "5550104104", "parity104@example.com"
 ADDRESS, NOTE = "104 Parity Street", "Note 104"
 # Distinct seed contact: makes the DAVx5 account visible in
@@ -363,7 +370,7 @@ def _raw_contacts():
     return out.stdout
 
 
-def _raw_contact_row(name=FN):
+def _raw_contact_row(name=DISPLAY):
     """Parsed raw_contacts row for display_name=name, or None.
     Row shape: 'Row: 0 _id=1, display_name=..., account_name=...,
     account_type=...' (account values may contain spaces/commas
@@ -711,8 +718,8 @@ def _save_fab(r, tag):
 def save_contact(tag):
     """Tap the real Save FAB, gate on the editor closing
     (_in_editor, scroll-insensitive), then hard-gate persistence:
-    a raw_contacts row for FN must exist (any account). Without
-    that row the arm is a harness failure, never an 'absent'
+    a raw_contacts row for DISPLAY must exist (any account).
+    Without that row the arm is a harness failure, never an 'absent'
     verdict (51733073986 recorded absent x6 on a contact that
     was never saved). Returns the raw row."""
     for attempt in range(2):
@@ -747,13 +754,13 @@ def save_contact(tag):
         if row:
             break
         time.sleep(2)
-    in_list = bool(exact_nodes(r, FN))
+    in_list = bool(exact_nodes(r, DISPLAY))
     print("save persistence: raw row", row, "in list UI", in_list,
           flush=True)
     if not row:
         raise RuntimeError(
             "save-persistence gate: editor closed but no "
-            f"raw_contacts row display_name={FN!r} (save did not "
+            f"raw_contacts row display_name={DISPLAY!r} (save did not "
             "persist; do not record absent). See raw_contacts "
             "above.")
     print("saved contact account_name=", row.get("account_name"),
@@ -799,12 +806,12 @@ def edit_save_route(tag):
         save_contact(tag + "-create-save")
         r = dump(tag + "-list-after-create-save")
         print("LIST", texts(r), flush=True)
-    # List row: exact FN on a non-EditText node only.
-    hit = [n for n in exact_nodes(r, FN)
+    # List row: exact DISPLAY on a non-EditText node only.
+    hit = [n for n in exact_nodes(r, DISPLAY)
            if "EditText" not in (n.get("class") or "")]
     if not hit:
         hit = [n for n in nodes(r)
-               if FN in (n.get("text") or "")
+               if DISPLAY in (n.get("text") or "")
                and "EditText" not in (n.get("class") or "")]
     if not hit:
         raise RuntimeError(f"second-route gate: contact not in list "

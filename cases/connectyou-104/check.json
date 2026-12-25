@@ -4,7 +4,7 @@
  "port": 11020,
  "right": {
   "present": true,
-  "fn": "Parity Connect104",
+  "fn": "Connect104",
   "tel": "5550104104",
   "email": "parity104@example.com",
   "address": "104 Parity Street",

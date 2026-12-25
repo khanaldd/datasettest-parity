@@ -2,8 +2,10 @@
 """connectyou-104 website arm (run FIRST, mode=website): NC Contacts
 web create the same contact in the default address book, then judge
 by CardDAV readback (prove_connectyou104.get). Expect after == right
-in case.json. If the website cannot produce FN/TEL/EMAIL/ADR/NOTE,
-the case is killed here before any app arm is spent.
+in case.json (judged fn='Connect104': fullname creates 'Connect104',
+matching DAVx5 FN from family name in the fixed app arm; app fields
+remain first=Parity last=Connect104). If the website cannot
+produce FN/TEL/EMAIL/ADR/NOTE, the case is killed here before any app arm is spent.
 
 NC 26 Contacts editor (51720780516): single #contact-fullname
 'Name' input (no first/last), #contact-title, #contact-org
@@ -788,7 +790,8 @@ with sync_playwright() as p:
     inputs_info(pg, "contact-form")
     if MODE != "explore":
         # 51720780516 editor: single Name field, no first/last.
-        # FN is judged, so put the full name in fullname.
+        # FN is judged as 'Connect104' (DAVx5 FN from family
+        # name), so fullname creates FN (=LAST), not first+last.
         # ConnectYou v2.3/v2.4 has no organization field, so the
         # judged set is FN/TEL/EMAIL/ADR/NOTE: address/phone/email
         # are default property sections; note is added via

@@ -12,5 +12,5 @@
 ## Neutral goal
 Create a new contact with the given name, phone number, email address, street address and note in the synced account, then sync it to the server.
 ## Saved data
-Buggy: no contact in server address book (saved to wrong local account). Correct (fixed+website): contact present with given fields.
+Buggy: no contact in server address book (saved to wrong local account). Correct (fixed+website): contact present with given fields; judged fn='Connect104' (DAVx5 derives FN from family name only, fixed explore present fn='Connect104', N:Connect104;;;;), app fields first=Parity last=Connect104 (local display_name first+last), website fullname creates 'Connect104'.
 - Explore 51726204243 root cause: create-FAB tap (955,2225) hit the Local bottom-nav tab (FAB centre ~(965,2075) above the NavigationBar), editor never opened, set_field label fallback typed all fields into the Search EditText, account 'picker' was the Device/Local tab bar. Also: v2.3/v2.4 editor has NO organization field (First name/Last Name/Phone/E-mail/Address/Event/Note; judged field is ADR, website arm rerun needed), and ConnectYou's account list derives only from existing contacts (empty address book = no 'Account type' button/DAVx5 row), so harness seeds a distinct server contact for DAVx5 to pull before creating. Picker row shows account name, not 'DAVx5'.

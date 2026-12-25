@@ -2176,14 +2176,197 @@ def tracker_complete(pg, fr, tag):
                        f"({tag}); see complete probe/dumps")
 
 
+def _tracker_show_new_menu(pg, fr, tag):
+    """Click the dashboard's new-event icon, if present.
+
+    CI 51748465873 (core 2.41.10.1): the dashboard has no
+    visible "Add new" text at all -- Timeline/Data Entry shows
+    "No event exists" and an icon-only button titled "Show new
+    event menu". The exact-text locators only found the hidden
+    menu markup and timed out. Prefer the evidenced icon; the
+    caller keeps the text labels as a fallback for other builds.
+    It is a toggle, so callers must not click it while the menu
+    ("New event / <stage> / Add | Schedule | Referral") is open.
+    """
+    marked = fr.evaluate("""() => {
+      document.querySelectorAll('[data-parity-tracker-btn]')
+        .forEach(e => e.removeAttribute(
+          'data-parity-tracker-btn'));
+      const el = [...document.querySelectorAll(
+          'button, a, [role=button]')]
+        .find(e => e.getClientRects().length
+          && ((e.title || '').trim() === 'Show new event menu'
+            || (e.getAttribute('aria-label') || '').trim()
+               === 'Show new event menu'));
+      if (!el) return null;
+      el.setAttribute('data-parity-tracker-btn', '1');
+      return {title: el.title || '',
+              aria: el.getAttribute('aria-label') || ''};
+    }""")
+    print("tracker add-icon probe", tag, marked, flush=True)
+    if not marked:
+        return False
+    fr.locator("[data-parity-tracker-btn='1']").first \
+        .click(timeout=4000)
+    print("tracker add-icon clicked", tag, flush=True)
+    pg.wait_for_timeout(1500)
+    return True
+
+
+def _tracker_new_probe(fr):
+    """Mark the ONE next control in the new-event flow, scoped.
+
+    CI 51748465873 root cause: clicking the icon opened an
+    inline menu, not a modal -- body "New event /
+    ParityStage77368 / Add | Schedule | Referral" (final DOM
+    dump). The old loop treated any "New event" body as a
+    modal and page-wide click_exact(["Create", "OK", "Add",
+    "Save"]) hit the first exact "Add" button on the dashboard
+    (Notes/Relationships widget), raising the blocking error
+    dialog "Please add some text / Close". Every later click
+    (Add, stage text) then timed out behind that dialog for
+    19 iterations; the menu's own Add was never clicked.
+
+    So: never page-wide "Add"/"OK" here. Priority is
+    (1) a visible dialog's empty date, then its exact
+    Create/Add/Save/OK confirm -- scoped inside the dialog;
+    (2) the stage row's exact "Add" -- an "Add" whose smallest
+    qualifying ancestor names ParityStage77368 plus Schedule/
+    Referral and not Notes/Relationships; (3) page-wide exact
+    Create/Save only (no dashboard widget carries those).
+    Returns diagnostics (dialog text/buttons, Add contexts) so
+    a miss is debuggable from the log alone.
+    """
+    return fr.evaluate("""() => {
+      document.querySelectorAll(
+          '[data-parity-tracker-btn],[data-parity-tracker-date]')
+        .forEach(e => { e.removeAttribute(
+                          'data-parity-tracker-btn');
+                        e.removeAttribute(
+                          'data-parity-tracker-date'); });
+      const norm = s => (s || '').replace(/\\s+/g, ' ').trim();
+      const visible = e => {
+        if (!e.getClientRects().length) return false;
+        const st = getComputedStyle(e);
+        return st.display !== 'none'
+          && st.visibility !== 'hidden';
+      };
+      const clickable = root => [...root.querySelectorAll(
+          'button, a, [role=button], input[type=button], '
+          + 'input[type=submit]')].filter(visible);
+      const exactIn = (root, lab) => clickable(root).find(e =>
+        norm(e.textContent || e.value) === lab);
+      const emptyDateIn = root =>
+        [...root.querySelectorAll('input')].find(e =>
+          visible(e) && !(e.value || '').trim()
+          && e.name !== 'enrollmentDate'
+          && (e.type === 'date'
+            || /yyyy-mm-dd/i.test(e.placeholder || '')
+            || /date/i.test((e.name || '') + ' ' + (e.id || '')
+                 + ' ' + (e.getAttribute('aria-label') || ''))));
+      // (1) Visible new-event dialog: date first, then confirm.
+      const dialogs = [...document.querySelectorAll(
+          '[role=dialog], [role=alertdialog], .modal, '
+          + '[class*="modal"], [class*="dialog"]')]
+        .filter(e => visible(e)
+          && /new event|add new event|event date|report date|ParityStage77368/i
+               .test(norm(e.textContent))
+          && !/please add some text/i.test(norm(e.textContent)))
+        .sort((a, b) => norm(a.textContent).length
+                        - norm(b.textContent).length);
+      for (const dlg of dialogs) {
+        const info = {
+          dialog: norm(dlg.textContent).slice(0, 240),
+          buttons: clickable(dlg)
+            .map(e => norm(e.textContent || e.value))
+            .filter(t => t).slice(0, 12)};
+        const date = emptyDateIn(dlg);
+        if (date) {
+          date.setAttribute('data-parity-tracker-date', '1');
+          return {kind: 'dialog-date', ...info};
+        }
+        for (const lab of ['Create', 'Add', 'Save', 'OK']) {
+          const el = exactIn(dlg, lab);
+          if (el) {
+            el.setAttribute('data-parity-tracker-btn', '1');
+            return {kind: 'dialog-confirm', label: lab, ...info};
+          }
+        }
+      }
+      // (2) Stage-row Add in the inline new-event menu.
+      const adds = clickable(document)
+        .filter(e => norm(e.textContent || e.value) === 'Add');
+      const contexts = [];
+      const cands = [];
+      for (const el of adds) {
+        for (let anc = el.parentElement, d = 0;
+             anc && d < 7; anc = anc.parentElement, d++) {
+          const t = norm(anc.textContent);
+          if (!t.includes('ParityStage77368')
+              || !/Schedule|Referral/.test(t)) continue;
+          contexts.push(t.slice(0, 160));
+          if (!/Notes|Relationships/.test(t)) {
+            cands.push({el, len: t.length,
+                        context: t.slice(0, 160)});
+          }
+          break;  // higher ancestors only add widget text
+        }
+      }
+      if (cands.length) {
+        cands.sort((a, b) => a.len - b.len);
+        cands[0].el.setAttribute('data-parity-tracker-btn', '1');
+        return {kind: 'stage-add', label: 'Add',
+                context: cands[0].context, contexts};
+      }
+      // (3) Unclassed modal: Create/Save page-wide, never Add.
+      for (const lab of ['Create', 'Save']) {
+        const el = exactIn(document, lab);
+        if (el) {
+          el.setAttribute('data-parity-tracker-btn', '1');
+          return {kind: 'page-confirm', label: lab, contexts};
+        }
+      }
+      return {kind: null, contexts,
+              dialogs: dialogs.map(d =>
+                norm(d.textContent).slice(0, 160))};
+    }""")
+
+
+def _tracker_fill_marked_date(pg, fr, tag):
+    """Fill today into the probe-marked empty event-date input.
+
+    Scoped on purpose: fill_date_if_empty/tracker_date take the
+    first visible yyyy-mm-dd input, which on this dashboard is
+    the prefilled enrollmentDate (CI 51748465873 date probes
+    read 2026-12-25 while no event existed) -- a no-op that
+    would also mask an empty event/report date on the form.
+    """
+    today = datetime.date.today().isoformat()
+    loc = fr.locator("[data-parity-tracker-date='1']").first
+    loc.fill(today, timeout=4000)
+    loc.press("Tab", timeout=2000)
+    pg.wait_for_timeout(1000)
+    print("tracker event date filled", tag, today, flush=True)
+
+
 def tracker_new_event(pg, fr):
-    """Dashboard -> new ParityStage77368 event form (X trigger)."""
+    """Dashboard -> new ParityStage77368 event form (X trigger).
+
+    2.41.10.1 flow (CI 51748465873): icon "Show new event
+    menu" -> inline menu "New event / ParityStage77368 /
+    Add | Schedule | Referral" -> that row's Add -> event form
+    (possibly via a stage/date dialog). See _tracker_new_probe
+    for why the old modal/Create/Add page-wide loop could
+    never get there.
+    """
     if "X trigger" in frame_body(fr):
         return fr
-    clicked = click_exact(
-        fr, ["Add new", "Add New", "Add new event", "New event",
-         "Add event", "Add Event"],
-        "tracker-add-new")
+    clicked = _tracker_show_new_menu(pg, fr, "tracker-add-icon")
+    if not clicked:
+        clicked = click_exact(
+            fr, ["Add new", "Add New", "Add new event",
+                 "New event", "Add event", "Add Event"],
+            "tracker-add-new")
     if not clicked:
         # Stage row first, then its Add new / plus control.
         click_exact(fr, ["ParityStage77368"], "tracker-stage")
@@ -2193,40 +2376,62 @@ def tracker_new_event(pg, fr):
             fr, ["Add new", "Add new event", "New event",
                  "Add event", "+"], "tracker-add-new2")
     if not clicked:
-        # Icon-only plus beside the stage (title/aria labelled).
-        marked = fr.evaluate("""() => {
-          const els = [...document.querySelectorAll(
-              'button, a, [role=button]')]
-            .filter(e => e.getClientRects().length
-              && /add|new/i.test((e.title || '') + ' '
-                + (e.getAttribute('aria-label') || '')));
-          if (!els.length) return null;
-          els[0].setAttribute('data-parity-tracker-btn', '1');
-          return {title: els[0].title || '',
-                  aria: els[0].getAttribute('aria-label') || '',
-                  text: (els[0].textContent || '').trim()};
-        }""")
-        print("tracker add-icon probe", marked, flush=True)
-        if marked:
-            fr.locator("[data-parity-tracker-btn='1']").first \
-                .click(timeout=4000)
-            clicked = "add-icon"
-    if not clicked:
         dump_app(pg, "tracker-add-miss")
         raise TrackerFormNotReached(
             "tracker dashboard reached but no Add new / stage / "
             "plus control for a new event; see DOM dumps")
-    # Add-new modal/flow: pick stage if asked, set date, Save.
-    for i in range(20):
+    reopens = 0
+    clicks = {}
+    click_fails = 0
+    for i in range(24):
         pg.wait_for_timeout(1500)
         fr = tracker_frame(pg)
         body = frame_body(fr)
+        if i == 0:
+            dump_app(pg, "tracker-new-menu")
         if "X trigger" in body:
             print("tracker event form reached", flush=True)
             dump_app(pg, "tracker-form")
-            tracker_date(pg, fr, "tracker-event-date")
+            # Empty event/report date only; never enrollmentDate
+            # (see _tracker_fill_marked_date). Reuse the probe's
+            # date marking via a dialog-free scan.
+            marked = fr.evaluate("""() => {
+              document.querySelectorAll(
+                  '[data-parity-tracker-date]')
+                .forEach(e => e.removeAttribute(
+                  'data-parity-tracker-date'));
+              const el = [...document.querySelectorAll('input')]
+                .find(e => e.getClientRects().length
+                  && !(e.value || '').trim()
+                  && e.name !== 'enrollmentDate'
+                  && (e.type === 'date'
+                    || /yyyy-mm-dd/i.test(e.placeholder || '')
+                    || /date/i.test((e.name || '') + ' '
+                         + (e.id || '') + ' '
+                         + (e.getAttribute('aria-label')
+                            || ''))));
+              if (!el) return null;
+              el.setAttribute('data-parity-tracker-date', '1');
+              return {name: el.name || '', id: el.id || ''};
+            }""")
+            print("tracker event-date probe", marked, flush=True)
+            if marked:
+                _tracker_fill_marked_date(
+                    pg, fr, "tracker-event-date")
             return tracker_frame(pg)
-        # Stage picker: native select or exact stage option.
+        if "Please add some text" in body:
+            # Notes-widget error dialog (the old loop's trap):
+            # it blocks every click behind it, so dismiss and
+            # re-probe; the menu was still open behind it in
+            # the CI dump, and the reopen path covers it not
+            # being so. Never retry clicks through it.
+            print("tracker dismissing notes error dialog",
+                  flush=True)
+            dump_app(pg, "tracker-notes-error")
+            click_exact(fr, ["Close", "OK"],
+                        "tracker-notes-error-close")
+            continue
+        # Stage picker: native select with the stage option.
         picked = fr.evaluate("""() => {
           for (const s of document.querySelectorAll('select')) {
             const o = [...s.options].find(o =>
@@ -2243,19 +2448,64 @@ def tracker_new_event(pg, fr):
         if picked:
             print("tracker stage select set", picked, flush=True)
             continue
-        modal = any(s in body for s in
-                    ("New event", "Event date", "Add new event",
-                     "Schedule an event"))
-        if modal:
-            tracker_date(pg, fr, f"tracker-new-date-{i}")
-            # Sibling dhis2-58142 tracker modal order.
-            if click_exact(fr, ["Create", "OK", "Add",
-                                "Save"],
-                           f"tracker-new-save-{i}"):
+        probe = _tracker_new_probe(fr)
+        print("tracker new-event probe", i, probe, flush=True)
+        kind = probe.get("kind")
+        if kind == "dialog-date":
+            _tracker_fill_marked_date(
+                pg, fr, f"tracker-new-date-{i}")
+            continue
+        if kind in ("stage-add", "dialog-confirm",
+                    "page-confirm"):
+            if clicks.get(kind, 0) >= 3:
+                print("tracker new-event click cap", kind,
+                      "waiting for form/dialog instead",
+                      flush=True)
                 continue
-            if click_exact(fr, ["ParityStage77368"],
-                           f"tracker-new-stage-{i}"):
+            clicks[kind] = clicks.get(kind, 0) + 1
+            try:
+                fr.locator(
+                    "[data-parity-tracker-btn='1']").first \
+                    .click(timeout=5000)
+                print("tracker new-event clicked", kind,
+                      probe.get("label"), flush=True)
+            except Exception as e:
+                # Scoped element, so a JS click cannot land on
+                # a sibling widget; use it only if Playwright
+                # actionability (overlay/sticky header) fails.
+                print("tracker new-event click fail", kind,
+                      str(e).splitlines()[0][:200],
+                      "trying JS click", flush=True)
+                try:
+                    fr.evaluate("""() => {
+                      const el = document.querySelector(
+                        '[data-parity-tracker-btn="1"]');
+                      if (!el) throw new Error('mark lost');
+                      el.click();
+                    }""")
+                    print("tracker new-event JS clicked", kind,
+                          flush=True)
+                except Exception as e2:
+                    click_fails += 1
+                    print("tracker new-event JS click fail",
+                          kind,
+                          str(e2).splitlines()[0][:200],
+                          flush=True)
+                    if click_fails >= 3:
+                        break
+            pg.wait_for_timeout(2500)
+            continue
+        # Nothing actionable: menu closed (or never opened) ->
+        # reopen via the icon, capped. If the menu IS open but
+        # its Add was not scoped, do not toggle it shut; dump
+        # once for the probe contexts and keep waiting.
+        if "New event" not in body and reopens < 3:
+            reopens += 1
+            if _tracker_show_new_menu(
+                    pg, fr, f"tracker-reopen-{reopens}"):
                 continue
+        elif i == 2:
+            dump_app(pg, "tracker-new-menu-stuck")
     dump_app(pg, "tracker-form-miss")
     raise TrackerFormNotReached(
         "tracker Add new clicked but event form (X trigger) "
