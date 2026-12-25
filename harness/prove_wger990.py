@@ -151,6 +151,9 @@ def do_task(tag, second=False):
     # Restart app to force routine sync (51750438412 empty Routines)
     adb("shell","am","force-stop",PKG); time.sleep(2)
     launch(PKG, tag+"-relaunch"); time.sleep(10)
+    r = dump(tag+"-relaunch-probe")
+    if find(r, substr="Couldn't connect"):
+        try_tap([], ["OK"], tag+"-relaunch-ok"); time.sleep(6)
     r = dump(tag + "-dashboard"); print("WGER990 DASH", texts(r), flush=True)
     # 51741461954: dashboard "You have no routines"; go Workout tab
     # and wait for sync before looking for the routine.
