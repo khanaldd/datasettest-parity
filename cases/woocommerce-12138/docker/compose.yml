@@ -20,7 +20,8 @@ services:
   wordpress:
     image: wordpress:6.8.1-php8.2-apache
     ports: ["127.0.0.1:12938:80"]
-    volumes: ["woo-wp:/var/www/html"]
+    entrypoint: ["bash", "-c", "bash /setup.sh & exec docker-entrypoint.sh apache2-foreground"]
+    volumes: ["woo-wp:/var/www/html", "./setup.sh:/setup.sh:ro"]
     environment:
       WORDPRESS_DB_HOST: db
       WORDPRESS_DB_USER: wordpress
@@ -29,23 +30,6 @@ services:
       WORDPRESS_CONFIG_EXTRA: |
         define('WP_ENVIRONMENT_TYPE', 'local');
         if (!empty($$_SERVER['HTTP_HOST'])) { define('WP_HOME', 'http://' . $$_SERVER['HTTP_HOST']); define('WP_SITEURL', 'http://' . $$_SERVER['HTTP_HOST']); }
-    depends_on:
-      db: {condition: service_healthy}
-    restart: "no"
-  init:
-    image: wordpress:6.8.1-php8.2-apache
-    entrypoint: ["bash", "/setup.sh"]
-    environment:
-      WORDPRESS_DB_HOST: db
-      WORDPRESS_DB_USER: wordpress
-      WORDPRESS_DB_PASSWORD: parity-madeup-db-pass
-      WORDPRESS_DB_NAME: wordpress
-      WORDPRESS_CONFIG_EXTRA: |
-        define('WP_ENVIRONMENT_TYPE', 'local');
-        if (!empty($$_SERVER['HTTP_HOST'])) { define('WP_HOME', 'http://' . $$_SERVER['HTTP_HOST']); define('WP_SITEURL', 'http://' . $$_SERVER['HTTP_HOST']); }
-    volumes:
-      - "woo-wp:/var/www/html"
-      - "./setup.sh:/setup.sh:ro"
     depends_on:
       db: {condition: service_healthy}
     restart: "no"
