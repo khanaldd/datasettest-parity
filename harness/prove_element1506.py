@@ -37,16 +37,39 @@ def do_task(tag, second=False):
     adb("shell", "input", "tap", "450", "2280"); time.sleep(2); dump(tag + "-composer")
     type_text("@par", tag + "-mention-type"); time.sleep(2); dump(tag + "-suggest")
     adb("shell", "input", "tap", "400", "1335"); time.sleep(1); dump(tag + "-mention-picked")
+    # mention inserts "paritybot " (51736248226 body had space-colon);
+    # backspace the trailing space so fixed body is exactly right form
+    adb("shell", "input", "keyevent", "67"); time.sleep(0.8)
     type_text(": parity hello", tag + "-body-type")
     hide_kb(); dump(tag + "-before-save")
     tap_any(["send"], ["Send"], tag + "-send")
     time.sleep(4); dump(tag + "-after-save")
+
+def enable_markdown(tag):
+    """51736248226: fresh install markdown OFF, body plain. Reporter
+    gate is markdown ON both arms. Drawer>Settings>Preferences."""
+    try_tap([], ["Open the navigation drawer"], tag + "-drawer")
+    time.sleep(2); r = dump(tag + "-drawer-open")
+    print("DRAWER UI", texts(r), flush=True)
+    tap_any([], ["Settings"], tag + "-settings"); time.sleep(3)
+    r = dump(tag + "-settings-open"); print("SETTINGS UI", texts(r), flush=True)
+    if not try_tap([], ["Preferences"], tag + "-prefs"):
+        swipe("up", tag + "-settings-scroll")
+        try_tap([], ["Preferences"], tag + "-prefs2")
+    time.sleep(3); r = dump(tag + "-prefs-open")
+    print("PREFS UI", texts(r), flush=True)
+    toggle_near("markdown", True, tag + "-markdown")
+    r = dump(tag + "-markdown-toggled")
+    print("MARKDOWN UI", texts(r), flush=True)
+    back(); time.sleep(2); back(); time.sleep(2)
+    dump(tag + "-back-rooms")
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, "im.vector.app")
     launch(pkg, tag)
     setup_matrix(tag, APP_URL, "Parity 1506"); time.sleep(5); dump(tag + "-ready")
+    enable_markdown(tag)
     do_task(tag, second=second); time.sleep(3)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
