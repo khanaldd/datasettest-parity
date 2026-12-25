@@ -150,7 +150,8 @@ def create_task(tag, title, desc, new_tag, second=False):
     else:
         # create option usually "Create tag \"x\"" / + row / checkbox
         done = False
-        for lab in [f'Create tag "{new_tag}"', f"Create \"{new_tag}\"",
+        for lab in [f'Create new tag "{new_tag}"',
+                    f'Create tag "{new_tag}"', "Create new tag",
                     "Create tag", "Create", "Add tag", new_tag]:
             rr = dump(tag + "-tag-confirm-probe")
             hit = exact_nodes(rr, lab)
@@ -162,13 +163,19 @@ def create_task(tag, title, desc, new_tag, second=False):
         if not done:
             print("tag confirm: no create row, pressing enter", flush=True)
             adb("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(2)
-    hide_kb(); r = dump(tag + "-tag-done")
+    r = dump(tag + "-tag-done")
     print("TASKS TAG DONE", texts(r), flush=True)
-    # back to form if picker separate; title must be intact
-    for i in range(3):
+    # picker Done check (top-left) returns to form; back() triggers
+    # discard dialog (explore 51738527627), so prefer Done.
+    for i in range(4):
         r = dump(f"{tag}-back-form{i}")
+        print("BACK FORM", i, texts(r), flush=True)
         if exact_nodes(r, title):
             break
+        if exact_nodes(r, "Keep editing"):
+            tap_exact(tag + "-keep", ["Keep editing"]); continue
+        if exact_nodes(r, "Done"):
+            tap_exact(tag + "-picker-done", ["Done"]); continue
         back(); time.sleep(2)
     r = dump(tag + "-before-save")
     print("TASKS BEFORE SAVE", texts(r), flush=True)
