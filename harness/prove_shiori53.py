@@ -134,6 +134,8 @@ def do_task(tag, second=False):
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:900], flush=True)
     pkg = install_discover(apk, tag, PKG)
+    # 51790182931 fixed-1: session from buggy version invalid in fixed app
+    adb("shell","pm","clear",pkg); time.sleep(2)
     launch(pkg, tag)
     pass  # Shiori login inside do_task before Firefox share
     time.sleep(5); dump(tag + "-ready")
