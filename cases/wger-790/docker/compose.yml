@@ -1,20 +1,32 @@
-# wger-790 prove. Made-up env defaults only.
-# Screening only, NOT RUN. Same pin as merged wger-1084 (Docker Hub verified 2026-12-22).
+# wger-790 prove. Era server built pinned from git tag 2.3
+# (VERSION 2.4.0-alpha1, MIN_APP_VERSION 1.8.0; server 2.4 requires
+# app >=1.10.0 and blocks 1.8.1/1.8.2 with "Update needed", verified
+# run 51717805317). No pinned era Docker tag exists (rolling
+# latest/2.4-dev only), so build from source tag. Made-up env only.
+x-wger-build: &wger-build
+  build:
+    context: https://github.com/wger-project/wger.git#2.3
+    dockerfile: extras/docker/production/Dockerfile
+x-wger-env: &wger-env
+  environment:
+    - "SECRET_KEY=${WGER_SECRET_KEY:-parity-madeup-secret-key-1234567890}"
+    - "SIGNING_KEY=parity-madeup-signing-key-1234567890"
+    - "SITE_URL=http://127.0.0.1:12940"
+    - "CSRF_TRUSTED_ORIGINS=http://127.0.0.1:12940,http://10.0.2.2:12940"
+    - "TIME_ZONE=UTC"
+    - "TZ=UTC"
 services:
   web:
-    image: wger/server:2.4@sha256:fd2302524d6fd7c2ddd647d1aa90d6848b98fe1e712906d49feab5ec88f3aaa9
-    environment: ["SECRET_KEY=${WGER_SECRET_KEY:-parity-madeup-secret-key-1234567890}", "SITE_URL=http://127.0.0.1:12940", "CSRF_TRUSTED_ORIGINS=http://127.0.0.1:12940,http://10.0.2.2:12940"]
+    <<: [*wger-build, *wger-env]
     volumes: [static:/home/wger/static, media:/home/wger/media]
     depends_on: [db, cache]
   celery_worker:
-    image: wger/server:2.4@sha256:fd2302524d6fd7c2ddd647d1aa90d6848b98fe1e712906d49feab5ec88f3aaa9
+    <<: [*wger-build, *wger-env]
     command: /start-worker
-    environment: ["SECRET_KEY=${WGER_SECRET_KEY:-parity-madeup-secret-key-1234567890}"]
     depends_on: [db, cache, web]
   celery_beat:
-    image: wger/server:2.4@sha256:fd2302524d6fd7c2ddd647d1aa90d6848b98fe1e712906d49feab5ec88f3aaa9
+    <<: [*wger-build, *wger-env]
     command: /start-beat
-    environment: ["SECRET_KEY=${WGER_SECRET_KEY:-parity-madeup-secret-key-1234567890}"]
     depends_on: [celery_worker]
   nginx:
     image: nginx:1.27-alpine
@@ -23,7 +35,7 @@ services:
     depends_on: [web]
   db:
     image: postgres:15.14-alpine
-    environment: ["POSTGRES_DB=wger", "POSTGRES_USER=wger", "POSTGRES_PASSWORD=${WGER_DB_PASSWORD:-parity-madeup-pass-123}"]
+    environment: ["POSTGRES_DB=wger", "POSTGRES_USER=wger", "POSTGRES_PASSWORD=<redacted>"]
     volumes: [postgres-data:/var/lib/postgresql/data]
   cache:
     image: redis:7.4-alpine
