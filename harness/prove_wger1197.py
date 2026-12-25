@@ -347,9 +347,11 @@ def do_task(tag, second=False):
     adb("shell", "input", "keyevent", "4"); time.sleep(3)
     r = dump(tag + "-plan-list")
     print("WGER PLAN LIST", texts(r), flush=True)
-    if exact_nodes(r, DESC):
+    card = [n for n in nodes(r)
+            if (n.get("content-desc") or "").startswith(DESC)]
+    if card:
         step("tap plan Parity1197")
-        tap_any([], [DESC], tag + "-open-plan"); time.sleep(3)
+        tap_node(card[0]); time.sleep(3)
         r = dump(tag + "-plan-detail")
         print("WGER PLAN DETAIL", texts(r), flush=True)
     # Edit: direct Bearbeiten/Edit, else overflow menu then Bearbeiten

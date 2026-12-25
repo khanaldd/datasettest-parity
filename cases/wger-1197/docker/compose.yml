@@ -1,11 +1,13 @@
-# wger-1197: wger server 2.6.0-alpha2 (reporter version, digest-pinned,
+# wger-1197: wger server 2.6 stable (alpha2 lacks allauth app login for
+# fixed 2.0: POST /allauth/app/v1/auth/login 404 in explore-fixed
+# 51723678148; testing buggy 1.11 API-token login against 2.6 stable,
 # verified 2026-12-24) + PowerSync (app 2.0 offline sync) + postgres/redis/
 # nginx, adapted from official wger-project/docker @ cbf30f5d2081
 # (2026-06-17, server 2.6 release era). Made-up disposable env in prod.env.
 # One-time: ./manage.py setup-powersync-storage (harness seed runs it).
 services:
   web:
-    image: wger/server:2.6.0-alpha2@sha256:71b650c6386f14f506d597e5b2a0d1db75a02cfe25a4fa46e70be3dbbdf2670f
+    image: wger/server:2.6
     env_file: [./prod.env]
     volumes: [static:/home/wger/static, media:/home/wger/media]
     depends_on:
@@ -62,7 +64,7 @@ services:
       start_period: 30s
     restart: "no"
   celery_worker:
-    image: wger/server:2.6.0-alpha2@sha256:71b650c6386f14f506d597e5b2a0d1db75a02cfe25a4fa46e70be3dbbdf2670f
+    image: wger/server:2.6
     command: /start-worker
     env_file: [./prod.env]
     volumes: [media:/home/wger/media]
