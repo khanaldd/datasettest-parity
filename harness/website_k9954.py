@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""k9-954 Roundcube draft edit website (LOCAL PREP ONLY, not run, NOT PROVEN).
-Explore: DOM dumps only. before-save/after-save dumps around save."""
+"""k9-954 website: Roundcube edit seeded draft, save, attachment stays.
+51733783645 single click only selects; no Edit button. Fix: dblclick
+draft row opens composer; subject fill; Save draft toolbar."""
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from prove_k9954 import seed, get, PORT
@@ -14,15 +15,26 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={"width": 1280, "height": 900})
     pg.goto(WEB, wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); dump_dom(pg, "landing")
-    try: login_generic(pg, USER, PASS, "web-login")
-    except Exception as e: print("login miss (explore)", e, flush=True)
+    fill_any(pg, ["#rcmloginuser", "input[name=_user]"], USER, "web-user")
+    fill_any(pg, ["#rcmloginpwd", "input[name=_pass]"], PASS, "web-pass")
+    click_any(pg, ["#rcmloginsubmit", "input[type=submit]"], "web-submit")
+    pg.wait_for_timeout(4000); dump_dom(pg, "web-after-login")
     if MODE != "explore":
-        try_click(pg, ["text=Drafts"], "drafts"); pg.wait_for_timeout(3000); dump_dom(pg, "drafts")
-        try_click(pg, ["text=Parity draft 954"], "draft"); pg.wait_for_timeout(2000); dump_dom(pg, "draft")
-        try_click(pg, ["button:has-text('Edit')", "[title*='Edit' i]", "text=Edit"], "edit"); dump_dom(pg, "composer")
-        fill_by_label(pg, "subject", "Parity draft 954 edited", "subject")
+        try_click(pg, ["text=Drafts"], "drafts")
+        pg.wait_for_timeout(3500); dump_dom(pg, "drafts")
+        pg.locator("text=Parity draft 954").first.dblclick(timeout=8000)
+        pg.wait_for_timeout(4000); dump_dom(pg, "composer")
+        fill_any(pg, ["#compose-subject", "input[name=_subject]"],
+                 "Parity draft 954 edited", "subject")
+        try:
+            fill_any(pg, ["#composebody", "textarea[name=_message]"],
+                     "Edited draft body 954.", "body")
+        except Exception as e:
+            print("body fill miss", e, flush=True)
         dump_dom(pg, "before-save")
-        try_click(pg, ["button:has-text('Save')", "[title*='Save' i]"], "save")
-        pg.wait_for_timeout(3000); dump_dom(pg, "after-save")
+        click_any(pg, ["a.button.save", "[title='Save draft']",
+                       "[title*='Save' i]", "text=Save draft",
+                       "button:has-text('Save')"], "save")
+        pg.wait_for_timeout(5000); dump_dom(pg, "after-save")
     b.close()
 after = get(); write_result(before, after)

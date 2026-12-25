@@ -103,38 +103,15 @@ def seed():
                 if s.get("abbrev") == "parity" or s.get("name") == "parity"),
                None)
     if not src:
-        full = {"id": "", "abbrev": "parity", "description": "parity",
-                "counter": 0, "enabled": True, "priority": "normal",
-                "folder": None, "fileFilter": None, "language": None,
-                "created": 0}
-        # 51304660561 docker log: Invalid priority: normal; id ""
-        # fails decode. id required non-empty, priority low/high.
-        bodies = [
-            {"source": {**full, "id": None, "priority": "low"}, "tags": []},
-            {"source": {"id": None, "abbrev": "parity",
-                        "description": "parity", "enabled": True,
-                        "priority": "low"}, "tags": []},
-            {"source": {**full, "id": "ParitySrc1A-ParitySr2B-ParitySrc3C-ParitySrc4D", "priority": "low"},
-             "tags": []},
-            {"source": {**full, "id": "ParitySrc1A-ParitySr2B-ParitySrc3C-ParitySrc4E", "priority": "high"},
-             "tags": []},
-            {"source": {**full, "id": "ParitySrc1A-ParitySr2B-ParitySrc3C-ParitySrc4F", "priority": "high",
-                        "folder": "", "fileFilter": "", "language": ""},
-             "tags": []},
-            {"source": full, "tags": []},
-            {"source": {**full, "folder": "", "fileFilter": "",
-                        "language": ""}, "tags": []},
-            full,
-            {"source": {"abbrev": "parity", "enabled": True,
-                        "priority": "normal"}, "tags": []},
-            {"source": {"name": "parity", "abbrev": "parity",
-                        "enabled": True, "priority": "normal"}, "tags": []},
-            {"name": "parity", "abbrev": "parity", "enabled": True,
-             "priority": "normal", "tags": []},
-            {"source": {"abbrev": "parity", "description": "parity",
-                        "enabled": True, "priority": "low",
-                        "counter": 0, "created": 0}, "tags": []},
-        ]
+        # v0.34 OpenAPI Source required: id,abbrev,counter,enabled,
+        # priority,created,attachmentsOnly (51733725473: ladder all
+        # 422, attachmentsOnly was missing). id ignored on create
+        # (newSource mints one) but must decode as Ident.
+        full = {"id": "parity-source-1", "abbrev": "parity",
+                "description": "parity", "counter": 0, "enabled": True,
+                "priority": "low", "created": 0,
+                "attachmentsOnly": False}
+        bodies = [{"source": full, "tags": []}]
         for body in bodies:
             code, d = c.json("POST", "/api/v1/sec/source", body)
             print("create source try", code, str(d)[:300], flush=True)
