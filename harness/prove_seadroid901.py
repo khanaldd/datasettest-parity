@@ -11,7 +11,7 @@ MODE=explore: one buggy run with dumps. MODE=full: buggy x3, fixed x3, second.
 """
 import json, os, sys, time, hashlib, urllib.request, urllib.parse, urllib.error
 sys.path.insert(0, os.path.dirname(__file__))
-from ui import adb, dump, texts, find, tap_node, tap_text, back, set_field_by_rid, center
+from ui import adb, dump, texts, find, tap_node, tap_text, back, set_field_by_rid, tap_rid, center
 
 EVID = os.environ.get("EVIDENCE_DIR", "evidence"); os.makedirs(EVID, exist_ok=True)
 MODE = os.environ.get("MODE", "explore")
@@ -126,8 +126,17 @@ def login(tag):
     set_field_by_rid("email_address", USER, tag + "-email")
     set_field_by_rid("password", PASS, tag + "-pass")
     back()  # hide keyboard
-    tap_text("Log In", tag + "-loginbtn")
-    wait_text(LIB, tag + "-libs", timeout=90)
+    tap_rid("login_button", tag + "-loginbtn")  # title also says Log In
+    # exact library name (substring matches the email field)
+    t = time.time()
+    while time.time() - t < 90:
+        r = dump(tag + "-libs")
+        if [n for n in find(r, substr=LIB) if n.get("text", "").strip() == LIB]:
+            break
+        time.sleep(2)
+    else:
+        print("UI libs timeout", texts(r), flush=True)
+        raise RuntimeError("library not visible after login")
     print("login ok, library visible", flush=True)
 
 def open_share_menu(item_text, tag):
