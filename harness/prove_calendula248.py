@@ -161,15 +161,18 @@ def tap_scope(labels, tag):
     return None
 
 def onboard(tag):
-    for i in range(6):
+    for i in range(10):
         r = dump(f"{tag}-onboard{i}")
         t = " ".join((x[0] or "") for x in texts(r))
         print("ONBOARD", tag, i, texts(r), flush=True)
         if "What should open first" in t:
             try_tap([], ["Agenda"], tag + "-agenda"); time.sleep(1)
             tap_any([], ["Continue"], tag + "-continue"); time.sleep(3); continue
-        if exact_nodes(r, "Continue") and "Calendula" in t:
+        if exact_nodes(r, "Continue"):
             tap_any([], ["Continue"], tag + "-continue2"); time.sleep(3); continue
+        if "Step " in t and " of " in t:
+            # onboarding page without Continue label in dump: tap bottom centre
+            adb("shell", "input", "tap", "540", "2275"); time.sleep(3); continue
         dismiss_dialogs(r, tag)
         break
     return dump(tag + "-onboard-done")
