@@ -108,13 +108,26 @@ def dismiss_gotit(tag):
     dump(tag+"-gotit-done")
 
 def reader_advance(tag, label):
-    # 51737094508: swipes left did not advance (fixed null, exit to
-    # Book1). Tap center for reader UI/page indicator, then right-edge
-    # tap (tap-zone next), dump + mid progress print.
-    adb("shell","input","tap","540","1200"); time.sleep(2)
-    r=dump(tag+"-"+label+"-ui"); print("READER UI",label,texts(r)[:20],flush=True)
-    adb("shell","input","tap","950","1200"); time.sleep(3)
-    dump(tag+"-"+label+"-tapped")
+    # 51740265492: right-edge tap + swipe-left did not advance (page 1).
+    # Try tap zones / swipe directions / keys until UI page/book changes.
+    attempts = [
+        ("tap-left", ["shell","input","tap","130","1200"]),
+        ("swipe-right", ["shell","input","swipe","200","1200","900","1200","300"]),
+        ("vol-up", ["shell","input","keyevent","KEYCODE_VOLUME_UP"]),
+        ("vol-down", ["shell","input","keyevent","KEYCODE_VOLUME_DOWN"]),
+        ("dpad-right", ["shell","input","keyevent","KEYCODE_DPAD_RIGHT"]),
+        ("page-down", ["shell","input","keyevent","KEYCODE_PAGE_DOWN"]),
+        ("tap-right-low", ["shell","input","tap","950","1800"]),
+        ("tap-left-low", ["shell","input","tap","130","1800"]),
+    ]
+    for name, cmd in attempts:
+        adb(*cmd); time.sleep(2)
+        adb("shell","input","tap","540","1200"); time.sleep(2)
+        r=dump(tag+f"-{label}-{name}")
+        tx=[x[0] for x in texts(r) if x[0]]
+        print("ADVANCE TRY",label,name,tx[:10],flush=True)
+        if "2" in tx or any("Book 2" in (x or "") for x in tx):
+            print("ADVANCED",label,name,flush=True); break
     print("MID PROGRESS",label,get(),flush=True)
 
 def do_task(tag, second=False):
