@@ -137,7 +137,7 @@ def api_upload_diag():
     fields=[("chunks","1"),("chunk","0"),("chunk_sum",md5),("original_sum",md5),
             ("username",USER),("password",PASS),("filename","diag139.png"),
             ("category",str(cid)),("name","Diag Name 139"),("comment","diag comment"),
-            ("tag_ids",",".join(tids)),("level","null")]
+            ("tag_ids",",".join(tids))]
     body=b""
     for k,v in fields:
         body+=(f"--{b}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n").encode()
@@ -341,7 +341,7 @@ def do_task(tag, second=False):
             if "\n" in (n.get("text") or ""):
                 m=re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",n.get("bounds",""))
                 if m:
-                    x1,y1,x2,y2=map(int,m.groups()); x,y=x1+150,y2-40
+                    x1,y1,x2,y2=map(int,m.groups()); x,y=[(x1+150,y2-58),(x1+263,y2-58),(x1+80,y2-58)][min(_ta,2)]
             adb("shell","input","tap",str(x),str(y)); time.sleep(1.5)
             r=dump(tag+"-tag-state-"+t)
             print("tag pick",t,_ta,texts(r),flush=True)
@@ -365,6 +365,24 @@ def do_task(tag, second=False):
         adb("shell","input","keyevent","KEYCODE_BACK"); time.sleep(2)
         print("new-tag dialog dismissed",texts(dump(tag+"-tags-closed2")),flush=True)
     hide_kb()
+    # Privacy: Unchanged => _privacyLevel null => level field invalid/omitted
+    # and name/tags lost in every build (51769418013). Set Everyone explicitly.
+    for _pa in range(4):
+        r=dump(tag+f"-privacy-probe{_pa}"); print("PRIVACY PROBE",_pa,texts(r),flush=True)
+        if "Everyone" in _flat(r) and "Unchanged" not in _flat(r):
+            break
+        dd=[n for n in nodes(r) if "Who can see" in ((n.get("text") or "")+(n.get("content-desc") or "")) or (n.get("text") or "").strip()=="Unchanged" or (n.get("content-desc") or "").strip()=="Unchanged"]
+        print("privacy dropdown cands",[(n.get("text"),n.get("content-desc"),n.get("bounds")) for n in dd],flush=True)
+        if dd:
+            tap_node(dd[0]); time.sleep(2)
+            r=dump(tag+"-privacy-options"); print("PRIVACY OPTIONS",texts(r),flush=True)
+            ev=[n for n in nodes(r) if (n.get("text") or "").strip()=="Everyone" or (n.get("content-desc") or "").strip()=="Everyone"]
+            if ev:
+                tap_node(ev[0]); time.sleep(2)
+                print("privacy Everyone tapped",texts(dump(tag+"-privacy-set")),flush=True)
+                break
+            adb("shell","input","keyevent","KEYCODE_BACK"); time.sleep(1)
+        adb("shell","input","swipe","540","1900","540","900","300"); time.sleep(2)
     r=dump(tag+"-form-filled"); print("FORM FILLED",texts(r),flush=True)
     print("PRE-UPLOAD server",get(),flush=True)
     dump(tag+"-before-save")
