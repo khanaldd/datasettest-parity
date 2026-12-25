@@ -1,0 +1,98 @@
+{
+  "case": "transmissionremote-78",
+  "mode": "full",
+  "status": "NOT_PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "name": "Parity Tracker 78",
+        "status": 0,
+        "trackers": []
+      },
+      "after": {
+        "trackers": [
+          "http://udp://tracker.example.invalid:6969/announce"
+        ]
+      },
+      "route": "torrent-details"
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "name": "Parity Tracker 78",
+        "status": 0,
+        "trackers": []
+      },
+      "after": {
+        "trackers": [
+          "http://udp://tracker.example.invalid:6969/announce"
+        ]
+      },
+      "route": "torrent-details"
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "name": "Parity Tracker 78",
+        "status": 0,
+        "trackers": []
+      },
+      "after": {
+        "trackers": [
+          "http://udp://tracker.example.invalid:6969/announce"
+        ]
+      },
+      "route": "torrent-details"
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "name": "Parity Tracker 78",
+        "status": 0,
+        "trackers": []
+      },
+      "after": {
+        "trackers": [
+          "udp://tracker.example.invalid:6969/announce"
+        ]
+      },
+      "route": "torrent-details"
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "name": "Parity Tracker 78",
+        "status": 0,
+        "trackers": []
+      },
+      "after": {
+        "trackers": [
+          "udp://tracker.example.invalid:6969/announce"
+        ]
+      },
+      "route": "torrent-details"
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "name": "Parity Tracker 78",
+        "status": 0,
+        "trackers": []
+      },
+      "after": {
+        "trackers": [
+          "udp://tracker.example.invalid:6969/announce"
+        ]
+      },
+      "route": "torrent-details"
+    }
+  ],
+  "website-result.json_error": "[Errno 2] No such file or directory: 'evidence/website-result.json'",
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": false,
+    "second_route_after": null
+  }
+}
