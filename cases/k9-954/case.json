@@ -26,6 +26,7 @@
   "right": {
     "attachment": "present"
   },
-  "status": "LOCAL PREP ONLY NOT PROVEN",
-  "note": "Ports IMAP/web/SMTP. Seed draft >131072B, default 128KiB fetch limit; visible-absence caveat."
+  "status": "PROVEN",
+  "note": "PROVEN run 51741091874: buggy wrong 3/3 (attachment absent, size collapses), fixed right 3/3, website right, second-route wrong. Verified 31 agent actions incl login/manual IMAP+SMTP config (32 incl scroll). Buggy 24.0 fixed 25.0.",
+  "verified_steps": 31
 }

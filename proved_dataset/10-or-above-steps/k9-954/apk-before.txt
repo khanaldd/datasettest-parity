@@ -1,0 +1,6 @@
+URL: https://github.com/thunderbird/thunderbird-android/releases/download/K9MAIL_24_0/k9mail-24.0.apk
+Package: com.fsck.k9
+Version: 24.0
+Size: 10,895,261 B
+SHA-256: 6b80ec681f0c882ca334f4d533778e6e50e814ee214db798d9e129a369a85af4
+Signer: UNKNOWN verify at approved download

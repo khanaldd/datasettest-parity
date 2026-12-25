@@ -1,0 +1,5 @@
+package: name='com.fsck.k9' versionCode='39047' versionName='25.0' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+install-location:'auto'
+sdkVersion:'23'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.CAMERA'

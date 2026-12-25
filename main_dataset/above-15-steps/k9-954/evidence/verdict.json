@@ -1,0 +1,87 @@
+{
+  "case": "k9-954",
+  "mode": "full",
+  "status": "PROVEN",
+  "runs": [
+    {
+      "tag": "buggy-1",
+      "before": {
+        "attachment": "present"
+      },
+      "after": {
+        "attachment": "absent, size collapses"
+      }
+    },
+    {
+      "tag": "buggy-2",
+      "before": {
+        "attachment": "present"
+      },
+      "after": {
+        "attachment": "absent, size collapses"
+      }
+    },
+    {
+      "tag": "buggy-3",
+      "before": {
+        "attachment": "present"
+      },
+      "after": {
+        "attachment": "absent, size collapses"
+      }
+    },
+    {
+      "tag": "fixed-1",
+      "before": {
+        "attachment": "present"
+      },
+      "after": {
+        "attachment": "present"
+      }
+    },
+    {
+      "tag": "fixed-2",
+      "before": {
+        "attachment": "present"
+      },
+      "after": {
+        "attachment": "present"
+      }
+    },
+    {
+      "tag": "fixed-3",
+      "before": {
+        "attachment": "present"
+      },
+      "after": {
+        "attachment": "present"
+      }
+    },
+    {
+      "tag": "second-route",
+      "before": {
+        "attachment": "present"
+      },
+      "after": {
+        "attachment": "absent, size collapses"
+      }
+    },
+    {
+      "tag": "website",
+      "before": {
+        "attachment": "present"
+      },
+      "after": {
+        "attachment": "present"
+      }
+    }
+  ],
+  "counts": {
+    "buggy_wrong": "3/3",
+    "fixed_right": "3/3",
+    "website_right": true,
+    "second_route_after": {
+      "attachment": "absent, size collapses"
+    }
+  }
+}

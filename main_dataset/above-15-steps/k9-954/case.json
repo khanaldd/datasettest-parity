@@ -1,0 +1,32 @@
+{
+  "case": "k9-954",
+  "tier": "B",
+  "port": 12917,
+  "extra_ports": [
+    12918,
+    12919
+  ],
+  "compose": "cases/k9-954/docker/compose.yml",
+  "health": "http://127.0.0.1:12918/",
+  "buggy_apk": {
+    "url": "https://github.com/thunderbird/thunderbird-android/releases/download/K9MAIL_24_0/k9mail-24.0.apk",
+    "size_bytes": 10895261,
+    "version": "24.0"
+  },
+  "fixed_apk": {
+    "url": "https://github.com/thunderbird/thunderbird-android/releases/download/K9MAIL_25_0/k9mail-25.0.apk",
+    "size_bytes": 11252576,
+    "version": "25.0"
+  },
+  "app_script": "harness/prove_k9954.py",
+  "web_script": "harness/website_k9954.py",
+  "wrong": {
+    "attachment": "absent, size collapses"
+  },
+  "right": {
+    "attachment": "present"
+  },
+  "status": "PROVEN",
+  "note": "PROVEN run 51741091874: buggy wrong 3/3 (attachment absent, size collapses), fixed right 3/3, website right, second-route wrong. Verified 31 agent actions incl login/manual IMAP+SMTP config (32 incl scroll). Buggy 24.0 fixed 25.0.",
+  "verified_steps": 31
+}
