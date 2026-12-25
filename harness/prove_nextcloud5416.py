@@ -109,7 +109,9 @@ def nc5416_setup(tag):
         try_tap([], ["Test server connection","Next","Continue","Log in"], tag+"-test-conn")
     time.sleep(6)
     for step in range(14):
-        r = dump(f"{tag}-nc-login{step}"); r = dismiss_dialogs(r, tag)
+        # no dismiss_dialogs: it backs out of Chrome login flow
+        # (51749129356 login0 [] -> What's-new)
+        r = dump(f"{tag}-nc-login{step}")
         print("NC LOGIN UI", step, texts(r), flush=True)
         if exact_nodes(r, "Grant access"):
             try_tap([], ["Grant access"], tag+"-grant"); time.sleep(5); continue
