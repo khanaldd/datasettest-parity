@@ -40,12 +40,24 @@ with sync_playwright() as p:
                  "add-training-log"):
         pg.wait_for_timeout(4000); dump_dom(pg, "add-logs"); links(pg, "add-logs")
     dump_dom(pg, "before-save2")
-    for pat, val in [("repetition|reps", "9"), ("weight", "42")]:
-        try: fill_by_label(pg, pat, val, pat)
-        except Exception as e: print("fill miss", pat, e, flush=True)
+    # React form: JS value-set (fill_by_label) does not register state
+    # (51720983679 Submit no-op). Type via Playwright into both
+    # exercises' logs.N.repetitions/weight inputs.
+    for n in (0, 1):
+        for field, val in [("repetitions", "9"), ("weight", "42")]:
+            sel = f"input[name='logs.{n}.{field}']"
+            try:
+                pg.click(sel, timeout=4000)
+                pg.keyboard.press("Control+A"); pg.keyboard.type(val, delay=60)
+                pg.keyboard.press("Tab")
+                print("typed", sel, val, flush=True)
+            except Exception as e:
+                print("type miss", sel, str(e)[:200], flush=True)
+    print("BODY filled", pg.evaluate("() => document.body.innerText")[:1500], flush=True)
     dump_dom(pg, "filled")
     try_click(pg, ["button:text-is('Save')", "button:text-is('Submit')",
                    "button[type=submit]", "input[type=submit]"], "save-log")
     pg.wait_for_timeout(4000); dump_dom(pg, "after-save"); links(pg, "after-save")
+    print("BODY after-save", pg.evaluate("() => document.body.innerText")[:1500], flush=True)
     b.close()
 after = get(); write_result(before, after)
