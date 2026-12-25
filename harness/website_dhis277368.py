@@ -66,7 +66,25 @@ wrap3/4 demoted, focus-space dropped), Escape+blur settle polling
 the required error, complete_until_saved (judge Complete by
 server COMPLETED + validation lines, clear+repick+retry x3,
 raise instead of all-null), tracker POST response logging, and
-scoped+fallback readback in prove_dhis277368.events()."""
+scoped+fallback readback in prove_dhis277368.events().
+Fix9 CI 51725388624: Beta chip verified 3/3 (wrap2-click, then
+focus-arrowdown x2; chips=[Beta x3], menu closed), but every
+settle_y (Escape, Tab, poll) ended wrapText='' chips=[] with
+'This field is required' back, so Complete never saved and
+y_state stayed empty; X/T/U/V/W/A1/A2 all persisted, only Y
+cleared. The menu-click chip never survived settle's keys (and
+requiredError never cleared beside the chip), so it was either
+Escape/Tab clearing an uncommitted react-select value or the
+click never committing to form state. Fix: settle_y presses NO
+keys (menu is already closed after a pick) and idle-polls with
+per-poll logging so a time/rule-engine clear is distinguishable
+from a key clear; pick_y_beta tries the keyboard commit first
+(type Beta filter + Enter, never yet reached because menu click
+chip-verified first) and only returns a pick that still reads
+Beta AFTER settle, else falls through to the next opener;
+Escape-reset only when no live chip; complete_until_saved
+repicks before clicking Complete if Y is empty at pre-state
+instead of burning an attempt on a known-empty mandatory field."""
 import datetime
 import json
 import os
@@ -613,6 +631,27 @@ def try_pick_beta(pg, fr, tag, allow_enter=False):
     print("y menu probe", tag, state, flush=True)
     if y_is_beta(state):
         return True
+    if allow_enter:
+        # Fix9: keyboard commit FIRST. Menu-click produced a Beta
+        # chip that settle's Escape/Tab then cleared 3/3
+        # (CI 51725388624) and requiredError never cleared beside
+        # it -- possibly an uncommitted internal select value.
+        # With the Beta filter typed the menu holds only Beta, so
+        # Enter cannot land on Alpha; it is the canonical
+        # react-select commit path and was never reached before
+        # because menu click chip-verified first.
+        for key in ("Enter", "ArrowDown", "Enter"):
+            try:
+                pg.keyboard.press(key)
+                pg.wait_for_timeout(900)
+                state = y_state(fr)
+                print("y after filter key", tag, key, state,
+                      flush=True)
+                if y_is_beta(state):
+                    return True
+            except Exception as e:
+                print("y filter key fail", tag, key,
+                      str(e)[:500], flush=True)
     # Menu-scoped option first: a bare Beta text/role match can
     # be the already-selected chip, and clicking that reopens or
     # clears the selection (CI 51724055076 toggle loop). Return
@@ -655,42 +694,37 @@ def try_pick_beta(pg, fr, tag, allow_enter=False):
             print("y after Beta click", tag, state, flush=True)
             if y_is_beta(state):
                 return True
-    if allow_enter:
-        for key in ("ArrowDown", "Enter"):
-            try:
-                pg.keyboard.press(key)
-                pg.wait_for_timeout(800)
-                state = y_state(fr)
-                print("y after filter key", tag, key, state,
-                      flush=True)
-                if y_is_beta(state):
-                    return True
-            except Exception as e:
-                print("y filter key fail", tag, key,
-                      str(e)[:500], flush=True)
     return False
 
 
 def settle_y(pg, fr, tag):
-    """After a Beta chip appears: close the menu (Escape), blur
-    (Tab), and poll for the mandatory-Y error to clear. Returns
-    the final state; requiredError may legitimately lag the pick
-    until blur/revalidation, so a chip + stale error is logged,
-    not treated as no-pick -- the complete loop re-checks and
-    clear+repicks if Complete still blocks on it."""
-    for key in ("Escape", "Tab"):
-        try:
-            pg.keyboard.press(key)
-            pg.wait_for_timeout(700)
-        except Exception as e:
-            print("y settle key fail", tag, key, str(e)[:300],
-                  flush=True)
+    """After a Beta chip appears: press NO keys, idle-poll.
+
+    Fix9 (CI 51725388624): settle used to press Escape then Tab;
+    the verified Beta chip (menu already closed, menuOptions=[])
+    was gone by the settled log 3/3, validation 'This field is
+    required' back, y_state empty at every Complete. Only Y
+    cleared; X/T/U/V/W/A1/A2 persisted. So no Escape (react-select
+    cancel/revert on an uncommitted value) and no Tab/blur here:
+    the Complete click is the natural blur+submit revalidation.
+    Idle-poll ~5s logging every state, so if the pick still
+    vanishes with no keys pressed the log proves a time/rule-
+    engine clear instead of a key clear. requiredError may lag
+    the pick until submit revalidation, so a persisting chip +
+    stale error still counts as settled; a lost chip does not,
+    and the caller must fall through to another opener."""
     state = y_state(fr)
-    for _ in range(5):
+    print("y settle poll", tag, 0, state, flush=True)
+    for i in range(1, 7):
         if y_is_beta(state) and not state.get("requiredError"):
             break
-        pg.wait_for_timeout(1000)
+        pg.wait_for_timeout(800)
         state = y_state(fr)
+        print("y settle poll", tag, i, state, flush=True)
+        if not y_is_beta(state):
+            print("y settle LOST pick idle (no keys pressed)",
+                  tag, state, flush=True)
+            break
     print("y settled", tag, state, flush=True)
     return state
 
@@ -732,7 +766,11 @@ def pick_y_beta(pg, fr):
     log_y_dom(fr, "y-before-pick")
     if y_is_beta(y_state(fr)):
         print("y already Beta", flush=True)
-        return settle_y(pg, fr, "already-beta")
+        state = settle_y(pg, fr, "already-beta")
+        if y_is_beta(state):
+            return state
+        print("y already-Beta chip did not persist; repicking",
+              flush=True)
 
     def opener(desc, fn):
         log_y_dom(fr, "y-open-" + desc)
@@ -769,19 +807,23 @@ def pick_y_beta(pg, fr):
         loc.fill("", timeout=3000)
         loc.press_sequentially("Beta", delay=90, timeout=5000)
 
-    # Proven openers first (CI 51724055076: wrap2-click and
-    # focus-arrowdown both opened Alpha/Beta; wrap1 timed out on
-    # the 5px input, wrap3/wrap4 clicks cleared a live pick, and
-    # focus-space typed a filter space -> 'No results', so those
-    # are demoted/dropped). type-filter must end in a chip via
-    # menu click or Enter, never typed text alone.
+    # Fix9: type-filter (Enter commit) first -- wrap2/focus-
+    # arrowdown menu clicks chip-verified but the pick never
+    # persisted through settle (CI 51725388624), while the
+    # keyboard commit was never reached. wrap2-click and
+    # focus-arrowdown remain proven menu openers
+    # (CI 51724055076); wrap1 timed out on the 5px input,
+    # wrap3/wrap4 clicks cleared a live pick, focus-space typed
+    # a filter space -> 'No results', so those stay demoted/
+    # dropped. type-filter must end in a chip via Enter or menu
+    # click, never typed text alone.
     attempts = [
+        ("type-filter", type_filter),
         ("wrap2-click", lambda: click_marked("wrap2")),
         ("focus-arrowdown", lambda: (
             fr.locator("[data-parity-y='input']").first.focus(
                 timeout=3000),
             pg.keyboard.press("ArrowDown"))),
-        ("type-filter", type_filter),
         ("input-force-click",
          lambda: click_marked("input", force=True)),
         ("wrap3-click", lambda: click_marked("wrap3")),
@@ -799,22 +841,40 @@ def pick_y_beta(pg, fr):
         if opener(desc, fn):
             print("y Beta verified via", desc, y_state(fr),
                   flush=True)
-            return settle_y(pg, fr, desc)
+            state = settle_y(pg, fr, desc)
+            if y_is_beta(state):
+                print("y Beta persisted via", desc, state,
+                      flush=True)
+                return state
+            # Chip verified then lost in key-free settle: this
+            # opener's pick does not commit/persist. Do not
+            # return it (CI 51725388624 returned exactly that and
+            # Complete burned 3 attempts on empty Y); try the
+            # next opener from the now-empty field.
+            print("y Beta via", desc, "did not persist;",
+                  "next opener", flush=True)
+            continue
+        if y_is_beta(y_state(fr)):
+            print("y Beta verified (opener reported miss)", desc,
+                  y_state(fr), flush=True)
+            state = settle_y(pg, fr, desc + "-late")
+            if y_is_beta(state):
+                return state
+            continue
+        # Escape-reset only with no live chip to clear.
         try:
             pg.keyboard.press("Escape")
             pg.wait_for_timeout(600)
         except Exception:
             pass
-        if y_is_beta(y_state(fr)):
-            print("y Beta verified after Escape-reset", desc,
-                  y_state(fr), flush=True)
-            return settle_y(pg, fr, desc + "-escape")
     # Native <select> last resort (none seen in CI, cheap to try).
     out = select_by_option(fr, "Beta", "y-select")
     if out and out.get("chosen") and y_is_beta(y_state(fr)):
         print("y Beta verified via native select", y_state(fr),
               flush=True)
-        return settle_y(pg, fr, "native-select")
+        state = settle_y(pg, fr, "native-select")
+        if y_is_beta(state):
+            return state
     log_y_dom(fr, "y-miss")
     dump_app(pg, "y-miss")
     raise RuntimeError("web gate: Y=Beta not pickable (see Y-DOM "
@@ -848,6 +908,19 @@ def complete_until_saved(pg):
         print(f"complete2 attempt {attempt} pre-state",
               y_state(fr), "validation", validation_lines(pg),
               flush=True)
+        if "X trigger" in frame_body(fr) \
+                and not y_is_beta(y_state(fr)):
+            # Fix9: never burn a Complete attempt on a known-
+            # empty mandatory Y (CI 51725388624 clicked Complete
+            # 3x with y_state empty). Repick first; pick_y_beta
+            # itself now only returns a persisted Beta.
+            print(f"complete2 attempt {attempt} Y empty at",
+                  "pre-state; repicking before Complete",
+                  flush=True)
+            pick_y_beta(pg, fr)
+            fr = app_frame(pg)
+            print(f"complete2 attempt {attempt} post-repick",
+                  y_state(fr), flush=True)
         complete_attempt(pg, fr, f"complete2-{attempt}")
         for _ in range(6):  # ~30s for the tracker POST to land
             last = get()
