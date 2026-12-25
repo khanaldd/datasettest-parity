@@ -90,8 +90,22 @@ with sync_playwright() as p:
             pg.keyboard.type("@bob", delay=180)
             pg.wait_for_timeout(4000)
             dump_dom(pg, "mention-suggest")
-            pg.keyboard.press("Enter")
-            print("mention select Enter", attempt, flush=True)
+            # 51756463546: suggestion bob visible but unhighlighted,
+            # Enter inserted newline. Mouse-click suggestion row
+            # (exact bob, bottom popup y>650, x 300-750).
+            rect = pg.evaluate("""() => {
+              const els=[...document.querySelectorAll('*')].filter(e =>
+                e.children.length===0 &&
+                (e.textContent||'').trim()==='bob' &&
+                e.offsetParent!==null);
+              const cand=els.map(e=>e.getBoundingClientRect())
+                .filter(r=>r.y>650&&r.x>300&&r.x<750);
+              return cand.length?{x:cand[0].x,y:cand[0].y}:null; }""")
+            print("mention suggestion rect", rect, flush=True)
+            if rect:
+                pg.mouse.click(rect["x"] + 20, rect["y"] + 8)
+            else:
+                pg.keyboard.press("Tab")
             pg.wait_for_timeout(2500); dump_dom(pg, "mention-inserted")
             editor = pg.evaluate("""() => { const e=document.querySelector(
               "[contenteditable='true']"); return e ? e.innerText : ''; }""")
