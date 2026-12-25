@@ -17,11 +17,35 @@ with sync_playwright() as p:
     try: login_generic(pg, USER, PASS, "web-login")
     except Exception as e: print("login miss (explore)", e, flush=True)
     if MODE != "explore":
-        try_click(pg, ["button:has-text('New note')", "[aria-label*='New note' i]", "text=New note"], "new")
-        pg.wait_for_timeout(2000); dump_dom(pg, "editor")
-        fill_by_label(pg, "title|note|content", '2021-03-24 - Example note title', "title")
-        pg.keyboard.type("\nParity seed body."); dump_dom(pg, "before-save")
-        pg.wait_for_timeout(4000)  # autosave
-        pg.wait_for_timeout(3000); dump_dom(pg, "after-save")
+        try_click(pg, ["button:has-text('New note')", "#notes_new_note",
+                       "[aria-label*='New note' i]", "text=New note"], "new")
+        pg.wait_for_timeout(2500); dump_dom(pg, "editor")
+        # Notes web editor is a textarea/contenteditable, not a labelled
+        # input (1104 full 51379859859: fill_by_label created empty
+        # "New note.txt"). Find + click the editor, type title as first
+        # line, then body; autosave on blur/wait.
+        info = pg.evaluate("""() => [...document.querySelectorAll(
+            'textarea,[contenteditable=true],.CodeMirror,#notes_editor div')]
+            .map(e=>({tag:e.tagName,id:e.id,cls:e.className,
+                      ce:e.getAttribute('contenteditable')}))""")
+        print("editor candidates", info, flush=True)
+        clicked = None
+        for sel in ["textarea", "[contenteditable='true']", ".CodeMirror",
+                    "#notes_editor", ".note-editor", "div[role=textbox]"]:
+            try:
+                pg.click(sel, timeout=3000); clicked = sel; break
+            except Exception as e:
+                print("editor click miss", sel, str(e)[:120], flush=True)
+        if not clicked:
+            pg.mouse.click(700, 300); clicked = "coords700,300"
+        print("editor clicked", clicked, flush=True)
+        pg.keyboard.press("Control+A"); pg.keyboard.press("Delete")
+        pg.keyboard.type('2021-03-24 - Example note title', delay=30)
+        pg.keyboard.press("Enter")
+        pg.keyboard.type("Parity seed body.", delay=30)
+        dump_dom(pg, "before-save")
+        pg.wait_for_timeout(6000)  # autosave
+        pg.mouse.click(200, 200); pg.wait_for_timeout(4000)
+        dump_dom(pg, "after-save")
     b.close()
 after = get(); write_result(before, after)

@@ -141,6 +141,31 @@ def do_task(tag, second=False):
     swipe("down", tag + "-refresh")  # sync/verification, not counted
     time.sleep(5); dump(tag + "-refreshed")
 
+def compose_account_setup(tag, url, user, password):
+    """ReadYou account form is Compose: no EditText nodes, labels only
+    (398 explore 51330866418 Fever form: Username label y~1300,
+    Password/demodemo y~1495, server field y~1085; generic
+    setup_server_login hunted EditTexts and ANR-looped). Tap field
+    coords relative to Username label, type, tap Add."""
+    r = dump(tag + "-account-form"); print("ACCOUNT FORM", texts(r), flush=True)
+    lab = [n for n in nodes(r) if (n.get("text") or "") == "Username"]
+    uy = center(lab[0])[1] if lab else 1300
+    for name, y, val in [("server", uy - 215, url),
+                         ("user", uy, user),
+                         ("pass", uy + 195, password)]:
+        adb("shell", "input", "tap", "540", str(y)); time.sleep(1.2)
+        # clear any prefilled text
+        adb("shell", "input", "keyevent", "KEYCODE_CTRL_A"); time.sleep(0.4)
+        type_value(val)
+        dump(tag + f"-field-{name}")
+        print("FIELD CHECK", tag, name, "typed", len(val), "chars", flush=True)
+    hide_kb(); time.sleep(1)
+    r = dump(tag + "-account-filled"); print("ACCOUNT FILLED", texts(r), flush=True)
+    if not try_tap([], ["Add", "Save", "Log in", "Login", "Sign in", "Done"],
+                   tag + "-account-add"):
+        adb("shell", "input", "tap", "825", "1704")  # Add label coords
+    time.sleep(8); dump(tag + "-account-added")
+
 def readyou_setup(tag, url, user, password):
     """Welcome terms Agree (51304065653) -> account type -> generic setup."""
     for step in range(10):

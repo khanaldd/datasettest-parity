@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""owncloud-1842 website arm (LOCAL PREP ONLY, not run, NOT PROVEN).
-Same task as app; expect right={'share_password_auth': 'Hello&World accepted, Hello rejected'}. Explore: DOM dumps only."""
+"""owncloud-1842 website arm: share parity-share-1842.txt by public
+link with password Hello&World (ownCloud 9.1 web UI).
+Expect right={'share_password_auth': 'Hello&World accepted, Hello rejected'}."""
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
-from prove_owncloud1842 import seed, get, BASE
+from prove_owncloud1842 import seed, get, BASE, FN
 from common import USER, PASS
 from web_common import *  # noqa: F401,F403
 from playwright.sync_api import sync_playwright
-WEB_LABELS = ['parity-share-1842.txt', 'Share', 'Public link', 'Password', 'Save']
 before = seed(); print("website before", str(before)[:800], flush=True)
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
@@ -15,14 +15,38 @@ with sync_playwright() as p:
     pg.goto(BASE + "/", wait_until="networkidle", timeout=90000)
     pg.wait_for_timeout(3000); dump_dom(pg, "landing")
     try: login_generic(pg, USER, PASS, "web-login")
-    except Exception as e: print("login miss (explore)", e, flush=True)
+    except Exception as e: print("login miss", e, flush=True)
+    pg.wait_for_timeout(3000); dump_dom(pg, "files")
     if MODE != "explore":
-        for n, lab in enumerate(WEB_LABELS):
-            dump_dom(pg, f"step{n}-before")
-            if lab in ("Save", "Confirm", "Add"): dump_dom(pg, "before-save")
-            try_click(pg, [f"text={lab}", f"button:has-text('{lab}')",
-                           f"[aria-label*='{lab}' i]"], f"step{n}")
-            pg.wait_for_timeout(2000); dump_dom(pg, f"step{n}-after")
-        dump_dom(pg, "after-save")
+        # File row share action (ownCloud 9.1: a.action-share in row)
+        info = pg.evaluate("""() => [...document.querySelectorAll('a,button')]
+            .map(e=>({t:(e.textContent||'').trim().slice(0,60),id:e.id,
+                      cls:e.className,href:e.getAttribute('href')||''}))
+            .filter(x=>/share/i.test(x.t+' '+x.cls+' '+x.id)).slice(0,30)""")
+        print("share controls", info, flush=True)
+        clicked = try_click(pg, [
+            f"tr:has-text('{FN}') a.action-share",
+            f"tr:has-text('{FN}') [class*=share]",
+            "a.action-share", "[data-action='Share']",
+            "text=Share"], "share-open")
+        pg.wait_for_timeout(3000); dump_dom(pg, "share-panel")
+        # Link share tab / enable link sharing checkbox
+        try_click(pg, ["text=Link", "a:has-text('Link')",
+                       "[data-tabid='shareTabView']"], "link-tab")
+        pg.wait_for_timeout(2000); dump_dom(pg, "link-tab")
+        check_by_label(pg, "link|share.*link|public", True, "link-enable")
+        pg.wait_for_timeout(3000); dump_dom(pg, "link-enabled")
+        check_by_label(pg, "password", True, "password-enable")
+        pg.wait_for_timeout(2000); dump_dom(pg, "password-enabled")
+        try:
+            fill_by_label(pg, "password", "Hello&World", "password")
+        except Exception as e:
+            print("password fill miss", e, flush=True)
+            fill_any(pg, ["input[type=password]"], "Hello&World", "password2")
+        dump_dom(pg, "before-save")
+        try_click(pg, ["button:has-text('Save')", "input[value='Save']",
+                       "button:has-text('Set password')",
+                       "button:has-text('Confirm')", "text=Save"], "save")
+        pg.wait_for_timeout(4000); dump_dom(pg, "after-save")
     b.close()
 after = get(); write_result(before, after)

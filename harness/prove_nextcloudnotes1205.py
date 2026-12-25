@@ -18,6 +18,8 @@ def seed():
     ensure_trusted_and_app(PORT, "notes")
     print("occ suffix", occ(PORT, "config:app:set", "notes", "file_suffix", "--value", ".md"), flush=True)
     print("occ suffix get", occ(PORT, "config:app:get", "notes", "file_suffix"), flush=True)
+    print("occ user suffix", occ(PORT, "config:user:set", USER, "notes", "file_suffix", ".md"), flush=True)
+    print("occ user suffix get", occ(PORT, "config:user:get", USER, "notes", "file_suffix"), flush=True)
     cu = nc_client(PORT)
     code, notes = cu.json("GET", "/index.php/apps/notes/api/v1/notes")
     for n in notes if isinstance(notes, list) else []:
@@ -43,7 +45,8 @@ def do_task(tag, second=False):
         break
     try_tap([], [USER, "parity", "Account"], tag+"-account"); time.sleep(3); dump(tag+"-list")
     tap_any(["fab","new","create"], ["New note", "Create note", "+"], tag+"-new"); time.sleep(2); dump(tag+"-editor")
-    set_field(["title","content","edit"], ["Title", "Note"], TITLE, tag+"-title")
+    title = "## Test" if second else TITLE
+    set_field(["title","content","edit"], ["Title", "Note"], title, tag+"-title")
     try_tap([], ["Parity seed body."[:0] or "Body"], tag+"-body-tap")
     type_text("\nParity seed body.", tag+"-body")
     dump(tag+"-before-save")
@@ -64,13 +67,16 @@ def arm(apk, tag, second=False):
     for step in range(16):
         r = dump(f"{tag}-choose{step}"); r = dismiss_dialogs(r, tag)
         print("NOTES CHOOSE", step, texts(r), flush=True)
+        # Allow/OK BEFORE Files-foreground relaunch: the Allow dialog is
+        # a com.nextcloud.client screen, so relaunch-first looped forever
+        # (1104 full 51379859859 fixed arms never got past Allow).
+        if exact_nodes(r, "Allow"):
+            adb("shell","input","tap","922","1340"); time.sleep(4); continue
+        if exact_nodes(r, "CHOOSE ACCOUNT") or exact_nodes(r, "Choose account"):
+            try_tap([], ["CHOOSE ACCOUNT", "Choose account"], tag+"-choose"); time.sleep(3); continue
         if any("com.nextcloud.client" in (n.get("resource-id") or "") for n in nodes(r)):
             print("notes: Files foreground, relaunch Notes", flush=True)
             launch(pkg, tag+"-notes-relaunch"); time.sleep(4); continue
-        if exact_nodes(r, "CHOOSE ACCOUNT") or exact_nodes(r, "Choose account"):
-            try_tap([], ["CHOOSE ACCOUNT", "Choose account"], tag+"-choose"); time.sleep(3); continue
-        if exact_nodes(r, "Allow"):
-            adb("shell","input","tap","922","1340"); time.sleep(4); continue
         if exact_nodes(r, "OK") and any("@" in (n.get("text") or "") for n in nodes(r)):
             for n in nodes(r):
                 if "@" in (n.get("text") or ""):
@@ -85,7 +91,7 @@ def arm(apk, tag, second=False):
         if picked: continue
         break
     time.sleep(5); dump(tag + "-ready")
-    do_task(tag, second=second); time.sleep(4)
+    do_task(tag, second=second); time.sleep(8)
     after = get(); print(tag, "after", str(after)[:900], flush=True)
     return {"tag": tag, "before": before, "after": after}
 if __name__ == "__main__":

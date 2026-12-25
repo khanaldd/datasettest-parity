@@ -11,7 +11,7 @@ PORT, PKG = 12903, "it.niedermann.owncloud.notes"
 BASE, APP_URL = f"http://127.0.0.1:{PORT}", f"http://10.0.2.2:{PORT}"
 
 TITLE = '2021-03-24 - Example note title'
-def seed():
+def seed(second=False):
     c = nc_client(PORT, "parityadmin"); ensure_user(c, USER)
     if not enable_app(nc_client(PORT, "parityadmin"), "notes"):
         print("SEED GATE: install Notes server Notes 3.6.4 via occ, occ app:list verify, abort if different", flush=True)
@@ -21,6 +21,11 @@ def seed():
     for n in notes if isinstance(notes, list) else []:
         if isinstance(n, dict) and ("Example note" in str(n.get("title")) or "Test" in str(n.get("title"))):
             print("delete prior note", n.get("id"), cu.req("DELETE", f"/index.php/apps/notes/api/v1/notes/{n.get('id')}")[0], flush=True)
+    if second:
+        code, out = cu.json("POST", "/index.php/apps/notes/api/v1/notes",
+                            {"title": TITLE, "content": TITLE + "\nParity seed body."})
+        print("seed existing note", code, str(out)[:300], flush=True)
+        time.sleep(2)
     return get()
 def get():
     ensure_trusted_and_app(PORT, "notes")
@@ -32,6 +37,24 @@ def get():
     cand = [r for r in rows if "Example note" in str(r.get("title"))]
     return {"title": cand[0]["title"] if cand else None}
 def do_task(tag, second=False):
+    if second:
+        # Second route (report): existing note with correct dash title
+        # seeded via API in seed(second=True); open it, edit body, back
+        # to save -> dash stripped from filename/title.
+        for _i in range(6):
+            r = dump(tag+"-pre-task")
+            if exact_nodes(r, "Allow"):
+                adb("shell","input","tap","922","1340"); time.sleep(4); continue
+            break
+        time.sleep(3); dump(tag+"-list")
+        tap_any([], [TITLE, "Example note"], tag+"-open-note"); time.sleep(3)
+        dump(tag+"-editor")
+        tap_any(["editContent"], [], tag+"-body-tap")
+        type_text("\nEdited body.", tag+"-body")
+        dump(tag+"-before-save")
+        hide_kb(); time.sleep(1); back(); time.sleep(4); dump(tag+"-after-save")
+        swipe("down", tag+"-refresh"); time.sleep(6); dump(tag+"-synced")
+        return
     for _i in range(6):
         r = dump(tag+"-pre-task")
         if exact_nodes(r, "Allow"):
@@ -47,7 +70,7 @@ def do_task(tag, second=False):
     swipe("down", tag+"-refresh"); time.sleep(4); dump(tag+"-synced")
 
 def arm(apk, tag, second=False):
-    before = seed(); print(tag, "before", str(before)[:900], flush=True)
+    before = seed(second=second); print(tag, "before", str(before)[:900], flush=True)
     pkg = install_discover(apk, tag, PKG)
     launch(pkg, tag)
     if not companion_login(tag, PORT):
@@ -57,13 +80,16 @@ def arm(apk, tag, second=False):
     for step in range(16):
         r = dump(f"{tag}-choose{step}"); r = dismiss_dialogs(r, tag)
         print("NOTES CHOOSE", step, texts(r), flush=True)
+        # Allow/OK BEFORE Files-foreground relaunch: the Allow dialog is
+        # a com.nextcloud.client screen, so relaunch-first looped forever
+        # (1104 full 51379859859 fixed arms never got past Allow).
+        if exact_nodes(r, "Allow"):
+            adb("shell","input","tap","922","1340"); time.sleep(4); continue
+        if exact_nodes(r, "CHOOSE ACCOUNT") or exact_nodes(r, "Choose account"):
+            try_tap([], ["CHOOSE ACCOUNT", "Choose account"], tag+"-choose"); time.sleep(3); continue
         if any("com.nextcloud.client" in (n.get("resource-id") or "") for n in nodes(r)):
             print("notes: Files foreground, relaunch Notes", flush=True)
             launch(pkg, tag+"-notes-relaunch"); time.sleep(4); continue
-        if exact_nodes(r, "CHOOSE ACCOUNT") or exact_nodes(r, "Choose account"):
-            try_tap([], ["CHOOSE ACCOUNT", "Choose account"], tag+"-choose"); time.sleep(3); continue
-        if exact_nodes(r, "Allow"):
-            adb("shell","input","tap","922","1340"); time.sleep(4); continue
         if exact_nodes(r, "OK") and any("@" in (n.get("text") or "") for n in nodes(r)):
             for n in nodes(r):
                 if "@" in (n.get("text") or ""):
@@ -78,7 +104,7 @@ def arm(apk, tag, second=False):
         if picked: continue
         break
     time.sleep(5); dump(tag + "-ready")
-    do_task(tag, second=second); time.sleep(4)
+    do_task(tag, second=second); time.sleep(8)
     after = get(); print(tag, "after", str(after)[:900], flush=True)
     return {"tag": tag, "before": before, "after": after}
 if __name__ == "__main__":

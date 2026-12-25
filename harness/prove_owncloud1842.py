@@ -59,7 +59,7 @@ def client():
 def _shares(c):
     code, d = c.json("GET", "/ocs/v1.php/apps/files_sharing/api/v1/shares?format=json&path=/" + FN)
     data = ((d.get("ocs") or {}).get("data")) if isinstance(d, dict) else None
-    print("shares", code, str(data)[:600], flush=True)
+    print("shares", code, [{k: v for k, v in x.items() if k != "share_with"} if isinstance(x, dict) else x for x in (data or [])], flush=True)
     return data if isinstance(data, list) else []
 def seed():
     c = client(); user = _creds[0]
@@ -77,14 +77,33 @@ def seed():
         print("webdav put alt", code, str(txt)[:200], flush=True)
     return get()
 def _auth_ok(token, pw):
-    # Public-link WebDAV with basic auth token:password (CSRF-free)
-    import base64 as _b64
+    # Public-link auth routes for ownCloud 9.1 (explore 51344048743:
+    # /public.php/dav/files/<token>/ 404, /public.php/webdav 401/404).
+    # Try web authenticate flow (cookie session + download), then DAV.
     c = Client(BASE)
-    auth=_b64.b64encode(f"{token}:{pw}".encode()).decode()
-    for path in (f"/public.php/dav/files/{token}/{FN}", f"/public.php/webdav/{FN}"):
-        code, txt = c.req("GET", path, headers={"Authorization": f"Basic {auth}"})
+    code, html = c.req("GET", f"/index.php/s/{token}")
+    print("public share page", code, str(html)[:300], flush=True)
+    import re as _re
+    m = _re.search(r'name="requesttoken"[^>]*value="([^"]+)"', str(html)) or \
+        _re.search(r'data-requesttoken="([^"]+)"', str(html))
+    form = {"password": pw}
+    if m: form["requesttoken"] = m.group(1)
+    for path in (f"/index.php/s/{token}/authenticate",
+                 f"/index.php/s/{token}"):
+        code, txt = c.req("POST", path, form, form=True)
+        print("public authenticate", path, code, str(txt)[:300], flush=True)
+        code2, txt2 = c.req("GET", f"/index.php/s/{token}/download")
+        print("public download", code2, str(txt2)[:200], flush=True)
+        if code2 == 200 and "parity share" in str(txt2):
+            return True
+    import base64 as _b64
+    c2 = Client(BASE)
+    auth = _b64.b64encode(f"{token}:{pw}".encode()).decode()
+    for path in (f"/public.php/webdav/{FN}",
+                 f"/public.php/dav/files/{token}/{FN}"):
+        code, txt = c2.req("GET", path, headers={"Authorization": f"Basic {auth}"})
         print("public dav", path, code, str(txt)[:200], flush=True)
-        if code==200 and "parity share" in str(txt):
+        if code == 200 and "parity share" in str(txt):
             return True
     return False
 def get():

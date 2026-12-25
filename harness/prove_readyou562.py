@@ -98,7 +98,11 @@ def do_task(tag, second=False):
     if not try_tap([], ["Feeds", "Groups", "Subscriptions"], tag + "-feeds"):
         dump(tag + "-home")
     time.sleep(2); dump(tag + "-feeds-open")
-    tap_any([], ["Parity", "Parity Feed"], tag + "-feed"); time.sleep(3)
+    if second:
+        # Second route: category/group-level mark-older-than-1-day
+        try_tap([], ["Parity"], tag + "-category"); time.sleep(3)
+    else:
+        tap_any([], ["Parity Feed", "Parity"], tag + "-feed"); time.sleep(3)
     dump(tag + "-feed-open")
     dump(tag + "-before-save")
     if not try_tap([], ["Mark as read", "Mark all as read"], tag + "-mark"):
@@ -110,6 +114,31 @@ def do_task(tag, second=False):
                  "Older than a day"], tag + "-older")
     time.sleep(4); dump(tag + "-after-save")
     swipe("down", tag + "-refresh"); time.sleep(5); dump(tag + "-refreshed")
+def compose_account_setup(tag, url, user, password):
+    """ReadYou account form is Compose: no EditText nodes, labels only
+    (398 explore 51330866418 Fever form: Username label y~1300,
+    Password/demodemo y~1495, server field y~1085; generic
+    setup_server_login hunted EditTexts and ANR-looped). Tap field
+    coords relative to Username label, type, tap Add."""
+    r = dump(tag + "-account-form"); print("ACCOUNT FORM", texts(r), flush=True)
+    lab = [n for n in nodes(r) if (n.get("text") or "") == "Username"]
+    uy = center(lab[0])[1] if lab else 1300
+    for name, y, val in [("server", uy - 215, url),
+                         ("user", uy, user),
+                         ("pass", uy + 195, password)]:
+        adb("shell", "input", "tap", "540", str(y)); time.sleep(1.2)
+        # clear any prefilled text
+        adb("shell", "input", "keyevent", "KEYCODE_CTRL_A"); time.sleep(0.4)
+        type_value(val)
+        dump(tag + f"-field-{name}")
+        print("FIELD CHECK", tag, name, "typed", len(val), "chars", flush=True)
+    hide_kb(); time.sleep(1)
+    r = dump(tag + "-account-filled"); print("ACCOUNT FILLED", texts(r), flush=True)
+    if not try_tap([], ["Add", "Save", "Log in", "Login", "Sign in", "Done"],
+                   tag + "-account-add"):
+        adb("shell", "input", "tap", "825", "1704")  # Add label coords
+    time.sleep(8); dump(tag + "-account-added")
+
 def readyou_setup(tag, url, user, password):
     """Welcome terms Agree (51304065653) -> account type -> generic setup."""
     for step in range(10):
@@ -118,12 +147,12 @@ def readyou_setup(tag, url, user, password):
         if [n for n in nodes(r) if "EditText" in n.get("class", "")]:
             break
         acted = False
-        for lab in ["Agree", "FreshRSS", "Add accounts", "Add account", "Self-Hosted", "Services", "Accounts", "Settings", "Next", "Continue", "Sign in", "Log in"]:
+        for lab in ["Agree", "Google Reader", "Add accounts", "Add account", "Self-Hosted", "Services", "Accounts", "Settings", "Next", "Continue", "Sign in", "Log in"]:
             hit = [n for n in nodes(r) if (n.get("text") or "") == lab
                    or (n.get("content-desc") or "") == lab]
             if hit:
                 print("readyou onboarding via", lab, flush=True)
-                if lab not in ("FreshRSS","Fever","Add accounts","Add account"): tap_node(hit[0])
+                if lab not in ("FreshRSS","Fever","Google Reader","Add accounts","Add account"): tap_node(hit[0])
                 else:
                     _x,_y=center(hit[0]); adb("shell","input","tap","540",str(_y))
                 time.sleep(2.5); acted = True; break
