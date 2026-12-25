@@ -20,13 +20,17 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3000); dump_dom(pg,"after-login")
     try_click(pg,[f"text={BOARD}"],"board"); pg.wait_for_timeout(4000); dump_dom(pg,"board")
     if MODE!="explore":
-        try_click(pg,["[aria-label*='Add card' i]","text=Add card","button:has-text('Add card')",".stack--add-card"],"add-card")
+        # Deck 0.8 web: 'Add card' is a span in stack footer (51772625176)
+        clicked=pg.evaluate("""() => {const e=[...document.querySelectorAll('*')].find(x=>x.children.length===0 && x.textContent.trim()==='Add card'); if(e){e.click(); return e.tagName+' '+e.className;} return null;}""")
+        print("add card click",clicked,flush=True)
         pg.wait_for_timeout(2000); dump_dom(pg,"add-card-form")
         try:
-            pg.fill("#new-stack-input-main",CARD)
+            pg.click("input[placeholder='Add a new card']",timeout=5000); pg.keyboard.type(CARD,delay=40)
         except Exception as e:
             print("fill miss",e,flush=True)
-            pg.click("input[placeholder='Add a new card']"); pg.keyboard.type(CARD,delay=40)
+            info0=pg.evaluate("""() => [...document.querySelectorAll('input')].map((e,i)=>({i,type:e.type,ph:e.placeholder||'',id:e.id}))""")
+            print("INPUTS0",info0,flush=True)
+            raise
         dump_dom(pg,"before-save")
         pg.keyboard.press("Enter"); pg.wait_for_timeout(3000); dump_dom(pg,"after-create")
         # card detail may auto-open; else click card
