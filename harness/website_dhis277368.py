@@ -536,9 +536,11 @@ def x_no_state(fr):
 
 
 def _x_no_verified(state):
+    # Tracker Capture shows no mandatory marker for rule-mandatory Y
+    # (CI 51755732807: No checked, Y visible, yMandatory False);
+    # mandatory enforcement is judged by the Complete block itself.
     return bool(state.get("noChecked")
                 and state.get("yesChecked") is not True
-                and state.get("yMandatory")
                 and state.get("yVisible"))
 
 
