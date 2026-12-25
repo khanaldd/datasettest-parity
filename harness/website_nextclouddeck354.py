@@ -43,6 +43,8 @@ with sync_playwright() as p:
             pg.wait_for_timeout(2500); dump_dom(pg,"card-dblclick")
             leaves0=pg.evaluate("""() => [...document.querySelectorAll('*')].filter(e=>e.children.length===0 && e.textContent.trim()).map(e=>{const r=e.getBoundingClientRect();return{t:e.textContent.trim().slice(0,60),x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)};}).filter(x=>x.w>0&&x.h>0&&x.x>300)""")
             print("DBL LEAVES",json.dumps(leaves0)[:4000],flush=True)
+            side=pg.evaluate("""() => [...document.querySelectorAll('*')].map(e=>{const r=e.getBoundingClientRect();return{tag:e.tagName,cls:(e.className||'').toString().slice(0,80),title:e.title||'',text:e.children.length===0?e.textContent.trim().slice(0,50):'',x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)};}).filter(x=>x.w>0&&x.h>0&&x.x>=1000&&x.y<400)""")
+            print("SIDEBAR",json.dumps(side)[:7000],flush=True)
         except Exception as e: print("dblclick miss",e,flush=True)
         try:
             pg.click("button.card-options",timeout=5000); print("card options clicked",flush=True)
