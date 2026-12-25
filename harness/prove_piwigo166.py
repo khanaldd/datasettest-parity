@@ -121,6 +121,9 @@ def piwigo_setup(tag):
     tap_node(hit[0]); time.sleep(6)
     for i in range(4):
         r=dump(tag+f"-after-setup{i}"); print("AFTER SETUP",texts(r),flush=True)
+        allow=[n for n in nodes(r) if (n.get("resource-id") or "").endswith("permission_allow_button")]
+        if allow and any("photos" in (n.get("text") or "") for n in nodes(r)):
+            print("allowing photos permission",flush=True); tap_node(allow[0]); time.sleep(2); continue
         r2=_common.dismiss_dialogs(r,tag)
         if r2 is not r: time.sleep(2); continue
         break
@@ -149,7 +152,9 @@ def do_task(tag,second=False):
     if not try_tap([],["Upload Photos","Upload from gallery","Gallery","Choose photo","From gallery"],tag+"-gallery"):
         print("no gallery entry; assuming picker/menu already",flush=True)
     time.sleep(3); r=dump(tag+"-picker"); print("PICKER",texts(r),flush=True)
-    r=_common.dismiss_dialogs(r,tag)
+    allow=[n for n in nodes(r) if (n.get("resource-id") or "").endswith("permission_allow_button")]
+    if allow:
+        tap_node(allow[0]); time.sleep(3); r=dump(tag+"-picker2"); print("PICKER2",texts(r),flush=True)
     # photo picker may show thumbnails without filename; tap first image-ish / filename
     if not try_tap([],[FIXTURE_NAME,"parity-piwigo"],tag+"-pick-photo"):
         print("picker filename miss, tapping first thumbnail area",flush=True)
