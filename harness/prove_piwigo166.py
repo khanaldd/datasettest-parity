@@ -164,18 +164,45 @@ def do_task(tag,second=False):
     if second and try_tap([],["Select album","Choose album"],tag+"-album-select"):
         time.sleep(2); r=dump(tag+"-album-picker"); print("ALBUM PICKER",texts(r),flush=True)
         try_tap([],["Parity Album"],tag+"-album-pick"); time.sleep(2); dump(tag+"-form-album")
-    set_field(["name","title"],["Name","Title"],"Parity Piwigo 12916",tag+"-name")
-    try: set_field(["author"],["Author"],"Parity Author",tag+"-author")
-    except Exception as e: print("author miss",e,flush=True)
-    try: set_field(["description"],["Description"],"Parity description",tag+"-desc"); hide_kb()
-    except Exception as e: print("desc miss",e,flush=True)
+    # Positional form fill (Flutter edits unlabeled; set_field spliced
+    # name/author/desc all into Title in 51740790678)
+    for idx,(val,nm) in enumerate([("Parity Piwigo 12916","title"),("Parity Author","author"),("Parity description","desc")]):
+        r=dump(tag+f"-formfields{idx}")
+        edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
+        edits.sort(key=lambda n:center(n)[1])
+        print("form edits",nm,len(edits),[n.get("bounds") for n in edits],flush=True)
+        if len(edits)<3:
+            swipe("up",tag+f"-formscroll{idx}"); time.sleep(1)
+            r=dump(tag+f"-formfields{idx}b")
+            edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
+            edits.sort(key=lambda n:center(n)[1])
+            print("form edits retry",nm,len(edits),flush=True)
+        tap_node(edits[idx]); time.sleep(0.8); clear_field()
+        adb("shell","input","text",val.replace(" ","%s")); time.sleep(0.8)
+        dump(tag+"-"+nm+"-filled")
+    hide_kb(); time.sleep(1)
+    # Privacy dropdown
+    r=dump(tag+"-privacy-probe"); print("PRIVACY PROBE",texts(r),flush=True)
+    if try_tap([],["Who can see this photo?\nUnchanged","Unchanged"],tag+"-privacy"):
+        time.sleep(2); r=dump(tag+"-privacy-menu"); print("PRIVACY MENU",texts(r),flush=True)
+        if not try_tap([],["Everyone","Public","All","Visible to everyone"],tag+"-privacy-pick"):
+            adb("shell","input","keyevent","KEYCODE_BACK"); time.sleep(1)
     if try_tap([],["Tags","Add tags"],tag+"-tags"):
         time.sleep(2); r=dump(tag+"-tags-picker"); print("TAGS",texts(r),flush=True)
         try_tap([],["parity-tag-1"],tag+"-pick-tag"); time.sleep(1)
         try_tap([],["Confirm","Done","OK"],tag+"-tags-confirm"); time.sleep(2)
+    hide_kb(); time.sleep(1)
     r=dump(tag+"-form-filled"); print("FORM FILLED",texts(r),flush=True)
-    dump(tag+"-before-save")
-    tap_any(["upload","save"],["Upload","Save","Submit"],tag+"-upload"); time.sleep(12); r=dump(tag+"-after-save"); print("AFTER SAVE",texts(r),flush=True)
+    # Scroll to exact Upload button (title is "Upload Photos")
+    for i in range(4):
+        r=dump(tag+f"-upload-probe{i}"); print("UPLOAD PROBE",texts(r),flush=True)
+        hit=[n for n in nodes(r) if (n.get("text") or "").strip()=="Upload" or (n.get("content-desc") or "").strip()=="Upload"]
+        if hit:
+            dump(tag+"-before-save"); tap_node(hit[0]); break
+        swipe("up",tag+f"-scroll-upload{i}"); time.sleep(1.5)
+    else:
+        raise RuntimeError("exact Upload button not found")
+    time.sleep(12); r=dump(tag+"-after-save"); print("AFTER SAVE",texts(r),flush=True)
 def arm(apk,tag,second=False):
     before=seed(); print(tag,"before",before,flush=True)
     pkg=install_discover(apk,tag,PKG); launch(pkg,tag)
