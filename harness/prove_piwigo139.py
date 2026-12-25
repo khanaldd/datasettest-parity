@@ -320,7 +320,7 @@ def do_task(tag, second=False):
     # exact-verify false-failed 51749901659: Title held the value but
     # verify read the Description placeholder. Verify by substring.
     def _set_pos(idx,val,nm,coord_y=None):
-        for a in range(3):
+        for a in range(5):
             r=dump(tag+f"-{nm}-probe{a}"); print("FORM",nm,texts(r),flush=True)
             edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
             edits.sort(key=lambda n:center(n)[1])
@@ -335,7 +335,7 @@ def do_task(tag, second=False):
                 adb("shell","input","tap","540",str(coord_y))
             time.sleep(0.8); clear_field(); type_value(val); time.sleep(0.8)
             r=dump(tag+f"-{nm}-check")
-            if val in _flat(r) or val.replace(" ","") in _flat(r).replace(" ","") or ("12915" in _flat(r) and nm=="name"):
+            if val in _flat(r):
                 print("form field ok",nm,flush=True); return
             if coord_y is not None and not [n for n in nodes(r) if "EditText" in n.get("class","")]:
                 print("form field typed unverified (no semantics)",nm,flush=True); return
