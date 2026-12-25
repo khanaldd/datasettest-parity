@@ -80,8 +80,11 @@ def do_task(tag, second=False):
             if any((n.get("resource-id") or "").endswith("edit_task") for n in nodes(r)): break
             if TITLE in flat:
                 try_tap([], [TITLE], tag+f"-open-task{attempt}"); time.sleep(2); continue
-            if "Parity975" in flat:
-                try_tap([], ["Parity975"], tag+f"-expand{attempt}"); time.sleep(2); continue
+            if "CalDAV" in flat or "Synchronization" in flat:
+                launch(PKG, tag+f"-relaunch{attempt}"); time.sleep(3); continue
+            if "Parity975" in flat and "1 task" in flat:
+                # list row tap opens task list; then task should appear
+                try_tap([], ["Parity975"], tag+f"-expand{attempt}"); time.sleep(3); continue
             swipe("down", tag+f"-refresh{attempt}"); time.sleep(4)
         dump(tag+"-detail")
         tap_any(["edit_task"], ["Edit task"], tag+"-edit"); time.sleep(2); r=dump(tag+"-edit-form")
