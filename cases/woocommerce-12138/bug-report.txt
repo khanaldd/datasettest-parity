@@ -1,0 +1,56 @@
+Title: [Order Creation] Wrong totals with multiple tax-inclusive products
+URL: https://github.com/woocommerce/woocommerce-android/issues/12138
+Published: 2024-07-25T06:01:46Z
+THE REPORT (word for word as fetched from issue page)
+----------------------------------------------------------------
+**Describe the bug**, Related PRs: woocommerce/woocommerce-ios#11012, Discussion: p1721317864232889-slack-C6H8C3G23, Related CUW: peaMlT-ec-p2#comment-1834, iOS issue: woocommerce/woocommerce-ios#13422
+
+When I add two tax-inclusive products (`Yes, I will enter prices inclusive of tax`), the order total sums up to a slightly wrong value. This only happens on iOS/Android and doesn't happen on Web Checkout or WP Admin
+
+**To Reproduce**
+
+Steps to reproduce the behavior:
+
+1. Enable `Settings` -> `Tax` -> `Yes, I will enter prices inclusive of tax` setting
+
+2. Open Woo app
+
+3. Orders -> Add New (+)
+
+4. Select the same product twice
+
+5. Notice it sums up to a slightly wrong value. e.g. two $16 products sum up to $32.01
+
+**Screenshots**
+
+[image]
+
+**Expected behavior**
+
+A clear and concise description of what you expected to happen.
+
+**Isolating the problem (mark completed items with an [x]):**
+
+- I have deactivated other plugins and confirmed this bug occurs when only WooCommerce plugin is active.
+
+- This bug happens with a default WordPress theme active, or Storefront.
+
+- I can reproduce this bug consistently using the steps above.
+
+**Mobile Environment**
+
+Please include:
+
+- Device:
+
+- iOS version:
+
+- WooCommerce iOS version:
+
+**WordPress Environment**
+
+**Details**
+
+```
+Copy and paste the system status report from **WooCommerce > System Status** in WordPress admin.
+```
