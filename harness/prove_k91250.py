@@ -74,13 +74,10 @@ def mail_setup(tag, second=False):
     server_screen(tag, "imap", 12910)
     server_screen(tag, "smtp", 12912)
     tap_rid_exact("next", tag + "-options-next"); time.sleep(3)
+    # Done disabled until both name fields filled (51723318397).
+    fill_rid_exact("account_description", "Parity", tag + "-acct-name")
+    fill_rid_exact("account_name", "Parity", tag + "-your-name")
     tap_rid_exact("done", tag + "-done"); time.sleep(3)
-    r = dump(tag + "-after-done")
-    t = " ".join((n.get("text") or "") for n in nodes(r))
-    if "almost done" in t:
-        fill_rid_exact("account_description", "Parity", tag + "-acct-name")
-        fill_rid_exact("account_name", "Parity", tag + "-your-name")
-        tap_rid_exact("done", tag + "-done2"); time.sleep(3)
     try_tap([], ["OK"], tag + "-changelog-ok"); time.sleep(3)
     r = dump(tag + "-accounts"); print("ACCOUNTS UI", texts(r)[:14], flush=True)
     if _exact_rid(r, "folders"):
