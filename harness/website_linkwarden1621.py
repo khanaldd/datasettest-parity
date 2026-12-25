@@ -33,21 +33,24 @@ with sync_playwright() as p:
     click_any(pg, ["button:has-text('New Link')", "a:has-text('New Link')",
                    "text=New Link"], "new-link")
     pg.wait_for_timeout(2000); dump_dom(pg, "new-link-modal")
-    fill_any(pg, ["input[placeholder*='https://example.com' i]",
-                  "input[name=url]", "input#url",
-                  "input[placeholder*='Link' i]", "input[type=url]"],
+    fill_any(pg, ["input[placeholder*='example.com' i]",
+                  "input[name=url]", "input#url", "input[type=url]"],
              URL_B, "web-url")
     dump_dom(pg, "url-filled")
-    # Collection picker: click select/combobox mentioning collection/Unorganized
-    if not try_click(pg, [f"text={COLLECTION}"], "collection-direct"):
-        try_click(pg, ["select", "[role=combobox]",
-                       "button:has-text('Unorganized')",
-                       "div:has-text('Collection') >> nth=0"], "collection-open")
-        pg.wait_for_timeout(1000); dump_dom(pg, "collection-open")
-        if not try_click(pg, [f"text={COLLECTION}",
-                              f"[role=option]:has-text('{COLLECTION}')",
-                              f"li:has-text('{COLLECTION}')"], "collection-pick"):
-            select_by_option(pg, COLLECTION, "collection-select")
+    # Collection react-select (run 51716721693: react-select-2-input,
+    # current value Unorganized). Click, type, pick option.
+    try_click(pg, ["input[id^='react-select']", "text=Unorganized"],
+              "collection-open")
+    pg.wait_for_timeout(1000); dump_dom(pg, "collection-open")
+    try:
+        pg.keyboard.type(COLLECTION, delay=40)
+    except Exception as e:
+        print("collection type miss", e, flush=True)
+    pg.wait_for_timeout(1200); dump_dom(pg, "collection-typed")
+    if not try_click(pg, [f"[role=option]:has-text('{COLLECTION}')",
+                          f"div:has-text('{COLLECTION}') >> nth=-1",
+                          f"text={COLLECTION}"], "collection-pick"):
+        pg.keyboard.press("Enter")
     pg.wait_for_timeout(1000); dump_dom(pg, "collection-done")
     # More options reveals name/tags/description
     try_click(pg, ["button:has-text('More Options')",

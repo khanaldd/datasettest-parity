@@ -89,11 +89,25 @@ def seed(tag, seed_a=False):
         raise RuntimeError(f"session token missing code={code}")
     code, out = http("POST", "/api/v1/collections", {"name": COLLECTION}, token)
     coll = (out.get("response") or {}) if isinstance(out, dict) else {}
-    code, out = http("POST", "/api/v1/tags", {"tags": [{"name": TAG}]}, token)
-    print("seed tag post", code, flush=True)
-    code, out = http("GET", "/api/v1/tags", token=token)
-    tags = out.get("response") if isinstance(out, dict) else None
-    tag_names = [t.get("name") for t in tags] if isinstance(tags, list) else tags
+    def tag_names_now():
+        _, o = http("GET", "/api/v1/tags", token=token)
+        data = o.get("data") if isinstance(o, dict) else None
+        tags = data.get("tags") if isinstance(data, dict) else \
+            (o.get("response") if isinstance(o, dict) else None)
+        return [t.get("name") for t in tags] if isinstance(tags, list) else []
+    # POST /tags shape rejected in website run 51716721693 (400); seed the
+    # existing tag via a dummy link carrying it, then delete the dummy.
+    if TAG not in tag_names_now():
+        code, out = http("POST", "/api/v1/links",
+                         {"url": "https://example.com/parity-linkwarden-1621-seedtag",
+                          "name": "seed tag", "tags": [{"name": TAG}]}, token)
+        dummy = (out.get("response") or {}) if isinstance(out, dict) else {}
+        print("seed tag via dummy link", code, dummy.get("id"), flush=True)
+        if dummy.get("id"):
+            http("DELETE", "/api/v1/links", {"linkIds": [dummy["id"]]}, token)
+    tag_names = tag_names_now()
+    if TAG not in tag_names:
+        raise RuntimeError(f"seed tag {TAG} missing, tags={tag_names}")
     print("seed", tag, "user", user, "collection", coll.get("id"),
           "tags", tag_names, flush=True)
     CUR.clear()
