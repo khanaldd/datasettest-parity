@@ -185,21 +185,62 @@ def do_task(tag, second=False):
         print("SCROLL", i, texts(r)[:14], flush=True)
     dump(tag+"-after-save")
     back(); time.sleep(3); dump(tag+"-exited")
+def _koh_row(tag, row, val, nm):
+    if not try_tap([], [row], tag+"-row-"+nm):
+        print("koh row miss", row, flush=True); return False
+    time.sleep(2); r = dump(tag+"-dialog-"+nm)
+    print("KOH DIALOG", nm, texts(r)[:12], flush=True)
+    eds = [n for n in nodes(r) if "EditText" in n.get("class","")]
+    if eds:
+        tap_node(eds[0]); time.sleep(0.8); clear_field(); type_value(val)
+        r = dump(tag+"-dialog-filled-"+nm)
+        print("KOH DIALOG FILLED", nm,
+              [(n.get("text") or "")[:40] for n in nodes(r)
+               if "EditText" in n.get("class","")], flush=True)
+    # Tap OK node itself: fixed 0.6 dialog is shifted down, the old
+    # fixed coord (864,950) tapped outside it (51736973665).
+    ok = exact_nodes(r, "OK")
+    if ok:
+        tap_node(ok[0])
+    else:
+        adb("shell","input","keyevent","KEYCODE_ENTER")
+    time.sleep(2); dump(tag+"-dialog-done-"+nm)
+    return True
+
 def koh100_setup(tag):
-    # Fixed 0.6 onboarding ends on "Add Komga server / Add LANraragi /
-    # Use local folder" (51381744099 fixed-1); koharia_setup loop broke
-    # there. Run shared setup first (buggy 0.5 path), then if that page
-    # is showing, tap Add Komga server and run shared setup again.
-    koharia_setup(tag, APP_URL, EMAIL)
-    for attempt in range(3):
-        r = dump(tag + f"-koh100-post{attempt}")
-        print("KOH100 POST", attempt, texts(r)[:12], flush=True)
-        if exact_nodes(r, "Add Komga server"):
-            try_tap([], ["Add Komga server"], tag + "-add-komga")
-            time.sleep(3)
-            koharia_setup(tag, APP_URL, EMAIL)
+    # Own setup: teamB koharia_setup OK coord broke on fixed 0.6
+    # (dialog shifted, unsaved-changes) and buggy 0.5 saved then
+    # Back before connection settled -> HTTP 401 library
+    # (51736932560/51736973665). Fill rows, tap OK node, Save,
+    # wait for Library/series, no blind Back.
+    for step in range(16):
+        r = dump(tag+f"-koh100-{step}"); r = dismiss_dialogs(r, tag)
+        print("KOH100 UI", step, texts(r)[:14], flush=True)
+        if exact_nodes(r, "Parity Series") or exact_nodes(r, "Library"):
+            if exact_nodes(r, "HTTP 401, check website in WebView"):
+                print("koh100 401 library, retry tap", flush=True)
+                try_tap([], ["Retry"], tag+"-401-retry"); time.sleep(6); continue
+            return
+        if exact_nodes(r, "Server address") and exact_nodes(r, "Username"):
+            _koh_row(tag, "Server address", APP_URL, "url")
+            _koh_row(tag, "Username", EMAIL, "user")
+            _koh_row(tag, "Password", PASS, "pass")
+            r = dump(tag+"-koh100-rows-done")
+            print("KOH100 ROWS DONE", texts(r)[:14], flush=True)
+            swipe("up", tag+"-koh100-scroll"); time.sleep(1.5)
+            if not try_tap([], ["Save","Connect","Done"], tag+"-koh100-save"):
+                adb("shell","input","tap","1000","215")
+            time.sleep(8); dump(tag+"-koh100-saved")
             continue
-        break
+        acted = False
+        for lab in ("Add Komga server","Add server","Komga","Get started",
+                    "Next","Continue","Done","Skip"):
+            if exact_nodes(r, lab):
+                try_tap([], [lab], tag+"-koh100-"+lab.replace(" ","-").lower())
+                time.sleep(3); acted = True; break
+        if not acted:
+            time.sleep(3)
+    r = dump(tag+"-koh100-final"); print("KOH100 FINAL", texts(r)[:14], flush=True)
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", str(before)[:800], flush=True)
