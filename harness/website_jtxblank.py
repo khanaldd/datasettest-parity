@@ -7,6 +7,7 @@ from prove_jtxblank import seed, get, BASE, DST, TITLE
 from common import USER, PASS
 from web_common import *  # noqa: F401,F403
 from playwright.sync_api import sync_playwright
+from nc_cal_b2 import close_wizard, close_toasts
 
 before = seed(); print("website before", before, flush=True)
 with sync_playwright() as p:
@@ -41,6 +42,7 @@ with sync_playwright() as p:
             pg.wait_for_timeout(2000)
         except Exception as e:
             print("add-task button miss", e, flush=True)
+        close_wizard(pg); close_toasts(pg)
         print("INPUTS", pg.evaluate("""() => [...document
           .querySelectorAll('input')].filter(e =>
           e.getBoundingClientRect().width > 0).map(e =>
@@ -50,7 +52,10 @@ with sync_playwright() as p:
         for sel in ["input[placeholder*='Add a task' i]",
                     "input[placeholder*='task' i]"]:
             try:
-                pg.click(sel, timeout=5000)
+                pg.evaluate("""() => { const e = [...document
+                  .querySelectorAll('input')].find(x =>
+                  (x.placeholder||'').includes('Add a task'));
+                  if (e) { e.scrollIntoView(); e.focus(); } }""")
                 pg.keyboard.type(TITLE, delay=60)
                 filled = True; break
             except Exception as e:
