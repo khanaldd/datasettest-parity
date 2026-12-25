@@ -128,6 +128,29 @@ blur with no 'Report date ... A value is required' error;
 header == today still passes instantly, header '' alone no
 longer vetoes a calendar pick + blur-commit (Complete
 validation + server state remain the backstop).
+
+CI 51727033582 post-mortem: date committed, Complete clicked,
+no confirm dialog, no tracker POST after Complete (docker log
+has exactly one TRACKER_IMPORT_JOB, the enrollment save), event
+absent on readback -- yet complete_event returned True. DOM
+after Complete is unchanged enrollmentEventNew with the inline
+error 'Please select Implementing partner', already present in
+de-filled/before-save. Root cause: the partner 'pick' was a
+false verification. click_text on the Partner A option timed
+out both times; the harness then fill()ed the filter input with
+'Parity Partner A' and verified input_value == that typed text,
+which proves typing, not selection -- React state stayed empty.
+Fix8: partner verified only after Escape+blur (typed filter
+reverts, a real selection persists) with no 'Please select'
+error; option picked via click / JS click / mouse coordinates /
+keyboard (type + ArrowDown + Enter), each attempt re-verified;
+partner re-checked after date+DE fills, before Complete, with
+a pre-Complete validation scan; complete_event polls for a
+confirm dialog (clicked inside the dialog only), validation
+errors (expanded patterns, fail fast), tracker POSTs (network
+listener logs every /api/tracker request/response), form exit,
+and server event readback -- and returns False, never True,
+when Complete saves nothing.
 """
 import datetime
 import json
@@ -144,6 +167,47 @@ FIRST = "Paritywebsite58142"
 EVID = os.environ.get("EVIDENCE_DIR", "evidence")
 os.makedirs(EVID, exist_ok=True)
 partner_seen = []
+# Every browser /api/tracker request+response, in order. CI
+# 51727033582 had no tracker POST after Complete at all, but
+# nothing in the harness log said so -- only the docker tail
+# (one TRACKER_IMPORT_JOB = enrollment) proved it. Log them.
+tracker_net = []
+
+
+def _attach_tracker_net(pg):
+    def on_request(req):
+        if "/api/tracker" in req.url:
+            entry = {"method": req.method, "url": req.url[:300],
+                     "status": None}
+            tracker_net.append(entry)
+            print("tracker-net request", req.method,
+                  req.url[:300], flush=True)
+            if req.method in ("POST", "PUT", "PATCH"):
+                try:
+                    print("tracker-net payload",
+                          (req.post_data or "")[:1200], flush=True)
+                except Exception:
+                    pass
+
+    def on_response(resp):
+        if "/api/tracker" in resp.url:
+            for entry in reversed(tracker_net):
+                if entry["url"] == resp.url[:300] \
+                        and entry["status"] is None:
+                    entry["status"] = resp.status
+                    break
+            print("tracker-net response", resp.request.method,
+                  resp.status, resp.url[:300], flush=True)
+
+    pg.on("request", on_request)
+    pg.on("response", on_response)
+
+
+def _tracker_posts_since(mark):
+    return [e for e in tracker_net[mark:]
+            if e["method"] in ("POST", "PUT", "PATCH")]
+
+
 # Which bundled web app actually created/completed the event:
 # "capture" unless the Tracker Capture fallback gate fires.
 website_app = ["capture"]
@@ -928,22 +992,99 @@ def _partner_input_value(pg):
         return None
 
 
+def _partner_validation_error(pg):
+    """Inline 'Please select Implementing partner' (CI
+    51727033582 de-filled/before-save/after-Complete). Its
+    presence proves React state has no partner, whatever the
+    filter input's DOM value says."""
+    return "please select" in (full_body(pg) or "").lower() \
+        and seed_mod.CATEGORY_NAME.lower() in \
+        (full_body(pg) or "").lower()
+
+
+def _partner_verified(pg, where):
+    """True only for a REAL selection. CI 51727033582 verified
+    input_value == 'Parity Partner A' right after fill()ing the
+    filter with that exact text -- typing, not selecting; state
+    stayed empty and Complete was silently validation-blocked.
+    Escape-close the menu and blur the input first: a typed
+    filter reverts to the selected value (empty), a real
+    selection persists. Also require no 'Please select' error."""
+    try:
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(500)
+        pg.evaluate("document.activeElement && "
+                    "document.activeElement.blur()")
+        pg.wait_for_timeout(800)
+    except Exception:
+        pass
+    value = _partner_input_value(pg)
+    err = _partner_validation_error(pg)
+    ok = bool(value and seed_mod.PARTNER_A in value and not err)
+    print("partner verify", where, "value", repr(value),
+          "please_select_err", err, "ok", ok, flush=True)
+    return ok
+
+
+def _click_partner_option_js(pg, where, dispatch=True):
+    """JS-click the smallest visible exact-text Partner A
+    element (or its [role=option]/li ancestor). Playwright
+    click_text timed out on this option twice in CI
+    51727033582 (intercepted / not actionable), while the
+    option text was plainly in the body."""
+    info = pg.evaluate("""(a) => { const label = a.label, dispatch = a.dispatch;
+      const norm = x => (x || '').replace(/\\s+/g, ' ').trim();
+      const vis = e => {
+        const r = e.getBoundingClientRect();
+        const st = getComputedStyle(e);
+        return r.width > 0 && r.height > 0
+          && st.display !== 'none' && st.visibility !== 'hidden';
+      };
+      const cands = [...document.querySelectorAll(
+          '[role=option],li,div,span,button')]
+        .filter(e => vis(e) && norm(e.textContent) === label)
+        .sort((a, b) => {
+          const ra = a.getBoundingClientRect();
+          const rb = b.getBoundingClientRect();
+          return ra.width * ra.height - rb.width * rb.height;
+        });
+      if (!cands.length) return null;
+      const el = cands[0];
+      const target = el.closest('[role=option],li') || el;
+      const r = target.getBoundingClientRect();
+      const out = {tag: target.tagName,
+                   cls: (target.className || '').toString().slice(0, 80),
+                   role: target.getAttribute('role') || '',
+                   x: r.x + r.width / 2, y: r.y + r.height / 2,
+                   n: cands.length};
+      target.scrollIntoView({block: 'center'});
+      if (dispatch)
+        for (const type of ['mousedown', 'mouseup', 'click'])
+          target.dispatchEvent(new MouseEvent(type,
+            {bubbles: true, cancelable: true, view: window}));
+      return out;
+    }""", {"label": seed_mod.PARTNER_A, "dispatch": dispatch})
+    print("partner option JS click", where, info, flush=True)
+    pg.wait_for_timeout(1200)
+    return info
+
+
 def _pick_partner_by_category_input(pg, where):
     """Pick Partner A via the @dhis2/ui select input itself.
 
-    CI 51719926901: event form truly reached, partner present
-    ("Implementing partner *" under "Parity Partner Combo"), but
-    click_text on the label missed and the label-container retry
-    found no exact "Implementing partner" element (the rendered
-    label carries the required "*"), so Partner A was never
-    picked. The DOM dump shows the select is a text input whose
-    id is the category uid from the seed (input#ParityCat58 =
-    seed_mod.CAT) -- click that input to open the option menu,
-    pick the "Parity Partner A" option, and only report success
-    once the input's value verifies as Partner A. Typing the
-    name to filter is the retry if a plain click does not
-    surface the option. Any unresolved path Escape-closes the
-    menu so later clicks are not intercepted."""
+    The select is a text input whose id is the category uid
+    from the seed (input#ParityCat58 = seed_mod.CAT). Attempts,
+    each re-verified by _partner_verified (Escape+blur, no
+    'Please select' error) before success is claimed:
+    (1) click input, click the Partner A option;
+    (2) JS mousedown/mouseup/click on the option element;
+    (3) real mouse click at the option's centre coordinates;
+    (4) keyboard: type the name (press_sequentially, never
+        fill -- fill was the CI 51727033582 false verify),
+        ArrowDown, Enter;
+    (5) keyboard: reopen, ArrowDown, Enter (first option).
+    Any unresolved path Escape-closes the menu so later clicks
+    are not intercepted."""
     cat = getattr(seed_mod, "CAT", None)
     if not cat:
         print("partner category id missing from seed", flush=True)
@@ -960,63 +1101,110 @@ def _pick_partner_by_category_input(pg, where):
     value = _partner_input_value(pg)
     print("partner input probe", where, f"input#{cat}",
           "value", repr(value), flush=True)
-    if value and seed_mod.PARTNER_A in value:
+    if value and seed_mod.PARTNER_A in value \
+            and _partner_verified(pg, where + "-already"):
         print("partner already picked (verified)", where, value,
               flush=True)
         return True
-    try:
-        loc.scroll_into_view_if_needed(timeout=3000)
-        loc.click(timeout=4000)
-        print("clicked partner input", where, f"input#{cat}",
-              flush=True)
-    except Exception as e:
-        print("partner input click fail", where,
-              str(e).splitlines()[0][:300], flush=True)
+
+    def open_menu():
         try:
-            loc.evaluate("e => { e.focus(); e.click(); }")
-            print("partner input JS click", where, flush=True)
-        except Exception as e2:
-            print("partner input JS click fail", where,
-                  str(e2).splitlines()[0][:200], flush=True)
-            return False
-    pg.wait_for_timeout(1200)
-    dump_dom(pg, f"aoc-open-{where}")
-    picked_click = click_text(pg, [seed_mod.PARTNER_A],
-                              f"aoc-pick-{where}")
-    if not picked_click:
-        # @dhis2/ui select inputs filter as you type; if the
-        # click alone did not surface the option, type the name
-        # and pick from the filtered menu.
-        try:
-            loc.fill(seed_mod.PARTNER_A, timeout=4000)
-            print("partner input typed filter", where,
-                  seed_mod.PARTNER_A, flush=True)
-            pg.wait_for_timeout(1200)
-            dump_dom(pg, f"aoc-filter-{where}")
-            picked_click = click_text(pg, [seed_mod.PARTNER_A],
-                                      f"aoc-pick-filter-{where}")
+            loc.scroll_into_view_if_needed(timeout=3000)
+            loc.click(timeout=4000)
+            print("clicked partner input", where, f"input#{cat}",
+                  flush=True)
         except Exception as e:
-            print("partner input fill fail", where,
-                  str(e).splitlines()[0][:200], flush=True)
-    # Verify, never trust the click: the input value must read
-    # back as Partner A (a click landing on Partner B, or a menu
-    # that closed without selecting, is not "picked").
-    for _ in range(5):
-        value = _partner_input_value(pg)
-        if value and seed_mod.PARTNER_A in value:
-            print("partner picked (verified)", where,
-                  f"input#{cat}", "value", repr(value), flush=True)
+            print("partner input click fail", where,
+                  str(e).splitlines()[0][:300], flush=True)
+            try:
+                loc.evaluate("e => { e.focus(); e.click(); }")
+                print("partner input JS click", where, flush=True)
+            except Exception as e2:
+                print("partner input JS click fail", where,
+                      str(e2).splitlines()[0][:200], flush=True)
+                return False
+        pg.wait_for_timeout(1200)
+        return True
+
+    def attempt(name, fn):
+        try:
+            fn()
+        except Exception as e:
+            print("partner attempt fail", where, name,
+                  str(e).splitlines()[0][:300], flush=True)
+            return False
+        if _partner_verified(pg, where + "-" + name):
+            print("partner picked (verified)", where, name,
+                  f"input#{cat}", flush=True)
             dump_dom(pg, f"aoc-picked-{where}")
             return True
-        pg.wait_for_timeout(600)
+        print("partner attempt not verified", where, name,
+              flush=True)
+        return False
+
+    def by_option_click():
+        if not open_menu():
+            raise RuntimeError("menu did not open")
+        dump_dom(pg, f"aoc-open-{where}")
+        if not click_text(pg, [seed_mod.PARTNER_A],
+                          f"aoc-pick-{where}"):
+            raise RuntimeError("option click missed")
+
+    def by_js_click():
+        if not open_menu():
+            raise RuntimeError("menu did not open")
+        if not _click_partner_option_js(pg, where):
+            raise RuntimeError("no option element for JS click")
+
+    def by_mouse():
+        if not open_menu():
+            raise RuntimeError("menu did not open")
+        info = _click_partner_option_js(pg, where + "-coords",
+                                        dispatch=False)
+        if not info:
+            raise RuntimeError("no option element for mouse click")
+        pg.mouse.click(info["x"], info["y"])
+        pg.wait_for_timeout(1200)
+
+    def by_keyboard_typed():
+        if not open_menu():
+            raise RuntimeError("menu did not open")
+        loc.press("Control+a", timeout=2000)
+        loc.press_sequentially(seed_mod.PARTNER_A, delay=40,
+                               timeout=6000)
+        pg.wait_for_timeout(1000)
+        dump_dom(pg, f"aoc-filter-{where}")
+        pg.keyboard.press("ArrowDown")
+        pg.wait_for_timeout(500)
+        pg.keyboard.press("Enter")
+        pg.wait_for_timeout(1200)
+
+    def by_keyboard_first():
+        if not open_menu():
+            raise RuntimeError("menu did not open")
+        loc.press("Control+a", timeout=2000)
+        loc.press("Backspace", timeout=2000)
+        pg.wait_for_timeout(800)
+        pg.keyboard.press("ArrowDown")
+        pg.wait_for_timeout(500)
+        pg.keyboard.press("Enter")
+        pg.wait_for_timeout(1200)
+
+    for name, fn in (("option-click", by_option_click),
+                     ("js-click", by_js_click),
+                     ("mouse", by_mouse),
+                     ("keyboard-typed", by_keyboard_typed),
+                     ("keyboard-first", by_keyboard_first)):
+        if attempt(name, fn):
+            return True
     print("partner pick NOT verified", where, f"input#{cat}",
-          "value", repr(value), "option_click", picked_click,
+          "value", repr(_partner_input_value(pg)),
+          "please_select_err", _partner_validation_error(pg),
           flush=True)
     pg.keyboard.press("Escape")
     pg.wait_for_timeout(1000)
     dump_dom(pg, f"aoc-unverified-{where}")
     return False
-
 
 def select_partner(pg, where):
     """Partner selector may be a <select> (Tracker Capture), a
@@ -1230,40 +1418,184 @@ def open_event_form(pg):
     return None
 
 
+_VALIDATION_PATTERNS = ("please select", "a value is required",
+                        "is required", "required field",
+                        "please enter", "must be specified",
+                        "invalid value")
+
+
+def _validation_lines(pg):
+    lines = [ln.strip() for ln in (full_body(pg) or "").splitlines()
+             if ln.strip()]
+    out = []
+    for i, ln in enumerate(lines):
+        if any(pat in ln.lower() for pat in _VALIDATION_PATTERNS):
+            out.append(lines[max(0, i - 1):i + 2])
+    return out
+
+
+def _dialog_info(pg):
+    """Visible modal/dialog text + its button labels, or None.
+    CI 51727033582 had NO confirm dialog after Complete (DOM
+    unchanged, no tracker POST) -- but other Capture builds ask
+    'Complete this event?' and the old code only checked body
+    substrings once, 3s after the click, then clicked a
+    page-wide 'Complete' that could re-hit the form button."""
+    try:
+        return pg.evaluate("""() => {
+          const norm = x => (x || '').replace(/\\s+/g, ' ').trim();
+          const vis = e => {
+            const r = e.getBoundingClientRect();
+            const st = getComputedStyle(e);
+            return r.width > 0 && r.height > 0
+              && st.display !== 'none'
+              && st.visibility !== 'hidden';
+          };
+          const dlg = [...document.querySelectorAll(
+              '[role=dialog],[role=alertdialog],dialog')]
+            .filter(vis)
+            .sort((a, b) => {
+              const ra = a.getBoundingClientRect();
+              const rb = b.getBoundingClientRect();
+              return ra.width * ra.height - rb.width * rb.height;
+            })[0];
+          const body = document.body.innerText || '';
+          const phrase = /are you sure|complete this event|complete the event/i
+            .test(body);
+          if (!dlg && !phrase) return null;
+          const root = dlg || document.body;
+          return {
+            text: norm(root.innerText || '').slice(0, 600),
+            buttons: [...root.querySelectorAll(
+                'button,[role=button],input[type=button],'
+                + 'input[type=submit]')]
+              .filter(vis)
+              .map(e => norm(e.textContent || e.value || ''))
+              .filter(t => t).slice(0, 12),
+            scoped: !!dlg,
+          };
+        }""")
+    except Exception as e:
+        print("dialog probe fail",
+              str(e).splitlines()[0][:200], flush=True)
+        return None
+
+
+def _confirm_dialog(pg, tag):
+    """Click the confirm action INSIDE the dialog only (never a
+    page-wide Complete/Yes that could land on the form behind
+    it). Returns True if a dialog confirm was clicked."""
+    info = _dialog_info(pg)
+    if not info:
+        return False
+    print("complete dialog", tag, info, flush=True)
+    dump_dom(pg, tag + "-dialog")
+    for lab in ("Complete", "Yes", "Confirm", "OK", "Save"):
+        if lab not in info.get("buttons", []):
+            continue
+        loc = pg.locator(
+            "[role=dialog],[role=alertdialog],dialog") \
+            .get_by_role("button", name=lab, exact=True) \
+            if info.get("scoped") else \
+            pg.get_by_role("button", name=lab, exact=True)
+        if _try_click(pg, loc, tag + "-confirm",
+                      f"dialog button {lab!r} exact"):
+            return True
+    print("complete dialog present but no confirm button clicked",
+          tag, info, flush=True)
+    return False
+
+
 def complete_event(pg, tag):
-    """Complete/save the filled event form; confirm any modal.
-    Complete variants first: "Save and exit" alone would leave
-    the event ACTIVE, not completed like the Android journey."""
+    """Complete/save the filled event form; confirm any modal;
+    poll until the save is proven. Complete variants first:
+    "Save and exit" alone would leave the event ACTIVE, not
+    completed like the Android journey.
+
+    CI 51727033582: Complete clicked, no dialog, no tracker
+    POST, DOM unchanged with 'Please select Implementing
+    partner', event absent -- and the old code returned True
+    because it only looked for 'a value is required'. Now:
+    poll ~45s for (a) a confirm dialog -> click inside it,
+    (b) validation errors -> fail fast with context,
+    (c) tracker POSTs via the network listener, (d) leaving
+    the event form, (e) server readback event_present. True
+    only when the server has the event, or the form exited
+    after a 2xx tracker POST. Anything else is False with the
+    final DOM/dialog/validation/tracker evidence logged."""
+    pre = _validation_lines(pg)
+    if pre:
+        print("complete blocked by pre-existing validation", tag,
+              pre, flush=True)
+        dump_dom(pg, tag + "-pre-validation")
+        return False
+    mark = len(tracker_net)
     if not click_text(pg, ["Save and complete", "Complete event",
                            "Complete and save", "Complete",
                            "Complete and exit", "Save and exit",
                            "Save"], tag):
         return False
-    pg.wait_for_timeout(3000)
-    info = dump_dom(pg, tag + "-after")
-    body = (full_body(pg) or (info.get("body") or "")).lower()
-    if "are you sure" in body or "complete this event" in body \
-            or "complete the event" in body:
-        click_text(pg, ["Complete", "Yes", "OK", "Confirm"],
-                   tag + "-confirm")
-        pg.wait_for_timeout(4000)
-        dump_dom(pg, tag + "-after-confirm")
-    body = (full_body(pg) or "").lower()
-    if "a value is required" in body:
-        # Complete was clicked but validation rejected the form
-        # and nothing saved (CI 51720725075: Report date). That
-        # is not a successful complete; say so, with the field
-        # context, instead of letting readback report a bare
-        # absent event.
-        lines = [ln.strip() for ln in (full_body(pg) or "")
-                 .splitlines() if ln.strip()]
-        ctx = [lines[max(0, i - 1):i + 1] for i, ln in
-               enumerate(lines)
-               if "a value is required" in ln.lower()]
-        print("complete validation failed", tag, ctx, flush=True)
-        return False
-    return True
-
+    confirmed = 0
+    for poll in range(23):
+        pg.wait_for_timeout(2000)
+        body = full_body(pg) or ""
+        posts = _tracker_posts_since(mark)
+        post_ok = any(e["status"] and 200 <= e["status"] < 300
+                      for e in posts)
+        on_form = "enrollmentEventNew" in pg.url \
+            or bool(_event_form_probe(pg).get("save"))
+        print("complete poll", tag, poll, "url", pg.url,
+              "on_form", on_form, "tracker_posts", posts,
+              flush=True)
+        if poll == 0:
+            dump_dom(pg, tag + "-after")
+        # Confirm dialog first: it may sit over a form whose
+        # body still contains required-field labels.
+        if confirmed < 2 and _confirm_dialog(pg, tag):
+            confirmed += 1
+            dump_dom(pg, tag + "-after-confirm")
+            continue
+        validation = _validation_lines(pg)
+        if validation and on_form and not post_ok:
+            print("complete validation failed", tag, validation,
+                  "tracker_posts", posts, flush=True)
+            dump_dom(pg, tag + "-validation")
+            return False
+        # Server readback is the verdict-grade proof; poll it
+        # once a POST landed or the form exited (not every
+        # poll -- each readback is 2-3 API GETs).
+        if post_ok or not on_form:
+            try:
+                after, detail = seed_mod.get_state(FIRST)
+            except Exception as e:
+                after, detail = None, {"readback_error": str(e)[:300]}
+            print("complete readback", tag, poll, after, detail,
+                  flush=True)
+            if detail.get("event_present"):
+                dump_dom(pg, tag + "-saved")
+                return True
+            if not on_form and post_ok and poll >= 6:
+                # Form exited + POST accepted but readback still
+                # empty after ~14s: async import may lag; the
+                # caller's final readback judges. Not a silent
+                # True on a no-op -- a POST demonstrably fired.
+                print("complete form exited + tracker POST ok, "
+                      "readback lagging", tag, posts, flush=True)
+                return True
+        if not on_form and not posts and poll >= 3:
+            # Left the form with no POST and no event: a Cancel/
+            # navigation, not a save.
+            print("complete left form without tracker POST", tag,
+                  pg.url, flush=True)
+            dump_dom(pg, tag + "-left-form")
+            return False
+    print("complete timed out: no dialog confirmed, no tracker "
+          "POST success, event not on server", tag,
+          "url", pg.url, "dialog", _dialog_info(pg),
+          "validation", _validation_lines(pg),
+          "tracker_posts", _tracker_posts_since(mark), flush=True)
+    dump_dom(pg, tag + "-timeout")
+    return False
 
 def fill_event_des(pg, tag_prefix):
     """Fill the 4 DEs; returns the first unfillable label or None.
@@ -1460,6 +1792,7 @@ print("website before", before, flush=True)
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
     pg = b.new_page(viewport={"width": 1400, "height": 1000})
+    _attach_tracker_net(pg)
     pg.goto(seed_mod.BASE + "/", wait_until="networkidle", timeout=120000)
     pg.wait_for_timeout(3000)
     dump_dom(pg, "login")
@@ -1618,13 +1951,58 @@ with sync_playwright() as p:
                 kill("Report date did not stay committed through "
                      "DE fills (see date attempt readbacks); not "
                      "Completing past a known validation failure")
+            # Re-verify partner after date+DE fills (CI
+            # 51727033582: 'Please select Implementing partner'
+            # was already in de-filled/before-save, nobody
+            # rechecked, Complete silently saved nothing).
+            if _partner_validation_error(pg) \
+                    or (_partner_input_value(pg) is not None
+                        and not _partner_verified(
+                            pg, "event-before-complete")):
+                print("partner lost/unset before Complete; "
+                      "re-picking", flush=True)
+                recheck = select_partner(pg, "event-recheck")
+                print("event partner recheck state", recheck,
+                      flush=True)
+                if recheck != "picked":
+                    kill("Implementing partner not selected in "
+                         "web Capture event form before Complete "
+                         f"(recheck={recheck}, 'Please select' "
+                         "validation present); not Completing "
+                         "past a known validation failure")
+                if not fill_date_if_empty(
+                        pg, ["Report date", "Event date", "Date"],
+                        "event-date-reverify"):
+                    dump_dom(pg, "event-date-uncommitted")
+                    kill("Report date did not stay committed "
+                         "through partner re-pick; not Completing "
+                         "past a known validation failure")
+            validation = _validation_lines(pg)
+            if validation:
+                dump_dom(pg, "before-save-validation")
+                kill("validation errors present before Complete "
+                     f"in web Capture event form: {validation}; "
+                     "not Completing past a known validation "
+                     "failure")
             dump_dom(pg, "before-save")
             if not complete_event(pg, "event-complete"):
-                kill("event complete/save missing or validation-"
-                     "rejected in web Capture event form (see "
-                     "complete validation log)")
+                kill("event complete/save missing, validation-"
+                     "rejected, or saved nothing in web Capture "
+                     "event form (see complete poll / dialog / "
+                     "validation / tracker-net logs)")
             pg.wait_for_timeout(3000)
             dump_dom(pg, "after-save")
+        # Poll server readback (async tracker import may lag the
+        # Complete click); final get_state below judges, this
+        # only stops a lagging import faking an absent event.
+        for poll in range(15):
+            after_poll, detail_poll = seed_mod.get_state(FIRST)
+            print("readback poll", poll, after_poll, detail_poll,
+                  "tracker_posts_total",
+                  _tracker_posts_since(0), flush=True)
+            if detail_poll.get("event_present"):
+                break
+            pg.wait_for_timeout(2000)
     b.close()
 
 after, detail = seed_mod.get_state(FIRST)
