@@ -56,7 +56,12 @@ def get():
 
 def seed():
     c = nc_client(PORT)
-    enable_app(c, "calendar")
+    if not enable_app(c, "calendar"):
+        # appstore flake (explore 51719269917 enable FAILED but seed
+        # continued); occ fallback so website arm has Calendar app.
+        print("enable_app failed, occ fallback", flush=True)
+        occ(PORT, "app:install", "calendar")
+        occ(PORT, "app:enable", "calendar")
     occ(PORT, "config:system:set", "trusted_domains", "2",
         "--value=10.0.2.2")
     occ(PORT, "config:system:set", "trusted_domains", "3",
@@ -80,10 +85,19 @@ def pin_tz():
 
 def ensure_app(tag):
     r = dump(tag + "-ensure")
-    flat = " ".join((x[0] or "") + " " + (x[1] or "") for x in texts(r))
-    if "DAVx5" in flat or "at.bitfire" in flat:
-        print("ensure_app: DAVx5 foreground, relaunch", flush=True)
+    # DAVx5 foreground shows CalDAV/CardDAV tabs, no calendar_fab
+    # (explore 51719269917: post-a sync left DAVx5 up, create B
+    # hunted New Event there). Relaunch unless app UI present.
+    if not find(r, rid="calendar_fab") and \
+            not find(r, rid="event_title"):
+        print("ensure_app: app not foreground, relaunch ui=",
+              texts(r)[:6], flush=True)
         launch(PKG, tag + "-relaunch")
+        for i in range(4):
+            r = dump(f"{tag}-relaunch-wait{i}")
+            if find(r, rid="calendar_fab") or find(r, rid="event_title"):
+                break
+            time.sleep(3)
     return dump(tag + "-app")
 
 
