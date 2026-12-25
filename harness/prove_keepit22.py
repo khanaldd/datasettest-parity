@@ -60,10 +60,10 @@ def seed():
 
 def get():
     # 51754050366 fixed-2: UI had 3 items, server raw None (sync lag).
-    for _try in range(10):
+    for _try in range(24):
         out = _get_once()
         if out["checklist_items"] is not None: return out
-        time.sleep(4)
+        time.sleep(5)
     return out
 def _get_once():
     c = auth_client(); path, out = discover(c)
@@ -110,7 +110,8 @@ def do_task(tag, second=False):
     if not try_tap(["New note"], ["New note", "New checklist"], tag + "-new"):
         adb("shell","input","tap","964","2220"); time.sleep(2)
     time.sleep(2); r=dump(tag + "-form"); print("KEEPIT FORM",texts(r),flush=True)
-    set_field(["title", "name"], ["Title", "Name"], TITLE, tag + "-title")
+    if not second:
+        set_field(["title", "name"], ["Title", "Name"], TITLE, tag + "-title")
     # body field
     if not try_tap([], ["Take a note"], tag + "-body"):
         adb("shell","input","tap","300","516"); time.sleep(1)
@@ -141,19 +142,27 @@ def do_task(tag, second=False):
     # long-press item field -> Paste
     adb("shell","input","swipe","300","516","300","516","900"); time.sleep(1.5)
     r=dump(tag+"-paste-menu"); print("KEEPIT PASTEMENU",texts(r),flush=True)
-    if second:
-        # alt paste route: Ctrl+V instead of KEYCODE_PASTE
-        adb("shell","input","keycombination","113","47"); time.sleep(2)
-        dump(tag + "-paste-ctrlv")
-    elif not try_tap([], ["Paste"], tag + "-paste"):
+    if not try_tap([], ["Paste"], tag + "-paste"):
         adb("shell", "input", "keyevent", "KEYCODE_PASTE"); time.sleep(2)
         dump(tag + "-paste-keyevent")
     time.sleep(2); r=dump(tag + "-pasted"); print("KEEPIT PASTED",texts(r),flush=True)
+    if second:
+        # alt route: title typed after paste (Ctrl+V paste failed 51758622616)
+        hide_kb(); time.sleep(1)
+        set_field(["title", "name"], ["Title", "Name"], TITLE, tag + "-title")
     hide_kb(); dump(tag + "-before-save2")
     if not try_tap([], ["Save and close"], tag + "-save"):
         tap_any(["save", "done"], ["Save", "Done", "Back"], tag + "-save2")
     time.sleep(3); dump(tag + "-after-save")
-    try_tap([], [TITLE], tag + "-reopen"); time.sleep(2); dump(tag + "-reopened")
+    # 51758622616 fixed arms: UI split 3 items but server raw None.
+    # Trigger sync: pull-refresh home, reopen, back, refresh again.
+    for i in range(3):
+        adb("shell","input","swipe","540","700","540","1600","600"); time.sleep(4)
+        dump(tag + f"-refresh{i}")
+    try_tap([], [TITLE], tag + "-reopen"); time.sleep(3); dump(tag + "-reopened")
+    adb("shell","input","keyevent","KEYCODE_BACK"); time.sleep(3)
+    adb("shell","input","swipe","540","700","540","1600","600"); time.sleep(5)
+    dump(tag + "-home-final")
 
 def arm(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
