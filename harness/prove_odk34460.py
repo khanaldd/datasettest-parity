@@ -255,9 +255,9 @@ def seed():
         code, app_user = quiet_json(c, "POST", f"/v1/projects/{pid}/app-users",
                                 {"displayName": "parity-collect"})
         print("app-user", code, {k: v for k, v in app_user.items()
-                                 if k != "token"}, flush=True)
+                                 if k not in ("token", "csrf")}, flush=True)
         token = app_user["token"]
-        for sysname in ("app-user", "form-filler", "data-collector"):
+        for sysname in ("app-user", "formfill"):
             if role_by.get(sysname):
                 code, d = c.json(
                     "POST",
@@ -270,8 +270,8 @@ def seed():
             c, "POST", f"/v1/projects/{pid}/forms/{FORM_ID}/public-links",
             {"displayName": "parity-web"})
         print("public-link", code, {k: v for k, v in link.items()
-                                    if k != "token"}, flush=True)
-        for sysname in ("public-link", "form-filler", "data-collector"):
+                                    if k not in ("token", "csrf")}, flush=True)
+        for sysname in ("pub-link", "public-link", "formfill"):
             if role_by.get(sysname):
                 code, d = c.json(
                     "POST",
