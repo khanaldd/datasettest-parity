@@ -74,13 +74,14 @@ def ensure_offline_calendar(tag):
         try_tap([], ["Add offline calendar"], tag + "-add-offline2")
         time.sleep(2); r = dump(tag + "-offline-form2")
         print("OFFLINE FORM", texts(r), flush=True)
-        try:
-            set_field(["name", "title"], ["Name", "Calendar name"],
-                      "Parity Offline", tag + "-cal-name2")
-        except Exception as e:
-            print("cal name miss", e, flush=True)
+        eds = [n for n in nodes(r)
+               if "offline_calendar_name" in n.get("resource-id", "")]
+        if eds:
+            tap_node(eds[0]); time.sleep(1)
+            type_value("Parity Offline"); hide_kb()
         dump(tag + "-before-save-cal2")
-        try_tap([], ["Save", "OK", "Create", "Done"], tag + "-save-cal2")
+        try_tap([], ["ADD CALENDAR", "Save", "OK", "Create", "Done"],
+                tag + "-save-cal2")
         time.sleep(3); dump(tag + "-after-save-cal2")
         return
     # add via FAB / menu
@@ -119,7 +120,8 @@ def do_task(tag, second=False):
     hide_kb()
     # calendar selector -> offline
     if try_tap([], ["Personal", "Calendar"], tag + "-cal-selector"):
-        time.sleep(2); dump(tag + "-cal-choices")
+        time.sleep(2); r = dump(tag + "-cal-choices")
+        print("CAL CHOICES", texts(r), flush=True)
         try_tap([], ["Parity Offline", "Offline"], tag + "-pick-offline2")
         time.sleep(2); dump(tag + "-cal-picked")
     try_tap([], ["All day", "All-day"], tag + "-allday")
@@ -130,7 +132,7 @@ def do_task(tag, second=False):
         try_tap([], ["Yearly", "Every year"], tag + "-yearly")
         time.sleep(1); try_tap([], ["OK", "Done"], tag + "-repeat-ok")
     dump(tag + "-before-save-create")
-    tap_any(["save", "done"], ["Save", "Done"], tag + "-save-create")
+    tap_any(["save", "done", "action_done"], ["DONE", "Save", "Done"], tag + "-save-create")
     time.sleep(3); dump(tag + "-after-save-create")
     print("server after create", get(), flush=True)
     # open event, edit, change all, save (BUG STEP = save)
@@ -152,7 +154,7 @@ def do_task(tag, second=False):
         except Exception as e:
             print("title2 miss", e, flush=True)
     dump(tag + "-before-save")
-    tap_any(["save", "done"], ["Save", "Done"], tag + "-save")
+    tap_any(["save", "done", "action_done"], ["DONE", "Save", "Done"], tag + "-save")
     time.sleep(3); dump(tag + "-after-save")
     davx5_sync(tag + "-post")
 

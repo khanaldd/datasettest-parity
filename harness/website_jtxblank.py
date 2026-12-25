@@ -50,7 +50,9 @@ with sync_playwright() as p:
         for sel in ["input[placeholder*='Add a task' i]",
                     "input[placeholder*='task' i]"]:
             try:
-                pg.fill(sel, TITLE, timeout=5000); filled = True; break
+                pg.click(sel, timeout=5000)
+                pg.keyboard.type(TITLE, delay=60)
+                filled = True; break
             except Exception as e:
                 print("fill miss", sel, e, flush=True)
         if not filled:

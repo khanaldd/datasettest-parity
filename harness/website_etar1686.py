@@ -58,7 +58,7 @@ with sync_playwright() as p:
         print("BUTTONS", btns, flush=True)
         saved = pg.evaluate("""() => { const e = [...document
           .querySelectorAll('button')]
-          .filter(x => ['Save','Update','Done'].includes(
+          .filter(x => ['Save','Update','Done','Update this and all future'].includes(
             (x.innerText||'').trim()))
           .sort((a,b) => b.getBoundingClientRect().x -
                          a.getBoundingClientRect().x)[0];
@@ -75,7 +75,7 @@ with sync_playwright() as p:
             print("BUTTONS2", btns, flush=True)
             saved = pg.evaluate("""() => { const e = [...document
               .querySelectorAll('button')]
-              .filter(x => ['Save','Update','Done'].includes(
+              .filter(x => ['Save','Update','Done','Update this and all future'].includes(
                 (x.innerText||'').trim()))
               .sort((a,b) => b.getBoundingClientRect().x -
                              a.getBoundingClientRect().x)[0];
