@@ -2,7 +2,7 @@
 
 Completed proof attempts that did NOT prove. Not counted as proved.
 
-Total: **19 cases** (folder truth; some older rows pending backfill).
+Total: **20 cases** (folder truth; some older rows pending backfill).
 
 | case | status | buggy wrong | fixed right | website right | verified steps | run |
 |---|---|---|---|---|---|---|
@@ -21,3 +21,4 @@ Total: **19 cases** (folder truth; some older rows pending backfill).
 | opentasks-829 | NOT_PROVEN (buggy 1.1.20 right; beta/companion gate) | 0/4 explore | — | True | ~20 claimed | https://github.com/khanaldd/datasettest-parity/actions/runs/51760321127 |
 | lespas-174 | NOT_PROVEN (CONT2B1: buggy wrong, fixed also ~now on add-photos + gallery Moving routes) | 3/3 full + explore | 0/3 | True | 14-16 claimed, not verified (fixed failed) | https://github.com/khanaldd/datasettest-parity/actions/runs/51771791705 |
 | jellyfin-565 | NOT_PROVEN (CONT2B1: buggy saves right 6min with subtitles x5 explores + server 10.8.13) | 0/6 explore | — | True | 13-16 claimed, not verified (buggy right) | https://github.com/khanaldd/datasettest-parity/actions/runs/51763073942 |
+| dhis2-77368 | NOT_PROVEN (website oracle invalid: web Capture 2.42.4 Alpha/Beta chip requiredError persists variant A+B, 2.42.7.1 Y absent, Tracker Capture 2.41 Y ng-hide ng-invalid-required) | — | — | False | ~20 claimed, not verified (oracle invalid) | https://github.com/khanaldd/datasettest-parity/actions/runs/51756542129 (also 51733408479, 51735288685, 51738117707, 51742881628) |
