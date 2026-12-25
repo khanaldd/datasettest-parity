@@ -97,9 +97,14 @@ def _set_time_field(rid, hhmm, tag):
 
 def do_task(tag, second=False):
     launch("ws.xsoh.etar", tag + "-app2"); time.sleep(2)
-    dump(tag + "-etar-home")
-    tap_any(["fab", "add"], ["New event", "Create", "+"], tag + "-new")
-    time.sleep(2); r = dump(tag + "-editor")
+    for attempt in range(4):
+        r = dump(tag + f"-etar-home{attempt}")
+        print("ETAR HOME", attempt, texts(r), flush=True)
+        if any("Event name" in (x[0] or "") for x in texts(r)):
+            break
+        tap_any(["fab", "add"], ["New event", "Create", "+"], tag + "-new")
+        time.sleep(2.5)
+    r = dump(tag + "-editor")
     print("EDITOR", tag, texts(r), flush=True)
     set_field(["title"], ["Title", "Event name"], TITLE, tag + "-title")
     hide_kb()
