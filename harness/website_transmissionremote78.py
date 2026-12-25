@@ -10,7 +10,8 @@ the app harness (fresh synthetic torrent, trackers=[] before).
 """
 import json, os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
-from prove_transmissionremote78 import seed, get, TRACKER
+from prove_transmissionremote78 import seed, get, TRACKER, rpc, torrents
+SEED_TRACKER = "udp://seed.example.invalid:6969/announce"
 from playwright.sync_api import sync_playwright
 
 EVID = os.environ.get("EVIDENCE_DIR", "evidence"); os.makedirs(EVID, exist_ok=True)
@@ -41,6 +42,13 @@ def click_any(pg, selectors, texts, name):
     return False
 
 before = seed(); print("website before", before, flush=True)
+# 51380555734: empty trackers pane is zero-height, context menu never
+# opens. Seed one existing tracker (harness seed, disclosed) so the
+# trackers list has a row to right-click; remove it via the same web
+# UI after adding, final readback must be exactly [TRACKER].
+_ids = [t["id"] for t in torrents() if t["name"] == "Parity Tracker 78"]
+print("seed existing tracker", rpc("torrent-set", {"ids": _ids, "trackerAdd": [SEED_TRACKER]}), flush=True)
+print("website before+seed-tracker", get(), flush=True)
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
     pg = b.new_page(viewport={"width": 1400, "height": 1100})
@@ -62,7 +70,20 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1500); dump_dom(pg, "3-trackers")
     print("tracker els", pg.evaluate("""() => [...document.querySelectorAll('[id]')]
       .filter(e => /tracker/i.test(e.id)).map(e => [e.id, e.tagName, e.innerText])"""), flush=True)
-    clicked = pg.evaluate("""() => {
+    # Right-click the seeded tracker row -> context menu -> Add tracker
+    row = pg.evaluate("""(seed) => {
+      const els=[...document.querySelectorAll('#inspector_trackers_list *')];
+      const el=els.find(e=>e.textContent.includes('seed.example.invalid'));
+      if(!el) return null; const r=el.getBoundingClientRect();
+      return [r.x+r.width/2, r.y+r.height/2, el.tagName, el.className]; }""", SEED_TRACKER)
+    print("seed tracker row", row, flush=True)
+    if row:
+        pg.mouse.click(row[0], row[1], button="right")
+        pg.wait_for_timeout(1200); dump_dom(pg, "3g-row-context")
+        print("context body", pg.inner_text("body")[:1500], flush=True)
+    pre_clicked = click_any(pg, ["text=Add tracker", "text=Add Tracker"],
+                            ["Add tracker"], "row-context-add") if row else False
+    clicked = "row-context" if pre_clicked else pg.evaluate("""() => {
       const els = [...document.querySelectorAll('[id]')]
         .filter(e => /tracker.*add|add.*tracker/i.test(e.id));
       if (els.length) { els[0].click(); return els[0].id; }
@@ -121,6 +142,29 @@ with sync_playwright() as p:
                               "button:has-text('Save')"], ["Add", "OK", "Save"], "confirm-add"):
             pg.keyboard.press("Enter"); print("confirm via Enter", flush=True)
     pg.wait_for_timeout(2500); dump_dom(pg, "6-after")
+    print("after add (raw, incl seed)", get(), flush=True)
+    # Remove the seeded tracker through the web UI context menu.
+    for attempt in range(3):
+        if SEED_TRACKER not in get().get("trackers", []):
+            break
+        row = pg.evaluate("""() => {
+          const els=[...document.querySelectorAll('#inspector_trackers_list *')];
+          const el=els.find(e=>e.textContent.includes('seed.example.invalid'));
+          if(!el) return null; const r=el.getBoundingClientRect();
+          return [r.x+r.width/2, r.y+r.height/2]; }""")
+        print("seed row for remove", attempt, row, flush=True)
+        if not row:
+            break
+        pg.mouse.click(row[0], row[1], button="left"); pg.wait_for_timeout(600)
+        pg.mouse.click(row[0], row[1], button="right"); pg.wait_for_timeout(1000)
+        dump_dom(pg, f"7-remove-context{attempt}")
+        print("remove context body", pg.inner_text("body")[:1200], flush=True)
+        if not click_any(pg, ["text=Remove tracker", "text=Remove Tracker",
+                              "text=Remove"], ["Remove tracker", "Remove"],
+                         "remove-seed"):
+            break
+        pg.wait_for_timeout(1500); dump_dom(pg, f"8-removed{attempt}")
+    print("after remove-seed attempt (raw)", get(), flush=True)
     b.close()
 
 after = get()
