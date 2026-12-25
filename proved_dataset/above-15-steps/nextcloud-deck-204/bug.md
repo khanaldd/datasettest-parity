@@ -1,7 +1,3 @@
-# deck-204 — Moving a card to another column resets its due time (PROVEN, 24 full-agent steps)
-
-> PROVEN 2026-12-25, run https://github.com/khanaldd/datasettest-parity/actions/runs/51754853943: buggy 0.0.12 wrong 3/3 (09:30 -> 12:00 UTC server readback after move), fixed 0.0.15 right 3/3 (09:30 preserved), website right (09:30), second route wrong (12:00). See validation.md.
-
 # deck-204 — Moving a card to another column resets its due time to 0:00 (READY-B, tier B)
 > Status update (AV5): READY-B ready-to-prove per INDEX.md (237 pool, proven0, NOT PROVEN, NOT-YET-RUN); any HOLD wording below is stale pack history.
 
