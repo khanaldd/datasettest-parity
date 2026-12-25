@@ -404,7 +404,8 @@ def open_form(tag):
         tap_step(["Get Blank Form"], tag + "-get")
         time.sleep(3)
         r = dump(tag + "-get-list"); print("GET LIST", texts(r), flush=True)
-        tap_step([FORM_TITLE], tag + "-get-select")
+        if not exact_nodes(r, "Clear All"):
+            tap_step([FORM_TITLE], tag + "-get-select")
         tap_step(["Get Selected", "Get selected"], tag + "-get-selected")
         for i in range(15):
             time.sleep(3)
@@ -412,6 +413,14 @@ def open_form(tag):
             if exact_nodes(r, "OK"):
                 tap_step(["OK"], tag + "-dl-ok")
                 break
+            if exact_nodes(r, "Fill Blank Form") and \
+                    find(r, rid="enter_data"):
+                break
+        else:
+            back(); step("back")
+        r = dump(tag + "-after-dl"); print("AFTER DL", texts(r), flush=True)
+        if not find(r, rid="enter_data"):
+            back(); step("back")
         tap_step(["Fill Blank Form"], tag + "-fill2")
         time.sleep(2)
         r = dump(tag + "-blank-list2")
