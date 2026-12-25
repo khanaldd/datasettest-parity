@@ -1,0 +1,18 @@
+# simplecalendar-571 ready-to-prove, NOT PROVEN.
+# Made-up admin only: parity / harness common.py PASS default.
+# Calendar app enabled at seed via enable_app. DAVx5 on emulator
+# points at http://10.0.2.2:10301 (cleartext in DAVx5 4.4.3.2-ose).
+services:
+  nextcloud:
+    image: nextcloud:31.0.8-apache
+    ports:
+      - "127.0.0.1:10301:80"
+    environment:
+      SQLITE_DATABASE: nextcloud
+      NEXTCLOUD_ADMIN_USER: parity
+      NEXTCLOUD_ADMIN_PASSWORD: parity-madeup-pass-123
+      NEXTCLOUD_TRUSTED_DOMAINS: "127.0.0.1 10.0.2.2"
+    volumes:
+      - nextcloud-data:/var/www/html
+volumes:
+  nextcloud-data:

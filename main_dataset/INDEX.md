@@ -4,7 +4,7 @@ All PROVEN / ROUTE-DEPENDENT datasets combined. Samarg direction 2026-12-23.
 Each case is a separate dataset (own app/report/pack/server/verdict). All: buggy wrong 3/3, fixed right 3/3, website right.
 Source of truth for verdicts: ../proved_dataset/INDEX.md.
 
-Total: **41 cases — 39 PROVEN + 2 ROUTE-DEPENDENT** (lagrange-288, paperless-mobile-303).
+Total: **43 cases — 40 PROVEN + 2 ROUTE-DEPENDENT** (lagrange-288, paperless-mobile-303).
 Bands by full-agent steps (login included): 28 above-15-steps, 13 15-or-below-steps. 38 cases in ../proved_dataset/10-or-above-steps/.
 
 Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (actual APK binaries, Samarg approved 2026-12-23; companion.apk where the case needs one) plus docker config, check.json, bug report, evidence and screenshots. 88 logical APKs (84 .apk files + linkwarden-1621/1617 before/after as 64 MiB parts), ~2507 MB total in main_dataset/.
@@ -39,6 +39,7 @@ Standalone dataset: each case folder contains apk/before.apk + apk/after.apk (ac
 | immich-26280 | PROVEN | 16 | above-15-steps | 67.8 MB | 67.1 MB | — |
 | pinkt-335 | PROVEN | 16 | above-15-steps | 4.3 MB | 4.5 MB | — |
 | tempus-969 | PROVEN | 16 | above-15-steps | 10.1 MB | 10.6 MB | — |
+| simplecalendar-571 | PROVEN | 36 | above-15-steps | 5.6 MB | 5.7 MB | 15.6 MB |
 | capy-983 | PROVEN | 15 | 15-or-below-steps | 8.5 MB | 8.5 MB | — |
 | lagrange-288 | ROUTE-DEPENDENT | 15 | 15-or-below-steps | 29.0 MB | 29.5 MB | — |
 | paperless-mobile-120 | PROVEN | 14 | 15-or-below-steps | 54.1 MB | 54.4 MB | — |

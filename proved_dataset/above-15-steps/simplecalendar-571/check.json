@@ -1,0 +1,8 @@
+{
+  "endpoint": "CalDAV GET Event A in Green and Red Nextcloud calendar collections",
+  "field": "calendar collection containing Event A",
+  "right": "Green",
+  "wrong": "Red",
+  "status": "NOT YET RUN",
+  "port": 10301
+}

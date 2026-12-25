@@ -1,0 +1,5 @@
+package: name='com.simplemobiletools.calendar' versionCode='128' versionName='4.2.0' platformBuildVersionName='4.2.0' platformBuildVersionCode='128' compileSdkVersion='28' compileSdkVersionCodename='9'
+install-location:'auto'
+sdkVersion:'16'
+targetSdkVersion:'28'
+uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'

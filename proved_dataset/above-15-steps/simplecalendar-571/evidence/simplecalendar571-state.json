@@ -1,0 +1,27 @@
+{
+  "state": {
+    "event_a_calendar": "Green"
+  },
+  "found": {
+    "Event A": [
+      "Green"
+    ],
+    "Event B": [
+      "Red"
+    ]
+  },
+  "raw": [
+    {
+      "title": "Event A",
+      "calendar": "Green",
+      "href": "/remote.php/dav/calendars/parity/green/E783C5D1-F547-4390-B3BB-CD9A842700DA.ics",
+      "ics": "BEGIN:VCALENDAR\r\nPRODID:-//IDN nextcloud.com//Calendar app 5.5.24//EN\r\nCALSCALE:GREGORIAN\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nCREATED:20261225T063931Z\r\nDTSTAMP:20261225T063943Z\r\nLAST-MODIFIED:20261225T063943Z\r\nSEQUENCE:2\r\nUID:1097c12a-a6bd-4144-b6ea-a51820629404\r\nDTSTART:20261225T070031Z\r\nDTEND:20261225T080031Z\r\nSTATUS:CONFIRMED\r\nSUMMARY:Event A\r\nEND:VEVENT\r\nEND:VCALENDAR"
+    },
+    {
+      "title": "Event B",
+      "calendar": "Red",
+      "href": "/remote.php/dav/calendars/parity/red/0A67B5A1-A6E9-4759-A3A3-B5FA19BC930B.ics",
+      "ics": "BEGIN:VCALENDAR\r\nPRODID:-//IDN nextcloud.com//Calendar app 5.5.24//EN\r\nCALSCALE:GREGORIAN\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nCREATED:20261225T063951Z\r\nDTSTAMP:20261225T064002Z\r\nLAST-MODIFIED:20261225T064002Z\r\nSEQUENCE:2\r\nUID:9058b557-6919-4550-863a-362201255f48\r\nDTSTART:20261225T070051Z\r\nDTEND:20261225T080051Z\r\nSTATUS:CONFIRMED\r\nSUMMARY:Event B\r\nEND:VEVENT\r\nEND:VCALENDAR"
+    }
+  ]
+}

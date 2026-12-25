@@ -1,0 +1,33 @@
+Title: Event type incorrectly changed when editing
+URL: https://github.com/SimpleMobileTools/Simple-Calendar/issues/571
+Created: 2018-08-01T03:41:06Z
+Words: 240
+
+**Version information:**
+
+Simple Calendar 4.1.2 from F-Droid. At the time of writing, this is also the latest version on Google Play.
+
+**Steps to reproduce:**
+
+1. Have at least two event types, Green and Red.
+2. Create an event Event A, with type Green. Other details do not matter.
+3. Create an event Event B, with type Red. Other details do not matter.
+4. Tap to edit Event A.
+5. Scroll down to look at the event type. See that it still shows Green, which is what the event was created with.
+6. Scroll back to the top and tap the check mark to save the event.
+
+**Expected result:**
+
+Event X still has the Green event type, as it was created with, as was shown in the edit page, and was not modified in the edit page.
+
+**Actual result:**
+
+Event Y now has the Red event type.
+
+**Other information:**
+
+The event type field seems to commit the last value *actively entered* in it, regardless of what it's actually displaying.
+
+The bug can be avoided by tapping on the event type field and re-selecting the same event type that *should* already be selected, but it's easy to forget, and potentially awkward when private events end up appearing on my (shared) work calendar.
+
+I can reproduce this consistently, and it's been happening for quite a while; I just never got around to formally testing to identify the minimum steps to reproduce until now.

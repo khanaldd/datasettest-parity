@@ -1,0 +1,6 @@
+APK AFTER — simplecalendar-571
+Package: com.simplemobiletools.calendar
+Version: 4.2.0 (first fixed, contains 7a618de2)
+URL: https://github.com/SimpleMobileTools/Simple-Calendar/releases/download/4.2.0/calendar-release.apk
+Size: 5929033 bytes (GitHub release asset metadata)
+Companion: DAVx5 4.4.3.2-ose (same as before)
