@@ -27,8 +27,11 @@ with sync_playwright() as p:
         pg.wait_for_timeout(3000); dump_dom(pg, "task-detail")
         print("DETAIL", pg.inner_text("body")[-2000:], flush=True)
         # description is under Notes tab in detail pane
-        pg.evaluate("""() => { const els=[...document.querySelectorAll('button,a,[role=tab],li,div,span')];
-          const c=els.filter(e=>e.textContent.trim()==='Notes' && e.getBoundingClientRect().x>700);
+        print("NOTES ELS", pg.evaluate("""() => [...document.querySelectorAll('button,a,[role=tab],li,div,span')]
+          .filter(e=>e.textContent.trim()==='Notes')
+          .map(e=>({tag:e.tagName,cls:e.className,role:e.getAttribute('role'),x:Math.round(e.getBoundingClientRect().x),y:Math.round(e.getBoundingClientRect().y),w:Math.round(e.getBoundingClientRect().width)}))"""), flush=True)
+        pg.evaluate("""() => { const els=[...document.querySelectorAll('[role=tab],button,a')];
+          const c=els.filter(e=>e.textContent.trim()==='Notes');
           if(c.length) c[c.length-1].click(); return c.length; }""")
         pg.wait_for_timeout(2000); dump_dom(pg,"notes-tab")
         print("EDITABLES", pg.evaluate("""() => [...document.querySelectorAll('textarea,[contenteditable],input')]
