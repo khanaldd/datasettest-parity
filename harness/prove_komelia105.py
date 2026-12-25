@@ -129,7 +129,7 @@ def do_task(tag, second=False):
         reader_advance(tag, "next-book2p1"); dismiss_gotit(tag+"-b2")
         # 51750977483: tapping Next text only toggles UI; advance again
         reader_advance(tag, "next-book2-enter")
-        time.sleep(3); dismiss_gotit(tag+"-b2p1")
+        time.sleep(9); dismiss_gotit(tag+"-b2p1")  # dwell book2 p1 (51760511555 fixed 0/3)
         dump(tag + "-reader-book2")
         if second:
             adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(2)
@@ -171,7 +171,7 @@ def do_task(tag, second=False):
     reader_advance(tag, "next-book2p1")  # switches book2 p1 (bug)
     dismiss_gotit(tag+"-b2")
     reader_advance(tag, "next-book2-enter")
-    time.sleep(3); dismiss_gotit(tag+"-b2p1")
+    time.sleep(9); dismiss_gotit(tag+"-b2p1")
     dump(tag + "-reader-book2")
     if second:  # alt: exit via back twice instead of reader close control
         adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(2)
@@ -193,7 +193,11 @@ def arm(apk, tag, second=False):
         setup_server_login(tag + "-retry", APP_URL, user=f"{USER}@example.com")
     time.sleep(5); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(5)
-    after = get(); print(tag, "after", after, flush=True)
+    after = get()
+    for _try in range(8):
+        if after["book2_read_progress"] is not None: break
+        time.sleep(5); after = get()
+    print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
 
 if __name__ == "__main__":
