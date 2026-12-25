@@ -107,7 +107,10 @@ def fill_idx(idx,val,tag):
         edits.sort(key=lambda n:center(n)[1])
         print("fill_idx",idx,attempt,len(edits),[n.get("text") for n in edits],flush=True)
         if len(edits)<=idx: raise RuntimeError(f"fill_idx {idx} edits {len(edits)}")
-        tap_node(edits[idx]); time.sleep(0.8); clear_field(); type_value(val); time.sleep(0.8)
+        tap_node(edits[idx]); time.sleep(0.8)
+        adb("shell","input","keyevent","KEYCODE_CTRL_A"); time.sleep(0.4)
+        adb("shell","input","keyevent","KEYCODE_DEL"); time.sleep(0.4)
+        clear_field(); type_value(val); time.sleep(0.8)
         r=dump(tag+f"-filled{idx}-{attempt}")
         edits=[n for n in nodes(r) if "EditText" in n.get("class","")]
         edits.sort(key=lambda n:center(n)[1])
