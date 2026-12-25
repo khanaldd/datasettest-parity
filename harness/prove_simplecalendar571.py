@@ -255,10 +255,24 @@ def open_event_a(tag, second=False):
         adb("shell", "input", "tap", "560", "150"); time.sleep(2)
     r = dump(tag + "-search")
     print("SEARCH", tag, texts(r), flush=True)
-    edits = [n for n in nodes(r) if "EditText" in n.get("class", "")]
-    if edits:
+    # Search field is AutoCompleteTextView rid search_src_text, NOT
+    # an EditText class (explore 51721020963: typing was skipped,
+    # placeholder remained, search gate fired).
+    for attempt in range(3):
+        edits = find(r, rid="search_src_text") or \
+            [n for n in nodes(r) if "EditText" in n.get("class", "")
+             or "AutoCompleteTextView" in n.get("class", "")]
+        if not edits:
+            raise RuntimeError(f"search field gate {tag} ui={texts(r)}")
         tap_node(edits[0]); time.sleep(0.8)
-        clear_field(); type_value("Event A"); time.sleep(3)
+        if attempt:
+            clear_field()
+        type_value("Event A"); time.sleep(3)
+        r = dump(f"{tag}-search-typed{attempt}")
+        vals = [(n.get("text") or "") for n in nodes(r)]
+        print("SEARCH TYPED", tag, attempt, vals, flush=True)
+        if any("Event A" in v for v in vals):
+            break
     r = dump(tag + "-search-results")
     print("SEARCH RESULTS", tag, texts(r), flush=True)
     hits = [n for n in exact_nodes(r, "Event A")
