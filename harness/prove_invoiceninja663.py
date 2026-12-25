@@ -46,12 +46,7 @@ def do_task(tag, second=False):
     set_field(["amount"], ["Amount"], "75", tag+"-amount"); hide_kb(); time.sleep(1)
     adb("shell", "input", "tap", "900", "338"); time.sleep(3); dump(tag+"-settings")
     toggle_near("Mark paid", True, tag+"-paid-on"); time.sleep(2); dump(tag+"-paid-on-form")
-    if not try_tap([], ["Payment type", "Payment Type"], tag+"-paytype-field"):
-        try:
-            scroll_to("Payment type", tag+"-paytype-scroll")
-            tap_any([], ["Payment type", "Payment Type"], tag+"-paytype-field2")
-        except Exception as e:
-            print("paytype field miss", e, flush=True); raise
+    adb("shell", "input", "tap", "540", "900")  # Payment Type row, Settings screenshot 51718102498
     time.sleep(2); dump(tag+"-paytype-picker")
     tap_any([], ["Cash"], tag+"-pick-cash"); time.sleep(2); dump(tag+"-cash-picked")
     toggle_near("Mark paid", False, tag+"-paid-off"); time.sleep(2); dump(tag+"-paid-off-form")  # BUG STEP
