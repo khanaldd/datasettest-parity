@@ -18,7 +18,8 @@ def get():
     c = auth(PORT)
     cash = statics_id(c, "payment_types", "Cash")
     mine = [r for r in rows(c, "/api/v1/expenses?per_page=100")
-            if isinstance(r, dict) and str(r.get("amount")) in ("75", "75.0", "75.00")]
+            if isinstance(r, dict) and not r.get("is_deleted")
+            and str(r.get("amount")) in ("75", "75.0", "75.00")]
     print("raw expenses75", mine, "cash_id", cash, flush=True)
     if not mine:
         return {"payment_type_kind": None}
