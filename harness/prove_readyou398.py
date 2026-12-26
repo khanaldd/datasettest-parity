@@ -247,7 +247,7 @@ def readyou_setup(tag, url, user, password):
                 if lab not in ("FreshRSS","Fever","Add accounts","Add account"): tap_node(hit[0])
                 else:
                     _x,_y=center(hit[0]); adb("shell","input","tap","700",str(_y))
-                time.sleep(6); acted = True; break
+                time.sleep(2.5); acted = True; break
         if not acted:
             time.sleep(3)
     compose_account_setup(tag, url, user, password)
