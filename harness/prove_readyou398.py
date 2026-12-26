@@ -241,8 +241,7 @@ def _harden(pkg):
     """Harness device setup (not journey steps): hide ANR/crash
     dialogs so a slow main thread cannot eat taps, pre-grant every
     requested runtime permission, keep CPU awake/active."""
-    for args in (("settings", "put", "global", "hide_error_dialogs", "1"),
-                 ("settings", "put", "secure", "anr_show_background", "0"),
+    for args in (("settings", "put", "secure", "anr_show_background", "0"),
                  ("settings", "put", "global", "window_animation_scale", "0"),
                  ("settings", "put", "global", "transition_animation_scale", "0"),
                  ("settings", "put", "global", "animator_duration_scale", "0"),
@@ -292,13 +291,18 @@ def do_task(tag, second=False, recovered=False):
         readyou_setup(tag + "-recover", APP_URL + "/fever/",
                       FEVER_USER, FEVER_PASS)
         return do_task(tag, second=second, recovered=True)
-    if not _has(r, "Parity", "Parity Feed"):
-        # Maybe sync has not populated rows yet: one pull-refresh.
-        # Generic/local home without Parity = login lost, not success.
+    for _si in range(4):
+        if _has(r, "Parity", "Parity Feed") or _is_welcome(r):
+            break
+        print(tag, "sync refresh try", _si + 1, flush=True)
+        if not _tap_label(r, "Refresh"):
+            adb("shell", "input", "tap", "1006", "212")
+        time.sleep(3)
         swipe("down", tag + "-pull-refresh"); time.sleep(6)
         r, ok = _poll(tag + "-nav-home3",
                       lambda r: _has(r, "Parity", "Parity Feed")
-                      or _is_welcome(r), timeout=30)
+                      or _is_welcome(r), timeout=25)
+    if not _has(r, "Parity", "Parity Feed"):
         if not _has(r, "Parity", "Parity Feed") and not recovered:
             print(tag, "no Parity home; redoing setup once", flush=True)
             readyou_setup(tag + "-recover", APP_URL + "/fever/",
@@ -426,6 +430,8 @@ def compose_account_setup(tag, url, user, password):
     # running; do_task restart+poll is the arbiter.
     print(tag, "account Add poll inconclusive ui=",
           sorted(set(_labels(r)))[:14], flush=True)
+    if _has(r, "Sync") and _has(r, "Back"):
+        _tap_label(r, "Back"); time.sleep(4)
     if _is_form(r):
         raise RuntimeError(f"{tag} still on account form after Add")
 
@@ -512,7 +518,21 @@ def _arm_once(apk, tag, second=False):
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG)
     _harden(pkg)
-    launch(pkg, tag)
+    for _li in range(4):
+        adb("shell", "monkey", "-p", pkg, "-c",
+            "android.intent.category.LAUNCHER", "1"); time.sleep(6)
+        r, ok = _poll(tag + "-launch",
+                      lambda r: bool(_labels(r)), timeout=40)
+        print(tag, "launch try", _li + 1, "ui=",
+              sorted(set(_labels(r)))[:10], flush=True)
+        if ok and not _is_anr(r):
+            break
+        _clear_anr(r, tag)
+        adb("shell", "am", "force-stop", pkg); time.sleep(2)
+        if _li == 2:
+            adb("shell", "pm", "clear", pkg); _harden(pkg)
+    else:
+        raise RuntimeError(f"{tag} launch empty UI after 4 tries")
     try:
         readyou_setup(tag, APP_URL + "/fever/", FEVER_USER, FEVER_PASS)
     except Exception as e:
