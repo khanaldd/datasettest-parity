@@ -284,7 +284,7 @@ def arm(apk, tag, second=False):
     # completed arm result is never re-rolled. Seed resets server
     # state and install is fresh each attempt.
     last = None
-    for attempt in range(1, 4):
+    for attempt in range(1, 6):
         try:
             return _arm_once(apk, tag, second=second)
         except Exception as e:
