@@ -307,10 +307,13 @@ def do_task(tag, second=False, recovered=False):
         if not _has(r, "Parity", "Parity Feed"):
             raise RuntimeError(f"{tag} no feed home after restart "
                                f"ui={sorted(set(_labels(r)))[:14]}")
-    if not try_tap([], ["Feeds", "Groups", "Subscriptions"],
-                   tag + "-feeds"):
-        dump(tag + "-home")
-    time.sleep(2); dump(tag + "-feeds-open")
+    # Feeds header tap only if category rows are collapsed; when
+    # Parity/All is already visible it is not a journey step
+    # (locked journey = 12 incl login, no padding taps).
+    if not _has(r, "Parity", "All"):
+        try_tap([], ["Feeds", "Groups", "Subscriptions"], tag + "-feeds")
+        time.sleep(2)
+    dump(tag + "-feeds-open")
     # Category: Parity (primary) / All (second route). Poll first.
     want = "All" if second else "Parity"
     r, ok = _poll(tag + "-category-probe",
