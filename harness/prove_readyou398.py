@@ -14,7 +14,7 @@ from common import *  # noqa: F401,F403
 import common as _common
 _orig_dismiss_dialogs = _common.dismiss_dialogs
 def _dismiss_anr(r, tag, rounds=5):
-    for _i in range(6):
+    for _i in range(2):
         title = " ".join((n.get("text") or "") for n in nodes(r)
                          if (n.get("resource-id") or "").endswith("alertTitle"))
         if "isn't responding" not in title and "keeps stopping" not in title:
@@ -144,38 +144,192 @@ def get():
         return {"entries": "Parity A/B/C unread"}
     return {"entries": f"Parity statuses {st}"}
 
-def do_task(tag, second=False):
-    for _ci in range(6):  # late account Name dialog
-        r = dump(tag + "-pre-task")
-        if [n for n in nodes(r) if (n.get("text") or "") == "Confirm"]:
-            tap_any([], ["Confirm"], tag + "-name-confirm2")
-            time.sleep(6); break
-        time.sleep(4)
-    # Setup ends in account settings; back out to home feed list.
-    # Setup ends in settings; restart app to land on feed page.
-    adb("shell", "am", "force-stop", "me.ash.reader"); time.sleep(2)
-    adb("shell", "monkey", "-p", "me.ash.reader", "-c",
-        "android.intent.category.LAUNCHER", "1"); time.sleep(8)
-    r = dump(tag + "-nav-home")
-    for _ri in range(3):
-        txts = [(n.get("text") or "") for n in nodes(r)]
-        if "Parity" in txts or "Parity Feed" in txts:
-            break
-        adb("shell", "input", "tap", "1006", "212"); time.sleep(3)
-        swipe("down", tag + "-pull-refresh")
-        time.sleep(7); r = dump(tag + "-nav-home2")
-    r = dump(tag + "-nav-check")
-    if [n for n in nodes(r) if "nexuslauncher" in (n.get("resource-id") or "")]:
-        adb("shell","monkey","-p","me.ash.reader","-c","android.intent.category.LAUNCHER","1"); time.sleep(6)
-        dump(tag + "-relaunched")
-    if not try_tap([], ["Feeds", "Groups", "Subscriptions"], tag + "-feeds"):
+
+# --- Launch/onboarding robustness (CONTINUE-2D-RETRY) ---
+# Failure mode in ~15 full attempts (best 51863594643 buggy3/3 wrong
+# fixed3/3 right, second-route died): ReadYou Welcome/Agree loop and
+# ANR during account-add. Agree is a checkbox toggle: blind retaps
+# every 2.5s uncheck it. ANR "Wait" tapped 6x in a row blocked Add,
+# setup never persisted, do_task then wandered on Welcome until the
+# category tap failed. Fix: tap once, poll for the transition,
+# verify account-add persisted, fast-fail/recover on Welcome.
+# All of this is harness setup/recovery, not counted journey steps;
+# the locked journey is unchanged (12 steps incl login).
+
+def _labels(r):
+    out = []
+    for n in nodes(r):
+        for v in (n.get("text") or "", n.get("content-desc") or ""):
+            if v:
+                out.append(v)
+    return out
+
+def _has(r, *labs):
+    s = set(_labels(r))
+    return any(l in s for l in labs)
+
+def _is_welcome(r):
+    return _has(r, "Welcome") and _has(r, "Agree")
+
+def _is_anr(r):
+    t = " ".join(_labels(r))
+    return "isn't responding" in t or "keeps stopping" in t
+
+def _is_form(r):
+    return _has(r, "Username") and _has(r, "Password") and \
+        any("EditText" in n.get("class", "") for n in nodes(r))
+
+def _is_home(r):
+    # Feed home after login: category/feed rows or All/Archived header.
+    return _has(r, "Parity", "Parity Feed") or \
+        (_has(r, "Feeds") and _has(r, "All"))
+
+def _clear_anr(r, tag):
+    """Tap Wait (app) / Close (launcher) once; return True if ANR seen."""
+    if not _is_anr(r):
+        return False
+    title = " ".join(_labels(r))
+    rid = "aerr_close" if ("Launcher" in title or "System UI" in title
+                           or "keeps stopping" in title) else "aerr_wait"
+    hit = [n for n in nodes(r)
+           if (n.get("resource-id") or "").endswith(rid)]
+    if hit:
+        print("ANR clear via", rid, "at", tag, flush=True)
+        tap_node(hit[0]); time.sleep(6)
+    return True
+
+def _poll(tag, pred, timeout=30, interval=3):
+    """Dump/poll until pred(r); clears ANR once per poll. Returns
+    (root, ok). Prints only compact label sets, not full UI dumps."""
+    deadline = time.time() + timeout
+    r = dump(tag)
+    while True:
+        if pred(r):
+            return r, True
+        if time.time() >= deadline:
+            print("poll timeout", tag, sorted(set(_labels(r)))[:14],
+                  flush=True)
+            return r, False
+        if _clear_anr(r, tag):
+            r = dump(tag + "-poll")
+            continue
+        time.sleep(interval)
+        r = dump(tag + "-poll")
+
+def _tap_label(r, lab, x=None):
+    hit = [n for n in nodes(r) if (n.get("text") or "") == lab
+           or (n.get("content-desc") or "") == lab]
+    if not hit:
+        return False
+    # Prefer clickable / larger row node over a small label.
+    def area(n):
+        try:
+            a, b = n.get("bounds", "").strip("[]").split("][")
+            x1, y1 = map(int, a.split(",")); x2, y2 = map(int, b.split(","))
+            return (x2 - x1) * (y2 - y1)
+        except Exception:
+            return 0
+    hit.sort(key=lambda n: (n.get("clickable") != "true", -area(n)))
+    if x is None:
+        tap_node(hit[0])
+    else:
+        adb("shell", "input", "tap", str(x), str(center(hit[0])[1]))
+        time.sleep(1.2)
+    return True
+
+def _harden(pkg):
+    """Harness device setup (not journey steps): hide ANR/crash
+    dialogs so a slow main thread cannot eat taps, pre-grant every
+    requested runtime permission, keep CPU awake/active."""
+    for args in (("settings", "put", "global", "hide_error_dialogs", "1"),
+                 ("settings", "put", "secure", "anr_show_background", "0"),
+                 ("settings", "put", "global", "window_animation_scale", "0"),
+                 ("settings", "put", "global", "transition_animation_scale", "0"),
+                 ("settings", "put", "global", "animator_duration_scale", "0"),
+                 ("svc", "power", "stayon", "true"),
+                 ("wm", "dismiss-keyguard"),
+                 ("cmd", "deviceidle", "whitelist", "+" + pkg),
+                 ("am", "set-standby-bucket", pkg, "active")):
+        adb("shell", *args)
+    out = adb("shell", "dumpsys", "package", pkg).stdout
+    import re as _re
+    perms = sorted(set(_re.findall(r"android\.permission\.[A-Z_]+", out)))
+    for p in perms:
+        adb("shell", "pm", "grant", pkg, p)
+    print("hardened", pkg, "perms granted tried", len(perms), flush=True)
+
+def _relaunch(tag):
+    adb("shell", "am", "force-stop", PKG); time.sleep(2)
+    adb("shell", "monkey", "-p", PKG, "-c",
+        "android.intent.category.LAUNCHER", "1"); time.sleep(5)
+    return dump(tag + "-relaunched")
+
+def do_task(tag, second=False, recovered=False):
+    # Late account Name dialog may still appear after setup.
+    r, ok = _poll(tag + "-pre-task",
+                  lambda r: _has(r, "Confirm") or _is_home(r)
+                  or _is_welcome(r), timeout=15)
+    if _has(r, "Confirm"):
+        _tap_label(r, "Confirm"); time.sleep(5)
+    # Restart app to land on feed page; poll, don't assume.
+    _relaunch(tag)
+    r, ok = _poll(tag + "-nav-home",
+                  lambda r: _has(r, "Parity", "Parity Feed")
+                  or _is_welcome(r) or _has(r, "Confirm"), timeout=45)
+    if _has(r, "Confirm"):
+        _tap_label(r, "Confirm"); time.sleep(5)
+        r, ok = _poll(tag + "-nav-home2",
+                      lambda r: _has(r, "Parity", "Parity Feed")
+                      or _is_welcome(r), timeout=30)
+    if _is_welcome(r):
+        # Account setup did not persist (ANR kill). Recover once by
+        # redoing login setup in-arm; else fast-fail for arm retry
+        # instead of wandering Welcome for minutes.
+        if recovered:
+            raise RuntimeError(f"{tag} Welcome after recovery; "
+                               "setup did not persist")
+        print(tag, "Welcome in do_task; redoing setup once", flush=True)
+        readyou_setup(tag + "-recover", APP_URL + "/fever/",
+                      FEVER_USER, FEVER_PASS)
+        return do_task(tag, second=second, recovered=True)
+    if not _has(r, "Parity", "Parity Feed"):
+        # Maybe sync has not populated rows yet: one pull-refresh.
+        # Generic/local home without Parity = login lost, not success.
+        swipe("down", tag + "-pull-refresh"); time.sleep(6)
+        r, ok = _poll(tag + "-nav-home3",
+                      lambda r: _has(r, "Parity", "Parity Feed")
+                      or _is_welcome(r), timeout=30)
+        if not _has(r, "Parity", "Parity Feed") and not recovered:
+            print(tag, "no Parity home; redoing setup once", flush=True)
+            readyou_setup(tag + "-recover", APP_URL + "/fever/",
+                          FEVER_USER, FEVER_PASS)
+            return do_task(tag, second=second, recovered=True)
+        if not _has(r, "Parity", "Parity Feed"):
+            raise RuntimeError(f"{tag} no feed home after restart "
+                               f"ui={sorted(set(_labels(r)))[:14]}")
+    if not try_tap([], ["Feeds", "Groups", "Subscriptions"],
+                   tag + "-feeds"):
         dump(tag + "-home")
     time.sleep(2); dump(tag + "-feeds-open")
-    tap_any([], ["All", "Parity"] if second else ["Parity", "All"], tag + "-category"); time.sleep(3)
+    # Category: Parity (primary) / All (second route). Poll first.
+    want = "All" if second else "Parity"
+    r, ok = _poll(tag + "-category-probe",
+                  lambda r: _has(r, want), timeout=30)
+    if not ok:
+        swipe("down", tag + "-category-refresh"); time.sleep(6)
+        r, ok = _poll(tag + "-category-probe2",
+                      lambda r: _has(r, want), timeout=30)
+    if not ok:
+        raise RuntimeError(f"{tag} category {want} absent "
+                           f"ui={sorted(set(_labels(r)))[:14]}")
+    tap_any([], [want], tag + "-category"); time.sleep(3)
     dump(tag + "-category-open")
-    # Category page shows Mark All as Read directly (51792150640);
-    # tapping feed row opens an article instead.
+    # Category page shows Mark All as Read directly; tapping the
+    # feed row opens an article instead.
     dump(tag + "-before-save")
+    r, ok = _poll(tag + "-mark-probe",
+                  lambda r: _has(r, "Mark All as Read",
+                                 "Mark all as read"), timeout=20)
     if not try_tap([], ["Mark All as Read", "Mark all as read"],
                    tag + "-mark-all"):
         tap_any(["more", "menu", "overflow", "mark"],
@@ -185,10 +339,13 @@ def do_task(tag, second=False):
                 tag + "-mark-all2")  # BUG STEP
     time.sleep(3)
     # Mark All opens time-range sheet; tap its Mark All as Read.
+    r, ok = _poll(tag + "-sheet-probe",
+                  lambda r: _has(r, "7d", "Mark All as Read"),
+                  timeout=15)
     try_tap([], ["Mark All as Read", "Mark all as read"],
             tag + "-mark-all-sheet")
     time.sleep(4); dump(tag + "-after-save")
-    # Sync back to server: pull-refresh on category page, wait.
+    # Sync back to server: pull-refresh, wait, back, refresh again.
     swipe("down", tag + "-refresh"); time.sleep(8)
     dump(tag + "-refreshed")
     back(); time.sleep(2)
@@ -196,68 +353,149 @@ def do_task(tag, second=False):
     dump(tag + "-refreshed2")
 
 def compose_account_setup(tag, url, user, password):
-    """ReadYou account form coord taps (51738602266 fields: server
-    y~1083, username y~1297, password y~1490; set_field dumps ANR
-    51742790292). Hide keyboard between fields so layout shifts
-    back before next tap; verify filled dump at end."""
-    r = dump(tag + "-account-form"); print("ACCOUNT FORM", texts(r), flush=True)
-    lab = [n for n in nodes(r) if (n.get("text") or "") == "Username"]
-    uy = center(lab[0])[1] if lab else 1297
-    # Tap each label from a fresh dump: keyboard shifts layout
-    # -410px (51750225323), tab inserts literal \t in compose.
+    """ReadYou Fever form: tap each label from a fresh dump (keyboard
+    shifts layout), verify filled values survive any ANR, tap Add
+    once, then poll until login demonstrably persisted (Confirm
+    dialog or feed home). Raise fast if back on Welcome/form."""
+    r, ok = _poll(tag + "-account-form", _is_form, timeout=40)
+    print("ACCOUNT FORM", sorted(set(_labels(r)))[:14], flush=True)
+    if not ok:
+        raise RuntimeError(f"{tag} account form never appeared "
+                           f"ui={sorted(set(_labels(r)))[:14]}")
     for name, lab, val in [("server", "Server URL", url),
                            ("user", "Username", user),
                            ("pass", "Password", password)]:
         r = dump(tag + "-field-" + name)
+        _clear_anr(r, tag)
         hit = [n for n in nodes(r) if (n.get("text") or "") == lab]
         if hit:
-            x, y = center(hit[0])
-            adb("shell", "input", "tap", "500", str(y + 60))
+            adb("shell", "input", "tap", "500",
+                str(center(hit[0])[1] + 60))
         else:
+            # Server field has no label until filled; geometry is
+            # Username-label y minus one field pitch (51738602266).
+            ulab = [n for n in nodes(r)
+                    if (n.get("text") or "") == "Username"]
+            uy = center(ulab[0])[1] if ulab else 1297
             adb("shell", "input", "tap", "500", str(uy - 214))
         time.sleep(1.5)
-        adb("shell", "input", "keyevent", "KEYCODE_CTRL_A"); time.sleep(0.4)
+        adb("shell", "input", "keycombination", "113", "29")
+        time.sleep(0.4)
         adb("shell", "input", "keyevent", "KEYCODE_DEL"); time.sleep(0.4)
         type_value(val); time.sleep(0.8)
         print("FIELD TYPED", tag, name, len(val), flush=True)
     adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(1.5)
-    r = dump(tag + "-account-filled"); print("ACCOUNT FILLED", texts(r), flush=True)
-    if not try_tap([], ["Add", "Save", "Log in", "Login", "Sign in", "Done"],
-                   tag + "-account-add"):
+    # Wait out any ANR and verify the server URL is still in the form
+    # before tapping Add (previously Add taps hit the ANR dialog).
+    r, ok = _poll(tag + "-account-filled",
+                  lambda r: _has(r, "Add") and
+                  any("10.0.2.2" in l for l in _labels(r)), timeout=60)
+    print("ACCOUNT FILLED", sorted(set(_labels(r)))[:14], flush=True)
+    if _is_welcome(r) or not ok:
+        raise RuntimeError(f"{tag} account form lost before Add "
+                           f"ui={sorted(set(_labels(r)))[:14]}")
+    if not _tap_label(r, "Add"):
         adb("shell", "input", "tap", "825", "1682")
-    for _ci in range(4):  # account Name dialog may lag sync
-        time.sleep(6); r = dump(tag + "-account-added")
-        if [n for n in nodes(r) if (n.get("text") or "") == "Confirm"]:
-            tap_any([], ["Confirm"], tag + "-name-confirm")
-            time.sleep(8); dump(tag + "-account-confirmed"); break
+    print(tag, "account Add tapped; polling for persist", flush=True)
+    # Poll for Confirm / feed home; clear ANR Wait as needed. A
+    # return to Welcome or the empty form means login did not stick.
+    deadline = time.time() + 100
+    while time.time() < deadline:
+        time.sleep(4)
+        r = dump(tag + "-account-added")
+        if _clear_anr(r, tag):
+            continue
+        if _has(r, "Confirm"):
+            _tap_label(r, "Confirm"); time.sleep(6)
+            r, ok = _poll(tag + "-account-confirmed",
+                          lambda r: _is_home(r) or _has(r, "Settings"),
+                          timeout=45)
+            print(tag, "account confirmed home=", _is_home(r),
+                  flush=True)
+            return
+        if _is_home(r):
+            print(tag, "account added; feed home visible", flush=True)
+            return
+        if _is_welcome(r):
+            raise RuntimeError(f"{tag} Welcome after account Add; "
+                               "login did not persist")
+    # No Confirm/home but also no Welcome/form: sync may still be
+    # running; do_task restart+poll is the arbiter.
+    print(tag, "account Add poll inconclusive ui=",
+          sorted(set(_labels(r)))[:14], flush=True)
+    if _is_form(r):
+        raise RuntimeError(f"{tag} still on account form after Add")
 
 def readyou_setup(tag, url, user, password):
-    """Welcome terms Agree (51304065653) -> account type -> generic setup."""
-    for step in range(18):
-        r = dump(tag + f"-welcome{step}"); print("WELCOME", texts(r), flush=True)
-        r = _common.dismiss_dialogs(r, tag)
-        if [n for n in nodes(r) if "EditText" in n.get("class", "")]:
-            break
+    """Welcome Agree -> Settings -> Accounts -> Add accounts ->
+    Fever -> form. Tap each screen once and poll for the transition
+    (Agree is a checkbox: retapping toggles it back off). If feed
+    home with Parity is already showing, login already persisted."""
+    # (screen predicate, label to tap, tap x or None)
+    steps = [
+        (_is_welcome, "Agree", None),
+        (lambda r: _has(r, "Fever") and _has(r, "Self-Hosted", "Services"),
+         "Fever", 700),
+        (lambda r: _has(r, "Add accounts") and _has(r, "Accounts")
+         and not _has(r, "Self-Hosted"), "Add accounts", 700),
+        (lambda r: _has(r, "Accounts") and _has(r, "Color & style"),
+         "Accounts", None),
+        (lambda r: _has(r, "Settings") and _has(r, "Feeds", "All")
+         and not _has(r, "Accounts"), "Settings", None),
+    ]
+    deadline = time.time() + 300
+    taps = {}
+    while time.time() < deadline:
+        r = dump(tag + "-setup")
+        if _clear_anr(r, tag):
+            continue
+        if _is_form(r):
+            compose_account_setup(tag, url, user, password)
+            return
+        if _is_home(r) and _has(r, "Parity", "Parity Feed"):
+            print(tag, "setup: already logged in (Parity home)",
+                  flush=True)
+            return
         acted = False
-        for lab in ["Don’t allow", "Don't allow", "Allow", "Agree", "Fever", "Add accounts", "Add account", "Self-Hosted", "Services", "Accounts", "Settings", "Next", "Continue", "Sign in", "Log in"]:
-            hit = [n for n in nodes(r) if (n.get("text") or "") == lab
-                   or (n.get("content-desc") or "") == lab]
-            if hit:
-                print("readyou onboarding via", lab, flush=True)
-                if lab not in ("FreshRSS","Fever","Add accounts","Add account"): tap_node(hit[0])
-                else:
-                    _x,_y=center(hit[0]); adb("shell","input","tap","700",str(_y))
-                time.sleep(2.5); acted = True; break
-        if not acted:
-            time.sleep(3)
-    compose_account_setup(tag, url, user, password)
+        for pred, lab, x in steps:
+            if pred(r) and _has(r, lab):
+                if taps.get(lab, 0) >= 4:
+                    raise RuntimeError(
+                        f"{tag} onboarding stuck at {lab} "
+                        f"ui={sorted(set(_labels(r)))[:14]}")
+                print("readyou onboarding via", lab,
+                      "tap", taps.get(lab, 0) + 1, flush=True)
+                _tap_label(r, lab, x=x)
+                taps[lab] = taps.get(lab, 0) + 1
+                acted = True
+                # Poll for transition; do NOT retap while waiting.
+                sig = set(_labels(r))
+                _poll(tag + "-after-" + lab.replace(" ", "-"),
+                      lambda r2: set(_labels(r2)) != sig
+                      or _is_form(r2) or _is_home(r2), timeout=25)
+                break
+        if acted:
+            continue
+        # Permission prompt / unknown / launcher: deny, relaunch, wait.
+        if _has(r, "Don't allow", "Don’t allow"):
+            _tap_label(r, "Don't allow") or \
+                _tap_label(r, "Don’t allow")
+            time.sleep(2); continue
+        if not _labels(r) or any("nexuslauncher" in
+                                 (n.get("resource-id") or "")
+                                 for n in nodes(r)):
+            print(tag, "setup: empty/launcher; relaunch", flush=True)
+            _relaunch(tag); continue
+        print(tag, "setup: unknown screen, waiting",
+              sorted(set(_labels(r)))[:14], flush=True)
+        time.sleep(4)
+    raise RuntimeError(f"{tag} onboarding deadline exceeded")
 
 _arm_count = [0]
 def _arm_once(apk, tag, second=False):
     _arm_count[0] += 1
     if _arm_count[0] > 1:
-        # Emulator degrades after ~3 ReadYou arms (ANR/Welcome loops
-        # 51839004685, 51851351272, 51857009072); reboot between arms.
+        # Emulator degrades after ~3 ReadYou arms; reboot between arms.
         print("rebooting emulator before", tag, flush=True)
         adb("reboot")
         adb("wait-for-device")
@@ -270,11 +508,20 @@ def _arm_once(apk, tag, second=False):
         adb("shell", "wm", "dismiss-keyguard"); time.sleep(3)
     before = seed(); print(tag, "before", before, flush=True)
     pkg = install_discover(apk, tag, PKG)
-    adb("shell","pm","grant",pkg,"android.permission.POST_NOTIFICATIONS")
-    adb("shell","pm","grant",pkg,"android.permission.POST_NOTIFICATIONS")
+    _harden(pkg)
     launch(pkg, tag)
-    readyou_setup(tag, APP_URL + "/fever/", FEVER_USER, FEVER_PASS)
-    time.sleep(6); dump(tag + "-ready")
+    try:
+        readyou_setup(tag, APP_URL + "/fever/", FEVER_USER, FEVER_PASS)
+    except Exception as e:
+        # Arm-level restart once before burning a whole arm retry
+        # (reboot+reinstall+reseed): fresh process, same install.
+        print(tag, "setup failed, restart app and redo setup:", e,
+              flush=True)
+        _harden(pkg)
+        _relaunch(tag)
+        readyou_setup(tag + "-setup2", APP_URL + "/fever/",
+                      FEVER_USER, FEVER_PASS)
+    time.sleep(4); dump(tag + "-ready")
     do_task(tag, second=second); time.sleep(4)
     after = get(); print(tag, "after", after, flush=True)
     return {"tag": tag, "before": before, "after": after}
@@ -284,7 +531,7 @@ def arm(apk, tag, second=False):
     # completed arm result is never re-rolled. Seed resets server
     # state and install is fresh each attempt.
     last = None
-    for attempt in range(1, 6):
+    for attempt in range(1, 7):
         try:
             return _arm_once(apk, tag, second=second)
         except Exception as e:
