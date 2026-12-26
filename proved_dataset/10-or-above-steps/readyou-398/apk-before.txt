@@ -1,0 +1,9 @@
+Download URL: https://github.com/ReadYouApp/ReadYou/releases/download/0.9.7/ReadYou-0.9.7-61bf5fb.apk
+Release page: https://github.com/ReadYouApp/ReadYou/releases/tag/0.9.7
+Package: me.ash.reader (verify at download)
+Version name: 0.9.7 (reported-era current release; bug code verified at tag)
+Size: 5506500 bytes (GitHub release asset metadata)
+Signer: unknown; verify at download, fresh install only
+SHA-256: pending-download
+ABI: single universal asset; verify x86_64/native libs at download
+Cleartext: verified source usesCleartextTraffic=true

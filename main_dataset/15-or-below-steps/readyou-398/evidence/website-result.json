@@ -1,0 +1,9 @@
+{
+  "tag": "website",
+  "before": {
+    "entries": "Parity A/B/C unread"
+  },
+  "after": {
+    "entries": "Parity A/B/C read"
+  }
+}

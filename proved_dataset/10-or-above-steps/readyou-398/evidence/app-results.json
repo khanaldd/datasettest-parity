@@ -1,0 +1,65 @@
+[
+  {
+    "tag": "buggy-1",
+    "before": {
+      "entries": "Parity A/B/C unread"
+    },
+    "after": {
+      "entries": "Parity A/B/C unread"
+    }
+  },
+  {
+    "tag": "buggy-2",
+    "before": {
+      "entries": "Parity A/B/C unread"
+    },
+    "after": {
+      "entries": "Parity A/B/C unread"
+    }
+  },
+  {
+    "tag": "buggy-3",
+    "before": {
+      "entries": "Parity A/B/C unread"
+    },
+    "after": {
+      "entries": "Parity A/B/C unread"
+    }
+  },
+  {
+    "tag": "fixed-1",
+    "before": {
+      "entries": "Parity A/B/C unread"
+    },
+    "after": {
+      "entries": "Parity A/B/C read"
+    }
+  },
+  {
+    "tag": "fixed-2",
+    "before": {
+      "entries": "Parity A/B/C unread"
+    },
+    "after": {
+      "entries": "Parity A/B/C read"
+    }
+  },
+  {
+    "tag": "fixed-3",
+    "before": {
+      "entries": "Parity A/B/C unread"
+    },
+    "after": {
+      "entries": "Parity A/B/C read"
+    }
+  },
+  {
+    "tag": "second-route",
+    "before": {
+      "entries": "Parity A/B/C unread"
+    },
+    "after": {
+      "entries": "Parity A/B/C unread"
+    }
+  }
+]
